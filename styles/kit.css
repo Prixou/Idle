@@ -224,7 +224,7 @@
 .k-portrait { position: relative; flex: none; display: block; width: 72px; height: 72px; padding: 4px; }
 .k-portrait img { display: block; width: 64px; height: 64px; }
 .k-portrait::after { content: ''; position: absolute; inset: 0; border: 2px solid transparent; border-image: var(--cadre-portrait) 8 / 16px repeat; pointer-events: none; }
-.k-portrait--s { width: 64px; height: 64px; padding: 0; } /* l'image reste à 64 px, le cadre en mord le bord */
+.k-portrait--s { width: 56px; height: 56px; } .k-portrait--s img { width: 48px; height: 48px; }
 
 /* ============================================================ cases d'objet */
 .k-grille { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-columns: repeat(5, round(down, calc((100% - 16px) / 5), 2px)); justify-content: space-between; gap: 4px; } /* cases de taille paire : le pixel reste entier */

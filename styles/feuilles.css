@@ -14,7 +14,7 @@
 .fe-chronique { display: grid; gap: 2px; font-size: var(--t-petit); line-height: 18px; color: var(--encre-2); } .fe-chronique li { display: flex; align-items: center; gap: 6px; padding-left: 4px; }
 
 /* trois retouches du kit : l'icône devant ses rayons, la rune et son effet sur deux lignes, pas de colonne d'écart quand il n'y en a pas */
-.k-vitrine > .ico { position: relative; z-index: 1; } .k-props small { display: block; font-size: var(--t-petit); line-height: 18px; color: var(--encre-2); } .k-props b { font: var(--t-nombre)/18px var(--f-titre); } .j-feuille .k-stat:not(:has(.k-ecart)) { grid-template-columns: 24px 1fr auto; padding-right: 8px; }
+.k-props b { font: var(--t-nombre)/18px var(--f-titre); } .j-feuille .k-stat:not(:has(.k-ecart)) { grid-template-columns: 24px 1fr auto; padding-right: 8px; }
 
 /* les actions : des petites à gauche, la grande à droite */
 .fe-outils { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } .fe-outils .k-btn { min-height: 56px; }
@@ -85,5 +85,4 @@
 /* texte agrandi : la scène et la pièce gardent leur taille, la place va aux mots */
 .j-app .k-tiroir__corps > .fe-porte-scene { zoom: 1; margin: 0 -8px; } .fe-tete .k-vitrine { zoom: calc(1 / var(--zoom, 1)); } .fe-tete { grid-template-columns: calc(112px / var(--zoom, 1)) minmax(0, 1fr); }
 /* il reste à lire dessous */
-.j-feuille .k-tiroir__corps[data-suite]::after { content: ''; position: sticky; bottom: -10px; flex: none; height: 22px; margin: -30px -8px 0; background: var(--tex-suite) left bottom / 16px 22px repeat-x; pointer-events: none; z-index: 4; }
-.j-app .k-tiroir__corps > :is(.fe-besoins, .fe-qualites) { zoom: 1; }
+.j-app .k-tiroir__corps > :is(.fe-besoins, .fe-qualites, .fe-outils) { zoom: 1; }

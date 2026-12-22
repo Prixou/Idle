@@ -35,10 +35,16 @@ html, body { margin: 0; height: 100%; background: #07060a; overscroll-behavior: 
 /* petits signes communs */
 .j-mieux, .j-verrou { position: absolute; z-index: 2; } .j-mieux { left: 2px; bottom: 2px; } .j-verrou { left: 2px; top: 2px; }
 .k-case { position: relative; } .k-case > .ico { display: block; margin: auto; }
-.j-besoin { display: contents; } .k-besoin:has(button.j-besoin):active { transform: translateY(2px); }
+.j-besoin { display: contents; } button.j-besoin::before { content: ''; position: absolute; inset: 0; z-index: 1; } /* toute la case répond, pas seulement son contenu */ .k-besoin:has(button.j-besoin):active { transform: translateY(2px); }
 .j-aide { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; text-align: left; font-size: var(--t-petit); line-height: 18px; } .j-aide > span { flex: 1; }
 .k-prix { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .k-btn small { display: block; font-size: var(--t-mini); line-height: 14px; }
 
 /* moins de mouvement : le réglage du joueur, en plus de celui du téléphone */
 .k--calme *, .k--calme *::before, .k--calme *::after { animation: none !important; transition: none !important; } .k--calme .k-braises { display: none; }
+
+/* communs aux fiches */
+.k-vitrine > .ico { position: relative; z-index: 1; } /* la pièce passe devant ses rayons */
+.k-props small { display: block; font-size: var(--t-petit); line-height: 18px; color: var(--encre-2); }
+.j-feuille .k-tiroir__corps[data-suite]::after { content: ''; position: sticky; bottom: -10px; flex: none; height: 22px; margin: -30px -8px 0; background: var(--tex-suite) left bottom / 16px 22px repeat-x; pointer-events: none; z-index: 4; }
+@media (max-width: 379px) { .j-app .j-guide { padding: 2px 12px 4px; font-size: var(--t-petit); } }

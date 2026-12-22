@@ -245,7 +245,7 @@ Un appel vers un fichier peut être absent pendant la construction : `if (UI.rec
 node outils/ecran.js jour2 forge:enclume sortie.png                              # une partie d'essai, un lieu, une image
 node outils/ecran.js classe heros:sac sortie.png ".k-case;0.4;photo" taille=360x560
 node outils/ecran.js zone4 aventure sortie.png "texte=Défier;2.6;photo;3;photo" colonnes=3
-node outils/ecran.js debut cite:comptoir sortie.png "js:s.or=1e6;UI.rendre()" zoom=1
+node outils/ecran.js debut cite:comptoir sortie.png "js:(s.or=1e6,UI.rendre())" zoom=1
 ```
 
 L'outil dit aussi les erreurs, les cibles de moins de 40 px, les textes coupés et ce qui dépasse. Quatre tailles à vérifier : 390×664 (la plus courante), 360×560, 390×844, 430×932.

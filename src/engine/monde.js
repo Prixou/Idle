@@ -94,7 +94,7 @@
   });
   const E = (J.equipe = {
     max: () => R.equipe,
-    peut: (s, id) => J.cran(s, id) >= 2, // deux livraisons de confiance : le client se bat à tes côtés
+    peut: (s, id) => J.cran(s, id) >= 2, // trois livraisons : le client se bat à tes côtés
     basculer: (s, id) => { if (C.serieux(s)) return non('combat'); const i = s.equipe.indexOf(id); if (i >= 0) s.equipe.splice(i, 1); else { if (!E.peut(s, id)) return non('confiance'); if (J.expeditions.occupe(s, id)) return non('expedition'); if (s.equipe.length >= R.equipe) s.equipe.shift(); s.equipe.push(id); } J.touche(s); if (s._c) s._c.amis = s.equipe.map((x, k) => ({ id: x, cd: 0.7 + 0.4 * k, elan: false, role: 4 + 2 * k })); ev(s, 'equipe', {}); return { ok: true }; },
   });
 

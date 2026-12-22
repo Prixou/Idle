@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const UI = root.UI, J = root.Jeu, D = root.DATA, R = D.regles, F = J.forge, KIT = root.KIT, doc = root.document;
-  const NB = '\u00a0', ATTENTE = 700, GRACE = 30, MOLLE = 220, SUSPENSE = 500, BLOCAGE = 350, TOILE = 660;                   // en millisecondes ; TOILE : hauteur maximale de la scène, en pixels
+  const NB = '\u00a0', ATTENTE = 700, GRACE = 30, MOLLE = 220, SUSPENSE = 500, BLOCAGE = 350, TOILE = 940;                   // en millisecondes ; TOILE : hauteur maximale de la scène, en pixels
   const NAISSANCE = [600, 900, 1400, 2000, 3500, 3500], ECLOSION = [470, 640, 820, 1020, 2520, 2520];           // durée de la trempe selon la qualité, et l'instant où la pièce apparaît
   const nomQ = (q) => UI.txt(D.qualites[q].nom), Qualite = (q) => `<b class="r-${q}">${nomQ(q)}</b>`, assiste = () => !!J.combat.assiste, scene = () => (UI.vue && UI.vue.courante) || null;
   const abrege = () => { const c = scene(); return !!(c && c.abreger && c.abreger()); };

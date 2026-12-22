@@ -17,7 +17,7 @@
   }
   const lues = (s) => J.histoire.scenes.filter((x) => s.histoire.faits[x.id] && T.scenes && T.scenes[x.id]).reverse();
   const prime = (o) => `${o.or ? `<span class="k-prix">${UI.ico('or', 24)}${UI.n(o.or)}</span>` : ''}${o.eclats ? `<span class="k-prix">${UI.ico('eclats', 24)}${UI.n(o.eclats)}</span>` : ''}`;
-  (UI.feuilletee || UI.feuille)('histoire', {
+  UI.feuille('histoire', {
     titre: 'L’histoire', cls: 're-histoire', entrer(s, p) { p.vue = p.vue || 'but'; },
     rendre(s, p) {
       const o = J.histoire.objectif(s), t = T.objectifs[o.id], n = lues(s).length, sans = o.b === Infinity || o.b == null, fini = (id) => s.histoire.faits['but:' + id], faits = J.histoire.objectifs.filter((x) => fini(x.id)).reverse();
@@ -38,7 +38,7 @@
   });
 
   // ================================================================== le niveau de forge
-  (UI.feuilletee || UI.feuille)('niveau', {
+  UI.feuille('niveau', {
     titre: 'Talent de forge',
     rendre(s) {
       const n = J.niveau(s), a = J.xpDuNiveau(n), b = J.xpDuNiveau(n + 1), tal = J.talent(s), livre = Object.keys(s.livre).length, z = Math.max(s.chasse.zoneMax, 0);
@@ -58,7 +58,7 @@
   const mot = (t) => `<p class="re-mot">${t}</p>`;
   let dernierSon = 0;
   const resume = (s) => `vie ${s.vie}, niveau ${J.niveau(s)}, ${UI.n(s.or)} or`;
-  (UI.feuilletee || UI.feuille)('reglages', {
+  UI.feuille('reglages', {
     titre: 'Réglages', cls: 're-reglages',
     rendre(s, p) {
       const r = UI.reglages, a = J.acces(s), vibre = root.navigator && 'vibrate' in root.navigator, autos = [];

@@ -11,7 +11,7 @@
 
   /* ---------- la ville peinte, gardée d'une visite à l'autre ---------- */
   const VILLES = new Map(), CIELS = new Map(), BATS = new Map(), ITEMS = new Map(), PUFF = new Map();
-  const peint = (s, cv) => { const c = cv === false ? s : toCanvas(s); for (const k of ['fum', 'lam', 'feu', 'dra', 'roue', 'fen', 'haut']) c[k] = s[k]; return c; };
+  const peint = (s) => { const c = toCanvas(s); for (const k of ['fum', 'lam', 'feu', 'dra', 'roue', 'fen', 'haut']) c[k] = s[k]; return c; };
   function ville(h) {
     let v = VILLES.get(h); if (v) return v; v = { n: 0, rue: [], q: [[], []], monts: [], o: {} }; if (VILLES.size > 1) VILLES.delete(VILLES.keys().next().value); VILLES.set(h, v);
     const get = (pose, quoi, o) => { v.n++; RIG.ask('cite', [quoi, h, o], (s) => { pose(s); v.n--; }); };
@@ -20,7 +20,7 @@
   }
   function memo(M, k, max, quoi, h, o) { let e = M.get(k); if (!e) { e = {}; if (M.size >= max) M.delete(M.keys().next().value); M.set(k, e); RIG.ask('cite', [quoi, h, o], (s) => { e.c = peint(s); }, { front: true }); } return e.c; }
   const ciel = (h, W, H) => memo(CIELS, h + W + ',' + H, 4, 'ciel', h, { W, H }), batiment = (h, id, n) => memo(BATS, h + id + n, 40, 'bat', h, { id, n, max: root.DATA.batiments[id].max });
-  const demande = (c) => { const g = c.slot === 'arme' ? c.famille || 'lame' : c.slot, k = g + c.t; let i = ITEMS.get(k); if (!i) ITEMS.set(k, (i = toCanvas(RIG.flatten(RIG.ITEMS.item(g, c.t, 16))))); return i; };
+  const demande = (c) => { const g = c.slot === 'arme' ? c.famille || 'lame' : c.slot, k = g + c.t; let i = ITEMS.get(k); if (!i) { ITEMS.set(k, (i = {})); RIG.ask('item', [g, c.t, 16], (f) => { i.c = toCanvas(RIG.flatten(f)); }, { front: true }); } return i.c; };
   /* une bouffée de fumée : trois tailles, bord découpé */
   const bouffee = (r, col) => { const k = r + col; let c = PUFF.get(k); if (!c) { const n = r * 2 + 3, s = { w: n, h: n, px: new Uint32Array(n * n) }, [a, b, d] = RIG.hex(col), v = ((d << 16) | (b << 8) | a) >>> 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const e = Math.hypot(x - r - 1, y - r - 1) + (noise(x * .9 + r, y * .9) - .5) * 1.4; if (e <= r) s.px[y * n + x] = (((y - r) < -r * .2 ? 235 : 170) << 24 | v) >>> 0; } PUFF.set(k, (c = toCanvas(s))); } return c; };
 
@@ -33,15 +33,16 @@
   const ATTENTE = { maera: ['croise', 'regard'], dorn: ['reflechit', 'essuie', 'croise'], nim: ['croise', 'regard', 'salue'], aubin: ['salue', 'parle', 'reflechit'], ysolde: ['reflechit', 'croise'], oswin: ['registre', 'lit'] }, PLACES = [[82, 1], [113, -1], [142, -1]], PORTES = [-22, 564, 136, 178, 224];
   /* lampes de la rue : elles éclairent les gens qui passent */
   const LAMPES = [[25, -20, 38, '#ff8a34', 1], [95, -32, 30, '#ffb050', .8], [124, -36, 24, '#ffb050', .7], [224, -26, 30, '#ffa448', .9], [286, -44, 34, '#ffb050', .6], [366, -42, 26, '#ffb050', .7], [404, -32, 32, '#ff8a34', .9], [450, -60, 34, '#38c8ff', .5], [496, -32, 32, '#ff8a34', .9], [532, -32, 32, '#ff8a34', .8], [546, -42, 28, '#ffb050', .7]].map(([x, y, r, c, i]) => ({ X: x, Y: y, x: 0, y: 0, z: 16, r, c: RIG.hex(c), i: 0, i0: i }));
+  const CAISSE = () => [136, -20]; // l'or livré file vers la porte de la boutique
   let dernier = null; // le chantier en cours garde son échafaudage
 
   SCENES.cite = class extends Scene {
     entrer() {
-      this.gens = []; this.clients = {}; this.amis = {}; this.liste = []; this.monte = null; this.toggle = 0; this.ordre = 0; this.h = humeur(this.p); this.v = ville(this.h); this.feux = []; this.L1 = [null]; this.o = { lights: [], rimK: .5 }; this.on = Object.assign({}, this.o, { lights: null }); this.r = {};
+      this.gens = []; this.clients = {}; this.amis = {}; this.monte = null; this.toggle = 0; this.h = humeur(this.p); this.v = ville(this.h); this.L1 = [null]; this.o = { lights: [], rimK: .5 };
       this.mir = document.createElement('canvas'); this.taille(); const s = this.s; if (!dernier) dernier = IDS[(Object.values(s.batiments).reduce((a, b) => a + b, 0) || 0) % 6];
-      this.section = this.voulue(); this.cam = this.arret() - (this.calme ? 0 : 34); this.vcam = 0; this.mannequin = this.ajoute(new Acteur('mannequin', 350, 1), 'objet'); this.ane = this.ajoute(new Acteur('ane', 374, -5), 'objet'); this.sync(true); this.peupler(); this.ecouteur = rnd(4, 9);
+      this.section = this.voulue(); this.cam = this.arret() - (this.calme ? 0 : 34); this.vcam = 0; this.mannequin = this.ajoute(new Acteur('mannequin', 350, 1), 'objet'); this.ane = this.ajoute(new Acteur('ane', 374, -5), 'objet'); this.sync(true); this.peupler();
     }
-    get pret() { return !!(this.v && !this.v.n && ciel(this.h, this.W, this.H)); }
+    get pret() { this.fond = ciel(this.h, this.W, this.H) || this.fond; return !!(this.v && !this.v.n && this.fond); }
     get R() { return this.H - this.eau - C.BAS; }                               // la ligne des pieds
     taille() { const { W, H } = this.st; this.eau = Math.round(H < 95 ? -5 + (H - 60) * .42 : Math.min(42, 10 + (H - 95) * .2)); // très bas : plus de canal, on garde les visages
       this.sink = Math.max(0, 150 - H); this.rise = Math.max(0, H - 150); this.mir.width = W; this.mir.height = H; this.mx = this.mir.getContext('2d'); this.mx.imageSmoothingEnabled = false; this.vk = ''; if (this.section) this.cam = clamp(this.cam, 0, C.LONG - W); }
@@ -69,12 +70,12 @@
     /* ---------- la rue ---------- */
     peupler() { const n = this.s.vogue > 0 ? 6 : 3, T = foule(); this.pas = []; for (let i = 0; i < n; i++) this.passe(T[i], true, i >= 3); const g = this.passe(GARDE(), true); g.garde = true; g.a.x = 330; g.vise = 200; g.v = 17; g.a.y = -4; for (const [i, k] of GAMINS.entries()) { const q = this.passe(k, false); q.gamin = i; q.a.x = -40 - i * 22; q.vise = 580; q.v = 62; q.a.y = 3; q.attente = rnd(2, 5); } }
     passe(T, partout, chaland) { const a = this.ajoute(new Acteur('humain', 0, -4, T), 'passant'), q = { a, v: rnd(19, 26), chaland, attente: 0, lum: 1 }; this.pas.push(q); if (partout) { a.x = rnd(10, 540); this.destine(q); } return q; }
-    destine(q) { const a = q.a; if (q.garde) q.vise = q.vise < 300 ? 530 : 200; else if (q.chaland) q.vise = Math.abs(a.x - 136) < 6 ? un([-22, 178, 224, 564]) : 136; else do q.vise = un(PORTES); while (Math.abs(q.vise - a.x) < 60); if (!q.garde) a.y = un([-5, -4, -3, 4]); if ([136, 178, 224].includes(q.vise)) a.y = -6; a.flip = q.vise < a.x; a.play('marche', { speed: q.v / 23, t: Math.random() }); this.ordre = 1; q.halte = null; if (Math.random() < .5) { const h = un([48, 166, 206, 402, 420]); if ((h - a.x) * (q.vise - h) > 0) q.halte = h; } }
+    destine(q) { const a = q.a; if (q.garde) q.vise = q.vise < 300 ? 530 : 200; else if (q.chaland) q.vise = Math.abs(a.x - 136) < 6 ? un([-22, 178, 224, 564]) : 136; else do q.vise = un(PORTES); while (Math.abs(q.vise - a.x) < 60); if (!q.garde) a.y = un([-5, -4, -3]); if ([136, 178, 224].includes(q.vise)) a.y = -6; a.flip = q.vise < a.x; a.play('marche', { speed: q.v / 23, t: Math.random() }); q.halte = null; if (Math.random() < .5) { const h = un([48, 166, 206, 402, 420]); if ((h - a.x) * (q.vise - h) > 0) q.halte = h; } }
     marche(q, dt) {
       const a = q.a; if (q.attente > 0) { q.attente -= dt; if (q.attente > 0) return; if (q.gamin != null) { a.play('course', { speed: 1.1 }); a.flip = q.vise < a.x; a.hidden = false; } else if (q.pause) { q.pause = false; a.play('marche', { speed: q.v / 23 }); a.flip = q.vise < a.x; } else { a.hidden = false; if (a.x > 0 && !q.garde && Math.random() < .5) a.x = un(PORTES); this.destine(q); } return; }
       const d = Math.sign(q.vise - a.x); a.x += d * q.v * dt; const porte = !q.garde && q.vise > 0 && q.vise < 560; q.lum = porte ? clamp(Math.abs(q.vise - a.x) / 14, 0, 1) : 1;
       if (q.halte != null && (a.x - q.halte) * d > 0) { q.halte = null; q.pause = true; q.attente = rnd(1.6, 3.4); a.play(un(['regard', 'reflechit', 'croise'])); return; }
-      if ((q.vise - a.x) * d <= 0) { if (q.garde) { q.attente = 3; a.play('regard'); if (!a.C) a.play('repos'); return; } a.hidden = true; q.attente = q.gamin != null ? 8 + (a.x > 0 ? rnd(4, 14) : rnd(4, 14)) : q.chaland ? rnd(.6, 2.4) : rnd(1.5, 6); if (q.gamin != null) { q.vise = q.vise > 0 ? -60 : 580; if (q.gamin) q.attente = this.gt + .4; else this.gt = q.attente; } }
+      if ((q.vise - a.x) * d <= 0) { if (q.garde) { q.attente = 3; a.play('regard'); if (!a.C) a.play('repos'); return; } a.hidden = true; q.attente = q.gamin != null ? rnd(12, 22) : q.chaland ? rnd(.6, 2.4) : rnd(1.5, 6); if (q.gamin != null) { q.vise = q.vise > 0 ? -60 : 580; if (q.gamin) q.attente = this.gt + .4; else this.gt = q.attente; } }
     }
 
     /* ---------- la stèle : les rangs, le sien en or, les vaincus barrés ---------- */
@@ -86,14 +87,14 @@
     /* ---------- événements ---------- */
     evenement(e) {
       if (e.type === 'batiment') { const id = e.k; if (!IDS.includes(id)) return; dernier = id; this.monte = { id, n: e.niv, t: 0, coups: 0 }; batiment(this.h, id, e.niv); }
-      else if (e.type === 'livraison') { const q = this.clients[e.client]; if (q) { const x = q.a.x; this.fx.star(x, -34, 14, or); this.fx.sparks(x, -34, 16, or, { v0: 40, v1: 130 }); for (let i = 0; i < 4; i++) this.fx.loot(x, -26, RIG.LOOT.or, { floor: 2 }); } }
+      else if (e.type === 'livraison') { const q = this.clients[e.client]; if (q) { const x = q.a.x; this.fx.star(x, -34, 14, or); this.fx.sparks(x, -34, 16, or, { v0: 40, v1: 130 }); for (let i = 0; i < 4; i++) this.fx.loot(x, -26, RIG.LOOT.or, { floor: 2, delay: .7 + i * .08, to: CAISSE }); } }
       else if (e.type === 'rang') { this.fx.ring(C.STELE.x, -56, 46, ['#ffffff', '#bff4ff', '#4fb4ff'], {}); this.fx.sparks(C.STELE.x, -56, 24, ['#ffffff', '#bff4ff', '#4fb4ff'], { v0: 50, v1: 160 }); this.eclair(.3, '#bff4ff'); }
       else if (e.type === 'expedition:retour') this.fx.dust(374, 0, 10, POUSSE, { w: 16 }); if (/^(commande|livraison|client|equipe|expedition|rang|renaissance)/.test(e.type)) this.sync();
     }
     chantier(dt) {
       const m = this.monte; if (!m) return; m.t += dt; const k = IDS.indexOf(m.id), x = C.LOT0 + C.PAS * k, y = C.SOL2 - C.HAUT;
       for (; m.coups < 3 && m.t > .12 + m.coups * .24; m.coups++) { const h = -14 - m.coups * 11; this.fx.sparks(x + 9 - m.coups * 6, y + h, 9, ['#ffffff', '#ffe9a0', '#ffa040', '#8a3a20'], { v0: 30, v1: 110 }); this.fx.star(x + 9 - m.coups * 6, y + h, 7, or); this.fx.dust(x, y, 6, POUSSE, { w: 14 }); this.secouer(1.4); }
-      if (!m.pose && m.t > .86) { m.pose = true; this.secouer(3.4); this.arret(.05); this.fx.dust(x, y, 26, POUSSE, { w: 20, s: 1.6 }); this.fx.ring(x, y - 2, 34, or, { sq: .3 }); this.lueur(x, this.R + y - 26, '#ffc060', 1, 40, .5); this.fx.sparks(x, y - 40, 22, or, { v0: 40, v1: 150, spread: 1.6 }); } if (m.t > 2.2) this.monte = null;
+      if (!m.pose && m.t > .86) { m.pose = true; this.secouer(3.4); this.arret(.05); this.fx.dust(x, y, 26, POUSSE, { w: 20, s: 1.6 }); this.fx.ring(x, y - 2, 34, or, { sq: .3 }); this.lueur(x - this.cam, this.R + y - 26, '#ffc060', 1, 40, .5); this.fx.sparks(x, y - 40, 22, or, { v0: 40, v1: 150, spread: 1.6 }); } if (m.t > 2.2) this.monte = null;
     }
 
     avancer(dt, reel) {
@@ -102,7 +103,7 @@
       if (this.hv && this.hv !== this.h && !ville(this.hv).n && ciel(this.hv, this.W, this.H)) { this.h = this.hv; this.v = ville(this.h); this.vk = ''; this.veil = .5; }
       for (const id in this.clients) { const q = this.clients[id], a = q.a; q.t -= dt; if (q.etat === 'vient') { a.x -= 30 * dt; if (a.x <= a.cible) { a.x = a.cible; q.etat = 'la'; this.patiente(id); } } else if (q.etat === 'part') { if (q.go) { a.x += 30 * dt; if (a.x > 178) { this.retire(a); delete this.clients[id]; } } } else if (q.t <= 0 && a.C.loop) this.patiente(id); }
       for (const id in this.amis) { const a = this.amis[id]; if (a.pause > 0 && (a.pause -= dt) <= 0) this.frappe(a); } for (const q of this.pas) this.marche(q, dt); for (const a of this.gens) if (!a.hidden) a.update(dt); this.chantier(dt);
-      if (Math.random() < dt * 3) this.fx.ember(rnd(16, 34), rnd(-34, -24), { vx: rnd(-3, 5), vy: rnd(-24, -10) }); if ((this.ecouteur -= dt) < 0) { this.ecouteur = rnd(5, 11); this.saut = 0; } if (this.saut != null && (this.saut += dt) > 1) this.saut = null;
+      if (Math.random() < dt * 3) this.fx.ember(rnd(16, 34), rnd(-34, -24), { vx: rnd(-3, 5), vy: rnd(-24, -10) });
     }
 
     /* ---------- le dessin ---------- */
@@ -111,7 +112,7 @@
     fumee(l, ox, oy, k, col) { const { ctx, W } = this.st, t = this.t; for (let i = 0; i < l.length; i++) { const [x, y, n] = l[i], X = x + ox; if (X < -26 || X > W + 26) continue; for (let j = 0; j < 4; j++) { const u = (t * (.1 + (i % 3) * .02) + j * .25 + i * .37) % 1, r = Math.max(1, Math.round((.8 + u * 2.6) * n * k)); if (r > 7) continue; ctx.globalAlpha = Math.ceil((1 - u) * 4) / 4 * .5; const c = bouffee(r, col); ctx.drawImage(c, Math.round(X + u * u * 24 * k + Math.sin(u * 5 + i) * 1.6) - r - 1, Math.round(y + oy - u * 34 * k) - r - 1); } } ctx.globalAlpha = 1; }
     drapeau(x, y, k) { const { ctx } = this.st, t = this.t; if (x < -12 || x > this.W) return; const l = k < 1 ? 5 : k > 1 ? 10 : 7, h = k < 1 ? 2 : k > 1 ? 5 : 3; ctx.fillStyle = '#2c3250'; ctx.fillRect(Math.round(x), Math.round(y) - (k < 1 ? 4 : 7), 1, k < 1 ? 4 : 7); for (let i = 0; i < l; i++) { ctx.fillStyle = k > 1 ? (i % 4 === 2 ? '#a8c8f4' : '#4c6cb8') : i % 3 === 2 ? '#ec6a50' : '#cf3f3c'; ctx.fillRect(Math.round(x) + 1 + i, Math.round(y - (k < 1 ? 4 : 7) + Math.sin(t * 6 - i * .8 + x) * i * .16), 1, h - (i > l - 3 ? 1 : 0)); } }
     lointain() {
-      const { ctx, W, H } = this.st, G = this.R, M = C.HUMEURS[this.h], t = this.t, cam = this.cam, v = this.v; ctx.drawImage(ciel(this.h, W, H) || this.vieuxCiel, 0, 0);
+      const { ctx, W, H } = this.st, G = this.R, M = C.HUMEURS[this.h], t = this.t, cam = this.cam, v = this.v; ctx.drawImage(this.fond, 0, 0);
       if (M.etoiles) { ctx.fillStyle = '#ffffff'; for (let i = 0; i < 46; i++) { const a = hash2(i, 7), k = Math.sin(t * (1 + a * 2) + i * 1.7); if (k < -.3) continue; ctx.globalAlpha = M.etoiles * (k > .8 ? 1 : .55); ctx.fillRect(Math.round(hash2(i, 1) * 260 - cam * .02), Math.round(hash2(i, 3) ** 1.4 * (H - 50)), 1, 1); } const u = (t + 3) % 17 / .7; if (this.h === 'nuit' && u < 1) for (let i = 0; i < 10; i++) { ctx.globalAlpha = 1 - i / 10; ctx.fillRect(Math.round(W * .5 - u * 60 + i * 2), Math.round(8 + u * 20 - i * .7), 2, 1); } ctx.globalAlpha = 1; }
       this.st.tile(v.nuages, 30 - cam * .04 + t * (this.h === 'pluie' ? 5 : 1.6), G - 118 + this.sink * .7 - this.rise * .5); if (this.h === 'pluie') this.st.tile(v.nuages, 170 - cam * .05 + t * 7, G - 134 + this.sink * .7 - this.rise * .7);
       const y0 = Math.round(G - C.HMONT + 14 + this.sink * .42 - this.rise * .16); ctx.fillStyle = M.brume; ctx.fillRect(0, G - 34, W, 34); for (let i = 0; i < 3; i++) { const c = v.monts[i], x = Math.round(MONTS[i] - 20 - cam * .06); ctx.drawImage(c, x, y0); for (const [a, b] of c.feu) this.feu(a - MONTS[i] + x, b + y0, 2); for (const [a, b, k] of c.dra) this.drapeau(a - MONTS[i] + x, b + y0, k); }
@@ -171,11 +172,11 @@
       this.st.clear(); this.gens.sort((a, b) => a.y - b.y || a.x - b.x); let table = false; for (const a of this.gens) { if (!table && a.y > 0) { table = true; this.table(O, G, cam); } if (table === false && a.role === 'ami' && a.y === 0) this.pose(O.tabouret.brut, a.x - 10 - cam, G - 15); this.personne(a); } if (!table) this.table(O, G, cam); this.fx.draw(px, W, H, -cam, G); this.fx.stars(px, W, H, -cam, G); this.st.flush();
       this.commandes(cam, G); const xp = 536 - Math.round(cam); if (xp < W && xp > -60) { ctx.drawImage(v.porte, xp, G - C.HAUT); }
       this.lumieres(cam, G, M); this.canal(); if (dx || dy) ctx.setTransform(1, 0, 0, 1, 0, 0); this.devant(cam, G, M); if (this.h === 'pluie') { ctx.fillStyle = '#c4dce8'; ctx.globalAlpha = .4; for (let i = 0; i < 60; i++) { const y = (hash2(i, 2) * 320 + t * (230 + i % 5 * 20)) % (H + 20) - 10; ctx.fillRect(Math.round((hash2(i, 4) * 320 - y * .16 - cam * 1.1) % W + W) % W, Math.round(y), 1, 5); } ctx.globalAlpha = 1; }
-      this.halos(-cam * 0, 0); const k = W + ',' + H + this.h; if (this.vk !== k) { this.vk = k; this.vig = toCanvas(RIG.DECOR.vignette(W, H, M.shade, .42, 1)); } ctx.drawImage(this.vig, 0, 0);
+      this.halos(); const k = W + ',' + H + this.h; if (this.vk !== k) { this.vk = k; this.vig = toCanvas(RIG.DECOR.vignette(W, H, M.shade, .42, 1)); } ctx.drawImage(this.vig, 0, 0);
     }
     table(O, G, cam) { const n = this.chopes, x = 262 - cam; if (x > this.W || x < -60) return; if (!Object.values(this.amis).some((a) => a.x === 316)) this.pose(O.tabouret.brut, 308 - cam, G - 15); this.pose(O.table.brut, x, G - 21); n.forEach((p, i) => this.pose((p ? O.chope : O.retournee).brut, x + 6 + i * 11 + (n.length < 3 ? i * 8 : 0), G - 27)); }
     /* ce que chacun est venu commander */
-    commandes(cam, G) { if (G < 60) return; const { ctx, W } = this.st; for (const id in this.clients) { const q = this.clients[id]; if (q.etat !== 'la' || !q.cmd) continue; const nain = q.a.tenue.allure.corps === 'nain', x = Math.round(q.a.x - cam) - 10, y = Math.max(1, Math.round(G - (nain ? 62 : 72) + Math.sin(this.t * 2 + q.place * 2) * 1.2)); if (x < -20 || x > W) continue; ctx.fillStyle = '#2a1424'; ctx.fillRect(x, y, 20, 18); ctx.fillRect(x + 8, y + 18, 4, 2); ctx.fillStyle = '#f0dcb0'; ctx.fillRect(x + 1, y + 1, 18, 16); ctx.fillStyle = '#fff4d4'; ctx.fillRect(x + 1, y + 1, 18, 1); ctx.fillStyle = '#c49a68'; ctx.fillRect(x + 1, y + 16, 18, 1); ctx.fillRect(x + 9, y + 17, 2, 2); ctx.drawImage(demande(q.cmd), x + 2, y + 1); } }
+    commandes(cam, G) { if (G < 60) return; const { ctx, W } = this.st; for (const id in this.clients) { const q = this.clients[id]; if (q.etat !== 'la' || !q.cmd) continue; const nain = q.a.tenue.allure.corps === 'nain', x = Math.round(q.a.x - cam) - 10, y = Math.max(1, Math.round(G - (nain ? 62 : 72) + Math.sin(this.t * 2 + q.place * 2) * 1.2)); if (x < -20 || x > W) continue; ctx.fillStyle = '#2a1424'; ctx.fillRect(x, y, 20, 18); ctx.fillRect(x + 8, y + 18, 4, 2); ctx.fillStyle = '#f0dcb0'; ctx.fillRect(x + 1, y + 1, 18, 16); ctx.fillStyle = '#fff4d4'; ctx.fillRect(x + 1, y + 1, 18, 1); ctx.fillStyle = '#c49a68'; ctx.fillRect(x + 1, y + 16, 18, 1); ctx.fillRect(x + 9, y + 17, 2, 2); const i = demande(q.cmd); if (i) ctx.drawImage(i, x + 2, y + 1); } }
     lumieres(cam, G, M) {
       const { ctx, W } = this.st, t = this.t, v = this.v, y0 = G - C.HAUT, k = M.lampe; ctx.globalCompositeOperation = 'lighter'; const fl = (s) => .8 + noise(t * 5, s) * .4; this.halo(25 - cam, G - 20, 34, '#ff7a24', (.35 + k * .4) * fl(1));
       if (k) { for (let i = 0; i < 4; i++) for (const [x, y, r] of v.rue[i].lam) this.halo(x - cam, y + y0, r > 26 ? 20 : 14, '#ffa040', .75 * k * fl(x)); for (const x of [215, 95]) this.halo(x - cam, G - 34, 30, '#ff9a3c', .3 * k); this.halo(C.STELE.x - cam, G - 58, 40, '#2a9cff', .4 * k); for (const [x, y] of v.porte.lam) this.halo(x - cam, y + y0, 20, '#ffa040', .8 * k * fl(x)); for (let i = 0; i < 7; i++) this.halo(257 + i * 13 - cam, G - 56 - Math.abs(i - 3) * 1.4, 9, ['#ff7a4a', '#ffc050', '#5ad090'][i % 3], .55 * k); }

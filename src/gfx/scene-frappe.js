@@ -1,6 +1,7 @@
 /* scene-frappe.js : le cœur du jeu. Gros plan sur l'enclume : les anneaux, le marteau, la pièce qui prend forme, le choix,
    le coup de plus, la trempe. La scène ne décide de rien : elle lit p.frappe et s.enclume, et suit les événements forge:*.
-   params : { mode: 'renfort', objet } la pièce finie, froide, un seul anneau ; { mode: 'noir', objet? } l'Éveil.
+   params : { mode: 'renfort', objet } la pièce finie, froide, un seul anneau ; { mode: 'noir', objet? } l'Éveil ;
+   { mode: 'braise' } l'écran titre et la renaissance : foyer, lingot, marteau, sans lire s.enclume ni rien écrire.
    abreger() finit l'animation en cours (vrai s'il y en avait une) ; occupe : vrai tant qu'elle joue. */
 (function (root) {
   'use strict';
@@ -68,10 +69,10 @@
       if (this.mode === 'noir') { this.lum = 1.1; this.lumB = Math.min(1, this.nb / this.chant.length); }
     }
     choc(X, Y, note, k) {
-      const fx = this.fx, g = this.gerbe, haut = Math.max(27, Y - 88), n = note === 2 ? 13 : note ? 9 : 0; fx.n.length = 0; this.jet = Array.from({ length: n }, (_, i) => [Math.PI * (1.04 + .92 * (i + rnd(.1, .9)) / n), (note === 2 ? 64 + k * 34 : 46) * (i & 1 ? rnd(.45, .7) : rnd(.8, 1.15)), 5.4]);
-      if (note === 2) { this.arret(.05); this.secouer(3 + k * 3); this.ecl = 1; this.balai = 0; this.eclair(.1 + k * .14); fx.star(X, Y, 30 + k * 10, g, { life: .2 }); fx.ring(X, Y, 62 + k * 26, g, { life: .42, sq: .5 }); this.gerber(X, Y, 60 + (k * 50 | 0), g, { spread: 1.4, v0: 120, v1: 380 + k * 150, g: 420, life: 1 }); fx.sparks(X, Y, 14, g, { spread: 1.7, v0: 60, v1: 160, g: 300, life: 1.1, floor: this.y0 - 1 }); for (let i = 0; i < 10; i++) fx.ember(X + rnd(-20, 20), Y, { vy: rnd(-90, -30), life: rnd(.8, 1.7), big: 1 }); fx.mot(this.cx, haut, 'PARFAIT', 'parfait', 28); this.lueur(X, Y, '#ffd890', 1, 60, .3); }
-      else if (note === 1) { this.arret(.03); this.secouer(1.8); this.ecl = Math.max(this.ecl, .55); fx.star(X, Y, 20, g); this.gerber(X, Y, 36, g, { spread: 1.4, v0: 80, v1: 260, g: 380, life: .6 }); fx.mot(this.cx, haut, 'BIEN', 'bien', 28); this.lueur(X, Y, '#ffa850', .7, 40, .2); }
-      else { this.secouer(2.4); this.ecl = Math.max(this.ecl, .16); this.grince = .2; fx.sparks(X + 6, Y, 13, ROUILLE, { a: -.5, spread: .6, v0: 50, v1: 150, g: 460, life: .42 }); this.gerber(X + 6, Y, 12, TERNE, { a: -.9, spread: 1, v0: 60, v1: 170, g: 520, life: .6, floor: this.y0 - 1 }); fx.dust(X, Y, 4, ['#8a7a80', '#5c4650'], { w: 10 }); fx.mot(this.cx, haut, 'RATÉ', 'rate', 28); }
+      const fx = this.fx, dit = (...a) => { if (this.params.mode !== 'braise') fx.mot(...a); }, g = this.gerbe, haut = Math.max(27, Y - 88), n = note === 2 ? 13 : note ? 9 : 0; fx.n.length = 0; this.jet = Array.from({ length: n }, (_, i) => [Math.PI * (1.04 + .92 * (i + rnd(.1, .9)) / n), (note === 2 ? 64 + k * 34 : 46) * (i & 1 ? rnd(.45, .7) : rnd(.8, 1.15)), 5.4]);
+      if (note === 2) { this.arret(.05); this.secouer(3 + k * 3); this.ecl = 1; this.balai = 0; this.eclair(.1 + k * .14); fx.star(X, Y, 30 + k * 10, g, { life: .2 }); fx.ring(X, Y, 62 + k * 26, g, { life: .42, sq: .5 }); this.gerber(X, Y, 60 + (k * 50 | 0), g, { spread: 1.4, v0: 120, v1: 380 + k * 150, g: 420, life: 1 }); fx.sparks(X, Y, 14, g, { spread: 1.7, v0: 60, v1: 160, g: 300, life: 1.1, floor: this.y0 - 1 }); for (let i = 0; i < 10; i++) fx.ember(X + rnd(-20, 20), Y, { vy: rnd(-90, -30), life: rnd(.8, 1.7), big: 1 }); dit(this.cx, haut, 'PARFAIT', 'parfait', 28); this.lueur(X, Y, '#ffd890', 1, 60, .3); }
+      else if (note === 1) { this.arret(.03); this.secouer(1.8); this.ecl = Math.max(this.ecl, .55); fx.star(X, Y, 20, g); this.gerber(X, Y, 36, g, { spread: 1.4, v0: 80, v1: 260, g: 380, life: .6 }); dit(this.cx, haut, 'BIEN', 'bien', 28); this.lueur(X, Y, '#ffa850', .7, 40, .2); }
+      else { this.secouer(2.4); this.ecl = Math.max(this.ecl, .16); this.grince = .2; fx.sparks(X + 6, Y, 13, ROUILLE, { a: -.5, spread: .6, v0: 50, v1: 150, g: 460, life: .42 }); this.gerber(X + 6, Y, 12, TERNE, { a: -.9, spread: 1, v0: 60, v1: 170, g: 520, life: .6, floor: this.y0 - 1 }); fx.dust(X, Y, 4, ['#8a7a80', '#5c4650'], { w: 10 }); dit(this.cx, haut, 'RATÉ', 'rate', 28); }
     }
 
     /* une gerbe déjà ouverte à la première image */
@@ -195,7 +196,7 @@
     /* les anneaux : la cible ne bouge pas, l'anneau se referme sur elle */
     anneaux(px, W, H) {
       const p = this.p.frappe; if (!p || this.fin || this.arr < .5) return; const t = p.t || 0, L = p.anneaux || [], e = p.encore;
-      if (e && e.note == null) { if (!this.pos.e) this.pos.e = this.lieu(.5); this.anneau(px, W, H, this.pos.e, (e.a - t) / e.vole, e.a - t, 1.25, true); }
+      if (e && e.note == null) { if (!this.pos.e) this.pos.e = this.P.a.debout ? [this.cx, this.milieu] : this.lieu(.5); this.anneau(px, W, H, this.pos.e, (e.a - t) / e.vole, e.a - t, 1.25, true); }
       let der = -1, pre = -1; for (let i = 0; i < L.length; i++) if (L[i].note == null && t > L[i].a - L[i].vole && t < L[i].a + 200) { der = i; if (pre < 0) pre = i; } for (let i = der; i >= pre && i >= 0; i--) { const a = L[i]; if (a.note != null || (this.tc < .13 && (a.a - t) / a.vole > .6)) continue; const n = (this.base || 0) + i, q = this.pos[n] || (this.pos[n] = this.lieu(a.x)); this.anneau(px, W, H, q, (a.a - t) / a.vole, a.a - t, 1, i === pre); }
     }
     anneau(px, W, H, [x, y], u, reste, k, premier) {

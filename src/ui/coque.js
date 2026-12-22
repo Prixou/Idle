@@ -44,6 +44,7 @@
     KIT.defile(Z.panneau); appliquer(); gestes(); if (root.ResizeObserver) new root.ResizeObserver(() => { mesurer(); if (vue) vue.taille(); }).observe(app); mesurer();
   }
   /* La scène : 31 % de l'écran, 60 % pour une frappe ou un boss, 120 px sur un très petit écran. */
+  UI.mesurer = () => mesurer(); // un mode qui veut changer la hauteur de sa scène en route
   function mesurer() {
     const H = app.clientHeight || 700, m = E.mode, e = ecrans[E.lieu]; let h = m ? (m.def.hauteur ? m.def.hauteur(H) : H * 0.6) : H < 620 ? (e && e.petit) || 120 : Math.min(300, H * ((e && e.part) || 0.31)); h = Math.round(h / 2) * 2;
     if (h === hScene) return; hScene = h; Z.scene.style.height = h + 'px'; if (vue) vue.hauteur(h);
@@ -96,7 +97,7 @@
   UI.ouvrir = (nom, params) => {
     const def = feuilles[nom]; if (!def) return null; const f = { nom, def, params: params || {} }, t = KIT.tiroir('', { titre: def.titre || nom, pied: ' ', hote: app, fermeture: () => { f.clos = true; const i = E.feuilles.indexOf(f); if (i >= 0) E.feuilles.splice(i, 1); if (def.sortir) def.sortir(UI.s, f.params); sale = true; } });
     f.el = t.el; f.ferme = t.ferme; f.corps = t.el.querySelector('.k-tiroir__corps'); f.pied = t.el.querySelector('.k-tiroir__pied'); f.pied.textContent = ''; t.el.classList.add('j-feuille'); if (def.cls) t.el.classList.add(def.cls);
-    E.feuilles.push(f); if (def.entrer) def.entrer(UI.s, f.params); UI.son('onglet'); rendre(); return f;
+    E.feuilles.push(f); if (def.entrer) def.entrer(UI.s, f.params); UI.son('onglet'); rendre(); setTimeout(() => { if (!f.clos && KIT.defile) KIT.defile(f.corps); }, 30); return f; // l'ombre « il reste à lire »
   };
   UI.fermer = () => { const f = E.feuilles[E.feuilles.length - 1]; if (f) f.ferme(); };
   UI.fermerTout = () => { while (E.feuilles.length) E.feuilles[E.feuilles.length - 1].ferme(); };
@@ -166,7 +167,7 @@
     if (txt) { try { s = J.relire(txt, Date.now()); } catch (e) { console.error(e); } if (s && !/"v":2/.test(txt.slice(0, 40)) && !memoire.lire('enclume-v1')) memoire.ecrire('enclume-v1', txt); if (s) memoire.ecrire(SECOURS, txt); else { memoire.ecrire('enclume-illisible', txt); const sec = memoire.lire(SECOURS); if (sec) try { s = J.relire(sec, Date.now()); } catch (e) { console.error(e); } } }
     return s;
   }
-  UI.prendre = (s) => { UI.s = s; E.sections = {}; E.lieu = 'forge'; for (const k in E) if (!['lieu', 'sections', 'mode', 'feuilles'].includes(k)) delete E[k]; orVu = null; guide = null; file.length = 0; if (vue) vue.etat(s); if (UI.apresPrise) UI.apresPrise(s); sale = true; };
+  UI.prendre = (s) => { UI.s = s; if (s.enclume && s.enclume.phase === 'fini') J.forge.ranger(s); E.sections = {}; E.lieu = 'forge'; for (const k in E) if (!['lieu', 'sections', 'mode', 'feuilles'].includes(k)) delete E[k]; orVu = null; guide = null; file.length = 0; if (vue) vue.etat(s); if (UI.apresPrise) UI.apresPrise(s); sale = true; };
   UI.recommencer = () => { UI.reglages.vus = {}; UI.garderReglages(); UI.prendre(J.nouvelle(Date.now())); UI.sauver(); };
   /* le jeu ouvert dans deux onglets : celui qu'on regarde reprend toujours la partie la plus récente */
   function ailleurs() { if (UI.sansSauver) return; const txt = memoire.lire(CLE); if (!txt || txt === ecrit) return; try { const s = J.relire(txt, Date.now()); if (s && s.vu >= UI.s.vu) { if (E.mode) UI.sortir(); UI.fermerTout(); ecrit = txt; UI.prendre(s); } } catch (e) { console.error(e); } }

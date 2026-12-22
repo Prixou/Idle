@@ -27,8 +27,6 @@
   };
   const vendu = (r) => { UI.regret(`${r.n > 1 ? `${UI.n(r.n)} pièces vendues` : 'Vendue'} : <b class="t-or">+${UI.n(r.or)}</b> or`, 'or'); }, fondu = (r) => { UI.regret(`${r.n > 1 ? `${UI.n(r.n)} pièces fondues` : 'Fondue'} : <b class="r-2">+${UI.n(r.eclats)}</b> ${r.eclats > 1 ? 'éclats' : 'éclat'}`, 'eclats'); };
 
-  /* mes feuilles disent quand il reste à lire dessous (UI.feuilletee sert aussi au carnet et aux réglages) */
-  UI.feuilletee = (id, def) => { const e = def.entrer; def.entrer = (s, p) => { if (e) e(s, p); const f = UI.etat.feuilles[UI.etat.feuilles.length - 1]; if (f && KIT.defile) apres(30, () => KIT.defile(f.corps)); }; UI.feuille(id, def); };
 
   // ================================================================== la fiche
   function outils(s, o, meilleure) { // ce que l'on peut faire d'autre avec elle, dans l'ordre où l'on en a envie
@@ -36,9 +34,9 @@
     if (!porte && !meilleure) b('porter', 'porter', 'Porter'); if (meilleure && a.renfort) b('vers-renforcer', 'renforcer', 'Renforcer');
     if (o.q >= 4) b('vers-refonte', 'refondre', 'Refondre'); if (o.runes.length) b('vers-regraver', 'regraver', 'Regraver'); if (o.q >= 4) b('vers-renommer', 'renommer', 'Renommer'); return l;
   }
-  UI.feuilletee('fiche', {
+  UI.feuille('fiche', {
     titre: 'La pièce', cls: 'fe-fiche',
-    entrer(s, p) { const o = pieceDe(s, p); if (o && o.neuf && !p.objet) o.neuf = false; if (o && s.porte[o.slot] !== o.id) UI.partage.heros = { essai: o }; },
+    entrer(s, p) { const o = pieceDe(s, p); if (o && o.neuf && !p.objet) J.regarder(s, o.id); if (o && s.porte[o.slot] !== o.id) UI.partage.heros = { essai: o }; },
     sortir() { UI.partage.heros = null; },
     rendre(s, p) {
       const o = pieceDe(s, p); if (!o) return perdue(); const lu = !!p.objet && !J.objet(s, o.id), porte = s.porte[o.slot] === o.id; let note = '';
@@ -73,7 +71,7 @@
   const echelle = (o, cible) => `<ol class="fe-echelle" aria-label="Renfort +${o.plus} sur 10">${Array.from({ length: Rf.max }, (_, i) => { const n = i + 1; return `<li class="${n <= o.plus ? 'is-faite' : n === cible ? 'is-encours' : ''}${n === Rf.palier ? ' is-palier' : ''}"><b>${n}</b></li>`; }).join('')}</ol>`;
   const motBilan = (b) => (b.n ? `<b class="${b.plus > b.avant ? 't-vert' : 't-rouge'}">${b.n} coup${b.n > 1 ? 's' : ''} : +${b.avant} → +${b.plus}.</b> ${UI.n(b.or)} or de sueur.`
     : b.reussi ? '<b class="t-vert">Ça a pris.</b> Elle tinte plus clair.' : b.protege ? '<b class="t-or">Elle grince</b>, mais les éclats ont tenu.' : b.plus < b.avant ? `<b class="t-rouge">Elle grince.</b> +${b.avant} redevient +${b.plus}.` : '<b class="t-rouge">Elle grince.</b> Rien de perdu, sauf le prix.');
-  UI.feuilletee('renforcer', {
+  UI.feuille('renforcer', {
     titre: 'Renforcer', cls: 'fe-renforcer',
     rendre(s, p) {
       const o = pieceDe(s, p); if (!o) return perdue(); const b = bilan && bilan.id === o.id && Date.now() - bilan.t < 12000 ? bilan : null, max = o.plus >= Rf.max, k = stat(o), v = J.stat(s, o), suite = v * (1 + D.regles.plusStat * (o.plus + 1)) / (1 + D.regles.plusStat * o.plus);
@@ -109,7 +107,7 @@
     const r = { or: or / N, minerai: Math.ceil(mi / N), n: Math.max(1, Math.round(n / N)) }; if (devis.size > 80) devis.clear(); devis.set(cle, r); return r;
   }
   const plafond = (s, e) => Math.min(s.or, Math.ceil(e.or * 1.6));
-  UI.feuilletee('enchainer', {
+  UI.feuille('enchainer', {
     titre: 'Jusqu’à +N',
     entrer(s, p) { const o = J.objet(s, p.id); if (!o) return; let c = o.plus + 1; for (let n = o.plus + 1; n <= Rf.max; n++) { const e = estimer(s, o, n); if (e.or <= s.or && e.minerai <= J.lire(s.minerai, o.t) && (n <= Rf.palier || n === o.plus + 1)) c = n; } p.cible = c; },
     rendre(s, p) {
@@ -126,7 +124,7 @@
   });
 
   // ================================================================== refondre dans le métal suivant
-  UI.feuilletee('refonte', {
+  UI.feuille('refonte', {
     titre: 'Refondre',
     rendre(s, p) {
       const o = J.objet(s, p.id); if (!o) return perdue(); const k = stat(o);
@@ -142,7 +140,7 @@
   // ================================================================== regraver une rune
   const rune = (r) => `${UI.txt(D.runes[r.id].nom)}${NB}${'I'.repeat(r.rang)}`;
   const face = (r, titre, cls) => `<figure class="fe-face k-plaque k-plaque--tole ${cls}"><small>${titre}</small>${UI.ico('rune-' + r.id, 48)}<b class="q-${r.rang + 1}">${rune(r)}</b><p>${UI.texteRune(r)}</p></figure>`;
-  UI.feuilletee('regraver', {
+  UI.feuille('regraver', {
     titre: 'Regraver',
     entrer(s, p) { p.i = s._grave && s._grave.id === p.id ? s._grave.i : 0; },
     rendre(s, p) {
@@ -164,7 +162,7 @@
   });
 
   // ================================================================== renommer
-  UI.feuilletee('renommer', {
+  UI.feuille('renommer', {
     titre: 'Renommer', entrer(s, p) { const o = J.objet(s, p.id); p.nom = p.depart = o ? J.nomObjet(o) : ''; },
     rendre(s, p) { const o = J.objet(s, p.id); if (!o) return perdue(); return `<header class="fe-titre"><h2 class="k-titre">Son nom</h2>${croix()}</header><div class="fe-bapteme">${UI.vitrine(o, 64)}<label class="k-champ k-suite"><span>${UI.sousObjet(o)}</span><input type="text" maxlength="18" value="${UI.esc(p.depart)}" data-saisie="ecrire" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done" aria-label="Nom de la pièce"></label></div>
       <p class="fe-apercu r-${o.q}">${UI.txt(p.nom.trim() || '…')}</p>`; },
@@ -178,7 +176,7 @@
   // ================================================================== le tri du sac
   const lot = (s, p) => { const c = `${p.q}|${s.objets.length}|${s.prochain}|${JSON.stringify(s.porte)}|${s.objets.filter((o) => o.verrou).length}`; if (p.cle !== c) { p.cle = c; p.liste = J.surplus(s, p.q).map((id) => J.objet(s, id)).sort((a, b) => a.q - b.q || a.t - b.t); } return p.liste; };
   const QTRI = [['Normal', 0], ['Rare', 1], ['Épique', 2], ['Unique', 3]];
-  UI.feuilletee('tri', {
+  UI.feuille('tri', {
     titre: 'Trier le sac', cls: 'fe-tri',
     entrer(s, p) { p.garde = {}; p.q = UI.etat.triQ != null ? UI.etat.triQ : 1; const m = Math.max(1, ...s.objets.map((o) => o.q)); p.max = Math.min(3, m); if (p.q > p.max) p.q = p.max; },
     rendre(s, p) {
@@ -276,7 +274,7 @@
   function finir(p, i, n, el) {
     const r = J.visites.repondre(UI.s, p.id, i, n); if (!UI.tente(r, el, Object.keys(r.effet || {}).length ? 'quete' : 'onglet')) return; p.fin = { i, effet: r.effet }; UI.vibre(20); anime(p); apres(120, () => { const g = corps('.fe-gains'); if (g) KIT.etincelles(g, { n: 24 }); }); UI.rendre();
   }
-  UI.feuilletee('visite', {
+  UI.feuille('visite', {
     titre: 'Quelqu’un frappe', cls: 'fe-visite',
     entrer(s, p) { if (!p.id) p.id = s.visite.file[0]; if (p.id && T.visites[p.id]) anime(p); }, sortir(s, p) { clearTimeout(p.sablier); if (p.coups && !p.fin && s.visite.file.includes(p.id)) J.visites.repondre(s, p.id, 0, p.coups); },
     rendre(s, p) {
