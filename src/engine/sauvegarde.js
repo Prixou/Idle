@@ -5,6 +5,7 @@
   const nb = (x, d) => (typeof x === 'number' && isFinite(x) ? x : d || 0);
   const tab = (x, n) => { const l = (Array.isArray(x) ? x : []).map((v) => Math.max(0, nb(v))); while (l.length < n) l.push(0); return l; };
 
+  const propre = (x) => String(x).replace(/[<>&"'`]/g, (c) => (c === "'" ? '\u2019' : '')).slice(0, 24).trim(); // les seuls textes libres d'une partie
   J.ecrire = (s) => JSON.stringify(s, (k, v) => (k[0] === '_' ? undefined : v));
 
   /* Complète une partie avec les champs qui manquent (ajoutés depuis) et répare ce qui serait abîmé. */
@@ -15,8 +16,11 @@
     let b; try { b = typeof txt === 'string' ? JSON.parse(txt) : txt; } catch (e) { return null; } if (!b || typeof b !== 'object') return null;
     if (b.v === 1) return J.convertirV1(b, maintenant); if (b.v !== 2) return null;
     const s = complete(b, J.nouvelle(maintenant)); for (const k of ['minerai', 'composants', 'noyaux', 'mineurs']) s[k] = tab(s[k], 6);
-    s.objets = s.objets.filter((o) => o && D.emplacements[o.slot] && o.q >= 0 && o.q <= 5 && o.t >= 0); for (const o of s.objets) { o.runes = (o.runes || []).filter((r) => D.runes[r.id]); if (o.slot === 'arme' && !D.familles[o.famille]) o.famille = 'lame'; if (o.don && !D.dons[o.don]) delete o.don; }
-    for (const k of D.ordre) if (s.porte[k] && !J.objet(s, s.porte[k])) s.porte[k] = null; for (const id in s.clients) if (!D.clients[id]) delete s.clients[id]; s.equipe = s.equipe.filter((id) => s.clients[id]);
+    s.objets = s.objets.filter((o) => o && D.emplacements[o.slot] && o.q >= 0 && o.q <= 5 && o.t >= 0); for (const o of s.objets) { o.runes = (o.runes || []).filter((r) => D.runes[r.id]); if (o.slot === 'arme' && !D.familles[o.famille]) o.famille = 'lame'; if (o.don && !D.dons[o.don]) delete o.don; if (o.nom !== undefined) { o.nom = propre(o.nom); if (!o.nom) delete o.nom; } if (o.chronique) o.chronique = (Array.isArray(o.chronique) ? o.chronique : []).filter((c) => c && typeof c === 'object').map((c) => ({ c: propre(c.c), z: nb(c.z), jour: nb(c.jour, 1), vie: nb(c.vie, 1) })); }
+    for (const k of D.ordre) if (s.porte[k] && !J.objet(s, s.porte[k])) s.porte[k] = null; for (const id in s.clients) if (!D.clients[id]) delete s.clients[id]; s.equipe = s.equipe.filter((id) => s.clients[id]); s.commandes = s.commandes.filter((c) => c && D.clients[c.client] && D.emplacements[c.slot] && (!c.rune || D.runes[c.rune]) && (c.slot !== 'arme' || D.familles[c.famille])); for (const c of s.commandes) { c.id = nb(c.id); c.t = nb(c.t); c.q = J.borne(nb(c.q), 0, 5); }
+    s.expeditions = s.expeditions.filter((e) => e && s.clients[e.qui]); s.visite.file = s.visite.file.filter((id) => J.visites.liste[id]); s.histoire.file = s.histoire.file.filter((id) => J.histoire.scenes.some((x) => x.id === id)); s.oeuvre.verse = (Array.isArray(s.oeuvre.verse) ? s.oeuvre.verse : []).filter((x) => x && D.emplacements[x.slot]).map((x) => ({ nom: propre(x.nom), q: J.borne(nb(x.q), 0, 5), t: nb(x.t), slot: x.slot, famille: D.familles[x.famille] ? x.famille : undefined, v: nb(x.v) }));
+    for (const id in s.clients) for (const k of ['arme', 'armure']) { const o = s.clients[id][k]; if (o && (!D.emplacements[o.slot] || !(o.q >= 0 && o.q <= 5))) s.clients[id][k] = null; else if (o && o.nom !== undefined) o.nom = propre(o.nom); }
+    const e = s.enclume; if (e && (!D.emplacements[e.slot] || (e.slot === 'arme' && !D.familles[e.famille]) || !['frappe', 'choix', 'trempe', 'don', 'fini'].includes(e.phase) || !Array.isArray(e.notes))) s.enclume = null;
     return s;
   };
 

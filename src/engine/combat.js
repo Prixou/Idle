@@ -119,6 +119,13 @@
     const salve = (k) => { for (let i = 0; i < t.coups; i++) { const l = vivants(c); if (!l.length) return; const crit = J.h() < st.crit; const brut = (st.atk * mult * k * (crit ? st.critMult : 1)) / t.coups; blesse(s, c, l[0], brut, { crit, genre: 'technique', perce: t.perce }); if (t.zone) for (const x of l.slice(1)) blesse(s, c, x, brut * t.zone, { genre: 'technique', perce: t.perce }); } };
     salve(1); if (st.dons.echo) salve(0.5); if (t.sonne && !c.boss) for (const x of vivants(c)) x.sonne = Math.max(x.sonne, t.sonne); use(s, c, t.garde);
   }
+  /* Toucher un monstre pendant la chasse : une étincelle de la forge, petite mais bien à toi. Au plus sept par seconde. */
+  C.etincelle = (s, cible) => {
+    const c = s._c; if (!c || c.mode !== 'chasse' || c.phase !== 'combat') return non('phase'); const l = vivants(c); if (!l.length) return non('rien'); if ((c.h.etincelle || 0) > c.horloge) return non('trop tot');
+    c.h.etincelle = c.horloge + 0.14; const st = J.stats(s), e = l.find((x) => x.i === cible) || l[0]; c.h.ferveur = Math.min(R.ferveur.max, c.h.ferveur + R.etincelle.ferveur); s.compteurs.etincelles = (s.compteurs.etincelles || 0) + 1;
+    const d = blesse(s, c, e, st.atk * R.etincelle.atk, { genre: 'etincelle' }); return { ok: true, cible: e.i, degats: d };
+  };
+  C.instant = (s) => (s._c ? s._c.horloge + (s._reste || 0) : 0); // l'heure exacte du combat, entre deux pas de calcul
   C.technique = (s) => { const c = s._c; if (!c || c.phase !== 'combat' || J.stats(s).qArme < 2 || c.h.ferveur < R.ferveur.max) return non('ferveur'); technique(s, c, 1); return { ok: true }; };
 
   function encaisse(s, c, e, brut, mult, genre) { // le héros prend un coup ; mult : ce qui reste après une parade

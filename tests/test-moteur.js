@@ -37,6 +37,18 @@ essai('renfort : jamais sous le palier +5, protection respectée', () => {
 essai('vente et fonte : jamais ce qui est porté ou verrouillé', () => {
   const s = habille(riche(1), 1, 2, 0), n = s.objets.length; const r = J.vendre(s, s.objets.map((o) => o.id)); assert.strictEqual(r.n, 0); assert.strictEqual(s.objets.length, n); const o = F.creer(s, { slot: 'arme', famille: 'lame', t: 1, q: 0 }); s.objets.push(o); J.verrouiller(s, o.id); assert.strictEqual(J.fondre(s, [o.id]).n, 0); J.verrouiller(s, o.id); assert.strictEqual(J.fondre(s, [o.id]).n, 1);
 });
+essai('vente et fonte : la dernière se reprend, une seule fois', () => {
+  const s = riche(1); for (let i = 0; i < 3; i++) s.objets.push(F.creer(s, { slot: 'casque', t: 1, q: i })); const av = J.ecrire(s); J.vendre(s, s.objets.map((o) => o.id)); assert.strictEqual(s.objets.length, 0); assert(J.annuler(s).ok); assert.strictEqual(J.ecrire(s), av); assert(!J.annuler(s).ok); J.fondre(s, s.objets.map((o) => o.id)); assert(J.annuler(s).ok); assert.strictEqual(J.ecrire(s), av); J.vendre(s, [s.objets[0].id]); s.or = 0; assert(!J.annuler(s).ok, 'déjà dépensé');
+});
+essai('forge : l’échelle annoncée est celle qu’on joue', () => {
+  J.semer(14); const s = riche(1), p = { slot: 'casque', t: 1 }, l = F.echelle(s, p, 1); assert.strictEqual(l.length, 5); assert(l[0] > l[1] && l[1] > l[2] && l[4] > 0); F.commencer(s, p); while (s.enclume.phase === 'frappe') F.frapper(s, 2); proche(F.chance(s, 1), l[s.enclume.q], 1e-9, 'chance'); const e = F.essai(s, p, 2); assert(e.stat > 0 && e.apercu.pv[1] > e.apercu.pv[0]); assert.strictEqual(F.echelle(J.nouvelle(0), p)[1], 0);
+});
+essai('toucher un monstre fait mal, sans dépasser sept coups par seconde', () => {
+  J.semer(15); const s = habille(riche(1), 1, 2, 0); s.chasse.zone = 1; s.chasse.etape = 5; C.chasse(s); while (s._c.phase !== 'combat') J.avancer(s, 0.05); let n = 0; const t0 = s._c.horloge; for (let i = 0; i < 60 && s._c.phase === 'combat'; i++) { for (let k = 0; k < 5; k++) if (C.etincelle(s).ok) n++; J.avancer(s, 0.05); } const d = s._c.horloge - t0; assert(n >= 1 && n <= 1 + d / 0.14, `${n} étincelles en ${d.toFixed(2)} s`); proche(C.instant(s), s._c.horloge, 0.051);
+});
+essai('une sauvegarde venue d’ailleurs ne peut rien glisser dans la page', () => {
+  const r = new Robot(16); r.session(4); const s = JSON.parse(J.ecrire(r.s)); s.objets.push({ id: 9999, slot: 'arme', famille: 'lame', t: 0, q: 4, plus: 0, runes: [], nom: '<img src=x onerror="alert(1)">' }); s.commandes.push({ id: 1, client: 'intrus', slot: 'arme', t: 0, q: 0 }); s.visite.file = ['<b>']; s.histoire.file = ['inconnue']; s.oeuvre.verse = [{ nom: '<script>', slot: 'arme', q: 9, t: 0 }]; const t = J.relire(JSON.stringify(s), 0); assert(!/[<>]/.test(J.ecrire(t))); assert(t.commandes.every((c) => c.client !== 'intrus')); assert.strictEqual(t.visite.file.length + t.histoire.file.length, 0); assert.strictEqual(t.oeuvre.verse[0].q, 5);
+});
 essai('combat : un héros équipé avance, un héros nu recule', () => {
   J.semer(6); const s = habille(riche(1), 1, 1, 5); s.chasse.sommet = [10, 1]; s.chasse.zone = 1; s.chasse.etape = 1; for (let i = 0; i < 1200; i++) J.avancer(s, 0.25); assert(s.chasse.etape >= 5, 'étape ' + s.chasse.etape); assert(s.composants[1] > 1e6);
   const n = J.nouvelle(0); n.chasse = Object.assign(n.chasse, { ouverte: true, zoneMax: 3, zone: 3, etape: 5, sommet: [10, 10, 10, 6] }); for (let i = 0; i < 400; i++) J.avancer(n, 0.25); assert(n.chasse.etape < 5, 'étape ' + n.chasse.etape);

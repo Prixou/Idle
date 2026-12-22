@@ -84,6 +84,11 @@
     if (!s.classe) return J.borne(R.cranBrut * k + R.anneau[note], 0.05, 0.97);
     return J.borne(R.cran[e.q] * F.talentMult(s, e.t) * k + R.anneau[note] + (e.ardent ? R.ardent.chance : 0) + (e.chance || 0), 0.03, 0.97);
   };
+  F.echelle = (s, p, precision) => { // la chance de passer chaque cran avec ce plan, avant même d'avoir commencé
+    const k = R.precision[0] + R.precision[1] * (precision === undefined ? 0.85 : precision); if (!s.classe) return [J.borne(R.cranBrut * k, 0.05, 0.97), 0, 0, 0, 0];
+    return R.cran.map((c) => J.borne(c * F.talentMult(s, p.t) * k + (p.ardent && s.ardents >= 1 ? R.ardent.chance : 0) + (s.bonus && s.bonus.chance ? s.bonus.chance.v : 0), 0.03, 0.97));
+  };
+  F.essai = (s, p, q) => { const o = { id: -1, slot: p.slot, famille: p.slot === 'arme' ? p.famille : undefined, t: p.t, q, plus: 0, runes: [], echecs: 0 }; return { objet: o, stat: J.stat(s, o), apercu: J.apercu(s, o) }; }; // ce que vaudrait une pièce de cette qualité
   F.peutForcer = (s) => { const e = s.enclume; return !!(e && e.phase === 'choix' && s.classe && s.coups > 0 && e.q < 4); };
   F.encore = (s, note, forcer) => {
     const e = s.enclume; if (!e || e.phase !== 'choix' || e.flammes <= 0 || e.q >= F.plafond(s)) return non('phase');
@@ -183,14 +188,18 @@
   J.libre = libre;
   const retire = (s, id) => { s.objets = s.objets.filter((o) => o.id !== id); };
   J.vendre = (s, ids) => {
-    let or = 0, n = 0; for (const id of ids) { const o = J.objet(s, id); if (!libre(s, o)) continue; or += J.prix(s, o); n++; retire(s, id); }
-    if (n) { J.gagne(s, or, 'orMain'); s.compteurs.vendus += n; J.ev(s, 'vente', { or, n }); }
+    let or = 0, n = 0; const l = []; for (const id of ids) { const o = J.objet(s, id); if (!libre(s, o)) continue; or += J.prix(s, o); n++; l.push(o); retire(s, id); }
+    if (n) { s._annule = { objets: l, or, eclats: 0, minerai: [] }; J.gagne(s, or, 'orMain'); s.compteurs.vendus += n; J.ev(s, 'vente', { or, n }); }
     return { ok: n > 0, or, n };
   };
   J.fondre = (s, ids) => {
-    let ec = 0, n = 0; for (const id of ids) { const o = J.objet(s, id); if (!libre(s, o)) continue; ec += J.valeurEclats(o); J.ajoute(s.minerai, o.t, Math.floor(F.cout(o.slot, o.t).minerai * R.fonteMinerai)); n++; retire(s, id); }
-    if (n) { s.eclats += ec; s.compteurs.fondus += n; J.ev(s, 'fonte', { eclats: ec, n }); }
+    let ec = 0, n = 0; const l = [], mi = []; for (const id of ids) { const o = J.objet(s, id); if (!libre(s, o)) continue; ec += J.valeurEclats(o); const m = Math.floor(F.cout(o.slot, o.t).minerai * R.fonteMinerai); J.ajoute(mi, o.t, m); J.ajoute(s.minerai, o.t, m); n++; l.push(o); retire(s, id); }
+    if (n) { s._annule = { objets: l, or: 0, eclats: ec, minerai: mi }; s.eclats += ec; s.compteurs.fondus += n; J.ev(s, 'fonte', { eclats: ec, n }); }
     return { ok: n > 0, eclats: ec, n };
+  };
+  J.annuler = (s) => { // reprendre la dernière vente ou la dernière fonte
+    const a = s._annule; s._annule = null; if (!a) return non('rien'); if (s.or < a.or || s.eclats < a.eclats || a.minerai.some((n, i) => J.lire(s.minerai, i) < n)) return non('or'); if (s.objets.length + a.objets.length > R.sac) return non('sac');
+    s.or -= a.or; s.compteurs.orGagne -= a.or; s.compteurs.orMain -= a.or; s.eclats -= a.eclats; a.minerai.forEach((n, i) => { if (n) J.ajoute(s.minerai, i, -n); }); if (a.or) s.compteurs.vendus -= a.objets.length; else s.compteurs.fondus -= a.objets.length; s.objets = s.objets.concat(a.objets); J.touche(s); return { ok: true, n: a.objets.length };
   };
   J.surplus = (s, qMax) => s.objets.filter((o) => libre(s, o) && o.q <= qMax && !o.nom && !J.mieux(s, o)).map((o) => o.id);
   J.verrouiller = (s, id) => { const o = J.objet(s, id); if (!o) return non('objet'); o.verrou = !o.verrou; return { ok: true, verrou: o.verrou }; };
