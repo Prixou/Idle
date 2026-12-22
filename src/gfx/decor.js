@@ -37,6 +37,8 @@ RIGMOD(function (root) {
   function poutre(s, x0, y0, x1, y1, w, P, lit) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)), nx = -(y1 - y0) / n, ny = (x1 - x0) / n, f = nx * lit - ny > 0 ? 1 : -1; for (let i = 0; i <= n; i++) for (let k = 0; k < w; k += .5) { const q = k / w; s.set(lerp(x0, x1, i / n) + nx * (k - w / 2) * f, lerp(y0, y1, i / n) + ny * (k - w / 2) * f, P[q > .8 ? 4 : q > .5 ? 3 : q > .2 && noise(i * .3, k) > .3 ? 2 : 1]); } }
   /* petit motif dessiné à la main : une lettre = une couleur */
   function motif(s, rows, x, y, key, flip) { for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) { const c = key[rows[j][i]]; if (c) s.set(x + (flip ? rows[j].length - 1 - i : i), y + j, c); } }
+  /* un polygone plein. c : une couleur, ou (x, y, u) => couleur, avec u de 0 (bord gauche) à 1 (bord droit) */
+  function plein(s, pts, c) { let a = 1e9, b = -1e9; for (const p of pts) { a = Math.min(a, p[1]); b = Math.max(b, p[1]); } for (let y = Math.floor(a); y <= b; y++) { const X = []; for (let i = 0; i < pts.length; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length], q = y + .5; if (y0 <= q !== y1 <= q) X.push(x0 + (q - y0) / (y1 - y0) * (x1 - x0)); } X.sort((p, q) => p - q); for (let i = 0; i + 1 < X.length; i += 2) { const d = Math.round(X[i]), e = Math.round(X[i + 1]); for (let x = d; x < e; x++) { const k = typeof c === 'function' ? c(x, y, (x - d + .5) / (e - d)) : c; if (k) s.set(x, y, k); } } } return s; }
 
   /* contre un boss la caméra ne bouge pas, mais elle peut être n'importe où : on cale tout le décor sur l'instant où il
      apparaît. L'image est alors toujours celle qu'on a composée pour cam = 0 (astre dégagé, montants aux bords) */
@@ -48,5 +50,5 @@ RIGMOD(function (root) {
 
   RIG.ZONES = {};
   RIG.JOBS.zone = (zone, part, mood, o) => { const Z = RIG.ZONES[zone]; return Z.parts[part](Z.moods[mood], o); };
-  RIG.DECOR = { fogBand, shaft, rays, vignette, blobShadow, pool, clouds, plus, taille, poutre, motif, cale };
+  RIG.DECOR = { fogBand, shaft, rays, vignette, blobShadow, pool, clouds, plus, taille, poutre, motif, plein, cale };
 });

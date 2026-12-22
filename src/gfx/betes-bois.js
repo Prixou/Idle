@@ -206,4 +206,102 @@ RIGMOD(function (root) {
     fight: { front: 25, hit: [20, 25], reach: 42, shadow: [66, 9, 2], chips: ['#747c94', '#32364e'] } };
   ACTORS.balafre = { clips: BOSSCLIPS, pen: [216, 178, 104, 160], light: [-.5, -.7, .55], rim: [1, -1], draw: (P, p) => wolf(P, p, 'balafre'),
     fight: { front: 56, hit: [44, 44], reach: 78, shadow: [118, 12, 6], chips: ['#54475a', '#21192b'], cri: [-58, -66] } };
+
+  /* ---------- la Souche-qui-marche : un arbre mort qu'un champignon fait marcher. On l'a presque abattue ; la hache est restée ---------- */
+  RIG.mat('soucheEcorce', '#120a18', ['#1d1526', '#352836', '#544044', '#7a5c50', '#a88866', '#dcc294'], { amb: .08, dif: .72 });
+  RIG.mat('soucheCoeur', '#3a1c20', ['#6b3c30', '#a56c42', '#dba35e', '#f7d593', '#fff6d2'], { amb: .2, dif: .62 });
+  RIG.mat('soucheMousse', '#0c1c1a', ['#173029', '#2a5038', '#4d7c40', '#86aa50', '#c8d878'], { amb: .22, dif: .58 });
+  const EC = 'soucheEcorce', CO = 'soucheCoeur', MO = 'soucheMousse', LU = 'g3';
+
+  /* une racine : elle sort à plat du tronc, plonge, puis court sur le sol en s'affinant */
+  function racine(P, h, f, r, b, s) {
+    const dx = f[0] - h[0], y = f[1], c = spline([h, [h[0] + dx * .42, lerp(h[1], y, .06) - 1.4 * r], [h[0] + dx * .86, lerp(h[1], y, .52)], [f[0] + s * 1.4, y - 1.4], [f[0] + s * 5.4 * r, y - .7 + (y < -1 ? 1.4 : 0)], [f[0] + s * 8.6 * r, y - 1.4 - (f[2] || 0)]], false, 2), n = c.length - 1, q = (t) => r * (4.2 * (1 - t) ** .8 + .7 + .9 * Math.exp(-(((t - .52) / .1) ** 2))); // un nœud au genou
+    P.begin(1.2); for (let i = 0; i < n; i++) P.limb(c[i][0], c[i][1], q(i / n), c[i + 1][0], c[i + 1][1], q((i + 1) / n)); P.commit(EC, { bias: b, shadow: [0, 1, .2] });
+    P.path(c.slice(1, n - 1).map((v, i) => [v[0] - .4 * s, v[1] + (i & 1 ? .8 : .2)]), null, -.26); P.path(c.slice(1, n - 3).map((v, i) => [v[0] + s * (1.8 - i * .14) * r, v[1] - .6]), null, .1); // fibres
+    { const k = c[n >> 1]; P.dot(k[0], k[1], EC, .02); P.dot(k[0] + s, k[1] - 1, EC, .5 + b); }
+    const m = c[n - 4], e = c[n - 2]; P.line(m[0] - s, m[1] + 1, m[0] - s * 1.4, Math.min(0, m[1] + 4), EC, .22 + b * .4); P.line(e[0], e[1], e[0] + s * 2.6, e[1] - 2.4, EC, .3 + b * .5);
+  }
+  function chapeau(P, x, y, w, g) { // champignon luisant : pied, chapeau, points de lumière
+    P.begin().limb(x, y, .8, x + w * .06, y - w * .55, .7).commit(LU, { glow: .04, edge: 1 });
+    P.begin().poly(spline([[x - w * .62, y - w * .5], [x - w * .34, y - w * .96], [x + w * .1, y - w * 1.1], [x + w * .5, y - w * .84], [x + w * .66, y - w * .44], [x, y - w * .34]], true, 3), { bevel: 1 }).commit(LU, { glow: .26 * g + .02, edge: 1 });
+    P.path([[x - w * .5, y - w * .44], [x, y - w * .32], [x + w * .5, y - w * .4]], LU, .06); P.path([[x - w * .24, y - w * .84], [x + w * .1, y - w * .94]], LU, .62 * g); if (w > 5) P.dot(x + w * .26, y - w * .62, LU, .8 * g);
+  }
+
+  function souche(P, p) {
+    const T = xf(p.x, -10 + p.y, p.lean), at = (x, y) => ap(T, x, y), g = p.glow, J = p.jaw, m = p.mou, tr0 = [[-22, 9], [-10, 15], [6, 15], [21, 9], [-15, 12], [15, 13]];
+    const R = p.R.map((f, i) => { const q = at(...tr0[i]); return [lerp(f[0], q[0], m), Math.min(0, lerp(f[1], q[1], m)), f[2] + 3 * m]; }); // m : les racines lâchent le sol et suivent le tronc
+    racine(P, at(-6, -2), R[4], .78, -.22, -1); racine(P, at(7, -2), R[5], .78, -.22, 1);
+    // petit bras du fond : une branche cassée, trois rameaux
+    { const s = at(-9, -27), h = p.hF, k = ik(s[0], s[1], h[0], h[1], 10, 11, 1), a = Math.atan2(k.ey - k.y, k.ex - k.x), q = p.doigts;
+      P.begin(1).limb(s[0], s[1], 3.4, k.x, k.y, 2.3).limb(k.x, k.y, 2.3, k.ex, k.ey, 1.6).commit(EC, { bias: -.1 }); P.begin().lock(k.x, k.y, -2, -6, 2.6, .5).commit(EC, { bias: -.1, edge: 1 });
+      for (const [d, l] of [[-.9 - q, 7], [-.1, 9], [.8 + q, 6.4]]) P.begin().lock(k.ex, k.ey, Math.cos(a + d) * l, Math.sin(a + d) * l, 2.6, .9).commit(EC, { bias: -.06, edge: 1 }); }
+
+    P.use(T);
+    // éclats dressés : là où l'arbre a cédé
+    for (const [x, w, y, X, b] of [[0, 4, -45, -1.4, -.12], [12, 4, -44.6, 14, -.06], [3.6, 5, -51, 4.6, .02], [8.6, 5, -47.6, 10, .1]]) { P.begin().poly([[x - w / 2, -36], [X - .5, y], [X + .5, y + .4], [x + w / 2, -36]], { bevel: 1.5 }).commit(CO, { bias: b - .12, edge: 1 }); P.line(x + .6, -38, X + .2, y + 3, CO, .2); }
+    // le tronc, noueux, évasé vers les racines
+    P.begin().poly(spline([[-17, 5], [-13, -4], [-11.6, -10], [-13.4, -15], [-11.8, -20], [-14, -26], [-13.6, -32], [-12.4, -38], [0, -36], [12.8, -39], [14, -31], [11.6, -22], [13.4, -12], [12.6, -5], [18, 4], [0, 6]], true, 2), { bevel: 7.4, curve: .74 });
+    const tr = P.commit(EC, { shadow: [0, 2, .26] });
+    // écorce : longues plaques qui se décollent, fentes d'ombre à leur gauche
+    for (const [x, y, dx, dy, w, b] of [[11, -37, 2.4, 13, 5, -.1], [7, -36, .6, 17, 5, .02], [-12, -36, -2.4, 8, 4.4, .06], [12, -22, 1.6, 12, 5, -.12], [8, -18, 1, 14, 5, -.04], [-12.4, -10, -2.4, 11, 4.6, .06], [3.6, -4, .2, 8, 4, 0], [12, -9, 5, 12, 5, -.1], [-5, -3, -1.6, 8, 4, .04]]) { P.begin().lock(x, y, dx, dy, w, .6).commit(EC, { edge: 1, bias: b }); P.line(x + dx * .1, y + dy * .16, x + dx * .6, y + dy * .62, null, -.16); }
+    P.path([[-6, -35.6], [-7, -31.6]], null, -.24); P.path([[-1, -35.6], [-.6, -32]], null, -.24); P.path([[3, -35.4], [2.4, -32]], null, -.2);
+    // la coupe et ses cernes
+    P.begin().poly(spline([[-12.8, -38], [-7, -40.8], [1, -41.6], [9, -40.8], [13, -39], [6, -35.8], [-5, -35.4]], true, 3), { flat: [-.2, -.5] }).commit(CO, { edge: 1, bias: .02 });
+    P.path(spline([[-8.8, -38], [-3, -39.8], [4, -39.8], [9.4, -38.6], [4, -36.8], [-4, -36.6]], true, 2), CO, .4); P.path([[-3.6, -38.2], [1, -38.8], [4.6, -38.2]], CO, .28);
+    // gueule : une déchirure de travers, dents d'échardes, la lueur du champignon au fond
+    { const h = [[-13, -12.4], [-8.4, -14.4], [-3.4, -13], [2, -14.6], [8, -10.6]], b = [[5.4, -8 + J * 1.4], [.8, -8.4 + J * 5], [-5, -7.6 + J * 6.4], [-11.4, -8 + J * 3.4]];
+      P.begin().poly(h.concat(b), { bevel: 0 }).commit('ink', { edge: 1, bias: -.4 });
+      P.begin().poly([[-9, -9.6 + J * 3], [-4, -10.4 + J * 3.4], [3, -10 + J * 2.6], [.4, -8.8 + J * 4.6], [-5, -8.2 + J * 5.8]], { bevel: 0 }).commit(LU, { edge: 0, glow: .1 * g + .1 * J * g });
+      for (const [x, y, l, w] of [[-10.6, -13, 4, 1.4], [-5.6, -13.6, 5, 1.8], [-.6, -13.6, 4, 1.4], [4, -13, 3, 1.3]]) P.begin().poly([[x - w, y], [x + w, y], [x - .3, y + l]], { bevel: .6 }).commit(CO, { edge: 0, bias: .08 });
+      for (const [x, y] of [[-8.2, -7.6 + J * 4.6], [-3, -7.4 + J * 6], [2, -8 + J * 4.4]]) P.begin().poly([[x - 1.5, y + .6], [x + 1.5, y + .6], [x + .3, y - 3.2]], { bevel: .6 }).commit(CO, { edge: 0, bias: -.08 }); }
+    // yeux creux, la braise verte au fond
+    P.begin().poly([[-13, -28], [-7, -26.4], [-6, -22.4], [-9, -20.4], [-12.6, -22]], { bevel: 0 }).commit('ink', { edge: 1, bias: -.4 }); P.begin().poly([[-2.6, -25.6], [5, -29], [6.4, -24.6], [3, -20.6], [-1.6, -21]], { bevel: 0 }).commit('ink', { edge: 1, bias: -.4 });
+    if (g > .15) { const k = (v) => [LU, v * g]; P.stamp(['.aa', 'bcb', '.ba'], -12, -26, { a: k(.3), b: k(.6), c: k(.98) }); P.stamp(['.aa.', 'abcb', '.ba.'], -.6, -25, { a: k(.25), b: k(.6), c: k(.98) }); }
+    P.path([[-9.4, -19.6], [-9.8, -17]], LU, .12 * g + .02); P.path([[2, -19.6], [2.4, -16.4]], LU, .12 * g + .02); // sève qui coule des yeux
+    // nez : un moignon de branche
+    P.begin(.6).limb(-4.4, -22.6, 2.8, -14, -18.4, 1.9).commit(EC, { bias: .1, shadow: [0, 1, .26] }); P.line(-6, -23, -12, -20.6, null, .14); P.begin().ball(-14.6, -18.1, 1.5, 2, .3).commit(CO, { edge: 1, bias: .06 });
+    // arcade : un seul bourrelet têtu
+    P.begin().poly(spline([[-16, -33], [-10, -34], [-4.6, -29], [0, -30.4], [7, -34.8], [9, -31.4], [3.4, -27.8], [-3.6, -25], [-9.4, -29.6], [-15.8, -30]], true, 2), { bevel: 2 }).commit(EC, { bias: .12, shadow: [0, 1, .3] });
+    P.use(null);
+    // la hache, mordue dans la coupe : le fer dépasse, le manche part vers l'arrière
+    { const [x, y] = at(6.4, -40.6); P.use(xf(x, y, p.lean - .62 + p.hache));
+      P.begin().limb(-1, 0, 1.3, 19, 0, 1.1).commit('wood', { bias: .16 }); P.begin().ball(19.6, .3, 1.9, 1.7).commit('wood', { bias: .24 }); P.begin().limb(14, -.2, 1.6, 16.4, -.2, 1.6).commit('scarf', { edge: 1 });
+      P.begin().poly([[-3, -4.6], [3, -4.6], [2.4, -1], [5.4, 4.6], [-6, 4.6], [-2.6, -1]], { bevel: 1.5 }).commit('m1'); P.line(-2, -3.6, 2, -3.6, 'rust', .5); P.use(null); }
+    // racines de devant
+    racine(P, at(9, -3), R[3], .92, -.08, 1); racine(P, at(-9, -3), R[0], .98, .03, -1); racine(P, at(4.4, -1), R[2], .86, .02, 1); racine(P, at(-3.4, -1), R[1], .92, .06, -1);
+    // le grand bras : une maîtresse branche qui finit en massue
+    { const s = at(10.6, -28), h = p.hN, k = ik(s[0], s[1], h[0], h[1], 19, 20, p.coude), a = Math.atan2(k.ey - k.y, k.ex - k.x), b = Math.atan2(k.y - s[1], k.x - s[0]), c = Math.cos(a), q = Math.sin(a), W = (u, v) => [k.ex + u * c - v * q, k.ey + u * q + v * c];
+      for (const [u, v, d, l, w] of [[2, -4, -1.1, 6, 3.6], [6, -2, -.4, 6.4, 3.8], [6, 2, .4, 6.4, 3.6], [1, 4, 1.2, 6, 3.4]]) { const o = W(u, v); P.begin().lock(o[0], o[1], Math.cos(a + d) * l, Math.sin(a + d) * l, w, .8).commit(EC, { bias: .06 }); }
+      P.begin().lock(k.x, k.y, Math.cos(b - .3) * 9, Math.sin(b - .3) * 9, 4, .6).commit(EC, { bias: .04 });
+      P.begin(1.6).limb(s[0], s[1], 5.6, k.x, k.y, 3.8).limb(k.x, k.y, 3.8, ...W(-5, 0), 3.2).limb(...W(-5, 0), 3.2, ...W(1, 0), 6).ball(...W(2.6, 0), 6.4, 6).commit(EC, { shadow: [-1, 1, .26], bias: .04 });
+      const S = (u, v) => [lerp(s[0], k.x, u) - Math.sin(b) * v, lerp(s[1], k.y, u) + Math.cos(b) * v]; for (const v of [-1.4, 1.6]) { P.path([S(.05, v), S(.5, v + .6), S(.95, v)], null, -.22); P.path([W(-12, v * .8), W(-6, v * .6), W(0, v * 1.4), W(6, v)], null, -.22); } P.path([S(.1, -.4), S(.9, -.4)], null, .1); P.path([W(-11, -.2), W(3, -.2)], null, .12);
+      const o = P.order; P.begin().poly(spline([[s[0] - 6, s[1] - 7], [s[0] + 5, s[1] - 7], S(.7, -5), S(.5, -.4), S(.36, -1.8), S(.2, 1), S(0, -.6), [s[0] - 6, s[1]]], true, 2), { bevel: 0 }).commit(MO, { only: [o], tex: (x, y) => (RIG.hash2(x | 0, y | 0) - .5) * .2 });
+      chapeau(P, s[0] + .6, s[1] - 4, 5.4, g); chapeau(P, ...S(.5, -3), 7.4, g); chapeau(P, ...S(.86, -3), 4.6, g); }
+    const e = at(1.2, -24);
+    return { eye: at(-9, -24), mouth: at(-11, -10), nose: at(-14, -18.6), chest: at(0, -18), light: [e[0], e[1], '#58ebc4', 18, .5 * g] };
+  }
+
+  const R0 = [[-17, 0, 0], [-5.4, .4, 0], [7.4, .4, 0], [18, 0, 0], [-11, -2, 0], [13, -2, 0]];
+  const S0 = { x: 0, y: 0, lean: -.04, R: R0, hN: [25, -10], hF: [-24, -42], jaw: .1, glow: 1, mou: 0, doigts: 0, hache: 0, coude: -1 }, HF = S0.hF, HN = S0.hN;
+  const clip = (n, fps, o, pose) => Object.assign({ n, fps, pose: (t) => Object.assign({}, S0, pose(t)) }, o);
+  const pas = (t, d) => R0.map((f, i) => { const q = ((t + [0, .5, 0, .5, .5, 0][i]) % 1 + 1) % 1, a = q < .6 ? [6 - q / .6 * 12, 0, 0] : [-6 + (q - .6) / .4 * 12, -Math.sin((q - .6) / .4 * PI) * 6.4, Math.sin((q - .6) / .4 * PI) * 3]; return [f[0] - a[0] * d, f[1] + a[1], a[2]]; });
+  ACTORS.souche = {
+    pen: [170, 130, 90, 112], light: [-.5, -.7, .55], rim: [1, -1], draw: souche,
+    fight: { front: 24, hit: [14, 30], reach: 40, shadow: [60, 9, 1], chips: ['#a88866', '#544044'] },
+    clips: {
+      repos: clip(18, 11, { loop: true }, (t) => { const a = t * TAU, b = Math.sin(a); return { y: .5 + .6 * b, lean: -.04 + .025 * Math.sin(a - .5), hN: [HN[0] + Math.sin(a - 1), HN[1] + 1.2 * Math.sin(a - 1.2)], hF: [HF[0] - .6 * b, HF[1] + 1.8 * Math.sin(a - .9)], doigts: .2 * Math.sin(a * 2), jaw: .2 + .16 * Math.sin(a - .4), glow: .88 + .12 * Math.sin(a - .8) }; }),
+      course: clip(14, 18, { loop: true }, (t) => { const a = t * TAU; return { R: pas(t, 1), x: -1 + Math.sin(a * 2) * .8, y: .2 - 1.6 * Math.abs(Math.sin(a + .5)), lean: -.12 + .11 * Math.sin(a), hN: [HN[0] - 2 + 7 * Math.sin(a - .7), HN[1] - 1 - 2 * Math.cos(a - .7)], hF: [HF[0] - 2, HF[1] - 3 + 4 * Math.sin(a - .9)], doigts: .3, jaw: .4, hache: .06 * Math.sin(a * 2 - 1) }; }),
+      attaque: clip(24, 30, { hit: .4, next: 'repos' }, (t) => ({
+        x: K(t, [[0, 0], [.26, 6, 'o'], [.4, -9, 'i2'], [.62, -8], [1, 0]]), y: K(t, [[0, .5], [.26, -1, 'o'], [.4, 3.6, 'i2'], [.5, 1.6, 'o'], [1, .5]]), lean: K(t, [[0, -.04], [.26, .26, 'o'], [.4, -.42, 'i2'], [.5, -.34, 'o'], [.64, -.36], [1, -.04]]),
+        hN: K(t, [[0, HN], [.13, [38, -34]], [.26, [24, -76], 'o'], [.33, [-12, -72], 'i2'], [.4, [-37, -6], 'l'], [.46, [-38, -8], 'o'], [.64, [-37, -6]], [.82, [6, -14]], [1, HN]]), coude: t < .33 || t > .8 ? -1 : -.4,
+        hF: K(t, [[0, HF], [.26, [-14, -52], 'o'], [.42, [-32, -28], 'i2'], [.64, [-32, -28]], [1, HF]]), doigts: K(t, [[0, 0], [.26, .5], [.5, 0], [1, 0]]), jaw: K(t, [[0, .1], [.26, .9, 'o'], [.36, 1.3], [.46, .2, 'i2'], [1, .1]]), glow: K(t, [[0, 1], [.26, 1.2], [.6, 1], [1, 1]]), hache: K(t, [[0, 0], [.3, .1], [.42, -.16, 'i2'], [.52, .16], [.62, -.06], [.72, 0]]),
+        R: K(t, [[0, 0], [.2, 1, 'o'], [.38, 0, 'i2']]) > 0 ? R0.map((f, i) => (i === 0 || i === 4 ? [f[0] + K(t, [[0, 0], [.22, 3], [.38, -5, 'i2']]), f[1] - K(t, [[0, 0], [.24, 9, 'o'], [.38, 0, 'i2']]), K(t, [[0, 0], [.24, 4], [.38, 0]])] : f)) : R0.map((f, i) => (i === 0 || i === 4 ? [f[0] + K(t, [[.38, -5], [.7, -5], [1, 0]]), f[1], 0] : f)),
+      })),
+      touche: clip(9, 24, { next: 'repos' }, (t) => ({ x: K(t, [[0, 0], [.22, 4, 'o'], [1, 0]]), y: K(t, [[0, .5], [.22, 1.6, 'o'], [1, .5]]), lean: K(t, [[0, -.04], [.22, .2, 'o'], [.6, .04], [1, -.04]]), hN: K(t, [[0, HN], [.3, [34, -18], 'o'], [1, HN]]), hF: K(t, [[0, HF], [.26, [-20, -52], 'o'], [1, HF]]), doigts: .5 * (1 - t), jaw: K(t, [[0, .1], [.2, 1, 'o'], [1, .1]]), glow: K(t, [[0, 1], [.16, .3, 'o'], [.6, .6], [1, 1]]), hache: K(t, [[0, 0], [.2, .24, 'o'], [.5, -.14], [.8, .06], [1, 0]]) })),
+      mort: clip(16, 19, { hold: true }, (t) => ({
+        x: K(t, [[0, 0], [.24, 5, 'o'], [.66, 14, 'i2'], [1, 15]]), y: K(t, [[0, .5], [.24, -1, 'o'], [.66, -2, 'i2'], [.76, -5, 'o'], [.88, -2, 'i2'], [1, -2]]), lean: K(t, [[0, -.04], [.24, .24, 'o'], [.36, .16], [.66, -1.46, 'i2'], [.76, -1.32, 'o'], [.88, -1.46, 'i2'], [1, -1.46]]), mou: K(t, [[0, 0], [.34, 0], [.66, 1, 'i2'], [1, 1]]),
+        hN: K(t, [[0, HN], [.24, [36, -42], 'o'], [.4, [24, -66]], [.68, [-32, -8], 'i2'], [1, [-34, -6]]]), coude: t < .4 ? -1 : -.5, hF: K(t, [[0, HF], [.24, [-20, -56], 'o'], [.66, [-38, -14], 'i2'], [1, [-40, -5]]]), doigts: K(t, [[0, 0], [.3, .6], [1, -.2]]), jaw: K(t, [[0, .1], [.24, 1.2, 'o'], [.7, .5], [1, .2]]), glow: K(t, [[0, 1], [.2, 1.1], [.6, .6], [1, .06]]), hache: K(t, [[0, 0], [.24, .2, 'o'], [.68, -.2, 'i2'], [.78, .16], [.9, 0]]),
+      })),
+    },
+  };
 });
