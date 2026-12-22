@@ -11,7 +11,7 @@ html, body { margin: 0; height: 100%; background: #07060a; overscroll-behavior: 
 .j-or { min-width: 34px; }
 
 /* la scène */
-.j-app .k-scene { transition: height .24s steps(8); }
+.j-app .k-scene { transition: height .24s steps(8); touch-action: none; -webkit-touch-callout: none; }
 .j-vue { position: absolute; inset: 0; overflow: hidden; } .j-vue > canvas { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); display: block; }
 .j-sur { position: absolute; inset: 0; z-index: 1; pointer-events: none; } .j-sur > * { pointer-events: auto; }
 /* le fil rouge est l'enseigne de l'atelier : une planche pendue à ses chaînes */

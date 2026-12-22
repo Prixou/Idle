@@ -31,7 +31,7 @@
   const E = (UI.etat = { lieu: 'forge', sections: {}, mode: null, feuilles: [] });               // où l'on est. Les écrans y rangent leurs choix sous leur propre nom.
 
   // ================================================================== la page
-  let app = null, vue = null, sale = true, hScene = 0, prec = 0, tic = 0, sauve = 0, cadre = 0; const Z = {};
+  let app = null, vue = null, sale = true, hScene = 0, prec = 0, tic = 0, sauve = 0, cadre = 0, mur = 0, ecrit = null; const Z = {};
   UI.s = null; UI.partage = {};
   UI.rendre = () => { sale = true; };
   const LIEUX = [['mine', 'Mine'], ['aventure', 'Aventure'], ['forge', 'Forge'], ['heros', 'Héros'], ['cite', 'Cité']];
@@ -129,10 +129,14 @@
         const ec = ecrans[E.lieu]; if (!ec || !ec.toucher) return; const a = (appui = { el: null, x: e.clientX, y: e.clientY }), va = (ev) => { const id = vue.toucher(a.x, a.y); if (id != null || ec.continu) { ec.toucher(id, ev, UI.s); sale = true; } }; va(e); if (ec.continu) a.id = setInterval(() => va(null), 125);
       }
     });
+    // le son ne se débloque, sur téléphone, qu'au doigt relevé ; au clavier, espace et entrée frappent comme le doigt
+    for (const n of ['pointerup', 'touchend', 'click', 'keydown']) root.addEventListener(n, () => { if (SON) SON.unlock(); }, { passive: true });
+    doc.addEventListener('keydown', (e) => { const m = E.mode; if (!m || !m.def.pointe || e.repeat || ![' ', 'Enter'].includes(e.key) || e.target.closest('button, input, textarea, .k-modale, .k-tiroir')) return; e.preventDefault(); m.def.pointe(e, UI.s, m.params); sale = true; });
+    doc.addEventListener('gesturestart', (e) => e.preventDefault());
     app.addEventListener('pointermove', (e) => { if (appui && appui.x != null) { appui.x = e.clientX; appui.y = e.clientY; } }); for (const n of ['pointerup', 'pointercancel']) root.addEventListener(n, lacher); app.addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
     app.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el || el.disabled || el.dataset.maintien || el.getAttribute('aria-disabled') === 'true') return; UI.agir(el.dataset.act, Object.assign({}, el.dataset), el, e); if (!el.dataset.muet) UI.son('clic'); });
     app.addEventListener('input', (e) => { const el = e.target.closest('[data-saisie]'); if (el) { const f = chercher(el.dataset.saisie); if (f) f(Object.assign({ valeur: el.value }, el.dataset), el, e); if (el.type === 'range' && el.parentElement) el.parentElement.style.setProperty('--v', (el.value - el.min) / (el.max - el.min || 1)); } });
-    doc.addEventListener('visibilitychange', () => { if (doc.hidden) { UI.sauver(); if (SON) SON.pause(); } else { if (SON) SON.resume(); revenir(); } }); root.addEventListener('pagehide', () => UI.sauver());
+    doc.addEventListener('visibilitychange', () => { if (doc.hidden) { UI.sauver(); if (SON) SON.pause(); } else { if (SON) SON.resume(); ailleurs(); revenir(); } }); root.addEventListener('pagehide', () => UI.sauver());
   }
   /* pour juger un geste au plus juste : secondes écoulées entre l'heure du combat et l'instant exact du toucher */
   UI.decalage = (ev) => (UI.s._reste || 0) + Math.max(-0.2, Math.min(0.2, ((ev ? ev.timeStamp : performance.now()) - cadre) / 1000));
@@ -156,14 +160,16 @@
   function moments() { if (!file.length || !UI.libre()) return; enCours = true; const f = file.shift(); Promise.resolve().then(f).catch((e) => console.error(e)).then(() => { enCours = false; sale = true; }); }
 
   // ================================================================== la partie : lire, garder, reprendre
-  UI.sauver = () => { const s = UI.s; if (!s || UI.sansSauver) return false; s.vu = Date.now(); sauve = 0; return memoire.ecrire(CLE, J.ecrire(s)); };
+  UI.sauver = () => { const s = UI.s; if (!s || UI.sansSauver) return false; s.vu = Date.now(); sauve = 0; return memoire.ecrire(CLE, (ecrit = J.ecrire(s))); };
   function charger() {
-    const txt = memoire.lire(CLE); let s = null;
+    const txt = (ecrit = memoire.lire(CLE)); let s = null;
     if (txt) { try { s = J.relire(txt, Date.now()); } catch (e) { console.error(e); } if (s && !/"v":2/.test(txt.slice(0, 40)) && !memoire.lire('enclume-v1')) memoire.ecrire('enclume-v1', txt); if (s) memoire.ecrire(SECOURS, txt); else { memoire.ecrire('enclume-illisible', txt); const sec = memoire.lire(SECOURS); if (sec) try { s = J.relire(sec, Date.now()); } catch (e) { console.error(e); } } }
     return s;
   }
   UI.prendre = (s) => { UI.s = s; E.sections = {}; E.lieu = 'forge'; for (const k in E) if (!['lieu', 'sections', 'mode', 'feuilles'].includes(k)) delete E[k]; orVu = null; guide = null; file.length = 0; if (vue) vue.etat(s); if (UI.apresPrise) UI.apresPrise(s); sale = true; };
   UI.recommencer = () => { UI.reglages.vus = {}; UI.garderReglages(); UI.prendre(J.nouvelle(Date.now())); UI.sauver(); };
+  /* le jeu ouvert dans deux onglets : celui qu'on regarde reprend toujours la partie la plus récente */
+  function ailleurs() { if (UI.sansSauver) return; const txt = memoire.lire(CLE); if (!txt || txt === ecrit) return; try { const s = J.relire(txt, Date.now()); if (s && s.vu >= UI.s.vu) { if (E.mode) UI.sortir(); UI.fermerTout(); ecrit = txt; UI.prendre(s); } } catch (e) { console.error(e); } }
   /* le temps passé ailleurs : quelques instants se rejouent, une vraie absence se raconte */
   function revenir() {
     const s = UI.s; if (!s) return; const t = (Date.now() - s.vu) / 1000; prec = performance.now(); if (!(t > 1)) return; s.vu = Date.now(); const r = J.absence(s, t); if (r) { if (t > 300 && UI.retour) UI.moment(() => UI.retour(r)); } else for (let x = Math.min(t, 60); x > 0; x -= 0.25) J.avancer(s, Math.min(0.25, x)); sale = true;
@@ -171,7 +177,7 @@
 
   // ================================================================== la boucle
   function boucle(t) {
-    root.requestAnimationFrame(boucle); const dt = Math.max(0, Math.min(0.1, (t - prec) / 1000)); prec = t; const s = UI.s; if (!s || doc.hidden) return;
+    root.requestAnimationFrame(boucle); const dt = Math.max(0, Math.min(0.1, (t - prec) / 1000)); prec = t; const s = UI.s, m0 = Date.now(), trou = mur && m0 - mur > 5000; if (!s || doc.hidden) return; if (trou) { s.vu = mur; mur = m0; revenir(); return; } mur = m0; // un trou de plus de 5 s : le téléphone dormait
     try {
       cadre = t; const m = E.mode; if (!(m && m.def.arrete)) { J.combat.direct = !!(m ? m.def.combat : E.lieu === 'aventure'); J.avancer(s, dt); }
       const ev = J.evenements(s); if (ev.length) { if (vue) vue.evenements(ev); for (const e of ev) { if (UI.sonDe) UI.sonDe(e, s); if (E.mode && E.mode.def.evenement) E.mode.def.evenement(e, s, E.mode.params); const ec = ecrans[E.lieu]; if (ec && ec.evenement) ec.evenement(e, s); for (const f of ecoutes) f(e, s); } sale = true; }
