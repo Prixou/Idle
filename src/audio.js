@@ -347,8 +347,31 @@
   let live = 0, current = null, wanted = null, pos = 0, nextTime = 0, trackGain = null;
 
   function toBuffer(data) { const b = ctx.createBuffer(1, data.length, SR); b.getChannelData(0).set(data); return b; }
-  const sfxBuffer = (name) => buffers[name] || (buffers[name] = toBuffer(samples(name)));
-  const instrBuffer = (name) => buffers['i:' + name] || (buffers['i:' + name] = toBuffer(normalise(INSTR[name].make(), INSTR[name].peak)));
+
+  /* Les sons se calculent d'avance, par tranches de quelques millisecondes : le plus long (une naissance Mythique) demanderait
+     sinon deux secondes d'arrêt sur un téléphone, au pire moment. Les premiers utiles d'abord ; un instrument pas encore prêt se tait. */
+  const ORDRE = ('clic frappe parfait rate pioche piece onglet coup touche trempe q0 equiper q1 erreur critique mort vente soufflet clochette systeme niveau '
+    + 'reussite echec quete etoile parade brise competence soin rugissement defaite victoire fonte filon q2 q3 q4 renaissance q5').split(' ');
+  const file = [], attend = {}; let tache = null, minuteur = null;
+  function prepare(cles, devant) {
+    for (const c of devant ? cles.slice().reverse() : cles) if (!buffers[c] && !(tache && tache.cle === c)) { const i = file.indexOf(c); if (i >= 0) { if (!devant) continue; file.splice(i, 1); } if (devant) file.unshift(c); else file.push(c); }
+    if (!minuteur && (file.length || tache)) minuteur = setTimeout(tranche, 0);
+  }
+  function tranche() {
+    const fin = performance.now() + 4; minuteur = null;
+    do {
+      if (!tache) {
+        const cle = file.shift(); if (cle === undefined) return; if (buffers[cle]) continue;
+        if (cle.startsWith('i:')) { const I = INSTR[cle.slice(2)]; buffers[cle] = toBuffer(normalise(I.make(), I.peak)); continue; }
+        const [dur, peak, make] = SFX[cle], n = Math.ceil(dur * SR); tache = { cle, peak, out: new Float32Array(n), f: make(), i: 0, n };
+      }
+      const t = tache; for (const stop = Math.min(t.n, t.i + 512); t.i < stop; t.i++) t.out[t.i] = t.f(t.i / SR);
+      if (t.i >= t.n) { buffers[t.cle] = toBuffer(normalise(t.out, t.peak)); tache = null; const a = attend[t.cle]; delete attend[t.cle]; if (a && performance.now() - a.t < 500) play(t.cle, a.opts); }
+    } while (performance.now() < fin);
+    minuteur = setTimeout(tranche, 20);
+  }
+  const sfxBuffer = (name) => buffers[name] || (SFX[name][0] <= 0.6 ? (buffers[name] = toBuffer(samples(name))) : null); // un son court se calcule sur-le-champ
+  const instrBuffer = (name) => buffers['i:' + name] || null;
 
   function unlock() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return true; }
@@ -368,6 +391,7 @@
       echo.connect(delay); delay.connect(tone_); tone_.connect(fb); fb.connect(delay); tone_.connect(musicBus);
       setVolumes({});
       ctx.resume().catch(() => {});
+      prepare(ORDRE);
       if (wanted) startTrack(wanted);
       return true;
     } catch (e) { ctx = null; return false; }
@@ -378,8 +402,9 @@
     const now = ctx.currentTime;
     if (now - (lastPlayed[name] || -1) < 0.035 || live > 14) return;
     lastPlayed[name] = now;
+    const son = sfxBuffer(name); if (!son) { attend[name] = { opts, t: performance.now() }; delete lastPlayed[name]; prepare([name], true); return; }
     const src = ctx.createBufferSource(), g = ctx.createGain();
-    src.buffer = sfxBuffer(name);
+    src.buffer = son;
     src.playbackRate.value = (opts.pitch || 1) * (opts.fixed ? 1 : 0.97 + Math.random() * 0.06);
     g.gain.value = opts.vol === undefined ? 1 : opts.vol;
     src.connect(g); g.connect(sfxBus);
@@ -393,6 +418,7 @@
     current = name;
     if (!name || !TRACKS[name]) return;
     parse(TRACKS[name]);
+    prepare([...new Set(TRACKS[name].events.map((e) => 'i:' + e.instr))], true);
     trackGain = ctx.createGain();
     trackGain.gain.setValueAtTime(0.0001, ctx.currentTime);
     trackGain.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2);
@@ -419,9 +445,9 @@
     if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;
     while (nextTime < ctx.currentTime + 0.35) {
       for (const e of tr.events) {
-        if (e.at !== pos) continue;
+        if (e.at !== pos) continue; const son = instrBuffer(e.instr); if (!son) continue;
         const src = ctx.createBufferSource(), g = ctx.createGain(), end = nextTime + e.len * tr.stepDur;
-        src.buffer = instrBuffer(e.instr);
+        src.buffer = son;
         src.playbackRate.value = e.rate;
         g.gain.setValueAtTime(e.vol * (0.9 + Math.random() * 0.2), nextTime);
         if (INSTR[e.instr].base) g.gain.setTargetAtTime(0, end, e.instr === 'nappe' ? 0.35 : 0.09);
@@ -452,5 +478,5 @@
   const resume = () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); };
 
   root.SON = { unlock, play, music, setVolumes, volumes, pause, resume, names: Object.keys(SFX), tracks: Object.keys(TRACKS),
-    _test: { SR, samples, INSTR, TRACKS, parse, normalise } };
+    pret: () => !file.length && !tache, _test: { ORDRE, SR, samples, INSTR, TRACKS, parse, normalise } };
 })(typeof window !== 'undefined' ? window : globalThis);
