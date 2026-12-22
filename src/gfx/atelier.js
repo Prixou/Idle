@@ -34,8 +34,11 @@ var RIGMOD = (function (root) {
   RIG.enFond = false; RIG.arriere = () => !!pool && pool.some((w) => w.ok); // un travailleur répond : on peut peindre d'avance
   RIG.hurry = (j) => { const f = FOND.indexOf(j); if (f >= 0) { FOND.splice(f, 1); Q.unshift(j); return; } const i = Q.indexOf(j); if (i > 0) { Q.splice(i, 1); Q.unshift(j); } };
   RIG.drop = (test) => { for (const L of [Q, FOND]) for (let i = L.length - 1; i >= 0; i--) if (L[i].tag && test(L[i].tag)) { const j = L.splice(i, 1)[0]; if (j.off) j.off(); } };
-  /* appelé à chaque image : ne fait rien quand un travailleur est là */
-  RIG.work = function (busy) { if (pool && pool.length) return; if (!Q.length || (busy && ++tick % 3)) return; const j = Q.shift(); j.cb(JOBS[j.fn](...j.args)); };
+  /* appelé à chaque image : ne fait rien quand un travailleur est là. Tant que la scène n'est pas prête (busy faux), il n'y a rien à saccader : on enchaîne les dessins 30 ms durant */
+  RIG.work = function (busy) {
+    if (pool && pool.length) return; if (!Q.length || (busy && ++tick % 3)) return; const t0 = performance.now();
+    do { const j = Q.shift(); j.cb(JOBS[j.fn](...j.args)); } while (!busy && Q.length && performance.now() - t0 < 30);
+  };
   RIG.flushJobs = () => { close(); while (Q.length) { const j = Q.shift(); j.cb(JOBS[j.fn](...j.args)); } }; // tout finir ici et maintenant
   return add;
 })(typeof window !== 'undefined' ? window : globalThis);

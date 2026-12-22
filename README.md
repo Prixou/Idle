@@ -38,7 +38,10 @@ La partie est gardée dans le navigateur ; un code de sauvegarde (Réglages) per
 node tests/test-moteur.js
 node tests/test-textes.js
 node tests/test-page.js
+node tests/test-parcours.js
 ```
+
+Le dernier joue vraiment : trois parties menées avec les vrais boutons, une minute environ.
 
 Avant de publier, `node outils/livrer.js` met à jour la liste des fichiers du mode hors ligne (`sw.js`).
 
