@@ -9,7 +9,7 @@
 
   /* Complète une partie avec les champs qui manquent (ajoutés depuis) et répare ce qui serait abîmé. */
   function complete(s, m) {
-    for (const k in m) { if (s[k] === undefined || s[k] === null) { if (m[k] !== null) s[k] = m[k]; } else if (m[k] && typeof m[k] === 'object' && !Array.isArray(m[k]) && typeof s[k] === 'object' && !Array.isArray(s[k])) complete(s[k], m[k]); else if (typeof m[k] === 'number' && !isFinite(s[k])) s[k] = m[k]; else if (Array.isArray(m[k]) && !Array.isArray(s[k])) s[k] = m[k]; } return s;
+    for (const k in m) { if (s[k] === undefined || s[k] === null) { if (m[k] !== null) s[k] = m[k]; } else if (m[k] && typeof m[k] === 'object' && !Array.isArray(m[k]) && typeof s[k] === 'object' && !Array.isArray(s[k]) && k !== 'dernierPlan' && k !== 'bonus') complete(s[k], m[k]); else if (typeof m[k] === 'number' && !isFinite(s[k])) s[k] = m[k]; else if (Array.isArray(m[k]) && !Array.isArray(s[k])) s[k] = m[k]; } return s;
   }
   J.relire = (txt, maintenant) => { // texte -> partie jouable, ou null si illisible
     let b; try { b = typeof txt === 'string' ? JSON.parse(txt) : txt; } catch (e) { return null; } if (!b || typeof b !== 'object') return null;
