@@ -1,0 +1,38 @@
+/* Moteur, accès : ce qui est ouvert, ce qui mérite une pastille, et les conseils avant un boss. */
+(function (root) {
+  'use strict';
+  const J = root.Jeu, D = J.D, R = J.R, F = J.forge, C = J.combat;
+
+  // Une nouveauté à la fois : chaque lieu s'ouvre sur un fait, jamais sur un compte à rebours.
+  J.acces = (s) => {
+    const f = s.histoire.faits, z = s.chasse.zoneMax;
+    return {
+      forge: true, aventure: s.chasse.ouverte, heros: s.chasse.ouverte, cite: s.dette.comptoir, mine: s.dette.atelier,
+      atelier: s.dette.atelier, renfort: s.dette.etabli, sac: s.objets.length > 1 || s.forges > 3, livre: s.forges >= 5,
+      comptoir: s.dette.comptoir, compagnie: D.ordreClients.some((id) => J.equipe.peut(s, id)), expeditions: J.expeditions.ouvert(s), classement: J.duels.ouvert(s), chantiers: s.dette.atelier && (z >= 1 || s.vie > 1),
+      flammes: s.classe, ardents: s.classe, catalyseurs: s.classe, serie: s.classe, postes: s.etablis.length > 0 && z >= 1, orvane: J.lignee.ouverte(s) || s.vie > 1,
+    };
+  };
+  /* Pastilles : seulement ce que l'on peut finir en deux gestes. */
+  J.pastilles = (s) => {
+    const a = J.acces(s), z = s.chasse.zoneMax, p = { forge: 0, aventure: 0, heros: 0, cite: 0, mine: 0, comptoir: 0, compagnie: 0, classement: 0, orvane: 0, visites: s.visite.file.length };
+    p.forge = s.exceptions.length; p.heros = D.ordre.filter((k) => s.objets.some((o) => o.slot === k && J.mieux(s, o))).length;
+    p.comptoir = s.commandes.filter((c) => J.commandes.candidats(s, c).length).length; p.compagnie = s.expeditions.filter((e) => e.reste <= 0).length;
+    if (a.classement) { const r = J.duels.prochain(s); p.classement = r && J.duels.peut(s, r) && C.pretRival(s, r) >= 0.7 ? 1 : 0; }
+    if (C.porteOuverte(s, z) && !J.lire(s.chasse.boss, z) && !C.serieux(s) && C.pretBoss(s, z) >= 0.7) p.aventure = 1;
+    p.cite = p.comptoir + p.compagnie + p.classement; return p;
+  };
+
+  /* Avant un boss : ce qui aiderait le plus, mesuré en rejouant le combat avec chaque amélioration. */
+  J.conseils = (s, z, n) => {
+    const st = J.stats(s), base = C.pretBoss(s, z), l = [], essai = (o, champs) => { const av = {}; for (const k in champs) { av[k] = o[k]; o[k] = champs[k]; } J.touche(s); const p = C.pretBoss(s, z); for (const k in av) o[k] = av[k]; J.touche(s); return p; };
+    for (const slot of D.ordre) {
+      const o = st.eq[slot], fam = slot === 'arme' ? st.famille : undefined; let t = Math.min(z, 99); while (t > 0 && !F.connu(s, slot, fam, t)) t--;
+      if (!o) { if (F.connu(s, slot, fam, t)) { const neuf = F.creer(s, { slot, famille: fam, t, q: 1 }); s.prochain--; s.objets.push(neuf); s.porte[slot] = neuf.id; J.touche(s); l.push({ type: 'forger', plan: { slot, famille: fam, t }, q: 1, pret: C.pretBoss(s, z) }); s.objets.pop(); s.porte[slot] = null; J.touche(s); } continue; }
+      if (o.t < t) l.push({ type: 'forger', plan: { slot, famille: o.famille, t }, q: s.classe ? 2 : 1, pret: essai(o, { t, q: s.classe ? 2 : 1, plus: Math.max(0, o.plus - R.renfort.transmission) }) });
+      else if (o.q < (s.classe ? 3 : 1)) l.push({ type: 'forger', plan: { slot, famille: o.famille, t: o.t }, q: o.q + 1, pret: essai(o, { q: o.q + 1 }) });
+      if (s.dette.etabli && o.plus < 8) l.push({ type: 'renforcer', objet: o.id, slot, plus: Math.min(8, o.plus + 2), pret: essai(o, { plus: Math.min(8, o.plus + 2) }) });
+    }
+    return { base, liste: l.filter((x) => x.pret > base + 0.005).sort((a, b) => b.pret - a.pret).slice(0, n || 2) };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

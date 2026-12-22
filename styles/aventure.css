@@ -1,0 +1,71 @@
+/* Aventure, la chasse : la zone, le chemin de laiton, l'affiche du boss, le médaillon de la technique. Préfixe av- */
+
+/* la zone : deux flèches, un nom */
+.av-zone { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 4px; align-items: center; } .av-zone--seule { grid-template-columns: 1fr; }
+.av-nom { min-width: 0; min-height: 46px; display: block; text-align: center; } .av-nom .k-titre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } button.av-nom:active { transform: translateY(2px); }
+.av-nom small { display: block; height: 18px; font-size: var(--t-petit); line-height: 18px; color: var(--encre-2); white-space: nowrap; }
+.av-debit, .av-debit > span { display: flex !important; align-items: center; justify-content: center; gap: 4px; } .av-debit { gap: 10px !important; color: var(--encre) !important; }
+.av-fleche { min-height: 46px; } .av-fleche:disabled { opacity: .35; }
+
+/* la table de marche : le chemin, puis la vie d'Ilan */
+.av-table { padding: 0 2px 4px; }
+.av-chemin { position: relative; display: flex; align-items: flex-end; height: 58px; padding: 0 0 2px; }
+.av-chemin::before, .av-chemin::after { content: ''; position: absolute; left: 20px; right: 28px; bottom: 20px; height: 8px; background: linear-gradient(#050408 2px, #121119 2px 6px, #6e7484 6px); }
+.av-chemin::after { bottom: 22px; height: 4px; transform: scaleX(var(--v, 0)); transform-origin: 0 50%; background: linear-gradient(#ffcd55 2px, #f56a1c 2px); }
+.av-chemin li { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; height: 44px; } .av-chemin li button { position: absolute; left: 50%; bottom: 0; width: 40px; height: 44px; margin-left: -20px; display: grid; place-items: center; }
+.av-chemin i { display: block; width: 28px; height: 28px; background: var(--av-avenir) 0 0 / 28px 28px no-repeat; } .av-chemin .is-faite i { background-image: var(--av-faite); } .av-chemin button:active i { transform: translateY(2px); }
+.av-chemin .is-ici { z-index: 2; } .av-chemin .is-ici i { position: relative; width: 36px; height: 36px; background: var(--av-creuset) 0 0 / 36px 36px no-repeat; }
+.av-chemin .is-ici i::before { content: ''; position: absolute; inset: 0; background: var(--av-fonte) 0 0 / 36px 36px no-repeat; clip-path: inset(calc((1 - var(--v)) * 36px) 0 0 0); }
+.av-chemin .is-ici::before { content: ''; position: absolute; left: 50%; top: -12px; width: 24px; height: 14px; margin-left: -12px; background: var(--piece-pointe) 0 0 / 24px 14px; animation: k-flotte 1s steps(2) infinite alternate; }
+.av-chemin .is-ici .ico { position: absolute; right: 0; bottom: 0; }
+.av-chemin .av-porte { flex: 0 0 56px; height: 56px; } .av-porte button { width: 56px !important; height: 56px !important; margin-left: -28px !important; background: var(--av-porte) 0 0 / 56px 56px no-repeat; padding-top: 10px; } .av-porte.is-ouverte button { background-image: var(--av-porte-ouverte); } .av-porte button:active { transform: translateY(2px); }
+.av-battu { position: absolute; right: 2px; bottom: 4px; }
+.av-vie { display: flex; align-items: center; gap: 6px; padding: 0 6px; } .av-pv.is-bas { --t: var(--tex-sang); --b: #ffd9c0; }
+
+/* consignes */
+.av-consignes { display: flex; gap: 6px; } .av-bascule { flex: 1; min-width: 0; padding: 0 8px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; font-size: var(--t-petit); line-height: 16px; text-align: left; }
+
+/* avant la porte : une ombre */
+.av-ombre { display: flex; align-items: center; gap: 10px; padding: 4px 8px; } .av-ombre b { display: block; font: var(--t-nombre)/20px var(--f-titre); } .av-ombre small { font-size: var(--t-petit); color: var(--encre-2); }
+.av-cache { display: grid; place-items: center; width: 56px; height: 56px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; } .av-cache > .ico { filter: brightness(0) drop-shadow(0 -2px 0 #6e1420); }
+
+/* l'affiche de prime */
+.av-affiche { padding: 12px 16px 16px; display: grid; gap: 8px; }
+.av-haut { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: start; } .av-haut h2 { font: var(--t-titre)/28px var(--f-titre); color: #5e0e14; } .av-titre { font-size: var(--t-petit); line-height: 18px; color: var(--encre-papier-2); }
+.av-portrait { position: relative; display: grid; place-items: center; width: 104px; height: 104px; background: repeating-linear-gradient(0deg, #3a0c16 0 2px, #2a0a12 2px 4px); box-shadow: inset 0 0 0 2px #07060a, inset 0 0 0 4px #8a5219, inset 0 0 0 6px #24100c; }
+.av-faille { display: flex; align-items: center; gap: 6px; line-height: 18px; } .av-faille.is-bonne { color: #1c5a2c; }
+.av-haut .av-pret { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 36px; margin: 2px 0; } .av-pret > b { font: var(--t-nombre)/20px var(--f-titre); }
+.av-mot { padding: 2px 12px 4px; border: 2px solid transparent; border-image: var(--cadre-tampon) 8 / 16px repeat; font: var(--t-nombre)/20px var(--f-titre); white-space: nowrap; color: #8f141c; animation: k-frappe .2s steps(4) both; }
+.av-jauge--sang { --t: var(--tex-sang); --b: #ffd9c0; } .av-jauge--vert { --t: var(--tex-pv); --b: #f4ffd8; } .av-jauge s { position: absolute; top: 0; bottom: 0; width: 2px; background: #07060a; }
+.av-signature { font-size: var(--t-petit); line-height: 18px; color: var(--encre-papier-2); } .av-cicatrice { display: flex; gap: 6px; align-items: center; font-size: var(--t-petit); line-height: 18px; color: #8f141c; }
+.av-conseils { display: grid; gap: 6px; } .av-conseil { width: 100%; justify-content: flex-start; text-align: left; } .av-conseil > span { flex: 1; min-width: 0; line-height: 18px; } .av-conseil small { font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); } .av-conseil > b { font: var(--t-nombre)/18px var(--f-titre); }
+.av-prime { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-top: 8px; border-top: 2px solid #a97e50; } .av-prime > span { display: inline-flex; align-items: center; gap: 4px; font: var(--t-nombre)/24px var(--f-titre); } .av-prime > b { color: var(--encre-papier-2); font-weight: 400; }
+
+/* un plan arraché : une étiquette clouée sur la scène, cinq secondes */
+.av-trouve { position: absolute; left: 8px; top: 50px; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 16px); min-height: 58px; padding: 5px 16px 5px 8px; text-align: left; animation: av-cloue .28s steps(5) both; } .av-trouve:active { transform: translateY(2px); } .av-trouve small { display: block; font-size: var(--t-petit); line-height: 16px; color: var(--encre-papier-2); } .av-trouve b { font: var(--t-nombre)/20px var(--f-titre); }
+@keyframes av-cloue { 0% { transform: translateY(-40px); opacity: 0; } 70% { transform: translateY(4px); opacity: 1; } }
+
+/* la compagnie */
+.av-equipe { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .av-ami { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 8px; align-items: center; padding: 2px 4px 6px; text-align: left; } .av-ami:active { transform: translateY(2px); }
+.av-ami b { display: block; font: var(--t-nombre)/20px var(--f-titre); } .av-ami small { font-size: var(--t-petit); color: var(--encre-2); } .av-role { grid-column: 1 / -1; } .av-ami small { display: flex; align-items: center; gap: 4px; line-height: 24px; } .av-place > .ico { filter: brightness(0) drop-shadow(0 -2px 0 #454957); } .av-place { display: grid; place-items: center; width: 64px; height: 64px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; }
+
+/* le butin de la zone */
+.av-butin { display: grid; gap: 8px; padding: 6px 8px 8px; } .av-poche { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .av-poche li { display: grid; grid-template-columns: 32px 1fr; column-gap: 8px; align-items: center; padding: 4px 8px 6px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; } .av-poche .ico { grid-row: 1 / 3; } .av-poche b { font: var(--t-nombre)/18px var(--f-titre); } .av-poche small { font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); }
+.av-butin .k-tete { justify-content: space-between; } .av-plans { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } .av-plans li { position: relative; display: grid; place-items: center; height: 60px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; } .av-plans li:not(.is-su) > .ico:first-child, .av-secret > .ico { filter: brightness(0) drop-shadow(0 -2px 0 #6e7484); } .av-plans .ico + .ico { position: absolute; right: 2px; bottom: 2px; }
+.av-tenue { display: flex; align-items: center; gap: 6px; font-size: var(--t-petit); }
+
+/* la technique : un médaillon où monte la ferveur */
+.av-quai { display: flex; gap: 8px; align-items: center; } .av-quai > .k-btn { flex: 1; }
+.av-tech { flex: none; min-width: 64px; } .av-tech:active { transform: translateY(2px); } .av-tech--large { display: flex; align-items: center; width: 100%; text-align: left; } .av-tech--large .av-rond { z-index: 1; }
+.av-tech__t { flex: 1; min-width: 0; min-height: 54px; margin-left: -32px; padding: 2px 10px 8px 42px; border: 2px solid transparent; border-image: var(--cadre-bouton) 8 10 10 10 fill / 16px 20px repeat; } .is-prete .av-tech__t { border-image: var(--cadre-chaud-s) 15 18 15 18 fill / 30px 36px / 8px repeat; } .av-tech__t b { display: block; font: var(--t-nombre)/22px var(--f-titre); } .av-tech__t small { font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); } .is-prete .av-tech__t :is(b, small) { color: #3d0a0c; text-shadow: 0 2px 0 #ffe08a; } .is-prete .av-chaleur > i { background: var(--tex-braises) 0 0 / 128px 16px; }
+.av-rond { position: relative; flex: none; display: grid; place-items: center; width: 64px; height: 64px; } .av-rond::after { content: ''; position: absolute; inset: 0; background: var(--av-anneau) 0 0 / 64px 64px; } .av-rond > .ico { position: relative; }
+.av-chaleur { position: absolute; inset: 8px; clip-path: circle(22px at 50% 50%); background: #121119; } .av-chaleur > i { position: absolute; inset: 0; background: var(--tex-chaleur) 0 0 / 96px 60px; transform: translateY(calc((1 - var(--v, 0)) * 100%)); }
+.is-prete .av-rond::after { background-image: var(--av-anneau-vif); animation: av-bat .6s steps(3) infinite alternate; } @keyframes av-bat { to { filter: brightness(1.35); } }
+
+/* la carte */
+.av-lieu { grid-template-columns: 40px minmax(0, 1fr) auto; text-align: left; } .av-lieu[aria-current] { color: var(--or); } .av-lieu:active > * { transform: translateY(2px); }
+@media (max-width: 380px) { .av-haut { grid-template-columns: 96px minmax(0, 1fr); gap: 10px; } .av-portrait { width: 96px; height: 96px; } }
+
+/* défier : le mot, et ce que ça vaut */
+.k .av-defi { font: var(--t-titre)/28px var(--f-titre); padding-bottom: 8px; } .k .av-defi small { font: var(--t-petit)/16px var(--f-texte); margin-top: -2px; text-shadow: none; }
+.av-mot--or { filter: hue-rotate(38deg) saturate(.9); } .av-mot--vert { filter: hue-rotate(118deg) saturate(.7) brightness(.95); } /* le même tampon, une autre encre */

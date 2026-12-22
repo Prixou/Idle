@@ -1,0 +1,59 @@
+/* Le jeu entier dans un vrai navigateur : chaque lieu de chaque partie d'essai, plusieurs tailles d'écran, la sauvegarde, la conversion des anciennes parties.
+   node tests/test-page.js [partie ou fil] [taille]     sans argument : tout (deux navigateurs en parallèle, une minute environ) */
+'use strict';
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), RAC = path.join(__dirname, '..'), PAGE = 'file://' + path.join(RAC, 'index.html');
+const [, , P0, T0] = process.argv, TAILLES = T0 ? [T0] : ['390x664', '360x560', '430x932'], source = fs.readFileSync(path.join(RAC, 'outils/parties.js'), 'utf8') + ';window.PARTIES = PARTIES;', noms = P0 === 'fil' ? [] : P0 ? [P0] : Object.keys(require('../outils/parties.js'));
+let bons = 0; const rates = [], dit = (ok, quoi) => { if (ok) bons++; else { rates.push(quoi); console.log('  RATÉ ' + quoi); } };
+async function ouvrir(nav, taille, init) {
+  const [w, h] = taille.split('x').map(Number), ctx = await nav.newContext({ viewport: { width: w, height: h }, hasTouch: true, reducedMotion: 'reduce' }), page = await ctx.newPage(); page.err = [];
+  page.on('pageerror', (e) => page.err.push(e.message + ' ' + ((e.stack || '').split('\n')[1] || '').trim())); page.on('console', (m) => { if (m.type() === 'error') page.err.push(m.text()); }); await page.addInitScript(source); if (init) await page.addInitScript(init[0], init[1]); await page.goto(PAGE); await page.waitForFunction(() => window.UI && UI.s); return { ctx, page };
+}
+async function partie(nav, nom, taille) {
+  const { ctx, page } = await ouvrir(nav, taille);
+  const lieux = await page.evaluate((n) => { UI.sansSauver = true; const s = Jeu.relire(window.PARTIES[n], Date.now()); s.vu = Date.now(); s.histoire.file.length = 0; for (const k of ['forge', 'aventure', 'mine', 'heros', 'cite']) UI.reglages.vus['lieu-' + k] = 1; UI.prendre(s); if (UI.etat.mode) UI.sortir(); const a = Jeu.acces(s), l = []; for (const id in UI.ecrans) if (a[id]) { const e = UI.ecrans[id], sec = e.sections ? e.sections(s).map((x) => x[0]) : [null]; for (const x of sec) l.push([id, x]); } return l; }, nom);
+  dit(lieux.length > 0, `${nom} : au moins un lieu ouvert`);
+  for (const [l, s] of lieux) {
+    page.err.length = 0; const v = await page.evaluate(async ([a, b]) => { UI.aller(a, b); await new Promise((r) => setTimeout(r, 120)); const app = document.querySelector('.j-app'), p = document.querySelector('.k-panneau'); let ms = 1e9; for (let k = 0; k < 4; k++) { const t = performance.now(); for (let i = 0; i < 5; i++) { UI.ecrans[a].rendre(UI.s, b); if (UI.ecrans[a].quai) UI.ecrans[a].quai(UI.s, b); } ms = Math.min(ms, (performance.now() - t) / 5); } /* la meilleure série : une machine occupée ne compte pas, une vraie lenteur se voit dans toutes */ return { large: Math.max(document.documentElement.scrollWidth - innerWidth, p.scrollWidth - p.clientWidth), vide: p.textContent.trim().length, ms, h: app.clientHeight }; }, [l, s]);
+    const ou = `${nom} ${taille} ${l}${s ? ':' + s : ''}`; dit(!page.err.length, `${ou} : ${page.err[0]}`); dit(v.large <= 1, `${ou} : déborde de ${v.large} px`); dit(v.vide > 3, `${ou} : panneau vide`); dit(v.ms < 4, `${ou} : un rendu prend ${v.ms.toFixed(1)} ms`);
+  }
+  await ctx.close();
+}
+/* le fil rouge : chaque proposition, touchée pour de vrai, mène au bon endroit et met sous les yeux ce dont elle parle. Une proposition ajoutée au jeu doit l'être ici aussi. */
+async function filRouge(nav, taille) {
+  const { ctx, page } = await ouvrir(nav, taille); await page.waitForFunction(() => window.UI && UI.s); const res = await page.evaluate(async () => {
+    UI.sansSauver = true; const D = window.DATA, F = Jeu.forge, vrai = Jeu.guide, pause = (ms) => new Promise((ok) => setTimeout(ok, ms)), dit = [];
+    const neuve = () => { const s = Jeu.relire(window.PARTIES.jour4, Date.now()); s.vu = Date.now(); s.enclume = null; s.histoire.file.length = 0; s.visite.file = ['colporteur']; for (const x of Jeu.histoire.scenes) s.histoire.faits[x.id] = 1; s.objets = s.objets.filter((o) => Object.values(s.porte).includes(o.id)); s.exceptions = [{ slot: 'arme', famille: 'lame', t: 2 }]; s.coups = 1; s.ardents = 3; s.braises = 5; s.equipe = s.equipe.slice(0, 1); return s; };
+    const forge = (x) => (s) => Object.assign({ ou: 'forge', plan: { slot: 'casque', t: s.chasse.zoneMax, cat: null }, a: 1, b: 2 }, x), piece = (s) => ({ ou: 'heros', objet: s.porte.arme }), PLAN = ['forge', 'enclume', '.fo-plan'], FICHE = ['heros', 'equipement', null, 1], CHASSE = ['aventure', null], ami = (s) => ({ ou: 'compagnie', qui: D.ordreClients.find((id) => Jeu.equipe.peut(s, id) && !s.equipe.includes(id)) });
+    const CAS = { // proposition : [ce qu'elle porte, lieu, onglet, ce qui doit se voir, une fiche s'ouvre]
+      reprendre: [(s) => { F.commencer(s, { slot: 'arme', famille: 'lame', t: 0, cat: null }); return { ou: 'enclume' }; }, 'mode'], 'porter-arme': [piece, ...FICHE], porter: [piece, ...FICHE], renforcer: [piece, ...FICHE], cuivre: [() => ({ ou: 'cuivre', a: 1, b: 5 }), 'forge', 'enclume'], 'premiere-piece': [forge(), ...PLAN], forger: [forge(), ...PLAN], eveil: [forge(), ...PLAN], oeuvre: [forge(), ...PLAN], ardent: [forge(), ...PLAN], destin: [forge(), ...PLAN], vendre: [forge({ or: 5 }), ...PLAN],
+      exception: [() => ({ ou: 'forge', n: 1 }), 'forge', 'enclume', '.fo-exception'], scelle: [(s) => { s.dette.atelier = false; return { ou: 'dette', k: 'atelier', or: 5 }; }, 'forge', 'enclume', '.fo-dette'], souffler: [() => ({ ou: 'orvane', k: D.ordreArbre[0] }), 'forge', 'orvane', '.fo-braisier'], renaitre: [() => ({ ou: 'orvane' }), 'forge', 'orvane'], visite: [(s) => ({ ou: 'visite', visite: s.visite.file[0] }), 'forge', 'enclume', null, 1],
+      etabli: [() => ({ ou: 'atelier' }), 'forge', 'atelier'], ameliorer: [() => ({ ou: 'atelier', i: 1 }), 'forge', 'atelier', '[data-k=e1]'], poste: [() => ({ ou: 'atelier', zone: 0, i: 0 }), 'forge', 'atelier', '.fo-poste[data-k=z0]'], mineur: [() => ({ ou: 'mine', t: 1 }), 'mine', null], trier: [() => ({ ou: 'sac' }), 'heros', 'sac'],
+      expedition: [(s) => { const x = ami(s); s.expeditions = [{ qui: x.qui, zone: 0, h: 1, reste: 0 }]; return x; }, 'cite', 'compagnie', (g) => `[data-k="v${g.qui}"]`], equipe: [ami, 'cite', 'compagnie', (g) => `[data-k="l${g.qui}"]`], envoyer: [() => ({ ou: 'compagnie' }), 'cite', 'compagnie', '[data-k="depart"]'], duel: [(s) => { const r = Jeu.duels.prochain(s); return { ou: 'classement', rival: r.id, nom: r.nom }; }, 'cite', 'classement'], batir: [() => ({ ou: 'chantiers', k: D.ordreBatiments[2] }), 'cite', 'chantiers', (g) => `[data-b="${g.k}"]`],
+      livrer: [(s) => { const c = s.commandes[1]; s.objets.push(F.creer(s, { slot: c.slot, famille: c.famille, t: c.t, q: 5, runes: c.rune ? [{ id: c.rune, n: 3 }] : [] })); return { ou: 'comptoir', commande: c.id, client: c.client }; }, 'cite', 'comptoir', (g) => `[data-c="${g.commande}"]`], commande: [(s) => { const c = s.commandes[1]; return { ou: 'forge', commande: c.id, client: c.client, plan: { slot: c.slot, famille: c.famille, t: c.t, cat: null } }; }, 'forge', 'enclume', '.fo-carte'],
+      boss: [(s) => ({ ou: 'aventure', zone: s.chasse.zoneMax, pret: 1 }), ...CHASSE], front: [(s) => ({ ou: 'aventure', zone: s.chasse.zoneMax }), ...CHASSE], preparer: [(s) => ({ ou: 'aventure', zone: s.chasse.zoneMax, pret: 0.5 }), ...CHASSE], regarde: [() => ({ ou: 'aventure' }), ...CHASSE], 'tout-tourne': [(s) => ({ ou: 'aventure', zone: s.chasse.zone, etape: 3 }), ...CHASSE], manque: [() => ({ ou: 'aventure', plan: { slot: 'arme', famille: 'lame', t: 2 }, manque: { type: 'composant', i: 2, a: 1, b: 9 } }), ...CHASSE],
+    };
+    for (const id of Object.keys(D.textes.guide)) {
+      const c = CAS[id], rate = (m) => dit.push(`${id} : ${m}`); if (!c) { rate('pas de cas d’essai'); continue; } try {
+        const s = neuve(), g = Object.assign({ id }, c[0](s)), [, lieu, onglet, voir, fiche] = c; Jeu.guide = () => g; UI.prendre(s); if (UI.etat.mode) UI.sortir(); UI.fermerTout(); UI.aller(lieu === 'heros' ? 'mine' : 'heros'); await pause(60);
+        const b = document.querySelector('.j-guide'), mot = b.textContent; if (/[{}]|undefined|NaN|null/.test(mot) || mot.length < 6) rate(`phrase « ${mot} »`); b.click(); await pause(150);
+        if (lieu === 'mode') { if (!UI.etat.mode) rate('l’enclume ne s’ouvre pas'); UI.sortir(); continue; }
+        if (UI.etat.lieu !== lieu || (onglet && UI.section() !== onglet)) rate(`mène à ${UI.etat.lieu}:${UI.section()}`); if (!!fiche !== UI.etat.feuilles.length > 0) rate(fiche ? 'aucune fiche ne s’ouvre' : 'une fiche s’ouvre'); if (g.plan && lieu === 'forge') { const p = UI.etat.forge.plan; if (!p || p.slot !== g.plan.slot || p.t !== g.plan.t) rate('ce n’est pas le bon plan'); }
+        const sel = typeof voir === 'function' ? voir(g) : voir; if (sel) { const P = document.querySelector('.k-panneau'), e = P.querySelector(sel), r = e && e.getBoundingClientRect(), v = P.getBoundingClientRect(); if (!e) rate(`${sel} absent`); else if (Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top) < Math.min(40, r.height)) rate(`${sel} hors de vue`); }
+      } catch (e) { rate(e.message); }
+    }
+    Jeu.guide = vrai; return { dit, n: Object.keys(D.textes.guide).length };
+  });
+  bons += res.n - new Set(res.dit.map((x) => x.split(' : ')[0])).size; for (const x of res.dit) dit(false, `fil rouge ${taille}, ${x}`); dit(!page.err.length, `fil rouge ${taille} : ${page.err[0]}`); await ctx.close();
+}
+(async () => {
+  const navs = await Promise.all([chromium.launch(), chromium.launch()]), taches = []; for (const n of noms) for (const t of TAILLES) taches.push([n, t]);
+  await Promise.all(navs.map(async (nav) => { let x; while ((x = taches.shift())) try { await partie(nav, x[0], x[1]); } catch (e) { dit(false, `${x.join(' ')} : ${e.message.split('\n')[0]}`); } }));
+  if (!P0 || P0 === 'fil') await Promise.all(['390x664', '360x560'].map((t, i) => filRouge(navs[i], t)));
+  if (!P0) { // sauvegarde : une partie de l'ancienne version se convertit, se garde, se relit
+    const nav = navs[0], v1 = fs.readFileSync(path.join(__dirname, 'fixtures', fs.readdirSync(path.join(__dirname, 'fixtures')).filter((f) => f.startsWith('v1-')).pop()), 'utf8');
+    { const { ctx, page } = await ouvrir(nav, '390x664', [(t) => { if (!localStorage.getItem('enclume-save')) localStorage.setItem('enclume-save', t); }, v1]); const a = await page.evaluate(() => { UI.sauver(); return { v: UI.s.v, objets: UI.s.objets.length, or: UI.s.or, garde: !!localStorage.getItem('enclume-v1') }; }); await page.reload(); await page.waitForFunction(() => window.UI && UI.s); const b = await page.evaluate(() => ({ v: UI.s.v, objets: UI.s.objets.length })); dit(a.v === 2 && a.garde && b.v === 2 && b.objets === a.objets, `ancienne partie : ${JSON.stringify(a)} puis ${JSON.stringify(b)}`); dit(!page.err.length, 'ancienne partie : ' + page.err[0]); await ctx.close(); }
+    { const { ctx, page } = await ouvrir(nav, '390x664', [() => { localStorage.setItem('enclume-save', '{"v":2,"or":'); }, null]); const s = await page.evaluate(() => ({ ok: !!UI.s, garde: localStorage.getItem('enclume-illisible') })); dit(s.ok && s.garde, 'sauvegarde illisible : une partie neuve commence, l’ancien texte est gardé'); await ctx.close(); }
+    { const { ctx, page } = await ouvrir(nav, '390x664', [() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('refusé'); } }); }, null]); dit(await page.evaluate(() => !!UI.s && !UI.sauver()), 'sans mémoire du navigateur, le jeu démarre quand même'); dit(!page.err.length, 'sans mémoire : ' + page.err[0]); await ctx.close(); }
+  }
+  await Promise.all(navs.map((n) => n.close())); console.log(`${bons} vérifications bonnes, ${rates.length} ratées.`); process.exitCode = rates.length ? 1 : 0;
+})();

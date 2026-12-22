@@ -1,131 +1,116 @@
-<!DOCTYPE html>
-<html lang="fr">
+<!doctype html>
+<html lang="fr" data-version="8787807e2d">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Pokémon Tycoon — un jeu idle / clicker rétro : attrape des Pokémon et bâtis ton empire de Pokéballs.">
-  <meta name="theme-color" content="#e3350d">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Poké Tycoon">
-  <title>Pokémon Tycoon</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
-  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles/main.css">
+<meta charset="utf-8">
+<title>L'Héritier de l'Enclume</title>
+<meta name="claude:search" content="Jeu de forge et d'aventure en pixel art, en français. On frappe le métal en rythme, on relance la chance, on équipe un héros endetté qui combat tout seul, on pare les boss, on dirige des compagnons et on remonte un classement. Univers original inspiré des manhwas de forgeron légendaire.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#07060a">
+<meta name="description" content="Un jeu de forge et d'aventure : bats ton équipement, il se bat pour toi.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="L'Enclume">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="preload" as="image" href="assets/titre.png">
+<link rel="stylesheet" href="styles/kit.css">
+<link rel="stylesheet" href="styles/jeu.css">
+<link rel="stylesheet" href="styles/forge.css">
+<link rel="stylesheet" href="styles/frappe.css">
+<link rel="stylesheet" href="styles/aventure.css">
+<link rel="stylesheet" href="styles/combat.css">
+<link rel="stylesheet" href="styles/heros.css">
+<link rel="stylesheet" href="styles/mine.css">
+<link rel="stylesheet" href="styles/cite.css">
+<link rel="stylesheet" href="styles/feuilles.css">
+<link rel="stylesheet" href="styles/moments.css">
+<link rel="stylesheet" href="styles/reglages.css">
 </head>
 <body>
-  <div class="app" id="app">
-    <header class="topbar">
-      <h1 class="logo"><span class="logo-poke">POKéMON</span><span>TYCOON</span></h1>
-      <div class="wallet" id="wallet">
-        <div class="coins"><span class="coin-icon" aria-hidden="true">₽</span><span id="coins">0</span></div>
-        <div class="pps"><span id="pps">0</span> ₽/s</div>
-      </div>
-    </header>
-
-    <section class="arena" id="arena" aria-label="Zone de capture">
-      <div class="arena-info">
-        <span>ZONE <b id="zone">1</b> · <span id="region">KANTO</span></span>
-        <span><b id="caught-count">0</b> ATTRAPÉS</span>
-      </div>
-
-      <div class="wild-card">
-        <div class="wild-header">
-          <span id="poke-name">???</span>
-          <span class="rarity" id="poke-rarity"></span>
-        </div>
-        <div class="hpbar">
-          <span class="hp-label">PV</span>
-          <div class="hp-track"><div class="hp-fill" id="hp-fill"></div></div>
-        </div>
-        <div class="hp-text" id="hp-text"></div>
-      </div>
-
-      <button class="poke-btn" id="poke-btn" type="button" aria-label="Attaquer le Pokémon">
-        <span class="poke-platform" aria-hidden="true"></span>
-        <span class="poke-bounce"><img class="poke-sprite" id="poke-sprite" alt="" draggable="false"></span>
-        <img class="catch-ball" id="catch-ball" src="assets/sprites/items/poke-ball.png" alt="" draggable="false">
-      </button>
-
-      <button class="roamer" id="roamer" type="button" aria-label="Attraper Leveinard" hidden>
-        <img alt="" draggable="false">
-      </button>
-
-      <p class="hint">TAPE POUR<br>ATTRAPER !</p>
-      <div class="buffs" id="buffs" aria-live="polite"></div>
-      <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>
-    </section>
-
-    <main class="panels" id="panels">
-      <section class="panel active" id="panel-generators" role="tabpanel" aria-label="Générateurs">
-        <div class="panel-head">
-          <h2>GÉNÉRATEURS</h2>
-          <div class="buy-mode" id="buy-mode" role="group" aria-label="Quantité d'achat">
-            <button type="button" data-mode="1" class="active">x1</button>
-            <button type="button" data-mode="10">x10</button>
-            <button type="button" data-mode="max">MAX</button>
-          </div>
-        </div>
-        <div class="list" id="gen-list"></div>
-      </section>
-
-      <section class="panel" id="panel-upgrades" role="tabpanel" aria-label="Upgrades">
-        <div class="panel-head"><h2>UPGRADES</h2></div>
-        <div class="list" id="up-list"></div>
-      </section>
-
-      <section class="panel" id="panel-stats" role="tabpanel" aria-label="Statistiques">
-        <div class="panel-head"><h2>STATISTIQUES</h2></div>
-        <dl class="stats" id="stats-list"></dl>
-
-        <div class="panel-head"><h2>POKÉDEX</h2><span class="dex-count" id="dex-count"></span></div>
-        <p class="dex-bonus" id="dex-bonus"></p>
-        <div class="dex-regions" id="dex-regions" role="group" aria-label="Régions"></div>
-        <div class="dex" id="dex-grid"></div>
-
-        <div class="panel-head"><h2>SAUVEGARDE</h2></div>
-        <div class="actions">
-          <button type="button" class="btn btn--blue" id="btn-save">SAUVEGARDER</button>
-          <button type="button" class="btn btn--blue" id="btn-export">EXPORTER</button>
-          <button type="button" class="btn btn--blue" id="btn-import">IMPORTER</button>
-          <button type="button" class="btn btn--red" id="btn-reset">RÉINITIALISER</button>
-          <button type="button" class="btn btn--yellow btn--wide" id="btn-install" hidden>INSTALLER L'APPLI</button>
-        </div>
-      </section>
-    </main>
-
-    <nav class="tabs" role="tablist">
-      <button type="button" class="tab active" data-tab="generators" role="tab" aria-selected="true">
-        <img class="tab-icon" src="assets/sprites/items/poke-ball.png" alt="" draggable="false"><span>GÉNÉRATEURS</span><i class="dot"></i>
-      </button>
-      <button type="button" class="tab" data-tab="upgrades" role="tab" aria-selected="false">
-        <img class="tab-icon" src="assets/sprites/items/x-attack.png" alt="" draggable="false"><span>UPGRADES</span><i class="dot"></i>
-      </button>
-      <button type="button" class="tab" data-tab="stats" role="tab" aria-selected="false">
-        <span class="tab-icon emoji" aria-hidden="true">📊</span><span>STATS</span>
-      </button>
-    </nav>
-  </div>
-
-  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
-    <div class="modal-box">
-      <h2 id="modal-title"></h2>
-      <p id="modal-text"></p>
-      <textarea id="modal-input" rows="6" spellcheck="false"></textarea>
-      <div class="actions">
-        <button type="button" class="btn btn--blue" id="modal-ok"></button>
-        <button type="button" class="btn btn--red" id="modal-close">FERMER</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="toasts" id="toasts" aria-live="polite"></div>
-
-  <script src="src/pokedex-data.js"></script>
-  <script src="src/config.js"></script>
-  <script src="src/ui.js"></script>
-  <script src="src/game.js"></script>
+<!-- l'écran titre, visible tout de suite : le jeu le remplace dès qu'il est chargé -->
+<div id="jeu"><div class="k k-app j-app"><div class="mo-titre"><div class="mo-avant"></div><div class="mo-ciel"></div><h1 class="k-logo mo-logo"><span>L’Héritier<br>de l’Enclume</span></h1><noscript><p class="mo-pied">Ce jeu a besoin de JavaScript.</p></noscript></div></div></div>
+<!-- données et règles : sans aucun accès à la page -->
+<script src="src/data/regles.js"></script>
+<script src="src/data/objets.js"></script>
+<script src="src/data/monde.js"></script>
+<script src="src/data/textes.js"></script>
+<script src="src/data/recits.js"></script>
+<script src="src/engine/base.js"></script>
+<script src="src/engine/forge.js"></script>
+<script src="src/engine/combat.js"></script>
+<script src="src/engine/monde.js"></script>
+<script src="src/engine/temps.js"></script>
+<script src="src/engine/visites.js"></script>
+<script src="src/engine/histoire.js"></script>
+<script src="src/engine/acces.js"></script>
+<script src="src/engine/sauvegarde.js"></script>
+<!-- dessin -->
+<script src="src/gfx/atelier.js"></script>
+<script src="src/gfx/crayon.js"></script>
+<script src="src/gfx/matieres.js"></script>
+<script src="src/gfx/surface.js"></script>
+<script src="src/gfx/objets.js"></script>
+<script src="src/gfx/poses.js"></script>
+<script src="src/gfx/armes.js"></script>
+<script src="src/gfx/armures.js"></script>
+<script src="src/gfx/humain.js"></script>
+<script src="src/gfx/gestes.js"></script>
+<script src="src/gfx/betes-carriere.js"></script>
+<script src="src/gfx/betes-bois.js"></script>
+<script src="src/gfx/betes-galeries.js"></script>
+<script src="src/gfx/betes-ruines.js"></script>
+<script src="src/gfx/betes-forteresse.js"></script>
+<script src="src/gfx/betes-nid.js"></script>
+<script src="src/gfx/decor.js"></script>
+<script src="src/gfx/decor-carriere.js"></script>
+<script src="src/gfx/decor-bois.js"></script>
+<script src="src/gfx/decor-galeries.js"></script>
+<script src="src/gfx/decor-ruines.js"></script>
+<script src="src/gfx/decor-forteresse.js"></script>
+<script src="src/gfx/decor-nid.js"></script>
+<script src="src/gfx/decor-puits.js"></script>
+<script src="src/gfx/piece.js"></script>
+<script src="src/gfx/cimes.js"></script>
+<script src="src/gfx/mine-dessin.js"></script>
+<script src="src/gfx/cite-dessin.js"></script>
+<script src="src/gfx/frappe-dessin.js"></script>
+<script src="src/gfx/heros-dessin.js"></script>
+<script src="src/gfx/icones-dessin.js"></script>
+<script src="src/gfx/icones-signes.js"></script>
+<script src="src/gfx/portraits-dessin.js"></script>
+<script src="src/gfx/toile.js"></script>
+<script src="src/gfx/effets.js"></script>
+<script src="src/gfx/acteurs.js"></script>
+<script src="src/gfx/scene-aventure.js"></script>
+<script src="src/gfx/scene-forge.js"></script>
+<script src="src/gfx/scene-frappe.js"></script>
+<script src="src/gfx/scene-mine.js"></script>
+<script src="src/gfx/scene-heros.js"></script>
+<script src="src/gfx/scene-cite.js"></script>
+<script src="src/gfx/scene-recit.js"></script>
+<script src="src/gfx/memoire.js"></script>
+<script src="src/gfx/icones.js"></script>
+<script src="src/gfx/portraits.js"></script>
+<script src="src/gfx/vue.js"></script>
+<!-- son -->
+<script src="src/audio.js"></script>
+<!-- interface -->
+<script src="src/ui/kit.js"></script>
+<script src="src/ui/outils.js"></script>
+<script src="src/ui/coque.js"></script>
+<script src="src/ui/sons.js"></script>
+<script src="src/ui/ecran-forge.js"></script>
+<script src="src/ui/mode-frappe.js"></script>
+<script src="src/ui/ecran-aventure.js"></script>
+<script src="src/ui/mode-combat.js"></script>
+<script src="src/ui/ecran-heros.js"></script>
+<script src="src/ui/ecran-mine.js"></script>
+<script src="src/ui/ecran-cite.js"></script>
+<script src="src/ui/feuilles.js"></script>
+<script src="src/ui/moments.js"></script>
+<script src="src/ui/reglages.js"></script>
+<script src="src/depart.js"></script>
 </body>
 </html>

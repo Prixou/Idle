@@ -1,0 +1,129 @@
+# Les écrans
+
+Ce document décrit ce que le joueur voit et fait. Les noms de fonctions sont ceux de `docs/CONTRATS.md`. Le style vient du kit d'interface (`src/ui/kit.js`, `styles/kit.css`).
+
+## 1. La coque
+
+```
+┌────────────────────────────────┐
+│ barre du haut             48 px│  niveau + expérience · or · éclats · réglages
+├────────────────────────────────┤
+│                                │
+│ SCÈNE ANIMÉE     31 % de haut  │  toujours vivante, une par lieu ; monte à 60 % pour une frappe ou un boss
+│  (enseigne du lieu, canal)     │
+├────────────────────────────────┤
+│ fil rouge                 44 px│  « Forge une épée de fer › »
+├────────────────────────────────┤
+│ sections du lieu (si > 1)      │
+│ PANNEAU qui défile             │
+│ …                              │
+├────────────────────────────────┤
+│ quai : l'action principale     │  toujours visible, dans la zone du pouce
+├────────────────────────────────┤
+│ onglets              64 px     │  Mine · Aventure · FORGE · Héros · Cité
+└────────────────────────────────┘
+```
+
+- **Formats** : de 360 × 560 à 430 × 932, sans aucun défilement horizontal. Sous 620 px de haut, la scène descend à 120 px. Sur grand écran, le jeu tient dans une colonne de 430 px au centre, sur un fond de bois sombre.
+- **Une nouveauté à la fois** : un onglet ou une section fermée n'est pas affichée du tout (`J.acces(s)`). Au tout début, il n'y a même pas de barre d'onglets. Quand un lieu s'ouvre, son onglet arrive avec un petit rebond et une pastille « nouveau ».
+- **Pastilles** (`J.pastilles(s)`) : dorées, avec un nombre, seulement pour ce qui se termine en deux gestes. Jamais pour « tu as assez d'or ».
+- **Fil rouge** (`J.guide(s)`) : une seule ligne, la chose la plus utile maintenant. La toucher mène au bon endroit et prépare tout (plan choisi, objet ouvert, commande visible). Il propose, il n'agit jamais à la place du joueur. D'abord ce qui n'attend pas (pièce sur l'enclume, retour d'expédition, livraison prête, boss jouable), puis les envies à tour de rôle : jamais plus de deux fois de suite la même quand une autre vaut le coup, et une envie boudée 90 s laisse sa place (`aTour`, dans `src/engine/histoire.js`). À droite, un petit parchemin ouvre l'histoire : objectif en cours avec sa jauge, et scènes à relire.
+- **Canal de Satelle** : une ligne discrète au bas de la scène. Elle raconte ce qui se passe et ce que les gens en disent (`DATA.textes.canal`). Au plus un message toutes les 20 s, jamais par-dessus un bouton. Il remplace les notifications.
+- **Refus** : quand une action est impossible, le bouton est éteint et dit pourquoi, juste à côté, avec le chemin pour débloquer (`DATA.textes.raisons`). Pas de message surgissant.
+- **Nombres** : `1 240`, `12,4 k`, `3,2 M`, puis `Md`, `B`, `T`, `aa`… Une seule fonction de format pour tout le jeu. L'or défile quand il change.
+- **Tout objet touché ouvre sa fiche**, partout la même (section 8).
+
+## 2. Écran titre
+
+Logo « L'Héritier de l'Enclume », une enclume, des braises. « Toucher l'enclume ». Le coup de marteau débloque le son et ouvre la forge. Pendant ce temps, les textures se préparent. Version et crédits en petit.
+
+## 3. Forge (l'accueil)
+
+La scène montre la pièce entière : Ilan au travail (il martèle, s'essuie, regarde le feu), l'établi des apprentis avec autant d'apprentis que d'établis ouverts, le client qui attend au comptoir, les lingots ardents qui luisent dans le foyer, le visiteur à la porte, la fenêtre qui suit l'heure réelle (jour, soir, nuit). Toucher un personnage ou un objet de la scène ouvre ce qui le concerne.
+
+### Section Enclume
+1. **Avant tout, ce qui attend** (seulement s'il y a quelque chose, une carte par chose, la plus récente en haut) : quelqu'un à la porte (`s.visite.file`) ; une pièce d'exception (`s.exceptions`) « Un apprenti a laissé un casque Épique. À toi de le finir. » → `J.forge.finition`.
+2. **La dette**, tant qu'il en reste : trois sceaux de cire, chacun avec son prix et ce qu'il libère (« Établi : renforcer », « Comptoir : les commandes », « Atelier : mine et apprentis »). Toucher un sceau que l'on peut payer le brise (la cire vole en éclats).
+3. **Quoi forger** : emplacement (4 onglets), famille d'arme (dès qu'il y en a deux), métal (barrettes à la matière du métal ; les métaux fermés montrent un cadenas et la condition : « Bats la Grande Gelée »).
+4. **La fiche du plan** : icône, nom, étoiles de maîtrise et leur jauge, ce que vaudrait la pièce en Rare comparée à celle portée, puis le coût. Chaque ingrédient dit `possédé / demandé`. Un minerai qui manque se mine sur place en gardant le doigt dessus (`J.mine.piocher`, 8 fois par seconde). Un composant qui manque mène à sa zone.
+5. **Avec la classe** : le catalyseur (choisir une rune garantie, 10 composants), l'interrupteur « lingot ardent » avec le nombre en réserve et le temps avant le prochain, et l'échelle des qualités : six gemmes et la chance de passer de l'une à l'autre avec le talent actuel. Avant la classe, Épique et au-delà portent un cadenas.
+6. **Fer à cheval** : jauge de guigne et coups du sort en réserve (0 à 3). Avant l'Éveil, après le Vieux Balafré, c'est une fêlure qui grandit, sans explication.
+7. **Quai** : `FORGER` (métal en fusion). S'il ne manque que du minerai, le même bouton devient `PIOCHER`, à garder sous le doigt. À côté, `Série` (×5, ×10, ×25) quand le plan a au moins une étoile.
+
+### La frappe (plein écran, le cœur du jeu)
+La scène monte à 60 %. Gros plan sur l'enclume : le lingot rougeoyant arrive, les anneaux se referment dessus.
+- **Frappe** : on touche n'importe où. Le jugement utilise `event.timeStamp`. PARFAIT : arrêt sur image de 50 ms, gerbe d'étincelles, son clair. BIEN : plus sourd. RATÉ : bruit mat, le métal grince. La pièce prend forme à chaque coup, du lingot à la silhouette finale. Les repères sous la scène gardent la trace des coups.
+- **Le choix** : la qualité obtenue s'allume sur l'échelle. Deux grands boutons : `TREMPER` « garder Rare » et `FRAPPER` « 58 % vers Épique ». En dessous, ce que coûte un échec (« sinon : retombe à Normal ») et les flammes restantes. `Coup du sort` s'il y en a un en réserve : réussite certaine. Les boutons sont bloqués 350 ms à leur arrivée.
+- **Un coup de plus** : un seul anneau. Réussi, la couleur monte et la note aussi. Raté, la pièce s'assombrit. Suspense de 0,5 s.
+- **Trempe** : la pièce plonge, la vapeur envahit l'écran, la pièce apparaît. Plus la qualité est haute, plus la mise en scène est grande : Normal 0,6 s, Rare 0,9 s, Épique 1,4 s, Unique 2 s (une fenêtre SYSTÈME), Légendaire et Mythique 3,5 s (la cité entière l'apprend).
+- **Légendaire et plus** : l'enclume propose trois dons, on en choisit un, puis on peut changer le nom proposé.
+- **Le bilan** : carte de la pièce, comparaison avec celle portée. Le bouton orange est toujours le plus sensé : `Porter` si elle est meilleure, `Livrer à Nim` si elle répond à une commande, `Vendre` tant qu'il reste une dette, `Continuer` si l'histoire attend, sinon `Forger encore`. Les autres choix restent à côté : garder, vendre, fondre.
+- Toucher pendant une animation l'abrège. Quitter la page en pleine frappe ne perd rien : la pièce attend (`s.enclume`).
+
+### Section Atelier (après le troisième sceau)
+Revenu par seconde en grand. Une ligne par établi : l'apprenti, ce qu'il forge, sa barre, ce qu'il rapporte, `Améliorer` avec son prix (appui long : tant que l'or suit). Toucher la pièce ouvre la consigne : « Au mieux » (par défaut), un plan précis, ou un avant-poste à équiper. En bas, `Ouvrir un établi`, et les avant-postes : la jauge de chaque zone et ce qu'elle rapporte une fois tenue.
+
+### Section Orvane (après le Colosse)
+L'Œuvre inachevée au centre, sa jauge, son effet actuel. « Rendre au feu » : trois listes honnêtes, *tu perds*, *tu gardes*, *tu gagnes* (`J.lignee.gains`), et la pièce qui sera versée. Appui de 2 s pour confirmer. En dessous, l'arbre des braises (`DATA.arbre`).
+
+## 4. Aventure
+
+La scène montre le combat : Ilan avec ce qu'il porte vraiment, ses compagnons, les vagues, les coups, les chiffres.
+- **Toucher un monstre** lui envoie une étincelle de la forge et attise la ferveur (`J.combat.etincelle(s, index)`, sept par seconde au plus). Le doigt peut rester posé.
+- **Le chemin** : neuf étapes en losanges et la porte du boss. Toucher une étape déjà atteinte y retourne. Deux flèches changent de zone. Un interrupteur : « avancer » ou « rester ici ».
+- **La porte** : carte du boss. Avant l'étape 10, seulement une ombre et « encore 4 étapes ». Ensuite : portrait, titre, faille (avec une coche si on la porte), signature, « Prêt à 74 % » en jauge avec son mot (`Trop fort` < 45 %, `Risqué` < 70 %, `Jouable` < 100 %, `Prêt`), les deux meilleurs conseils (`J.conseils`) sous forme de boutons qui mènent à la forge ou au renfort, et `DÉFIER`.
+- **Technique** : bouton rond avec sa jauge de ferveur ; interrupteur « toute seule ».
+- **L'équipe** : deux places. **Le butin de la zone** : composants possédés, recettes encore à trouver (silhouettes).
+- Une étape perdue fait reculer Ilan d'un pas ; il réessaie tout seul. Une ligne le dit, sans drame.
+
+### Le boss (plein écran)
+Entrée de 2,4 s : son nom en grand, son titre. Puis le combat se joue seul.
+- En haut : nom, vie (avec la cicatrice des tentatives passées), garde, faille.
+- En bas : vie et ferveur d'Ilan, technique, compagnons, `Se retirer`.
+- **La parade** : quand le boss se dresse, un ou plusieurs anneaux se referment sur l'arme d'Ilan. On touche n'importe où. Doré : à parer. Rouge brisé : une feinte, ne pas toucher. Sombre : l'anneau s'éteint à mi-course. Lourd : plus lent, plus large.
+- **La rupture** : la garde tombe, le temps ralentit un instant, le boss s'agenouille, cinq fêlures s'allument sur lui l'une après l'autre : on frappe en rythme.
+- Ne rien faire est permis : l'armure pare parfois seule.
+- **Fin** : victoire, butin et recette du métal suivant, le nom du boss barré. Défaite : pourquoi (« 3 charges encaissées »), ce qui reste acquis (« cicatrice : 18 % de sa vie ne reviendra pas ») et le meilleur conseil en bouton.
+
+## 5. Mine
+
+La scène : une paroi avec les filons des métaux ouverts, les mineurs au travail. Toucher la paroi pioche ; garder le doigt continue. Un filon doré brille de temps en temps et vaut huit coups. Il attend qu'on le touche.
+Panneau : une carte par métal, avec le stock et la réserve, le débit, les mineurs, `Embaucher` et son prix. Le métal pioché à la main se choisit en touchant sa carte.
+
+## 6. Héros
+
+La scène : Ilan en grand, avec son équipement, qui respire. Sa puissance en gros chiffres.
+- **Équipement** : quatre cases, les statistiques (attaque, défense, vie, critique, coups par seconde, parade seule), les runes et dons actifs. Toucher une case ouvre la fiche de la pièce ; une flèche verte signale mieux dans le sac.
+- **Sac** : grille de cases, filtres par emplacement, flèche verte sur ce qui est meilleur que le porté, cadenas, étoile sur le neuf. Sur le quai : `Faire le tri` : choisir jusqu'à quelle qualité, voir ce que ça donne en or ou en éclats, confirmer. Annulable pendant 8 s (`J.annuler(s)`). Réglage de la vente automatique des séries.
+- **Livre** : une page par emplacement et famille, une ligne par métal, six cachets (un par qualité). La maîtrise de chaque plan. Puis les titres : obtenus en clair, les autres avec leur condition.
+
+## 7. Cité
+
+La scène : la ville vue des toits, les bâtiments grandissent avec leur niveau, les gens passent, les fenêtres s'allument le soir.
+- **Comptoir** : jusqu'à trois commandes sur parchemin : portrait, réplique, pièce demandée (icône, qualité minimale, rune souhaitée), paiement. Un seul bouton par commande, toujours l'étape suivante : `Livrer`, `Forger pour lui`, ou ce qui manque. « Une autre commande » sans pénalité. « En vogue : ventes +50 % pendant 48 min ». En bas, les clients et leur confiance (six cœurs), leur faveur, ce qu'ils portent.
+- **Compagnie** : ceux qui se battent avec toi (deux places), leur rôle, leur équipement livré. Les expéditions : qui, où, combien de temps, ce que ça rapporte environ ; barre de retour ; `Accueillir`.
+- **Classement** : l'échelle, toi dedans. Le prochain rival en grand : visage, famille, réplique, « Prêt à 82 % », `DÉFIER`. Les vaincus barrés en dessous.
+- **Chantiers** : six bâtiments, niveau, effet actuel → suivant, prix.
+
+## 8. La fiche d'un objet
+
+Feuille qui monte du bas, la même partout.
+- Icône en grand sur fond de sa qualité, nom, famille et métal, `+N`.
+- Statistiques avec l'écart par rapport au porté, renfort transmis compris (`J.apercu`).
+- Runes (nom, effet, rang), don, chronique (« A brisé le Vieux Balafré, jour 2 »).
+- Actions : `Porter` ou `Renforcer` en principal ; vendre, fondre, verrouiller ; pour un Légendaire, `Refondre` dans le métal suivant ; `Regraver` une rune ; `Renommer`.
+
+### Renforcer
+La pièce sur l'établi, `+4 → +5`, la chance, le prix, ce qu'on risque (« un échec : +3 »). Un anneau, un coup : parfait +10 points, bien +5. Interrupteur « protéger » (éclats). `Jusqu'à +N` enchaîne sans le coup décisif, avec le coût. Réussite : le numéro grimpe et la pièce s'embrase. Échec : elle grince, jamais de message moqueur.
+
+## 9. Grands moments
+
+- **Dialogue** : grand portrait, nom, texte lettre à lettre. Toucher finit la phrase, puis passe à la suivante. `Passer` saute la scène. La scène derrière prend le décor demandé (`fond`).
+- **Fenêtre SYSTÈME** : bleue, froide, officielle. Pour la classe, les titres, les rangs, les naissances Uniques et plus, les métaux découverts. Deux secondes au moins, un toucher la ferme.
+- **Le retour** (absence de plus de 5 min) : une carte et un bouton. Durée, or, matériaux, pièces des apprentis, lingots ardents, pièces d'exception, qui est revenu d'expédition. Puis le fil rouge dit par quoi commencer.
+- **L'Éveil** : la forge s'éteint. Cinq coups dans le noir, chacun éclaire un peu plus la pièce. La voix. Le Système récite les échecs. Les cadenas sautent un à un.
+- **La renaissance** : tout fond, tout coule dans l'Œuvre, écran blanc, matin.
+
+## 10. Réglages
+
+Musique, effets, vibrations (Android), taille du texte (100, 115, 130 %), frappe assistée (fenêtres × 1,6), animations réduites, vente automatique, technique automatique, code de sauvegarde (copier, coller), recommencer à zéro (appui de 3 s), crédits et version.

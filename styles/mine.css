@@ -1,0 +1,25 @@
+/* Écran Mine. Préfixe mi- */
+.mi-jauge { --b: #fff; } .mi-jauge .k-jauge__plein i { background-size: 64px 16px; }
+.mi-alerte { color: var(--braise); }
+
+.mi-grande { display: grid; gap: 6px; }
+.mi-tete { display: flex; align-items: center; gap: 8px; } .mi-socle { flex: none; width: 56px; height: 52px; display: grid; place-items: center; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; }
+.mi-tete h2 { font: var(--t-titre)/28px var(--f-titre); text-shadow: 0 2px 0 var(--noir); } .mi-tete p { line-height: 18px; color: var(--encre-2); }
+.mi-stock { flex: none; text-align: right; } .mi-stock b { display: block; font: var(--t-grand)/34px var(--f-titre); color: var(--or); text-shadow: 0 2px 0 var(--noir); } .mi-stock small { font-size: var(--t-petit); color: var(--encre-2); }
+.mi-grande > .mi-jauge { flex: none; width: 100%; } .mi-jauge.is-pleine .k-jauge__plein i { animation: mi-luit .8s steps(3) infinite alternate; } @keyframes mi-luit { to { filter: brightness(1.35); } }
+.mi-pied { display: flex; align-items: center; gap: 8px; } .mi-pied > p { flex: 1; min-width: 0; line-height: 18px; } .mi-pied > p small { display: block; margin-top: 2px; font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); }
+.mi-embauche { flex: none; min-width: 150px; min-height: 52px; line-height: 22px; } .mi-embauche small { font: var(--t-nombre)/18px var(--f-titre); }
+
+.mi-liste { padding: 0 2px; }
+.mi-ligne { display: flex; align-items: center; gap: 6px; min-height: 52px; } .mi-ligne + .mi-ligne { box-shadow: inset 0 2px 0 #0b0a10, inset 0 4px 0 #343744; }
+.mi-aller { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 6px; } .mi-aller:active { transform: translateY(2px); }
+.mi-nom { flex: none; width: 112px; } .mi-nom > b { display: block; line-height: 18px; } .mi-nom small { display: block; font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); white-space: nowrap; }
+.mi-plus { flex: none; width: 88px; padding: 0 2px 6px; } .mi-plus small { white-space: nowrap; }
+
+.mi-usages { display: flex; align-items: center; gap: 8px; } .mi-usages h3 { flex: none; width: 60px; font: var(--t-nombre)/18px var(--f-titre); color: var(--encre-2); } .mi-usages > div { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.mi-usages button { display: grid; justify-items: center; height: 54px; border: 2px solid transparent; border-image: var(--cadre-jeton) 6 8 fill / 12px 16px repeat; } .mi-usages button:active { transform: translateY(2px); } .mi-usages b { font: var(--t-nombre)/16px var(--f-titre); } .mi-usages .is-rien { opacity: .55; }
+
+.mi-filon { position: absolute; right: 8px; bottom: 22px; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px 4px; color: #3d1c08; border: 2px solid transparent; border-image: var(--cadre-jeton-actif) 6 8 fill / 12px 16px repeat; animation: k-flotte .5s steps(2) infinite alternate; }
+.mi-prise { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-size: var(--t-corps); text-shadow: var(--contour); pointer-events: none !important; animation: mi-monte .24s steps(4) both; } .mi-prise b { color: var(--or); }
+.mi-geste { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-size: var(--t-corps); text-shadow: var(--contour); pointer-events: none !important; animation: k-flotte .5s steps(2) infinite alternate; }
+@keyframes mi-monte { from { transform: translateY(16px); opacity: 0; } }

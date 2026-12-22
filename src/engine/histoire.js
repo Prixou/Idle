@@ -1,0 +1,145 @@
+/* Moteur, histoire : scènes déclenchées par des faits, objectifs, titres, et le « fil rouge » qui propose la suite.
+   Les textes sont dans src/data/textes.js ; ici, seulement les conditions et les effets. */
+(function (root) {
+  'use strict';
+  const J = root.Jeu, D = J.D, R = J.R, F = J.forge, C = J.combat, ev = J.ev;
+  const vaincu = (s, z) => J.lire(s.chasse.boss, z) > 0, fait = (s, k) => !!s.histoire.faits[k], porte = (s, z) => J.lire(s.chasse.sommet, z) >= 10;
+  const legendaires = (s) => J.lire(s.parQualite, 4) + J.lire(s.parQualite, 5);
+
+  // ------------------------------------------------------------------ scènes, dans l'ordre de priorité
+  const S = [
+    { id: 'intro', si: () => true, vie: 1 },
+    { id: 'saisie', si: (s) => s.forges >= 1 && !s.enclume, effet: (s) => { const o = s.objets.find((x) => x.slot === 'arme'); if (o && s.forges <= 2) { s.histoire.dague = { q: o.q, t: o.t }; s.objets = s.objets.filter((x) => x !== o); if (s.porte.arme === o.id) s.porte.arme = null; } J.ajoute(s.minerai, 0, 6); J.touche(s); } },
+    { id: 'depart', si: (s) => fait(s, 'saisie') && !!s.porte.arme, effet: (s) => { s.chasse.ouverte = true; } },
+    { id: 'scelle-etabli', si: (s) => s.dette.etabli },
+    { id: 'scelle-comptoir', si: (s) => s.dette.comptoir, effet: (s) => { if (!s.clients.maera) s.clients.maera = { n: 0, arme: null, armure: null }; } },
+    { id: 'scelle-atelier', si: (s) => s.dette.atelier },
+    { id: 'dette', si: (s) => J.dette.reste(s) === 0 },
+    { id: 'porte-1', si: (s) => porte(s, 0) },
+    { id: 'defaite-1', si: (s) => s.compteurs.defaites >= 1 },
+    { id: 'boss-1', si: (s) => vaincu(s, 0), effet: (s) => { s.histoire.faits.rang = 1; } },
+    { id: 'porte-2', si: (s) => porte(s, 1) },
+    { id: 'boss-2', si: (s) => vaincu(s, 1), effet: (s) => { s.guigne = Math.max(s.guigne, 40); } },
+    { id: 'eveil', si: (s) => vaincu(s, 1) && fait(s, 'boss-2') && s.guigne >= R.guigne.max && !s.enclume && !C.serieux(s), effet: (s) => { s.classe = true; s.guigne = 0; s.ardents = 1; J.touche(s); ev(s, 'classe', {}); } },
+    { id: 'premier-duel', si: (s) => s.compteurs.duels >= 1 },
+    { id: 'zone-3', si: (s) => s.chasse.zoneMax >= 2 && s.classe },
+    { id: 'legendaire', si: (s) => legendaires(s) >= 1 && !s.enclume },
+    { id: 'boss-3', si: (s) => vaincu(s, 2) },
+    { id: 'zone-4', si: (s) => s.chasse.zoneMax >= 3 && vaincu(s, 2) },
+    { id: 'boss-4', si: (s) => vaincu(s, 3) && s.chasse.zoneMax >= 4 },
+    { id: 'lignee', si: (s) => s.classe && s.chasse.zoneMax >= 4 && fait(s, 'boss-4') },
+    { id: 'renaissance', si: (s) => s.vie >= 2 },
+    { id: 'kaiser', si: (s) => !!s.rang.vaincus.kaiser },
+    { id: 'boss-5', si: (s) => vaincu(s, 4) && s.chasse.zoneMax >= 5 },
+    { id: 'sidrael-1', si: (s) => s.chasse.zoneMax >= 5 && porte(s, 5) && !s.oeuvre.niveau && !vaincu(s, 5) },
+    { id: 'oeuvre', si: (s) => s.oeuvre.niveau >= 1 },
+    { id: 'mythique', si: (s) => J.lire(s.parQualite, 5) >= 1 && !s.enclume },
+    { id: 'fin', si: (s) => vaincu(s, 5) && s.chasse.zoneMax >= 6 },
+    { id: 'azrel', si: (s) => !!s.rang.vaincus.azrel },
+  ];
+  for (const id of D.ordreClients) for (let k = 1; k <= 5; k++) S.push({ id: `${id}-${k}`, client: id, cran: k, si: (s) => J.cran(s, id) >= k && !s.enclume });
+
+  // ------------------------------------------------------------------ objectifs de l'histoire
+  const O = [
+    { id: 'marteau', or: 0, a: (s) => (s.chasse.ouverte ? 1 : 0), b: 1 },
+    { id: 'dette', or: 0, eclats: 5, a: (s) => (500 - J.dette.reste(s)), b: 500 },
+    { id: 'gelee', or: 60, a: (s) => (vaincu(s, 0) || s.vie > 1 ? 10 : J.lire(s.chasse.sommet, 0) - 1), b: 10 },
+    { id: 'balafre', or: 220, a: (s) => (vaincu(s, 1) || s.vie > 1 ? 10 : Math.max(0, J.lire(s.chasse.sommet, 1) - 1)), b: 10 },
+    { id: 'eveil', or: 0, eclats: 10, a: (s) => (s.classe ? 100 : Math.floor(s.guigne)), b: 100 },
+    { id: 'epique', or: 600, eclats: 10, a: (s) => Math.min(1, J.lire(s.parQualite, 2) + J.lire(s.parQualite, 3) + legendaires(s)), b: 1 },
+    { id: 'nom', or: 1200, eclats: 15, a: (s) => Math.min(3, s.livraisons) + Math.min(1, s.compteurs.duels), b: 4 },
+    { id: 'mere', or: 3000, a: (s) => (vaincu(s, 2) || s.vie > 1 ? 10 : Math.max(0, J.lire(s.chasse.sommet, 2) - 1)), b: 10 },
+    { id: 'legende', or: 5000, eclats: 40, a: (s) => Math.min(1, legendaires(s)), b: 1 },
+    { id: 'colosse', or: 15000, a: (s) => (vaincu(s, 3) || s.vie > 1 ? 10 : Math.max(0, J.lire(s.chasse.sommet, 3) - 1)), b: 10 },
+    { id: 'feu', or: 0, eclats: 60, a: (s) => Math.min(1, s.vie - 1), b: 1 },
+    { id: 'kaiser', or: 20000, eclats: 80, a: (s) => (s.rang.vaincus.kaiser ? 1 : 0), b: 1 },
+    { id: 'capitaine', or: 60000, a: (s) => (vaincu(s, 4) || (s.chasse.record || 0) >= 5 ? 10 : Math.max(0, J.lire(s.chasse.sommet, 4) - 1)), b: 10 },
+    { id: 'oeuvre', or: 0, eclats: 120, a: (s) => (s.oeuvre.niveau ? 100 : Math.floor((100 * s.oeuvre.points) / J.oeuvreBesoin(s))), b: 100 },
+    { id: 'sidrael', or: 500000, eclats: 200, a: (s) => (fait(s, 'fin') || vaincu(s, 5) ? 10 : Math.max(0, J.lire(s.chasse.sommet, 5) - 1)), b: 10 },
+    { id: 'puits', or: 0, a: (s) => Math.max(0, Math.max(s.chasse.zoneMax, s.chasse.record || 0) - 6), b: Infinity },
+  ];
+
+  const H = (J.histoire = {
+    scenes: S, objectifs: O,
+    verifier: (s) => {
+      const h = s.histoire; for (const x of S) { if (h.faits[x.id] || h.file.includes(x.id) || (x.vie && s.vie > x.vie) || !x.si(s)) continue; h.file.push(x.id); ev(s, 'scene', { id: x.id }); }
+      const o = O[H.numero(s)]; if (o && o.a(s) >= o.b) { h.faits['but:' + o.id] = 1; if (o.or) J.gagne(s, o.or); if (o.eclats) s.eclats += o.eclats; ev(s, 'objectif', { id: o.id, or: o.or || 0, eclats: o.eclats || 0 }); }
+      J.titres.verifier(s);
+    },
+    lire: (s, id) => { const h = s.histoire, x = S.find((y) => y.id === id); h.file = h.file.filter((k) => k !== id); if (!x || h.faits[id]) return { ok: false }; h.faits[id] = 1; if (x.effet) x.effet(s); return { ok: true }; },
+    numero: (s) => { let i = 0; while (i < O.length - 1 && s.histoire.faits['but:' + O[i].id]) i++; return i; },
+    objectif: (s) => { const i = H.numero(s), o = O[i]; return { id: o.id, i, n: O.length, a: Math.min(o.a(s), o.b), b: o.b, or: o.or, eclats: o.eclats || 0 }; },
+  });
+
+  // ------------------------------------------------------------------ titres
+  const k = (s) => s.compteurs; const etoilesMax = (s) => Math.max(0, ...Object.keys(s.maitrise).map((x) => J.etoiles(s, x)));
+  const T = [
+    ['tison', (s) => s.forges >= 10], ['forgeron', (s) => s.forges >= 100], ['maitre', (s) => s.forges >= 500], ['inepuisable', (s) => s.forges >= 2500],
+    ['metronome', (s) => k(s).sansFaute >= 1], ['oreille', (s) => k(s).sansFaute >= 25], ['mille-coups', (s) => k(s).frappes >= 1000], ['maladroit', (s) => k(s).rates >= 100],
+    ['premier-epique', (s) => J.lire(s.parQualite, 2) >= 1], ['premier-unique', (s) => J.lire(s.parQualite, 3) >= 1], ['premier-legendaire', (s) => J.lire(s.parQualite, 4) >= 1], ['premier-mythique', (s) => J.lire(s.parQualite, 5) >= 1], ['dix-legendaires', (s) => legendaires(s) >= 10],
+    ['plus-cinq', (s) => s.objets.some((o) => o.plus >= 5)], ['plus-dix', (s) => s.objets.some((o) => o.plus >= 10)], ['tetu', (s) => k(s).renfortsRates >= 50],
+    ['chasseur', (s) => k(s).tues >= 100], ['fleau', (s) => k(s).tues >= 5000], ['legion', (s) => k(s).tues >= 100000],
+    ['bouclier', (s) => k(s).paradesParfaites >= 10], ['miroir', (s) => k(s).paradesParfaites >= 200], ['sept-vies', (s) => k(s).defaites >= 7],
+    ['libre', (s) => J.dette.reste(s) === 0], ['riche', (s) => k(s).orGagne >= 1e5], ['cresus', (s) => k(s).orGagne >= 1e8], ['patron', (s) => s.etablis.length >= 4], ['cinq-etoiles', (s) => etoilesMax(s) >= 5],
+    ['fournisseur', (s) => s.livraisons >= 10], ['pilier', (s) => s.livraisons >= 60], ['ami', (s) => D.ordreClients.some((id) => J.cran(s, id) >= 5)], ['famille', (s) => D.ordreClients.every((id) => J.cran(s, id) >= 3)], ['eclaireur', (s) => k(s).expeditions >= 20],
+    ['duelliste', (s) => k(s).duels >= 1], ['dans-les-dix', (s) => J.duels.rang(s) <= 9 && k(s).duels >= 1], ['kaiserslayer', (s) => !!s.rang.vaincus.kaiser], ['numero-un', (s) => !!s.rang.vaincus.azrel],
+    ['tueur-de-gelee', (s) => vaincu(s, 0)], ['gardien-de-vaur', (s) => vaincu(s, 3)], ['etoile-tombee', (s) => vaincu(s, 5)], ['puisatier', (s) => s.chasse.zoneMax >= 10],
+    ['heritier', (s) => s.classe], ['deuxieme-vie', (s) => s.vie >= 2], ['cinquieme-vie', (s) => s.vie >= 5], ['oeuvre', (s) => s.oeuvre.niveau >= 1], ['bibliotheque', (s) => Object.keys(s.livre).length >= 60], ['encyclopedie', (s) => Object.keys(s.livre).length >= 160], ['garnison', (s) => C.tenue(s, 0) && C.tenue(s, 1) && C.tenue(s, 2)], ['hospitalier', (s) => k(s).visites >= 30],
+  ];
+  J.titres = { liste: T.map((x) => x[0]), verifier: (s) => { for (const [id, si] of T) if (!s.titres[id] && si(s)) { s.titres[id] = 1; J.touche(s); ev(s, 'titre', { id }); } } };
+
+  // ------------------------------------------------------------------ fil rouge : une seule proposition, la plus utile maintenant
+  /* D'abord ce qui n'attend pas. Ensuite les envies : tout ce qui vaut le coup, à tour de rôle, jamais plus de deux fois de suite la même chose ; une envie boudée 90 s laisse sa place. */
+  const FAMILLE = { ameliorer: 'or', batir: 'or', etabli: 'or', mineur: 'or', ardent: 'oeuvre', destin: 'oeuvre' }, fam = (g) => FAMILLE[g.id] || g.id, somme = (l) => l.reduce((a, x) => a + x, 0);
+  const suivi = (s, f) => { const c = s.compteurs; return f === 'or' ? somme(s.etablis.map((b) => b.niv)) + somme(s.mineurs) + somme(Object.values(s.batiments)) : f === 'renforcer' ? c.renforts : f === 'duel' ? c.duels : f === 'visite' ? c.visites : f === 'equipe' ? s.equipe.length : f === 'envoyer' ? c.expeditions + s.expeditions.length : s.forges; };
+  const aTour = (s, l) => {
+    const m = s._fil || (s._fil = { f: null, n: 0, c: 0, t: 0, i: 0, vu: {} }), c = m.f ? suivi(s, m.f) : 0;
+    if (m.f && c !== m.c) { m.c = c; m.n++; m.t = s.joue; m.vu[m.f] = ++m.i; } else if (m.f && s.joue - m.t > 90) { m.n = 2; m.vu[m.f] = ++m.i; }
+    const neuf = l.find((g) => g.id === 'forger'); let x = m.n < 2 && l.find((g) => fam(g) === m.f); if (neuf && m.f !== 'forger' && (!m.vu.forger || m.i - m.vu.forger > 1)) x = neuf; // un nouveau métal passe devant
+    if (!x) for (const g of l) if (!x || (m.vu[fam(g)] || 0) < (m.vu[fam(x)] || 0)) x = g;
+    if (fam(x) !== m.f || m.n >= 2) { m.f = fam(x); m.n = 0; m.c = suivi(s, m.f); m.t = s.joue; } return x;
+  };
+  J.guide = (s) => {
+    const h = s.histoire, st = J.stats(s), q = s.chasse, z = q.zoneMax; const g = (id, ou, p) => Object.assign({ id, ou }, p);
+    if (s.enclume && s.enclume.phase !== 'fini') return g('reprendre', 'enclume');
+    if (!fait(s, 'depart')) { const c = F.cout('arme', 0).minerai; if (s.objets.some((o) => o.slot === 'arme') && !s.porte.arme) return g('porter-arme', 'heros', { objet: s.objets.find((o) => o.slot === 'arme').id }); if (J.lire(s.minerai, 0) < c) return g('cuivre', 'cuivre', { a: Math.floor(J.lire(s.minerai, 0)), b: c }); return g('premiere-piece', 'forge', { plan: { slot: 'arme', famille: 'lame', t: 0 } }); }
+    if (!z && s.vie < 2 && J.lire(q.sommet, 0) < 2 && (s.compteurs.etincelles || 0) < 5) return g('regarde', 'aventure'); // le tout premier combat : on y met le doigt
+    if (s.exceptions.length) return s.objets.length < R.sac ? g('exception', 'forge', { n: s.exceptions.length }) : g('trier', 'sac');
+    const retour = s.expeditions.find((e) => e.reste <= 0); if (retour) return g('expedition', 'compagnie', { qui: retour.qui });
+    if (s.vie > 1 && s.braises) { const e = D.ordreArbre.find((k) => J.arb(s, k) < D.arbre[k].max && s.braises >= J.lignee.coutArbre(s, k)); if (e) return g('souffler', 'orvane', { k: e }); }
+    let mieux = null, gain = 1.004; for (const o of s.objets) if (s.porte[o.slot] !== o.id) { const r = J.apercu(s, o).puissance[1] / st.puissance; if (r > gain) { gain = r; mieux = o; } } if (mieux) return g('porter', 'heros', { objet: mieux.id });
+    for (const k2 of ['etabli', 'comptoir', 'atelier']) if (!s.dette[k2] && s.or >= R.dette[k2]) return g('scelle', 'dette', { k: k2, or: R.dette[k2] });
+    const cmd = s.commandes.find((c) => J.commandes.candidats(s, c).length); if (cmd) return g('livrer', 'comptoir', { commande: cmd.id, client: cmd.client });
+    if (C.porteOuverte(s, z) && !vaincu(s, z) && !C.serieux(s)) { const p = C.pretBoss(s, z); if (p >= 0.7) return g('boss', 'aventure', { zone: z, pret: p }); }
+
+    const l = [], du = J.dette.reste(s) > 0, tot = du || !fait(s, 'rang'), a = J.acces(s), sac = s.objets.length < R.sac, plan = (slot, t) => ({ slot, famille: slot === 'arme' ? st.famille : undefined, t, cat: null }), pret = (p) => sac && F.connu(s, p.slot, p.famille, p.t) && !F.manque(s, p).length;
+    const vieux = (slot, t) => { const o = st.eq[slot]; return !o || (o.t < t && J.apercu(s, Object.assign(plan(slot, t), { id: -1, q: s.classe ? 3 : 1, plus: 0, runes: [] })).puissance[1] > st.puissance * 1.004); }; // une pièce Unique d'un métal passé peut encore tenir tête : inutile d'insister
+    for (let t = z; t >= 0 && !l.length; t--) for (const slot of D.ordre) { const o = st.eq[slot], p = plan(slot, t); if (!vieux(slot, t) && !(o.t === t && o.q < (s.classe ? 2 : 1))) continue; if (pret(p)) { l.push(g('forger', 'forge', { plan: p })); break; } }
+    if (!tot && s.visite.file.length) l.push(g('visite', 'visite', { visite: s.visite.file[0] }));
+    if (s.dette.etabli) { let b = null; for (const o of J.portes(s)) { const c = J.renfort.cout(s, o), part = du ? 0.25 : o.plus < 5 ? 0.4 : 0.15; if (o.plus < (du ? 2 : tot ? 5 : 8) && c.or < s.or * part /* endetté : un ou deux renforts, puis on garde l'or pour le scellé */ && J.lire(s.minerai, o.t) >= c.minerai && (!b || o.plus < b.plus)) b = o; } if (b) l.push(g('renforcer', 'heros', { objet: b.id })); }
+    if (s.dette.atelier) { if (s.etablis.length < J.atelier.max(s) && s.or >= J.atelier.coutEtabli(s)) l.push(g('etabli', 'atelier')); if (!J.lire(s.mineurs, z) && s.or >= J.mine.cout(s, z)) l.push(g('mineur', 'mine', { t: z })); }
+    const riv = J.duels.ouvert(s) && J.duels.prochain(s); if (riv && J.duels.peut(s, riv) && C.pretRival(s, riv) >= 0.7) l.push(g('duel', 'classement', { rival: riv.id, nom: riv.nom }));
+    const ami = s.equipe.length < R.equipe && D.ordreClients.find((id) => J.equipe.peut(s, id) && !s.equipe.includes(id) && !J.expeditions.occupe(s, id)); if (ami) l.push(g('equipe', 'compagnie', { qui: ami }));
+    if (J.expeditions.ouvert(s) && J.expeditions.libres(s).length && s.expeditions.length < J.expeditions.places(s)) l.push(g('envoyer', 'compagnie', {}));
+    const voulues = tot ? [] : s.commandes.filter((c) => F.connu(s, c.slot, c.famille, c.t) && c.q <= (s.classe ? s.coups ? 4 : 3 : 1)).map((c) => ({ c, p: { slot: c.slot, famille: c.famille, t: c.t, cat: null } })).sort((x, y) => x.c.q - y.c.q || x.c.t - y.c.t), v = voulues.find((x) => pret(x.p));
+    if (v) l.push(g('commande', 'forge', { commande: v.c.id, client: v.c.client, plan: v.p }));
+    if (!s.classe && vaincu(s, 1) && !tot) { const p = [plan('arme', z), plan('armure', z), plan('arme', z - 1), plan('armure', z - 1)].find(pret); if (p) l.push(g('eveil', 'forge', { plan: p, a: Math.floor(s.guigne), b: R.guigne.max })); } // la classe attend au bout de la malchance
+    const hauts = s.classe ? D.ordre.map((slot) => ({ o: st.eq[slot], p: plan(slot, z) })).filter((x) => x.o && x.o.t === z && x.o.q < 4 && pret(x.p)).sort((x, y) => x.o.q - y.o.q) : [], oeuvre = hauts[0] && hauts[0].p;
+    if (oeuvre && s.coups) l.push(g('destin', 'forge', { plan: oeuvre })); else if (oeuvre && s.ardents) l.push(s.ardents >= J.ardents.max(s) ? g('ardent', 'forge', { plan: oeuvre, n: s.ardents }) : g('oeuvre', 'forge', { plan: oeuvre }));
+    if (a.postes && s.etablis.length > 1 && !s.etablis.some((b) => b.poste !== undefined)) { let k = 0; while (k < z && C.tenue(s, k)) k++; if (k < z) l.push(g('poste', 'atelier', { zone: k, i: s.etablis.length - 1 })); }
+    if (s.dette.atelier && s.etablis.length) { const i = s.etablis.reduce((m, b, k) => (J.atelier.cout(s, k) < J.atelier.cout(s, m) ? k : m), 0); if (J.atelier.cout(s, i) < s.or * 0.5) l.push(g('ameliorer', 'atelier', { i })); if (a.chantiers) for (const b of D.ordreBatiments) if (J.bat(s, b) < D.batiments[b].max && J.batir.cout(s, b) <= s.or) { l.push(g('batir', 'chantiers', { k: b })); break; } }
+    const pieces = D.ordre.map((slot) => st.eq[slot]), auBout = D.ordre.every((slot) => !vieux(slot, z)), use = auBout && pieces.every((o) => o.q >= 2) && somme(pieces.map((o) => o.plus)) >= 12; // le métal de la zone a donné presque tout ce qu'il pouvait
+    const mur = J.lignee.ouverte(s) && z > (q.depart || 0) && !vaincu(s, z) && use && C.pretBoss(s, z) < 0.45; // le gardien est hors d'atteinte : tout rendre au feu fait repartir plus fort
+    if (mur) l.push(g('renaitre', 'orvane'));
+    if (!sac) l.push(g('trier', 'sac'));
+    const absent = D.ordre.filter((slot) => vieux(slot, z)).map((slot) => plan(slot, z)).concat(voulues.map((x) => x.p)).find((p) => F.connu(s, p.slot, p.famille, p.t) && F.manque(s, p).length);
+    const bas = absent && F.manque(s, absent).some((m) => m.type !== 'minerai'); if (!bas && q.zone < z && !vaincu(s, z)) l.push(g('front', 'aventure', { zone: z })); // plus rien à chercher en bas
+    if (absent) { const m = F.manque(s, absent)[0]; if (m.type === 'minerai' && s.dette.atelier && J.mine.cout(s, m.i) < s.or * 0.5) l.push(g('mineur', 'mine', { t: m.i })); else l.push(g('manque', m.type !== 'minerai' ? 'aventure' : s.dette.atelier ? 'mine' : 'forge', { plan: absent, manque: m })); }
+    if (l.length) return tot ? l[0] : aTour(s, l); // les premières minutes gardent leur ordre
+
+    const scelle = ['etabli', 'comptoir', 'atelier'].find((x) => !s.dette[x]); if (scelle) { const p = { slot: 'arme', famille: st.famille, t: 0, cat: null }, m = F.manque(s, p)[0]; return g('vendre', 'forge', { plan: p, or: Math.ceil(R.dette[scelle] - s.or), k: scelle, manque: m }); } // encore endetté : les dagues se vendent bien
+    if (oeuvre) return g('oeuvre', 'forge', { plan: oeuvre });
+    if (C.porteOuverte(s, z) && !vaincu(s, z)) return g('preparer', 'aventure', { zone: z, pret: C.pretBoss(s, z) });
+    return g('tout-tourne', 'aventure', { zone: q.zone, etape: q.etape });
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

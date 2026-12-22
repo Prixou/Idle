@@ -1,84 +1,121 @@
-/**
- * Pokémon Tycoon — service worker (jeu installable et jouable hors ligne).
- * - Code (HTML/JS/CSS) : réseau d'abord, cache en secours → les mises à jour
- *   arrivent sans changer de version.
- * - assets/ (sprites, icônes) : cache d'abord, mis en cache au premier affichage.
- * Changer CACHE pour forcer le re-téléchargement de tous les assets.
- */
-const CACHE = 'pokemon-tycoon-v3';
-const ITEMS = [
-  'poke-ball', 'great-ball', 'ultra-ball', 'quick-ball', 'luxury-ball', 'dusk-ball', 'master-ball',
-  'x-attack', 'dire-hit', 'amulet-coin', 'muscle-band',
+/* Jeu installable et jouable hors ligne. Fabriqué par outils/livrer.js : ne pas modifier à la main.
+   Toute la version est mise de côté d'un coup, puis servie telle quelle : jamais un mélange d'ancien et de nouveau. */
+const CACHE = 'enclume-2-80c9a36800';
+const FILES = [
+ "./",
+ "index.html",
+ "manifest.webmanifest",
+ "assets/icons/icon-192.png",
+ "assets/icons/apple-touch-icon.png",
+ "assets/titre.png",
+ "styles/kit.css",
+ "styles/jeu.css",
+ "styles/forge.css",
+ "styles/frappe.css",
+ "styles/aventure.css",
+ "styles/combat.css",
+ "styles/heros.css",
+ "styles/mine.css",
+ "styles/cite.css",
+ "styles/feuilles.css",
+ "styles/moments.css",
+ "styles/reglages.css",
+ "src/data/regles.js",
+ "src/data/objets.js",
+ "src/data/monde.js",
+ "src/data/textes.js",
+ "src/data/recits.js",
+ "src/engine/base.js",
+ "src/engine/forge.js",
+ "src/engine/combat.js",
+ "src/engine/monde.js",
+ "src/engine/temps.js",
+ "src/engine/visites.js",
+ "src/engine/histoire.js",
+ "src/engine/acces.js",
+ "src/engine/sauvegarde.js",
+ "src/gfx/atelier.js",
+ "src/gfx/crayon.js",
+ "src/gfx/matieres.js",
+ "src/gfx/surface.js",
+ "src/gfx/objets.js",
+ "src/gfx/poses.js",
+ "src/gfx/armes.js",
+ "src/gfx/armures.js",
+ "src/gfx/humain.js",
+ "src/gfx/gestes.js",
+ "src/gfx/betes-carriere.js",
+ "src/gfx/betes-bois.js",
+ "src/gfx/betes-galeries.js",
+ "src/gfx/betes-ruines.js",
+ "src/gfx/betes-forteresse.js",
+ "src/gfx/betes-nid.js",
+ "src/gfx/decor.js",
+ "src/gfx/decor-carriere.js",
+ "src/gfx/decor-bois.js",
+ "src/gfx/decor-galeries.js",
+ "src/gfx/decor-ruines.js",
+ "src/gfx/decor-forteresse.js",
+ "src/gfx/decor-nid.js",
+ "src/gfx/decor-puits.js",
+ "src/gfx/piece.js",
+ "src/gfx/cimes.js",
+ "src/gfx/mine-dessin.js",
+ "src/gfx/cite-dessin.js",
+ "src/gfx/frappe-dessin.js",
+ "src/gfx/heros-dessin.js",
+ "src/gfx/icones-dessin.js",
+ "src/gfx/icones-signes.js",
+ "src/gfx/portraits-dessin.js",
+ "src/gfx/toile.js",
+ "src/gfx/effets.js",
+ "src/gfx/acteurs.js",
+ "src/gfx/scene-aventure.js",
+ "src/gfx/scene-forge.js",
+ "src/gfx/scene-frappe.js",
+ "src/gfx/scene-mine.js",
+ "src/gfx/scene-heros.js",
+ "src/gfx/scene-cite.js",
+ "src/gfx/scene-recit.js",
+ "src/gfx/memoire.js",
+ "src/gfx/icones.js",
+ "src/gfx/portraits.js",
+ "src/gfx/vue.js",
+ "src/audio.js",
+ "src/ui/kit.js",
+ "src/ui/outils.js",
+ "src/ui/coque.js",
+ "src/ui/sons.js",
+ "src/ui/ecran-forge.js",
+ "src/ui/mode-frappe.js",
+ "src/ui/ecran-aventure.js",
+ "src/ui/mode-combat.js",
+ "src/ui/ecran-heros.js",
+ "src/ui/ecran-mine.js",
+ "src/ui/ecran-cite.js",
+ "src/ui/feuilles.js",
+ "src/ui/moments.js",
+ "src/ui/reglages.js",
+ "src/depart.js",
+ "assets/fonts/jersey-15-latin-400-normal.woff2",
+ "assets/fonts/jersey-10-latin-400-normal.woff2",
+ "assets/fonts/jacquard-24-latin-400-normal.woff2",
+ "assets/icons/icon-512.png",
+ "assets/icons/icon-maskable-512.png"
 ];
 
-const PRECACHE = [
-  './',
-  'index.html',
-  'manifest.webmanifest',
-  'styles/main.css',
-  'src/pokedex-data.js',
-  'src/config.js',
-  'src/ui.js',
-  'src/game.js',
-  'assets/icons/icon-192.png',
-  'assets/icons/icon-512.png',
-  ...ITEMS.map((item) => 'assets/sprites/items/' + item + '.png'),
-];
-// Les sprites de Pokémon ne bloquent pas l'installation : le jeu demande ensuite
-// (message « warm ») de télécharger en arrière-plan les sprites normaux manquants.
-// Les chromatiques sont mis en cache à leur premier affichage.
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
+// Efface les versions précédentes, et le cache de l'ancien jeu publié à la même adresse.
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && /^(enclume|pokemon-tycoon)-/.test(k)).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
-
-self.addEventListener('fetch', (event) => {
-  const request = event.request;
-  const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-
-  if (url.pathname.includes('/assets/')) {
-    event.respondWith(caches.match(request).then((cached) => cached || fetchAndCache(request)));
-  } else {
-    event.respondWith(
-      fetchAndCache(request).catch(() =>
-        caches.match(request, { ignoreSearch: true })
-          .then((cached) => cached || (request.mode === 'navigate' ? caches.match('index.html') : Response.error()))
-      )
-    );
-  }
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || fetch(req)
+    .catch(() => (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
 });
-
-function fetchAndCache(request) {
-  return fetch(request).then((response) => {
-    if (response.ok) {
-      const copy = response.clone();
-      caches.open(CACHE).then((cache) => cache.put(request, copy));
-    }
-    return response;
-  });
-}
-
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'warm') event.waitUntil(warmSprites(event.data.count));
-});
-
-async function warmSprites(count) {
-  const cache = await caches.open(CACHE);
-  const missing = [];
-  for (let n = 1; n <= count; n++) {
-    const url = 'assets/sprites/pokemon/' + n + '.png';
-    if (!(await cache.match(url))) missing.push(url);
-  }
-  for (let i = 0; i < missing.length; i += 25) {
-    await Promise.all(missing.slice(i, i + 25).map((url) => cache.add(url).catch(() => {})));
-  }
-}

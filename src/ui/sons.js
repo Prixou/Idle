@@ -1,0 +1,26 @@
+/* Interface, sons : ce qu'on entend quand il se passe quelque chose. Les événements du moteur deviennent des bruits, jamais plus que l'oreille n'en supporte. */
+(function (root) {
+  'use strict';
+  const UI = root.UI, dernier = {};
+  // un même son ne revient pas avant ms millisecondes : la chasse automatique ne doit pas devenir une mitraillette
+  const calme = (nom, ms, o) => { const t = performance.now(); if (t - (dernier[nom] || -1e9) < ms) return; dernier[nom] = t; UI.son(nom, o); };
+  const aventure = () => UI.etat.mode ? !!UI.etat.mode.def.combat : UI.etat.lieu === 'aventure';                      // les bruits de combat ne s'entendent que devant le combat
+  const SONS = {
+    'forge:frappe': (e) => { UI.son(e.note === 2 ? 'parfait' : e.note === 1 ? 'frappe' : 'rate', { pitch: 1 + (e.n || 0) * 0.05 }); UI.vibre(e.note === 2 ? 18 : 8); },
+    'forge:encore': (e) => { if (e.reussi) { UI.son('q' + Math.min(5, e.q), { delay: 0.5 }); setTimeout(() => UI.vibre([12, 40, 24]), 500); } else UI.son('rate', { delay: 0.5 }); }, // une demi-seconde de suspense : la scène révèle en même temps
+    'forge:fini': (e) => { UI.son('trempe'); UI.son('q' + Math.min(5, e.objet ? e.objet.q : 0), { delay: [0.47, 0.64, 0.82, 1.02, 2.52, 2.52][Math.min(5, e.objet ? e.objet.q : 0)] }); }, // quand la pièce sort de la vapeur
+    'forge:serie': () => UI.son('piece'), 'forge:don': () => UI.son('etoile'),
+    ardent: () => calme('soufflet', 800), coupdusort: () => UI.son('etoile'), niveau: () => UI.son('niveau'), maitrise: () => UI.son('etoile', { delay: 0.3 }), livre: () => calme('quete', 1500, { vol: 0.6 }),
+    porter: () => UI.son('equiper'), vente: () => calme('vente', 120), fonte: () => calme('fonte', 150),
+    renfort: (e) => { UI.son(e.reussi ? 'reussite' : 'echec', { delay: 0.3, pitch: e.reussi ? 1 + Math.min(10, e.plus || 0) * 0.03 : 1 }); setTimeout(() => UI.vibre(e.reussi ? [10, 30, 20] : 30), 300); }, refonte: () => UI.son('trempe'),
+    touche: (e) => { if (aventure()) { if (e.mort) calme('mort', 140, { vol: 0.7 }); else calme(e.crit ? 'critique' : 'coup', 90, { vol: e.qui === 'heros' ? 0.7 : 0.4 }); } },
+    blesse: () => { if (aventure()) calme('touche', 160, { vol: 0.7 }); }, soin: () => { if (aventure()) calme('soin', 900, { vol: 0.5 }); }, technique: () => { if (aventure()) UI.son('competence'); }, foudre: () => { if (aventure()) calme('competence', 300, { pitch: 1.3, vol: 0.6 }); },
+    butin: () => { if (aventure()) calme('piece', 260, { vol: 0.35 }); }, recette: () => UI.son('quete'), etape: () => { if (aventure()) UI.son('etoile', { vol: 0.5 }); }, porte: () => UI.son('quete'), repli: () => { if (aventure()) UI.son('defaite', { vol: 0.5 }); },
+    'boss:debut': () => UI.son('rugissement'), 'boss:fin': (e) => UI.son(e.gagne ? 'victoire' : 'defaite'), 'duel:debut': () => UI.son('clochette'), 'duel:fin': (e) => UI.son(e.gagne ? 'victoire' : 'defaite'),
+    parade: (e) => { if (e.auto) return; UI.son(e.note >= 1 ? 'parade' : e.note < 0 ? 'rate' : 'touche', { pitch: e.note === 2 ? 1.25 : 1 }); UI.vibre(e.note === 2 ? 25 : e.note === 1 ? 12 : 40); }, rupture: () => { UI.son('brise'); UI.vibre([20, 30, 40]); }, faille: () => UI.son('critique'),
+    pioche: (e) => { if (UI.etat.lieu === 'mine') UI.son(e.filon ? 'filon' : 'pioche', { vol: 0.8 }); }, exception: () => UI.son('clochette'), avantposte: () => UI.son('reussite'), 'etabli:niveau': () => UI.son('niveau', { vol: 0.6 }),
+    commande: () => calme('clochette', 3000, { vol: 0.5 }), livraison: () => UI.son('vente'), confiance: () => UI.son('etoile', { delay: 0.25 }), client: () => UI.son('clochette'), equipe: () => UI.son('equiper'),
+    'expedition:depart': () => UI.son('quete', { vol: 0.6 }), 'expedition:butin': () => UI.son('piece'), batiment: () => UI.son('reussite'), scelle: () => UI.son('brise'), rang: (e) => { if (!e.perdu) UI.son('quete'); }, renaissance: () => UI.son('renaissance'), arbre: () => UI.son('etoile'), classe: () => UI.son('systeme'), titre: () => UI.son('quete', { delay: 0.2 }), objectif: () => UI.son('reussite'), visite: () => UI.son('clochette'),
+  };
+  UI.sonDe = (e) => { const f = SONS[e.type]; if (f) f(e); };
+})(typeof window !== 'undefined' ? window : globalThis);
