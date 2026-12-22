@@ -203,7 +203,7 @@
       else if (quoi === 'rival' && J.acces(s).classement) { UI.aller('cite', 'classement'); montre('.ci-rival', true); }
       else if (quoi === 'batiment' && J.acces(s).chantiers) { etat().bat = qui; UI.aller('cite', 'chantiers'); montre(`[data-b="${qui}"]`, true); }
     },
-    entrer(s, o) { const g = o.guide; if (g && g.k) etat().bat = g.k; if (g && (g.k || g.client || g.qui || g.id === 'envoyer')) setTimeout(() => { if (UI.etat.lieu !== 'cite') return; const c = g.id === 'livrer' && s.commandes.find((x) => candidats(s, x).length); montre(g.k ? `[data-b="${g.k}"]` : g.id === 'envoyer' ? '[data-k="depart"]' : c ? `[data-c="${c.id}"]` : `[data-k="v${g.client || g.qui}"]`, true); }, 60); },
+    entrer(s, o) { const g = o.guide; if (g && g.k) etat().bat = g.k; if (g && (g.k || g.client || g.qui || g.id === 'envoyer')) setTimeout(() => { if (UI.etat.lieu !== 'cite') return; const c = g.id === 'livrer' && s.commandes.find((x) => candidats(s, x).length); montre(g.k ? `[data-b="${g.k}"]` : g.id === 'envoyer' ? '[data-k="depart"]' : g.id === 'equipe' ? `[data-k="l${g.qui}"]` : c ? `[data-c="${c.id}"]` : `[data-k="v${g.client || g.qui}"]`, true); }, 60); },
     sortir() { const e = etat(); e.livrees = []; e.butins = []; },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

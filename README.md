@@ -46,5 +46,6 @@ node tests/test-parcours.js
 Le dernier joue vraiment : trois parties menées avec les vrais boutons, une minute environ.
 
 Avant de publier, `node outils/livrer.js` met à jour la liste des fichiers du mode hors ligne (`sw.js`).
+Si le foyer, l'enclume ou le marteau changent d'allure, `node outils/titre.js` refait d'abord l'image montrée pendant le chargement (`assets/titre.png`).
 
 Polices Jersey et Jacquard, sous licence libre OFL (`assets/fonts/`).
