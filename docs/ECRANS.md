@@ -69,7 +69,7 @@ L'Œuvre inachevée au centre, sa jauge, son effet actuel. « Rendre au feu » :
 ## 4. Aventure
 
 La scène montre le combat : Ilan avec ce qu'il porte vraiment, ses compagnons, les vagues, les coups, les chiffres.
-- **Toucher la scène attise la ferveur** (`J.combat.attiser`).
+- **Toucher un monstre** lui envoie une étincelle de la forge et attise la ferveur (`J.combat.etincelle(s, index)`, sept par seconde au plus). Le doigt peut rester posé.
 - **Le chemin** : neuf étapes en losanges et la porte du boss. Toucher une étape déjà atteinte y retourne. Deux flèches changent de zone. Un interrupteur : « avancer » ou « rester ici ».
 - **La porte** : carte du boss. Avant l'étape 10, seulement une ombre et « encore 4 étapes ». Ensuite : portrait, titre, faille (avec une coche si on la porte), signature, « Prêt à 74 % » en jauge avec son mot (`Trop fort` < 45 %, `Risqué` < 70 %, `Jouable` < 100 %, `Prêt`), les deux meilleurs conseils (`J.conseils`) sous forme de boutons qui mènent à la forge ou au renfort, et `DÉFIER`.
 - **Technique** : bouton rond avec sa jauge de ferveur ; interrupteur « toute seule ».
@@ -94,7 +94,7 @@ Panneau : une carte par métal, avec le stock et la réserve, le débit, les min
 
 La scène : Ilan en grand, avec son équipement, qui respire. Sa puissance en gros chiffres.
 - **Équipement** : quatre cases, les statistiques (attaque, défense, vie, critique, coups par seconde, parade seule), les runes et dons actifs. Toucher une case ouvre la fiche de la pièce ; une flèche verte signale mieux dans le sac.
-- **Sac** : grille de cases, filtres par emplacement, flèche verte sur ce qui est meilleur que le porté, cadenas, étoile sur le neuf. Sur le quai : `Faire le tri` : choisir jusqu'à quelle qualité, voir ce que ça donne en or ou en éclats, confirmer. Annulable pendant 8 s. Réglage de la vente automatique des séries.
+- **Sac** : grille de cases, filtres par emplacement, flèche verte sur ce qui est meilleur que le porté, cadenas, étoile sur le neuf. Sur le quai : `Faire le tri` : choisir jusqu'à quelle qualité, voir ce que ça donne en or ou en éclats, confirmer. Annulable pendant 8 s (`J.annuler(s)`). Réglage de la vente automatique des séries.
 - **Livre** : une page par emplacement et famille, une ligne par métal, six cachets (un par qualité). La maîtrise de chaque plan. Puis les titres : obtenus en clair, les autres avec leur condition.
 
 ## 7. Cité
