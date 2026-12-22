@@ -16,8 +16,17 @@
   /* ---- chiffres : une fonte grasse 6×9 dessinée à la main, agrandie en Scale2x pour les coups critiques ---- */
   const D = { 0: '.####. ###### ##..## ##..## ##..## ##..## ##..## ###### .####.', 1: '..##.. .###.. ####.. ..##.. ..##.. ..##.. ..##.. ###### ######', 2: '.####. ###### ##..## ....## ...##. ..##.. .##... ###### ######', 3: '.####. ###### ....## ..###. ..###. ....## ##..## ###### .####.', 4: '...### ..#### .##.## ##..## ###### ###### ....## ....## ....##', 5: '###### ###### ##.... #####. ###### ....## ##..## ###### .####.', 6: '.####. ###### ##.... #####. ###### ##..## ##..## ###### .####.', 7: '###### ###### ....## ...##. ...##. ..##.. ..##.. .##... .##...', 8: '.####. ###### ##..## .####. .####. ##..## ##..## ###### .####.', 9: '.####. ###### ##..## ##..## ###### .##### ....## ###### .####.', '!': '## ## ## ## ## ## .. ## ##', '-': '.... .... .... .... #### #### .... .... ....', '+': '...... ...... ..##.. ..##.. ###### ###### ..##.. ..##.. ......', ' ': '... ... ... ... ... ... ... ... ...' };
   const INK = { hit: ['#ffffff', '#ffffff', '#cfe4f4', '#1a1430'], crit: ['#fffbe0', '#ffd84a', '#ff8a2a', '#4a1010'], hurt: ['#ffd8c8', '#ff6a50', '#d02a3c', '#2a0612'], heal: ['#eaffd8', '#8cf08a', '#3aa86a', '#0a2a22'], gold: ['#fff8d0', '#ffd23c', '#c8861c', '#3a1a10'] };
+  Object.assign(INK, { parfait: ['#ffffff', '#fff0a0', '#ffb02e', '#4a1808'], bien: ['#ffffff', '#d6ecff', '#7ab4ec', '#101a3c'], rate: ['#d8c8c8', '#a08a90', '#6a545e', '#1a1018'], systeme: ['#ffffff', '#bfeaff', '#4fb4ff', '#06183a'] });
   const NUM = new Map();
-  function number(txt, kind) { txt = '' + txt;
+  /* un mot dans la police du jeu, seuillé pour rester en pixels francs. genre : une clé de INK ; corps : 14 (1 pixel par point) ou 28 */
+  function mot(txt, genre = 'hit', corps = 14) {
+    const k = corps + genre + txt; let s = NUM.get(k); if (s) return s; const c = document.createElement('canvas'); let x = c.getContext('2d', { willReadFrequently: true }); const f = corps + 'px "Jersey 10", monospace'; x.font = f; const w = Math.ceil(x.measureText(txt).width) + 2, h = Math.ceil(corps * 1.1);
+    c.width = w; c.height = h; x = c.getContext('2d', { willReadFrequently: true }); x.font = f; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; x.fillText(txt, 1, Math.round(corps * .82)); const d = x.getImageData(0, 0, w, h).data, at = (i, j) => i >= 0 && j >= 0 && i < w && j < h && d[(j * w + i) * 4 + 3] > 120;
+    let y0 = 0, y1 = h - 1; const plein = (j) => { for (let i = 0; i < w; i++) if (at(i, j)) return true; return false; }; while (y0 < y1 && !plein(y0)) y0++; while (y1 > y0 && !plein(y1)) y1--; const H = y1 - y0 + 4, W = w + 2, px = new Uint32Array(W * H), I = INK[genre];
+    for (let j = -1; j < H - 1; j++) for (let i = -1; i <= w; i++) { const n = (j + 1) * W + i + 1, y = j + y0; if (at(i, y)) px[n] = c32(j < (y1 - y0) * .3 ? I[0] : j < (y1 - y0) * .66 ? I[1] : I[2]); else if (at(i - 1, y) || at(i + 1, y) || at(i, y - 1) || at(i, y + 1) || at(i, y - 2) || at(i - 1, y - 1) || at(i + 1, y - 1)) px[n] = c32(I[3]); }
+    s = { w: W, h: H, px }; if (!document.fonts || document.fonts.check(f)) { if (NUM.size > 240) NUM.clear(); NUM.set(k, s); } return s;
+  }
+  function number(txt, kind) { txt = '' + txt; for (const ch of txt) if (!D[ch]) return mot(txt, kind, kind === 'crit' ? 28 : 14);
     const k = kind + txt; let s = NUM.get(k); if (s) return s; let rows = Array(9).fill(''); [...txt].forEach((ch, i) => D[ch].split(' ').forEach((r, y) => { rows[y] += (i ? '.' : '') + r; }));
     let w = rows[0].length, h = 9, g = rows.map((r) => [...r].map((c) => (c === '#' ? 1 : 0)));
     if (kind === 'crit') { const G = (x, y) => (y < 0 || x < 0 || y >= h || x >= w ? 0 : g[y][x]), n = Array.from({ length: h * 2 }, () => new Array(w * 2).fill(0)); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = G(x, y), a = G(x, y - 1), b = G(x + 1, y), c = G(x - 1, y), d = G(x, y + 1); n[y * 2][x * 2] = c === a && c !== d && a !== b ? a : p; n[y * 2][x * 2 + 1] = a === b && a !== c && b !== d ? b : p; n[y * 2 + 1][x * 2] = d === c && d !== b && c !== a ? c : p; n[y * 2 + 1][x * 2 + 1] = b === d && b !== a && d !== c ? d : p; } g = n; w *= 2; h *= 2; }
@@ -41,7 +50,8 @@
     leaf(x, y, o) { this.add(Object.assign({ k: 'leaf', x, y, vx: rnd(-14, -4), vy: rnd(6, 13), life: 9, s: rnd(TAU), c: null }, o)); }
     star(x, y, r, cols, o) { this.add(Object.assign({ k: 'star', x, y, r, cols, life: .16, a: rnd(TAU) }, o)); }
     ring(x, y, r, cols, o) { this.add(Object.assign({ k: 'ring', x, y, r, cols, life: .5, sq: 1 }, o)); }
-    num(x, y, txt, kind) { this.n.push({ x: x + rnd(-4, 4), y, txt, kind, t: 0 }); }
+    num(x, y, txt, kind) { this.n.push({ x: x + rnd(-4, 4), y, txt, kind, t: 0 }); }              // chiffre qui saute et s'efface ; kind : hit, crit, hurt, heal, gold
+    mot(x, y, txt, genre, corps = 14) { this.n.push({ x, y, s: mot(txt, genre, corps), t: 0 }); }    // mot court : PARFAIT, BIEN, RATÉ, PARÉ…
     loot(x, y, spr, o) { this.add(Object.assign({ k: 'loot', x, y, vx: rnd(-46, 40), vy: rnd(-130, -80), g: 330, life: 99, spr }, o)); }
 
     update(dt) {
@@ -79,7 +89,7 @@
       fill(px, W, H, mk(r + 2, r * .3 + 2, 6), c32(E)); fill(px, W, H, mk(r, r * .3, 6), c32(C[2])); fill(px, W, H, mk(r * .76, r * .24, 6), c32(C[1])); fill(px, W, H, mk(r * .5, r * .2, 6), c32(C[0]));
     }
     numbers(px, W, H, dx = 0, dy = 0) {
-      for (const q of this.n) { const s = number(q.txt, q.kind), u = q.t / .95, k = q.t < .12 ? q.t / .12 : 1, y = q.y + dy - 15 * (1 - (1 - Math.min(1, u * 1.7)) ** 3) + (k < 1 ? (1 - k) * 6 : 0); blit(px, W, H, s, clamp(q.x + dx - s.w / 2, 1, W - s.w - 1), y - s.h / 2, u > .74 ? 1 - (u - .74) / .26 : 1); }
+      for (const q of this.n) { const s = q.s || number(q.txt, q.kind), u = q.t / .95, k = q.t < .12 ? q.t / .12 : 1, y = q.y + dy - 15 * (1 - (1 - Math.min(1, u * 1.7)) ** 3) + (k < 1 ? (1 - k) * 6 : 0); blit(px, W, H, s, clamp(q.x + dx - s.w / 2, 1, W - s.w - 1), y - s.h / 2, u > .74 ? 1 - (u - .74) / .26 : 1); }
     }
     /* traînée : croissant entre deux courbes échantillonnées sur le mouvement réel de la lame */
     trail(px, W, H, pts, tier) { // pts : [[bx,by,tx,ty], …] du plus ancien au plus récent
@@ -93,5 +103,5 @@
     stars(px, W, H, dx = 0, dy = 0) { let k = 0; for (const q of this.p) if (q.k === 'star' && !(q.wait > 0)) { const u = q.t / q.life; k++; this.starAt(px, W, H, q.x + dx, q.y + dy, q.r * (u < .3 ? .7 + u : 1 - (u - .3) * .9), q.a, q.cols, u); } return k; }
   }
 
-  Object.assign(RIG, { FX, plot, pxline: line, pxdisc: disc, pxfill: fill, number, blitTo: blit, TRAIL, FIRE, EMBER, rnd });
+  Object.assign(RIG, { FX, plot, pxline: line, pxdisc: disc, pxfill: fill, number, mot, blitTo: blit, TRAIL, FIRE, EMBER, rnd });
 })(typeof window !== 'undefined' ? window : globalThis);

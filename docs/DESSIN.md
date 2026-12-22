@@ -230,6 +230,8 @@ Les quatre derniers viennent du Puits. Ils reprennent un nom de débutant, mais 
 
 Sans armure forgée, chacun porte ses propres habits. Avec, le métal vient par-dessus, sa couleur reste visible (écharpe, cape, jupe, manches).
 
+**La pose** (ce que rend `pose(t, tenue)` d'un geste, ce que lit `humain`) : `x`, `y` déplacement du bassin ; `lean` inclinaison du torse, `twist` rotation des épaules (−1 à 1), `head: [dx, dy]`, `tilt` ; `fR`, `fL` pieds `[x, y, angle]` ; `hR`, `hL` mains `[x, y]` ; `wa` angle de l'arme (0 = vers l'avant, −1,57 = vers le haut), `wb` angle de la seconde (jumelles) ; `bR`, `bL` sens des coudes ; `fa` angle de la main libre ; `sway` balancement des pans, `wind` souffle dans les cheveux, `scarf: { ang, bend, amp, ph, len, k }` ; `eye` : `open`, `angry`, `blink`, `hurt`, `closed`, `happy`, `wide`, `sad` ; `mouth` : rien, `yell`, `grin`, `sad`, `talk` ; `behind` le bras de l'arme passe derrière la tête, `farFront` l'autre bras passe devant ; `tool(P, T, p)` et `farTool(P, T, p)` un outil à la place de l'arme, `noHammer` sans marteau à la ceinture.
+
 **Gestes** : `repos`, `course`, `marche`, `coup1`, `coup2`, `coup3`, `technique`, `touche`, `garde`, `parade`, `joie`, `genou`, `role`, `forge`, `fier`, `pioche`, `parle`, `assis`. Les coups dépendent de la famille d'arme (l'arme décide de la prise et de l'élan) ; `hit` toujours ≤ 0,30 s après le début pour les coups. `technique` : le grand coup de la famille (la lame balaie, la masse fend le sol, les jumelles tournoient, la lance traverse).
 
 ## 8. Les scènes
@@ -257,7 +259,43 @@ Côté page. `Vue.creer(parent, { reduit })` rend la vue ; l'interface appelle `
 
 `Acteur(kind, x, y, tenue)` : `play(geste, { speed, hit, fin, reach })`, `coup(geste, dans)` (l'impact tombera dans `dans` secondes), `update(dt)`, `dessine(px, W, H, options)`, `point('chest')`, `prepare([gestes])`. `RIG.monde(W, H, zone, humeur, cb)` monte un décor. `RIG.tenueIlan(s)`, `RIG.tenueAmi(s, id)`, `RIG.tenue(id, {…})` habillent les gens.
 
-**Une scène ne décide de rien** : elle montre l'état et les événements. Elle ne dessine jamais de texte (l'interface s'en charge), sauf les chiffres de dégâts. Budget : 4 ms par image sur un ordinateur, sans créer d'objets inutiles.
+**Une scène ne décide de rien** : elle montre l'état et les événements. Elle ne dessine pas de texte (l'interface s'en charge), sauf les chiffres de dégâts et les mots courts de l'action (PARFAIT, BIEN, RATÉ, PARÉ, FEINTE, BRISÉ). Budget : 4 ms par image sur un ordinateur, sans créer d'objets inutiles.
+
+**Effets** (`this.fx`, voir `effets.js`) : `sparks(x, y, n, couleurs, { a, spread, v0, v1, g })`, `dust(x, y, n, couleurs, { w, s, r })`, `ember(x, y)`, `leaf(x, y)`, `star(x, y, rayon, couleurs)` éclat d'impact, `ring(x, y, rayon, couleurs)` onde, `num(x, y, texte, genre)` chiffre qui saute (`hit`, `crit`, `hurt`, `heal`, `gold`), `mot(x, y, texte, genre, corps)` mot court en grosses lettres (`parfait`, `bien`, `rate`, `systeme` ; corps 14 ou 28), `loot(x, y, sprite, { to, delay, floor, got })`. Puis, dans `dessiner` : `fx.draw(px, W, H, dx, dy)`, `fx.trail(…)`, `fx.stars(…)`, `fx.numbers(…)`.
+
+### Ce que montre chaque scène
+
+`this.p` est `vue.partage` : l'interface y dépose ce que la partie ne dit pas. Tout champ peut manquer : la scène doit alors se débrouiller avec la partie seule.
+
+| Scène | Ce qu'on voit | Ce qu'elle lit | `toucher` rend |
+|---|---|---|---|
+| `aventure` | la chasse, le boss, le duel : un seul lieu, une seule scène | `s._c`, `s.equipe`, événements de combat | `ennemi:<i>` |
+| `forge` | l'atelier d'Ilan, qui s'ouvre et s'enrichit | `s.dette`, `s.etablis`, `s.visite.file`, `s.commandes`, `s.ardents`, `s.batiments`, `s.classe`, `s.guigne`, `p.heure` (0 à 24) | `visite`, `gaspard`, `suie`, `commande:<client>`, `etabli:<i>`, `foyer`, `enclume`, `ilan`, `orvane`, `scelle:<etabli, comptoir ou atelier>` |
+| `frappe` | gros plan sur l'enclume | `s.enclume`, `p.frappe`, événements `forge:*` | — |
+| `recit` | un lieu et les gens qui parlent, comme au théâtre | `params.fond`, `p.recit = { id, ligne, gens:[…], parle, hum }` | — |
+| `mine` | la paroi, les filons, les mineurs | `s.mineurs`, `s.chasse.zoneMax`, `p.mine = { metal, filon }` (`filon` : un filon d'or attend) | `filon:<t>`, `or` |
+| `heros` | Ilan en grand (k = 2), son équipement | `s.porte`, `p.heros = { essai: Objet }` (pièce à essayer sur lui) | `arme`, `armure`, `casque`, `anneau`, `ilan` |
+| `cite` | la ville en un long panorama, la caméra va au bon endroit | `s.batiments`, `s.clients`, `s.equipe`, `s.expeditions`, `s.rang`, `p.cite = { section }` parmi `comptoir`, `compagnie`, `classement`, `chantiers` | `client:<id>`, `ami:<id>`, `rival`, `batiment:<id>` |
+
+Fonds de `recit` : `forge`, `forge-nuit`, `route`, `taniere`, `cite`, `comptoir`, `galeries`, `ruines`, `forteresse`, `nid`, `noir`.
+
+**`p.frappe`** : `{ t, anneaux: [{ a, vole, x, note }], encore: { a, vole, note } }`. `t` : millisecondes depuis le début du chant ; `a` : instant de l'impact ; `vole` : durée de fermeture de l'anneau ; `x` : endroit de la pièce, de 0 à 1 ; `note` : `null` tant qu'on n'a pas frappé, puis 0, 1 ou 2. `encore` : l'anneau du coup de plus, sinon absent.
+
+**Les parades** se lisent dans `s._c.boss.charge.temps` (`{ a, genre, note }`, `a` sur l'horloge du combat, à comparer à `Jeu.combat.instant(s)`) et les fêlures de la rupture dans `s._c.boss.lames` (`{ a, x, y, note }`).
+
+**Temps du combat** (moteur, à suivre au plus près) : pas de 0,05 s. Phases `marche` (1,1 s avant chaque vague), `combat`, `butin` (0,45 s), `repli` (1,8 s), `entree` (2,4 s, boss et duel), `fini` (victoire contre un boss 2,6 s, duel 1,6 s, défaite 2 s). `elan` annonce un coup `dans` secondes avant l'impact (0,24 s pour Ilan, 0,3 s pour les ennemis) : `acteur.coup(geste, e.dans)`. `touche` et `blesse` tombent à l'instant de l'impact.
+
+### Icônes et visages dans l'interface
+
+```js
+Icones.img('minerai-2', 32)            // → '<img class="ico" …>' ; taille en px d'écran, paire : 16, 24, 32, 48, 64, 96
+Icones.objet(objet, 48)                // l'icône d'une pièce, avec l'éclat de sa qualité et sa rune
+Portraits.img('maera', 'sourire', 192) // buste (192) ou visage (64, 48) ; humeurs : neutre, sourire, colere, triste, surprise, inquiet, fier
+```
+
+Le dessin est cuit à la demande puis gardé ; l'image apparaît d'elle-même quand elle est prête. Le même appel rend toujours le même texte HTML une fois l'image prête, pour que l'interface ne se redessine pas pour rien.
+
+Identifiants d'icônes : `<famille>-<t>`, `armure-<t>`, `casque-<t>`, `anneau-<t>` ; `minerai-<t>`, `lingot-<t>`, `ardent-<t>` ; `composant-<z>`, `noyau-<z>` (z de 0 à 6, 6 = le Puits) ; `or`, `eclats`, `braises`, `xp`, `renom`, `puissance` ; `rune-<id>` (`DATA.runes`), `don-<id>` (`DATA.dons`) ; `atk`, `def`, `pv`, `crit`, `vitesse`, `parade`, `ferveur`, `garde` ; `flamme`, `ardents`, `guigne`, `coupdusort`, `catalyseur`, `marteau`, `trempe`, `protege`, `serie`, `oeuvre` ; `nav-mine`, `nav-aventure`, `nav-forge`, `nav-heros`, `nav-cite` ; `bat-<id>` (`DATA.batiments`), `role-<id>` (`DATA.clients[…].role`), `zone-<id>`, `boss-<id>` ; `gemme-<q>` (0 à 5), `gemme-vide` ; `coche`, `croix`, `hausse`, `baisse`, `fermer`, `reglages`, `cadenas`, `verrou`, `etoile`, `etoile-vide`, `coeur`, `coeur-vide`, `info`, `gauche`, `droite`, `parchemin`, `canal`, `sac`, `livre`, `sablier`, `neuf`, `crane`, `sceau`, `son`, `musique`, `vibration`, `tri`, `vendre`, `fondre`, `renforcer`, `refondre`, `regraver`, `renommer`, `annuler`, `commande`, `expedition`, `duel`, `porter`.
 
 ## 9. Voir ce qu'on fait
 
@@ -270,6 +308,13 @@ node outils/apercu.js poses sortie.png ilan:lame:2:2:2,maera:lame:1:1:-1,loup re
 node outils/apercu.js zone sortie.png bois boss 195 236 0 3 ilan:lame:2:2:2@44,balafre:leve:.9@137
 node outils/apercu.js icones sortie.png 4 32
 node outils/apercu.js                       # le mode d'emploi complet
+```
+
+Dans un vrai navigateur, avec le vrai moteur, à des instants exacts (les parties d'essai sont dans `outils/parties.js`) :
+
+```bash
+node outils/capture.js "scene=aventure&partie=zone2&zone=1&etape=3&h=260" sortie.png 0.5,1.3,2.2,2.4 390 2 4
+node outils/capture.js "scene=aventure&partie=classe&zone=1&boss=1&auto=1&h=470" sortie.png boss:debut,1.2,boss:combat,charge,charge+0.6,parade,rupture+0.8
 ```
 
 **La méthode** : dessiner, produire l'aperçu, l'ouvrir et le regarder vraiment, noter ce qui cloche, corriger, recommencer. Trois tours au moins par créature. Se demander à chaque tour : est-ce que je reconnais la chose en une demi-seconde ? qu'est-ce qui est mou, symétrique, vide, bouillie ? où va l'œil ? le geste a-t-il du poids ? Regarder aussi le dessin **dans son décor**, à côté d'Ilan, à sa vraie taille (zoom 2).

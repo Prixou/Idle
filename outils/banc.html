@@ -4,13 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Banc d'essai du dessin</title>
-<style>html,body{margin:0;background:#0b0a18;color:#d8cfe0;font:15px/1.4 system-ui}#scene{position:relative;overflow:hidden;width:100vw}#scene canvas{position:absolute;left:0;bottom:0;display:block;image-rendering:pixelated}</style>
+<style>@font-face{font-family:"Jersey 10";src:url(../assets/fonts/jersey-10-latin-400-normal.woff2) format("woff2");font-display:block}@font-face{font-family:"Jersey 15";src:url(../assets/fonts/jersey-15-latin-400-normal.woff2) format("woff2");font-display:block}html,body{margin:0;background:#0b0a18;color:#d8cfe0;font:15px/1.4 system-ui}#scene{position:relative;overflow:hidden;width:100vw}#scene canvas{position:absolute;left:0;bottom:0;display:block;image-rendering:pixelated}</style>
 </head>
 <body>
 <div id="scene"></div>
 <script src="../src/data/regles.js"></script>
 <script src="../src/data/objets.js"></script>
 <script src="../src/data/monde.js"></script>
+<script src="../src/engine/base.js"></script>
+<script src="../src/engine/forge.js"></script>
+<script src="../src/engine/combat.js"></script>
+<script src="../src/engine/monde.js"></script>
+<script src="../src/engine/temps.js"></script>
+<script src="../src/engine/visites.js"></script>
+<script src="../src/engine/histoire.js"></script>
+<script src="../src/engine/acces.js"></script>
+<script src="../src/engine/sauvegarde.js"></script>
 <!-- dessin pur : aucun accès à la page, recopié dans les travailleurs, tourne aussi dans Node -->
 <script src="../src/gfx/atelier.js"></script>
 <script src="../src/gfx/crayon.js"></script>
@@ -40,7 +49,9 @@
 <script src="../src/gfx/mine-dessin.js"></script>
 <script src="../src/gfx/cite-dessin.js"></script>
 <script src="../src/gfx/frappe-dessin.js"></script>
+<script src="../src/gfx/heros-dessin.js"></script>
 <script src="../src/gfx/icones-dessin.js"></script>
+<script src="../src/gfx/icones-signes.js"></script>
 <script src="../src/gfx/portraits-dessin.js"></script>
 <!-- page : canevas, scènes, icônes -->
 <script src="../src/gfx/toile.js"></script>
@@ -54,6 +65,9 @@
 <script src="../src/gfx/scene-cite.js"></script>
 <script src="../src/gfx/scene-recit.js"></script>
 <script src="../src/gfx/icones.js"></script>
+<script src="../src/gfx/portraits.js"></script>
 <script src="../src/gfx/vue.js"></script>
+<script src="parties.js"></script>
+<script src="banc.js"></script>
 </body>
 </html>

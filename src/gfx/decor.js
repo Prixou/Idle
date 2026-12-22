@@ -2,7 +2,7 @@
    Une zone = un nom, deux humeurs (calme pour la chasse, boss), ses peintres, leur ordre (voir docs/DESSIN.md). */
 RIGMOD(function (root) {
   'use strict';
-  const RIG = root.RIG, { Surf, c32, rng, noise, fbm, clamp, lerp } = RIG;
+  const RIG = root.RIG, { Surf, c32, rng, noise, fbm, bayer, clamp, lerp } = RIG;
 
   function fogBand(M, seed, W = 256, H = 40, a = .5) { // brume en trois paliers francs
     const s = new Surf(W, H), c = c32(M.fog) & 0xffffff; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = x / W * 6.283, n = fbm(3 + Math.cos(u) * 2.6 + seed, 3 + Math.sin(u) * 2.6 + y * .085), e = Math.sin(y / H * Math.PI), v = (n * 1.5 - .42) * e; const q = v > .5 ? 3 : v > .36 ? 2 : v > .22 ? 1 : 0; if (q) s.px[y * W + x] = ((q * a * 58) << 24 | c) >>> 0; }
@@ -23,7 +23,30 @@ RIGMOD(function (root) {
     return s;
   }
 
+  const plus = (H) => Math.max(0, H - 150); // ce qu'un écran haut (boss, récit) montre au-dessus d'un décor de base de 150 px
+
+  /* un bloc équarri : arêtes prises par la lumière, traces de ciseau. P : 8 tons, les deux derniers pour les arêtes ;
+     lit : +1 lumière à droite, -1 à gauche */
+  function taille(s, r, x, y, w, h, P, lit) {
+    const n = P.length - 2, sd = r() * 99; x = Math.round(x); y = Math.round(y); w = Math.max(3, Math.round(w)); h = Math.max(3, Math.round(h)); const soleil = lit > 0 ? x + w - 1 : x, ombre = lit > 0 ? x : x + w - 1;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const ds = lit > 0 ? w - 1 - i : i; s.set(x + i, y + j, P[clamp(Math.floor((.3 + (.5 - ds / w) * .4 - j / h * .16 + Math.max(0, .36 - ds * .09) + Math.max(0, .26 - j * .09) + (noise((x + i) * .17 + sd, (y + j) * .4) - .5) * .56 + (bayer(x + i, y + j) - .5) * .1) * n), 0, n - 1)]); }
+    for (let k = w * h / 80; k > 0; k--) { const a = x + 2 + r() * (w - 6), b = y + 4 + r() * (h - 6); s.line(a, b, a + 2, b - 2, P[0]); s.line(a + 1, b, a + 3, b - 2, P[4]); }
+    for (let i = 0; i < w; i++) { s.set(x + i, y + h - 1, P[0]); s.set(x + i, y, P[noise((x + i) * .3, sd) > .32 ? n : n - 1]); } for (let j = 0; j < h; j++) { s.set(ombre, y + j, P[0]); s.set(soleil, y + j, P[noise(sd, (y + j) * .5) > .55 ? n + 1 : n]); } s.set(soleil, y, P[n + 1]);
+  }
+  /* une pièce de bois entre deux points : arête claire du côté de la lumière. P : 5 tons */
+  function poutre(s, x0, y0, x1, y1, w, P, lit) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)), nx = -(y1 - y0) / n, ny = (x1 - x0) / n, f = nx * lit - ny > 0 ? 1 : -1; for (let i = 0; i <= n; i++) for (let k = 0; k < w; k += .5) { const q = k / w; s.set(lerp(x0, x1, i / n) + nx * (k - w / 2) * f, lerp(y0, y1, i / n) + ny * (k - w / 2) * f, P[q > .8 ? 4 : q > .5 ? 3 : q > .2 && noise(i * .3, k) > .3 ? 2 : 1]); } }
+  /* petit motif dessiné à la main : une lettre = une couleur */
+  function motif(s, rows, x, y, key, flip) { for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) { const c = key[rows[j][i]]; if (c) s.set(x + (flip ? rows[j].length - 1 - i : i), y + j, c); } }
+
+  /* contre un boss la caméra ne bouge pas, mais elle peut être n'importe où : on cale tout le décor sur l'instant où il
+     apparaît. L'image est alors toujours celle qu'on a composée pour cam = 0 (astre dégagé, montants aux bords) */
+  function cale(m) {
+    let c0 = 0, avant = 1e9; const rel = (cam, t) => { if (t < avant || t > avant + 1) c0 = cam; avant = t; return cam - c0; };
+    const f = (l) => (typeof l === 'function' ? (st, cam, t, dy) => l(st, rel(cam, t), t, dy) : (st, cam, t, dy) => st.tile(l.c, (l.x || 0) - rel(cam, t) * (l.k || 0) + (l.v ? t * l.v : 0), (l.y || 0) + (l.still ? 0 : dy)));
+    return Object.assign({}, m, { back: m.back.map(f), front: m.front.map(f) });
+  }
+
   RIG.ZONES = {};
   RIG.JOBS.zone = (zone, part, mood, o) => { const Z = RIG.ZONES[zone]; return Z.parts[part](Z.moods[mood], o); };
-  RIG.DECOR = { fogBand, shaft, rays, vignette, blobShadow, pool, clouds };
+  RIG.DECOR = { fogBand, shaft, rays, vignette, blobShadow, pool, clouds, plus, taille, poutre, motif, cale };
 });

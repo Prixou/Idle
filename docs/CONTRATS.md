@@ -28,9 +28,10 @@ Rythme visé : première pièce à 0:15, combat à 0:45, dette payée vers 4 min
 |---|---|
 | `src/data/` | `regles.js` (tous les nombres), `objets.js`, `monde.js`, `textes.js`, `recits.js` |
 | `src/engine/` | `base.js`, `forge.js`, `combat.js`, `monde.js`, `temps.js`, `visites.js`, `histoire.js`, `acces.js`, `sauvegarde.js` → global `Jeu` |
-| `src/gfx/` | le dessin et les scènes animées |
+| `src/gfx/` | le dessin et les scènes animées : voir `docs/DESSIN.md` |
 | `src/ui/` | les écrans |
 | `src/audio.js` | les sons, global `SON` |
+| `outils/` | aperçus et captures du dessin, parties d'essai (rien de tout cela n'est livré au joueur) |
 | `tests/` | `test-moteur.js`, `robot.js` (joueur simulé), `fixtures/` (parties de la première version) |
 
 Charger le moteur dans Node : `const J = require('./tests/moteur.js')`. Joueur simulé : `const { Robot } = require('./tests/robot.js'); const r = new Robot(1); r.session(10); r.s` donne une partie de 10 minutes.
@@ -97,7 +98,7 @@ Chaque événement est un objet `{ type, … }`. L'interface les reçoit une seu
 | `porter`, `vente`, `fonte`, `renfort`, `refonte` | `objet, ancien, transmis` / `or, n` / `eclats, n` / `objet, reussi, avant, plus` / `objet` |
 | `vague` | `n`, `ennemis:[{ k, elite }]` |
 | `elan` | `qui` ('heros', id de compagnon, ou index d'ennemi), `dans` (secondes avant l'impact), `famille` |
-| `touche` | `qui`, `cible` (index), `degats`, `crit`, `genre` (coup, zone, technique, foudre, aube, sang, feu, epines, riposte, faille, role), `mort` |
+| `touche` | `qui`, `cible` (index), `degats`, `crit`, `genre` (coup, zone, technique, foudre, aube, sang, feu, epines, riposte, faille, role, etincelle), `mort` |
 | `blesse`, `bloque`, `soin` | le héros prend un coup (`de`, `degats`, `genre`) / l'annule / se soigne (`n`) |
 | `role`, `technique`, `foudre`, `aube`, `embrase`, `englue`, `phenix` | effets à montrer |
 | `butin` | `cible`, `or`, `composants` |
