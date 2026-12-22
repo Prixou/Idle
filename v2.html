@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>L'Héritier de l'Enclume</title>
+<meta name="claude:search" content="Jeu de forge et d'aventure en pixel art, en français. On frappe le métal en rythme, on relance la chance, on équipe un héros endetté qui combat tout seul, on pare les boss, on dirige des compagnons et on remonte un classement. Univers original inspiré des manhwas de forgeron légendaire.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#07060a">
+<meta name="description" content="Un jeu de forge et d'aventure : bats ton équipement, il se bat pour toi.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="L'Enclume">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles/kit.css">
+<link rel="stylesheet" href="styles/jeu.css">
+<link rel="stylesheet" href="styles/forge.css">
+<link rel="stylesheet" href="styles/frappe.css">
+<link rel="stylesheet" href="styles/aventure.css">
+<link rel="stylesheet" href="styles/combat.css">
+<link rel="stylesheet" href="styles/heros.css">
+<link rel="stylesheet" href="styles/mine.css">
+<link rel="stylesheet" href="styles/cite.css">
+<link rel="stylesheet" href="styles/feuilles.css">
+<link rel="stylesheet" href="styles/moments.css">
+<link rel="stylesheet" href="styles/reglages.css">
+</head>
+<body>
+<div id="jeu"><noscript>Ce jeu a besoin de JavaScript.</noscript></div>
+<!-- données et règles : sans aucun accès à la page -->
+<script src="src/data/regles.js"></script>
+<script src="src/data/objets.js"></script>
+<script src="src/data/monde.js"></script>
+<script src="src/data/textes.js"></script>
+<script src="src/data/recits.js"></script>
+<script src="src/engine/base.js"></script>
+<script src="src/engine/forge.js"></script>
+<script src="src/engine/combat.js"></script>
+<script src="src/engine/monde.js"></script>
+<script src="src/engine/temps.js"></script>
+<script src="src/engine/visites.js"></script>
+<script src="src/engine/histoire.js"></script>
+<script src="src/engine/acces.js"></script>
+<script src="src/engine/sauvegarde.js"></script>
+<!-- dessin -->
+<script src="src/gfx/atelier.js"></script>
+<script src="src/gfx/crayon.js"></script>
+<script src="src/gfx/matieres.js"></script>
+<script src="src/gfx/surface.js"></script>
+<script src="src/gfx/objets.js"></script>
+<script src="src/gfx/poses.js"></script>
+<script src="src/gfx/armes.js"></script>
+<script src="src/gfx/armures.js"></script>
+<script src="src/gfx/humain.js"></script>
+<script src="src/gfx/gestes.js"></script>
+<script src="src/gfx/betes-carriere.js"></script>
+<script src="src/gfx/betes-bois.js"></script>
+<script src="src/gfx/betes-galeries.js"></script>
+<script src="src/gfx/betes-ruines.js"></script>
+<script src="src/gfx/betes-forteresse.js"></script>
+<script src="src/gfx/betes-nid.js"></script>
+<script src="src/gfx/decor.js"></script>
+<script src="src/gfx/decor-carriere.js"></script>
+<script src="src/gfx/decor-bois.js"></script>
+<script src="src/gfx/decor-galeries.js"></script>
+<script src="src/gfx/decor-ruines.js"></script>
+<script src="src/gfx/decor-forteresse.js"></script>
+<script src="src/gfx/decor-nid.js"></script>
+<script src="src/gfx/decor-puits.js"></script>
+<script src="src/gfx/piece.js"></script>
+<script src="src/gfx/mine-dessin.js"></script>
+<script src="src/gfx/cite-dessin.js"></script>
+<script src="src/gfx/frappe-dessin.js"></script>
+<script src="src/gfx/heros-dessin.js"></script>
+<script src="src/gfx/icones-dessin.js"></script>
+<script src="src/gfx/icones-signes.js"></script>
+<script src="src/gfx/portraits-dessin.js"></script>
+<script src="src/gfx/toile.js"></script>
+<script src="src/gfx/effets.js"></script>
+<script src="src/gfx/acteurs.js"></script>
+<script src="src/gfx/scene-aventure.js"></script>
+<script src="src/gfx/scene-forge.js"></script>
+<script src="src/gfx/scene-frappe.js"></script>
+<script src="src/gfx/scene-mine.js"></script>
+<script src="src/gfx/scene-heros.js"></script>
+<script src="src/gfx/scene-cite.js"></script>
+<script src="src/gfx/scene-recit.js"></script>
+<script src="src/gfx/icones.js"></script>
+<script src="src/gfx/portraits.js"></script>
+<script src="src/gfx/vue.js"></script>
+<!-- son -->
+<script src="src/audio.js"></script>
+<!-- interface -->
+<script src="src/ui/kit.js"></script>
+<script src="src/ui/outils.js"></script>
+<script src="src/ui/coque.js"></script>
+<script src="src/ui/sons.js"></script>
+<script src="src/ui/ecran-forge.js"></script>
+<script src="src/ui/mode-frappe.js"></script>
+<script src="src/ui/ecran-aventure.js"></script>
+<script src="src/ui/mode-combat.js"></script>
+<script src="src/ui/ecran-heros.js"></script>
+<script src="src/ui/ecran-mine.js"></script>
+<script src="src/ui/ecran-cite.js"></script>
+<script src="src/ui/feuilles.js"></script>
+<script src="src/ui/moments.js"></script>
+<script src="src/ui/reglages.js"></script>
+<script src="src/depart.js"></script>
+</body>
+</html>

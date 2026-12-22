@@ -137,3 +137,115 @@ DATA.textes = {
 
 `SON.unlock()` au premier geste, `SON.play(nom, { pitch, vol, delay, fixed })`, `SON.music(nom|null)`, `SON.setVolumes({ effets, musique })`, `SON.pause()`, `SON.resume()`.
 Effets : clic, onglet, erreur, frappe, parfait, rate, soufflet, trempe, piece, vente, equiper, fonte, coup, critique, touche, mort, parade, brise, competence, soin, rugissement, pioche, filon, etoile, clochette, systeme, niveau, quete, reussite, echec, defaite, victoire, q0 à q5, renaissance. Musiques : forge, route, boss, cite, mine, titre.
+
+## 8. Le dessin
+
+Tout est dans `docs/DESSIN.md`. L'interface n'a que trois choses à connaître :
+
+- `UI.vue` (la scène, sous `Vue.creer`) et `UI.partage` (= `vue.partage`), où l'interface dépose ce que la partie ne dit pas : `heure`, `frappe`, `mine`, `heros`, `cite`, `recit`. Chaque champ a un seul auteur, cité en 9.6.
+- `Icones.img`, `Icones.objet`, `Portraits.img`, à travers `UI.ico`, `UI.icoObjet`, `UI.icoPlan`, `UI.visage`.
+- La scène reçoit d'elle-même la partie et tous les événements : aucun écran ne lui parle directement.
+
+## 9. L'interface
+
+### 9.1 Les fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `src/ui/kit.js`, `styles/kit.css` | le kit « atelier » : textures, cadres, boutons, jauges, tiroirs, fenêtre SYSTÈME |
+| `src/ui/outils.js` | nombres, textes, morceaux de page, retouche du document |
+| `src/ui/coque.js`, `styles/jeu.css` | la page, la boucle, la navigation, les gestes, la sauvegarde |
+| `src/ui/sons.js` | événements → sons et vibrations |
+| `ecran-forge.js` | Forge : Enclume, Atelier, Orvane ; feuilles `catalyseur`, `consigne`, `renaitre` |
+| `mode-frappe.js` | la frappe, le coup de plus, la trempe, le don, le bilan, la série ; mode `renfort` |
+| `ecran-aventure.js`, `mode-combat.js` | Aventure ; boss et duels |
+| `ecran-heros.js`, `ecran-mine.js` | Héros (Équipement, Sac, Livre) ; Mine |
+| `ecran-cite.js` | Comptoir, Compagnie, Classement, Chantiers |
+| `feuilles.js` | feuilles d'un objet : `fiche`, `renforcer`, `refonte`, `regraver`, `renommer`, `tri` ; feuille `visite` |
+| `moments.js`, `reglages.js` | titre, dialogues, SYSTÈME, retour, Éveil, renaissance, canal ; feuilles `histoire`, `niveau`, `reglages` |
+
+Chaque écran a sa feuille de style (`styles/forge.css`, `frappe.css`, `aventure.css`, `combat.css`, `heros.css`, `mine.css`, `cite.css`, `feuilles.css`, `moments.css`, `reglages.css`), avec des classes qui commencent par son propre préfixe (`fo-`, `fr-`, `av-`, `co-`, `he-`, `mi-`, `ci-`, `fe-`, `mo-`, `re-`). Le kit et `jeu.css` ne se modifient pas depuis un écran.
+
+### 9.2 La page
+
+`.k-haut` (barre), `.k-scene` (la scène, avec le fil rouge pendu en haut à gauche sur 40 px, le parchemin de l'histoire en haut à droite, et la zone `sur`), `.j-sections`, `.k-panneau` (défile), `.k-quai`, `.j-mode`, `.k-nav`. Un écran remplit `sur`, `panneau` et `quai` ; un mode remplit `sur` et `mode` (tout ce qui est sous la scène).
+
+### 9.3 Déclarer
+
+```js
+UI.ecran('forge', {
+  sections(s) { return [['enclume', 'Enclume'], ['atelier', 'Atelier', 2]]; }, // [id, nom, pastille] ; une seule : pas d'onglets
+  scene(s, section) { return { nom: 'forge', params: {} }; },  // appelé à chaque rendu : mêmes nom et params = la scène continue
+  rendre(s, section) { return '…html…'; },                     // le panneau
+  quai(s, section) { return '…html…'; },                       // l'action principale, sous le pouce ; '' = pas de quai
+  sur(s, section) { return '…html…'; },                        // posé sur la scène (rare)
+  actions: { nom(d, el, ev) {} },                              // d = les data-* de l'élément touché
+  toucher(id, ev, s) {}, continu: false,                       // un doigt sur la scène : id = zone touchée ou null ; continu : se répète tant que le doigt reste
+  evenement(e, s) {}, entrer(s, o) {}, sortir(s) {},           // o : ce que UI.aller(lieu, section, o) a passé
+  musique: 'forge', part: 0.31 });                             // part de la hauteur donnée à la scène
+
+UI.mode('frappe', {                                            // plein écran : la scène prend 60 %, le mode a le reste
+  scene(s, p) {}, hauteur(H) { return H * 0.6; }, rendre(s, p) {}, sur(s, p) {}, actions: {},
+  pointe(ev, s, p) {},                                         // doigt posé ailleurs que sur un bouton
+  image(dt, t, s, p) {},                                       // à chaque image, pour ce qui bouge sans cesse
+  evenement(e, s, p) {}, entrer(s, p) {}, sortir(s, p) {}, combat: false, arrete: false, musique: 'boss' });
+
+UI.feuille('fiche', { titre: 'La pièce', rendre(s, p) {}, pied(s, p) {}, actions: {}, entrer(s, p) {}, sortir(s, p) {} }); // tiroir du bas
+```
+
+`rendre`, `quai`, `sur`, `pied` ne font que **rendre du texte HTML à partir de la partie**, quatre fois par seconde et après chaque geste. `UI.poser` compare et ne change que la différence : on n'écrit jamais dans la page soi-même, sauf dans un élément marqué `data-fige`, que `image` ou un événement peut remplir. Donner un `data-k` stable aux éléments d'une liste. Une animation d'arrivée ne doit pas dépendre du rendu : la poser en CSS sur un élément à `data-k` nouveau, ou l'appeler après un geste (`KIT.etincelles(el)`, `KIT.choc(el)`, `KIT.tamponne(el, texte)`, `KIT.compte(el, de, a)`).
+
+Les choix du joueur dans un écran (plan choisi, filtre…) vivent dans `UI.etat.<nom de l'écran>`, jamais dans la partie. Ils disparaissent quand on change de partie.
+
+### 9.4 Les gestes
+
+| Attribut | Effet |
+|---|---|
+| `data-act="nom"` | toucher appelle l'action `nom` : cherchée dans la feuille du dessus, puis le mode, puis l'écran, puis les actions communes |
+| `data-tenir="nom"` | l'action se répète 8 fois par seconde tant que le doigt reste (piocher, améliorer) |
+| `data-maintien="2000"` avec `data-act` | il faut tenir ce temps-là, une braise traverse le bouton (sans retour possible) |
+| `data-saisie="nom"` | champ de texte ou glissière : l'action reçoit `d.valeur` |
+| `data-muet` | pas de clic sonore (l'action a son propre son) |
+
+Actions communes : `aller` (`data-lieu`, `data-section`), `section`, `suivre`, `fermer`, `fiche` (`data-id`), `reglages`, `histoire`, `niveau`, `vu`.
+Une action du moteur se fait avec `UI.tente(J.quelquechose(s, …), el, 'son')` : si c'est refusé, le bouton tressaille et la raison s'affiche. Mais un bouton impossible doit d'abord être **éteint, avec la raison écrite à côté** (`UI.raison(r)`, textes `raisons`).
+
+### 9.5 Les outils
+
+`UI.s` la partie · `UI.n(x)` nombre · `UI.pct(.42)` · `UI.dec(1.4)` · `UI.duree(s)` · `UI.txt(phrase, vars)` met en forme et protège toute phrase venue des données · `UI.texte('raisons.or', vars)` · `UI.nomPlan(plan)`, `UI.nomObjet(o)`, `UI.sousObjet(o)`, `UI.nomGens(id)`, `UI.nomMatiere(type, i)` · `UI.phraseGuide(g)`
+`UI.ico(id, 32)` · `UI.icoObjet(o, 48)` · `UI.icoPlan(plan, 48)` · `UI.visage(id, humeur, 64)`
+`UI.btn(texte, { act, d, ico, sous, cls, off, tenir, maintien, aria })` · `UI.jauge(v, cls, texte)` · `UI.prix({ or, eclats })` · `UI.ecart(n)` · `UI.rang(n, max)` · `UI.banniere(q)` · `UI.qualite(q)` · `UI.bascule(texte, oui, { act })` · `UI.besoin(type, i, a, b, { act, tenir })` · `UI.vide(ico, texte)` · `UI.aide(id)` (un conseil de `DATA.textes.aide`, montré une fois)
+`UI.caseObjet(o, { act, choisi, mieux, porte })` · `UI.vitrine(o)` · `UI.statsObjet(o)` · `UI.pouvoirsObjet(o)` : la même pièce, racontée partout pareil
+`UI.aller(lieu, section, o)` · `UI.entrer(mode, params)` / `UI.sortir()` · `UI.ouvrir(feuille, params)` / `UI.fermer()` / `UI.fermerTout()` · `UI.moment(() => promesse)` : une grande annonce, montrée quand le joueur est libre, une à la fois · `UI.systeme({ message, objet, nom, sous, rarete, lignes, note, bouton })` → promesse · `UI.demander({ titre, texte, oui, non, danger })` → promesse · `UI.avis(html, ico)` : une phrase courte en haut de l'écran, à n'utiliser que si rien d'autre ne le dit
+`UI.son(nom, { pitch, vol, delay })` · `UI.vibre(ms)` · `UI.calme()` (moins de mouvement) · `UI.decalage(ev)` (pour `J.combat.parer`) · `UI.ecouter((e, s) => {})` · `UI.reglages`, `UI.regler(champ, v)`, `UI.vu(id)`
+
+### 9.6 Ce que chaque fichier offre aux autres
+
+| Offert par | Appel | Ce que ça fait |
+|---|---|---|
+| `mode-frappe.js` | `UI.forger(plan, el, commande)` | commence la pièce (`J.forge.commencer`) et entre dans la frappe ; refus dit sur `el` |
+| | `UI.entrer('frappe', { reprise: true })` | reprend `s.enclume` |
+| | `UI.finir(i, el)` | finit la pièce d'exception numéro `i` (`J.forge.finition`) |
+| | `UI.serie(plan, n, el)` | forge une série et montre le résultat (feuille `serie`) |
+| | `UI.entrer('renfort', { id, protege })` | un anneau, un coup, le résultat, puis revient à la feuille `renforcer` |
+| `mode-combat.js` | `UI.defier(zone, el)`, `UI.defierRival(id, el)` | lance le boss ou le duel et entre dans le mode `combat` |
+| `ecran-forge.js` | `UI.aller('forge', 'enclume', { plan, commande })` | l'enclume, plan choisi (et commande en cours) |
+| `feuilles.js` | `UI.ouvrir('fiche', { id })` ou `{ objet }`, `'renforcer' { id }`, `'refonte' { id }`, `'regraver' { id }`, `'tri'`, `'visite' { id }` | les feuilles d'un objet et le visiteur |
+| `moments.js` | `UI.recit(idScene, { relire })` → promesse | joue une scène de dialogue |
+| | `UI.renaitre(o)` | rend tout au feu et joue la renaissance |
+| | `UI.retour(rapport)` → promesse | le retour après une absence |
+| | `UI.canal(texte, qui)` | un message sur le canal de Satelle |
+
+`UI.partage` : `frappe` est écrit par `mode-frappe.js`, `mine` par `ecran-mine.js`, `heros` par `ecran-heros.js` et la feuille `fiche`, `cite` par `ecran-cite.js`, `recit` par `moments.js`, `heure` par la coque.
+Un appel vers un fichier peut être absent pendant la construction : `if (UI.recit) …`.
+
+### 9.7 Voir ce qu'on fait
+
+```bash
+node outils/ecran.js jour2 forge:enclume sortie.png                              # une partie d'essai, un lieu, une image
+node outils/ecran.js classe heros:sac sortie.png ".k-case;0.4;photo" taille=360x560
+node outils/ecran.js zone4 aventure sortie.png "texte=Défier;2.6;photo;3;photo" colonnes=3
+node outils/ecran.js debut cite:comptoir sortie.png "js:s.or=1e6;UI.rendre()" zoom=1
+```
+
+L'outil dit aussi les erreurs, les cibles de moins de 40 px, les textes coupés et ce qui dépasse. Quatre tailles à vérifier : 390×664 (la plus courante), 360×560, 390×844, 430×932.
