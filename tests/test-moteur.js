@@ -82,6 +82,21 @@ essai('commandes : arrivent, se livrent, le client garde sa pièce', () => {
 essai('renaissance : garde la mémoire, rend le reste', () => {
   J.semer(11); const s = habille(riche(5), 5, 4, 8); s.maitrise['lame5'] = 60; s.clients.maera = { n: 5, arme: null, armure: null }; s.avantPostes = [1e6, 1e6]; const g = J.lignee.gains(s); assert(g.oeuvre > 0 && g.braises > 0); const r = J.lignee.renaitre(s); assert(r.ok); assert.strictEqual(s.vie, 2); assert.strictEqual(s.objets.length, 0); assert.strictEqual(s.maitrise['lame5'], 60); assert.strictEqual(s.clients.maera.n, 5); assert.strictEqual(s.chasse.zone, 2); assert(s.composants[0] >= R.avantPoste.dot[0]); assert(J.puissance(s) > 0); J.avancer(s, 5);
 });
+essai('série : la vente d’office garde la pièce qu’un client attend', () => {
+  J.semer(4); const s = habille(riche(2), 2, 3, 5); s.maitrise[J.cle('casque', undefined, 1)] = 50; s.options.venteAuto = 2; s.commandes = [{ id: 1, client: 'maera', slot: 'casque', t: 1, q: 1, rune: null }]; const r = F.serie(s, { slot: 'casque', t: 1 }, 10); assert.strictEqual(r.objets.length + r.vendus, 10); assert.strictEqual(r.objets.length, 1); assert(J.commandes.candidats(s, s.commandes[0]).length);
+  s.commandes = []; assert.strictEqual(F.serie(s, { slot: 'casque', t: 1 }, 10).vendus, 10);
+});
+essai('fil rouge : sac plein, il fait trier avant de proposer une pièce ; les chantiers fermés ne se proposent pas', () => {
+  const s = habille(riche(2), 2, 3, 5); s.histoire.faits.depart = s.histoire.faits.rang = 1; while (s.objets.length < R.sac) s.objets.push(F.creer(s, { slot: 'anneau', t: 0, q: 0 })); s.exceptions = [{ slot: 'arme', famille: 'lame', t: 2 }]; assert.strictEqual(J.guide(s).id, 'trier'); s.objets.pop(); assert.strictEqual(J.guide(s).id, 'exception');
+  const d = habille(riche(0), 0, 1, 5); d.classe = false; d.histoire.faits.depart = d.histoire.faits.rang = 1; d.etablis.push({ niv: 1, plan: null, av: 0 }); for (let i = 0; i < 40; i++) { const g = J.guide(d); assert.notStrictEqual(g.id, 'batir'); d.joue += 100; }
+});
+essai('renaissance : les visiteurs qui attendaient ne prennent rien pour rien', () => {
+  const s = habille(riche(4), 4, 2, 0); s.visite.file = ['colporteur', 'voyageur', 'chat']; assert(J.lignee.renaitre(s).ok); assert.strictEqual(s.chasse.zoneMax, 0); assert.deepStrictEqual(s.visite.file, ['chat']);
+  s.visite.file = ['colporteur']; s.or = 1e6; assert.strictEqual(J.visites.repondre(s, 'colporteur', 0).effet.z, 0); assert.strictEqual(s.composants[0], 14); assert(!('-1' in s.composants));
+});
+essai('vente : le prix suit le Renom aussitôt, et ce qui est affiché est ce qui est payé', () => {
+  const s = habille(riche(3), 3, 2, 0); s.renom = 99; const av = J.multVente(s); s.renom = 100; proche(J.multVente(s) / av, 1.01, 1e-9); s.etablis.push({ niv: 5, plan: null, av: 0 }); const o = F.creer(s, { slot: 'arme', famille: 'lame', t: 3, q: 4 }); s.objets.push(o); const p = J.prix(s, o); assert.strictEqual(J.vendre(s, [o.id]).or, p);
+});
 essai('sauvegarde : aller-retour exact, code vérifié, texte abîmé refusé', () => {
   const r = new Robot(12); r.session(6); const s = r.s, t = J.relire(J.ecrire(s), 0); assert.strictEqual(J.ecrire(t), J.ecrire(s)); const c = J.code(s); assert.strictEqual(J.ecrire(J.decode(`  ${c.slice(0, 80)}\n${c.slice(80)} `, 0)), J.ecrire(s)); assert.strictEqual(J.decode(c.slice(0, -9) + 'AAAA', 0), null); assert.strictEqual(J.relire('{"v":2', 0), null); assert.strictEqual(J.relire('n’importe quoi', 0), null); assert(!J.ecrire(s).includes('"_'));
 });
@@ -93,6 +108,10 @@ essai('histoire : la première demi-heure se débloque dans le bon ordre', () =>
 });
 essai('le fil rouge propose toujours quelque chose de possible', () => {
   const vus = {}; for (const g of [21, 22]) { const r = new Robot(g); for (let k = 0; k < 6; k++) { r.session(4); for (let i = 0; i < 6; i++) { r.passe(3); const x = J.guide(r.s); assert(x && x.id && x.ou, 'guide'); vus[x.id] = 1; if (x.id === 'forger') assert(!F.manque(r.s, x.plan).length); } r.absence(3 * 3600); } } assert(Object.keys(vus).length >= 6, Object.keys(vus).join());
+});
+essai('le fil rouge varie : une envie boudée ou deux fois suivie laisse sa place', () => {
+  for (const g of [21, 22, 23]) { const r = new Robot(g); r.session(20); for (let k = 0; k < 5; k++) { r.absence(4 * 3600); r.session(4); } const s = r.s, vus = []; r.absence(4 * 3600); s.exceptions = []; for (const e of s.expeditions.slice()) if (e.reste <= 0) J.expeditions.recolter(s, e.qui); while (r.porteMieux()); for (const c of s.commandes.slice()) if (J.commandes.candidats(s, c).length) J.commandes.livrer(s, c.id);
+    for (let i = 0; i < 8; i++) { const a = J.guide(s).id; assert.strictEqual(J.guide(s).id, a, 'il hésite'); vus.push(a); s.joue += 91; } assert(new Set(vus).size >= 3 && vus.every((x, i) => !i || x !== vus[i - 1]), `graine ${g} : ${vus.join(' ')}`); }
 });
 essai('rien ne devient infini ou négatif en une semaine', () => {
   const r = new Robot(31).jouer(3, 12, 3), s = r.s; const voir = (x, c) => { if (typeof x === 'number') assert(isFinite(x), c); else if (x && typeof x === 'object') for (const k in x) if (k[0] !== '_') voir(x[k], c + '.' + k); }; voir(s, 's'); assert(s.or >= 0); for (const k of ['minerai', 'composants', 'noyaux']) for (const n of s[k]) assert(n >= 0, k); assert(J.ecrire(s).length < 200000, 'sauvegarde trop lourde : ' + J.ecrire(s).length);

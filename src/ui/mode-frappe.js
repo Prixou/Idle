@@ -283,8 +283,8 @@
     N = { id: o.id, protege: !!protege, forcer: !!forcer, avant: o.plus, perd: J.renfort.perd(o), p: J.renfort.chance(s, o, 0), etape: 'anneau', debut: t, arrivee: t, prec: t, fen: F.fenetres(s, o, assiste()) };
   }
   function apresCoup(s) { // ce que l'on propose une fois le verdict tombé, calculé une seule fois
-    const o = J.objet(s, N.id), max = o.plus >= R.renfort.max, protege = N.protege && J.renfort.perd(o), m = max ? { raison: 'max' } : UI.manqueRenfort ? UI.manqueRenfort(s, o, protege) : null, g = J.guide(s), x = g && g.objet && g.objet !== N.id && g.ou === 'heros' ? J.objet(s, g.objet) : null, c = max ? null : J.renfort.cout(s, o);
-    return { max, m, c, protege, autre: x && x.plus < R.renfort.max && !(UI.manqueRenfort && UI.manqueRenfort(s, x)) ? x : null, p: max ? 0 : J.renfort.chance(s, o, 0), perd: !max && J.renfort.perd(o), plus: o.plus };
+    const o = J.objet(s, N.id), max = o.plus >= R.renfort.max, protege = N.protege && J.renfort.perd(o), m = max ? { raison: 'max' } : UI.manqueRenfort ? UI.manqueRenfort(s, o, protege) : null, x = J.portes(s).filter((y) => y.id !== N.id && y.plus < Math.min(8, max ? 8 : o.plus + 1) && J.renfort.cout(s, y).or < s.or * 0.4).sort((a, b) => a.plus - b.plus)[0] /* portée, en retard et pas ruineuse */, c = max ? null : J.renfort.cout(s, o);
+    return { max, m, c, protege, autre: x && !(UI.manqueRenfort && UI.manqueRenfort(s, x)) ? x : null, p: max ? 0 : J.renfort.chance(s, o, 0), perd: !max && J.renfort.perd(o), plus: o.plus };
   }
   function rSuite(s) {
     const S = N.suite, x = S.autre, hasard = S.perd && !S.protege && S.p < 0.7, encore =                      // au-delà de +5, sans protection : le bouton en fusion conseille de s'arrêter

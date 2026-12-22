@@ -7,12 +7,13 @@
   const pieceDe = (s, p) => p.objet || J.objet(s, p.id), stat = (o) => D.emplacements[o.slot].stat, STAT = { atk: 'Attaque', def: 'Défense', pv: 'Vie' };
   
   const croix = () => `<button class="k-btn k-btn--nu fe-fermer" data-act="fermer" aria-label="Fermer">${KIT.ico('fermer')}</button>`;
+  UI.croix = croix; UI.enTete = (t) => `<header class="fe-titre fe-titre--seul"><h2 class="k-titre">${t}</h2>${croix()}</header>`; // la même tête pour toutes les feuilles
   const perdue = () => `${croix()}${UI.vide('sac', 'Cette pièce n’est plus là. L’enclume, si.')}`;
   const raison = (t) => (t ? `<p class="fe-raison">${UI.ico('info', 16)}<span>${t}</span></p>` : '');
   const gros = (o) => o.q >= 2 || o.nom || o.don;                                                 // une belle pièce ne part pas sur un doigt qui glisse
   const apres = (ms, f) => setTimeout(f, ms), corps = (cls) => { const l = UI.app.querySelectorAll('.j-feuille:not(.sort) ' + cls); return l[l.length - 1] || null; };
   const minerai = (s, t, n) => `<span class="k-prix ${J.lire(s.minerai, t) < n ? 't-rouge' : ''}">${UI.ico(UI.icoMatiere('minerai', t), 24)}${UI.n(n)}</span>`;
-  const chron = (c) => { const b = D.boss[J.zone(c.z).boss], n = !b ? 'un boss' : /^L[ae] /.test(b.nom) ? b.nom.charAt(0).toLowerCase() + b.nom.slice(1) : (b.g === 'f' ? 'la ' : 'le ') + b.nom; return `A brisé ${n}, ${c.vie > 1 ? `vie ${c.vie}, ` : ''}jour ${c.jour}`; };
+  const chron = (c) => { const b = D.boss[J.zone(c.z).boss], n = !b ? 'un boss' : b.nom.includes(',') ? b.nom.split(',')[0] : /^L[ae] /.test(b.nom) ? b.nom.charAt(0).toLowerCase() + b.nom.slice(1) : (b.g === 'f' ? 'la ' : 'le ') + b.nom; return `A brisé ${n}, ${c.vie > 1 ? `vie ${c.vie}, ` : ''}jour ${c.jour}`; };
   function tete(o, sous) {
     const s = UI.s, porte = s.porte[o.slot] === o.id;
     return `<header class="k-fiche__tete fe-tete">${UI.vitrine(o)}<div>${UI.banniere(o.q, UI.txt(UI.genreQ(o)))}<h2 class="fe-nom r-${o.q}">${UI.nomObjet(o)}</h2><p>${UI.sousObjet(o)}${o.plus ? ` <b class="t-or">+${o.plus}</b>` : ''}</p>${sous || (porte ? `<p class="k-petit fe-porte">${UI.ico('porter', 16)}Portée par Ilan</p>` : '')}</div>${croix()}</header>`;
@@ -237,6 +238,8 @@
     const k = nom + (a || 0); if (k in IMAGES) return IMAGES[k]; IMAGES[k] = ''; const R = root.RIG;
     if (R && R.Pen && R.toCanvas) try { const P = new R.Pen(96, 96, 48, 91); P.light(.5, -.7, .55); DESSINS[nom](P, R, a || 0); P.finish({ rim: [-1, -1] }); const px = new Uint32Array(96 * 96); R.draw(px, 96, 96, P.frame(), 48, 91, { rim: [255, 190, 110], rimK: 0.5 }); IMAGES[k] = R.toCanvas({ w: 96, h: 96, px }).toDataURL('image/png'); } catch (e) { console.warn('visite, ' + nom + ' : ' + e.message); } return IMAGES[k];
   }
+  /* le visiteur en petit, sur la carte de la forge : un visage, ou la bête elle-même */
+  UI.visiteur = (id) => { const h = HUMAIN(id), q = T.visites[id].qui, img = h ? '' : image(q); return h || !img ? UI.visage(h || 'visite-' + id, 'neutre', 48) : `<span class="k-portrait k-portrait--s fe-petite fe-petite--${q}" style="background-image:url(${img})"></span>`; };
   /* la porte ouverte sur la rue, le soir : des murs, un ciel, des toits, une lanterne */
   const DECORS = {};
   function decor(mur) { // mur : sans la porte, pour ce qui arrive par la cheminée
@@ -255,7 +258,7 @@
   const pire = (s) => s.objets.filter((x) => J.libre(s, x) && !x.nom && !J.mieux(s, x)).sort((a, b) => a.q - b.q || a.t - b.t)[0];
   const revenu = (s, sec) => Math.max(20 * Math.pow(3.2, s.chasse.zoneMax), J.atelier.revenu(s) * sec);
   const ENJEU = {
-    colporteur: (s) => { const z = s.chasse.zoneMax - (J.lire(s.chasse.sommet, s.chasse.zoneMax) > 1 ? 0 : 1), c = J.visites.liste.colporteur.cout(s); return [{ l: [['or', '−' + UI.n(c), s.or < c ? 't-rouge' : 't-or'], [UI.icoMatiere('composant', z), '+14', 't-vert']], non: s.or < c ? { raison: 'or', manque: c - s.or } : null }, {}]; },
+    colporteur: (s) => { const z = Math.max(0, s.chasse.zoneMax - (J.lire(s.chasse.sommet, s.chasse.zoneMax) > 1 ? 0 : 1)), c = J.visites.liste.colporteur.cout(s); return [{ l: [['or', '−' + UI.n(c), s.or < c ? 't-rouge' : 't-or'], [UI.icoMatiere('composant', z), '+14', 't-vert']], non: s.or < c ? { raison: 'or', manque: c - s.or } : null }, {}]; },
     ferrailleur: (s) => { const o = pire(s); return [o ? { o, l: [['eclats', '+' + UI.n(J.valeurEclats(o) * 3), 't-vert']] } : { non: { raison: 'objet' } }, {}]; },
     voyageur: (s) => { const o = pire(s); return [o ? { o, l: [['or', '+' + UI.n(J.prix(s, o) * 4), 't-vert']] } : { non: { raison: 'objet' } }, {}]; },
     etoile: () => [{ l: [['ardents', '+1', 't-vert']] }, { l: [['guigne', '+25', 't-vert']] }, { l: [['serie', '×2, 5 min', 't-vert']] }],

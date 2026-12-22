@@ -15,6 +15,13 @@ function png(fichier, w, h, px, z = 1) {
   const ih = Buffer.alloc(13); ih.writeUInt32BE(W, 0); ih.writeUInt32BE(H, 4); ih[8] = 8; ih[9] = 6;
   fs.writeFileSync(fichier, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ih), bloc('IDAT', zlib.deflateSync(brut, { level: 6 })), bloc('IEND', Buffer.alloc(0))]));
 }
+/* la même chose en 256 couleurs, bien plus légère. On fond d'abord ce qui se verra le moins : deux teintes proches, ou une teinte rare ; une gemme de dix pixels garde sa couleur */
+function pngPalette(fichier, w, h, px) {
+  const n = new Map(); for (const c of px) n.set(c, (n.get(c) || 0) + 1); const l = [...n].map(([c, k]) => ({ c, k, r: c & 255, g: c >> 8 & 255, b: c >> 16 & 255, de: [c] })), total = l.length, d = (a, b) => (2 * (a.r - b.r) ** 2 + 4 * (a.g - b.g) ** 2 + 3 * (a.b - b.b) ** 2) * Math.min(a.k, b.k);
+  while (l.length > 256) { let m = Infinity, p = 0, q = 1; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const v = d(l[i], l[j]); if (v < m) { m = v; p = i; q = j; } } const [a, b] = l[p].k >= l[q].k ? [p, q] : [q, p]; l[a].k += l[b].k; l[a].de.push(...l[b].de); l.splice(b, 1); }
+  const rang = new Map(); l.forEach((x, i) => x.de.forEach((c) => rang.set(c, i))); const brut = Buffer.alloc((w + 1) * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) brut[y * (w + 1) + 1 + x] = rang.get(px[y * w + x]); const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 3;
+  fs.writeFileSync(fichier, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ih), bloc('PLTE', Buffer.from(l.flatMap((x) => [x.r, x.g, x.b]))), bloc('IDAT', zlib.deflateSync(brut, { level: 9 })), bloc('IEND', Buffer.alloc(0))])); return total;
+}
 /* Une toile minuscule qui imite celle du navigateur : de quoi composer un décor entier dans Node. */
 class Toile {
   constructor(W, H) { const t = this; this.W = W; this.H = H; this.px = new Uint32Array(W * H).fill(0xff000000); this.ctx = { globalAlpha: 1, globalCompositeOperation: 'source-over', fillStyle: '#000', save() {}, restore() {},
@@ -30,4 +37,4 @@ function zone(RIG, nom, humeur, W, H, cam, t, entre) {
   const m = Z.compose(c, { W, H, M, moon }), pose = (l) => (typeof l === 'function' ? l(st, cam, t, 0) : st.tile(l.c, (l.x || 0) - cam * (l.k || 0) + (l.v ? t * l.v : 0), l.y || 0));
   m.back.forEach(pose); st.ctx.drawImage(c.vig, 0, 0); if (entre) entre(st, M); m.front.forEach(pose); st.ctx.drawImage(c.foot, 0, 0); return st;
 }
-module.exports = { charge, donnees, png, fichiers, Toile, zone };
+module.exports = { charge, donnees, png, pngPalette, fichiers, Toile, zone };

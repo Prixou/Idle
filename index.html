@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-version="60ba5d86ef">
+<html lang="fr" data-version="b59963aa95">
 <head>
 <meta charset="utf-8">
 <title>L'Héritier de l'Enclume</title>
@@ -14,6 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="preload" as="image" href="assets/titre.png">
 <link rel="stylesheet" href="styles/kit.css">
 <link rel="stylesheet" href="styles/jeu.css">
 <link rel="stylesheet" href="styles/forge.css">
@@ -28,7 +29,8 @@
 <link rel="stylesheet" href="styles/reglages.css">
 </head>
 <body>
-<div id="jeu"><noscript>Ce jeu a besoin de JavaScript.</noscript></div>
+<!-- l'écran titre, visible tout de suite : le jeu le remplace dès qu'il est chargé -->
+<div id="jeu"><div class="k k-app j-app"><div class="mo-titre"><div class="mo-avant"></div><div class="mo-ciel"></div><h1 class="k-logo mo-logo"><span>L’Héritier<br>de l’Enclume</span></h1><noscript><p class="mo-pied">Ce jeu a besoin de JavaScript.</p></noscript></div></div></div>
 <!-- données et règles : sans aucun accès à la page -->
 <script src="src/data/regles.js"></script>
 <script src="src/data/objets.js"></script>

@@ -70,11 +70,11 @@
   const STATS = [['atk', 'atk', 'Attaque'], ['def', 'def', 'Défense'], ['pv', 'pv', 'Vie']];
   /* la pièce en grand sur le fond de sa qualité, avec des rayons à partir d'Unique */
   UI.vitrine = (o, px = 96) => `<span class="k-vitrine k-case" data-r="${o.q}">${o.q >= 3 ? '<span class="k-rayons"></span>' : ''}${UI.icoObjet(o, px)}${o.plus ? `<span class="k-case__n">+${o.plus}</span>` : ''}</span>`;
-  /* ses statistiques, et l'écart avec ce que l'on porte : le héros avant → après. compare = false : la seule valeur de la pièce */
+  /* ses statistiques : la sienne, face à celle de la pièce portée ; puis ce que le héros y gagne ou y perd. compare = false : la seule valeur de la pièce */
   UI.statsObjet = (o, compare = true) => {
-    const s = UI.s, e = D.emplacements[o.slot], porte = s.porte[o.slot] === o.id, a = compare && !porte ? J.apercu(s, o) : null, vaut = a ? Object.assign({}, o, { plus: J.renfortTransmis(J.objet(s, s.porte[o.slot]), o) }) : o, // portée, elle hérite du renfort de l'ancienne
+    const s = UI.s, e = D.emplacements[o.slot], porte = s.porte[o.slot] === o.id, an = J.objet(s, s.porte[o.slot]), a = compare && !porte ? J.apercu(s, o) : null, vaut = a ? Object.assign({}, o, { plus: J.renfortTransmis(an, o) }) : o, // portée, elle hérite du renfort de l'ancienne
       ligne = (ico, nom, v, d) => `<li class="k-stat">${UI.ico(ico, 24)}<span>${nom}</span><b>${v}</b>${d == null ? '' : UI.ecart(d)}</li>`;
-    return `<ul class="k-stats">${STATS.filter(([k]) => k === e.stat || (a && Math.round(a[k][0]) !== Math.round(a[k][1]))).map(([k, ico, nom]) => (k === e.stat ? ligne(ico, nom, UI.n(J.stat(s, vaut)), a ? Math.round(a[k][1] - a[k][0]) : null) : ligne(ico, nom, UI.n(a[k][1]), Math.round(a[k][1] - a[k][0])))).join('')}${a ? ligne('puissance', 'Puissance', UI.n(a.puissance[1]), Math.round(a.puissance[1] - a.puissance[0])) : ''}</ul>`;
+    return `<ul class="k-stats">${STATS.filter(([k]) => k === e.stat || (a && Math.round(a[k][0]) !== Math.round(a[k][1]))).map(([k, ico, nom]) => (k === e.stat ? ligne(ico, nom, UI.n(J.stat(s, vaut)), a ? Math.round(J.stat(s, vaut) - (an ? J.stat(s, an) : 0)) : null) : ligne(ico, nom, UI.n(a[k][1]), Math.round(a[k][1] - a[k][0])))).join('')}${a ? ligne('puissance', 'Puissance', UI.n(a.puissance[1]), Math.round(a.puissance[1] - a.puissance[0])) : ''}</ul>`;
   };
   UI.texteRune = (r) => { const d = D.runes[r.id], v = J.runeValeur(r); return UI.txt(d.un && v === 1 ? d.un : d.texte, { n: UI.dec(v) }); };
   /* ses runes (et leur rang), puis son don */

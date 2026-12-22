@@ -162,7 +162,8 @@
       q += J.h() < R.cran[1] * F.talentMult(s, p.t) * k ? 1 : J.h() < 0.4 ? -1 : 0;
       const o = F.creer(s, { slot: p.slot, famille: p.famille, t: p.t, q: Math.min(q, R.serie.max), runes: F.runes(p.slot, Math.min(q, R.serie.max), null) });
       s.xp += (p.t + 1) * 2; F.inscrire(s, o, true); s.objets.push(o);
-      if (o.q <= s.options.venteAuto && !J.mieux(s, o)) { or += J.vendre(s, [o.id]).or; vendus++; } else l.push(o);
+      const attendue = s.commandes.some((c) => J.commandes.convient(s, c, o) && !s.objets.some((x) => x !== o && J.commandes.convient(s, c, x))); // un client l'attend, et le sac n'en a pas d'autre
+      if (o.q <= s.options.venteAuto && !attendue && !J.mieux(s, o)) { or += J.vendre(s, [o.id]).or; vendus++; } else l.push(o);
     }
     J.ev(s, 'forge:serie', { objets: l, or, vendus });
     return { ok: l.length + vendus > 0, raison: 'materiaux', objets: l, or, vendus };
@@ -180,8 +181,8 @@
   J.prixPlan = (s, slot, famille, t) => R.prix[0] * D.emplacements[slot].minerai * Math.pow(R.prix[1], t) * Math.pow(R.maitrisePrix, J.etoiles(s, J.cle(slot, famille, t)));
   J.renommee = (s) => Math.min(R.renom[1], Math.floor(s.renom / R.renom[0]) / 100); // ce que le Renom ajoute aux ventes
   J.multVente = (s) => {
-    if (s._prix) return s._prix; const st = J.stats(s);
-    return (s._prix = (1 + J.renommee(s)) * Math.pow(1.1, J.bat(s, 'comptoir')) * Math.pow(1.15, J.arb(s, 'negoce')) * (1 + J.faveur(s, 'or') + (st.run.dor || 0) / 100) * (st.dons.midas ? 1.25 : 1));
+    if (s._prix) return s._prix * (1 + J.renommee(s)); const st = J.stats(s); // le Renom monte sans prévenir : il ne se garde pas en mémoire
+    s._prix = Math.pow(1.1, J.bat(s, 'comptoir')) * Math.pow(1.15, J.arb(s, 'negoce')) * (1 + J.faveur(s, 'or') + (st.run.dor || 0) / 100) * (st.dons.midas ? 1.25 : 1); return s._prix * (1 + J.renommee(s));
   };
   /* une pièce faite à la main : son prix de plan, ou sa cote si elle est belle (une Légendaire vaut toujours quelques minutes d'atelier) */
   J.prix = (s, o) => {

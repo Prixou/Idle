@@ -21,5 +21,5 @@
 /* les réglages */
 .re-bloc { display: grid; gap: 4px; padding: 6px 10px 10px; } .re-bloc h3 { font: 22px/24px var(--f-titre); color: var(--or); text-shadow: 0 2px 0 var(--noir); } .re-nom { margin-top: 4px; line-height: 20px; } .re-mot { font-size: var(--t-petit); line-height: 18px; color: var(--encre-2); } .re-mot b { color: var(--encre); } .re-mot b.t-rouge { color: var(--rouge); }
 .re-son { display: grid; grid-template-columns: 24px 62px minmax(0, 1fr) 34px; align-items: center; gap: 8px; } .re-son > b { text-align: right; }
-.re-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .re-actif { color: var(--or); } .k-champ .re-code { height: 72px; font-size: var(--t-petit); line-height: 18px; word-break: break-all; overflow: hidden auto; }
+.re-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .re-actif { color: var(--or); } .k-champ .re-code { height: 76px; padding: 8px 10px 0; border-bottom-width: 10px; font-size: var(--t-petit); line-height: 18px; word-break: break-all; overflow: hidden auto; }
 .re-credits { padding: 10px 8px 4px; text-align: center; font-size: var(--t-petit); line-height: 18px; color: var(--encre-2); display: grid; gap: 4px; } .re-logo { font: 32px/36px var(--f-logo); color: var(--or); }

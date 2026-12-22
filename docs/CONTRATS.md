@@ -53,6 +53,7 @@ Charger le moteur dans Node : `const J = require('./tests/moteur.js')`. Joueur s
   commandes:[{ id, client, slot, famille, t, q, rune }], commandeT, livraisons, vogue,
   batiments:{ fourneau:3 }, renom, rang:{ vaincus:{ navet:1 }, suite }, avantPostes:[],
   arbre:{}, oeuvre:{ points, niveau, verse:[] },
+  grave,                                           // regravure payée dont le choix attend encore (fermer la page ne la perd pas)
   histoire:{ faits:{}, file:[ids de scènes à lire], dague }, titres:{}, livre:{}, visite:{ t, file:[ids] }, bonus:{},
   options:{ venteAuto, techniqueAuto }, compteurs:{ … } }
 ```
@@ -80,6 +81,10 @@ Toutes les actions rendent `{ ok:true, … }` ou `{ ok:false, raison, manque? }`
 | Cité | `J.commandes.candidats / paie / livrer / refuser / delai`, `J.equipe.peut / basculer`, `J.expeditions.places / libres / partir / recolter / ratio / butin(s, id, z, duree)`, `J.batir.cout / faire`, `J.dette.reste / payer`, `J.duels.liste / rang / prochain / peut / defier` |
 | Lignée | `J.lignee.ouverte / gains / renaitre / coutArbre / acheter`, `J.oeuvreMult`, `J.oeuvreBesoin` |
 | Histoire | `J.histoire.lire(s, id)`, `J.histoire.objectif(s)`, `J.guide(s)` (la suite proposée), `J.acces(s)` (ce qui est ouvert), `J.pastilles(s)`, `J.conseils(s, z, n)`, `J.visites.repondre(s, id, choix, n)`, `J.ardents.max / delai` |
+
+Prix d'une vente à la main (`J.prix`) : la base du plan × la qualité × `J.multVente(s)`, avec un plancher. Une pièce de qualité vaut au moins `R.cote[q]` secondes du revenu de l'atelier (0, 0, 15, 45, 300, 1 800) : une Légendaire reste un événement, même quand l'atelier rapporte des millions. `J.renommee(s)` ajoute 1 % aux ventes par tranche de `R.renom[0]` points de Renom, jusqu'à `R.renom[1]` (+50 %). Les premières commandes paient moins : `R.commandes.debuts` = [départ, durée], soit (4 + livraisons) / 10 du prix.
+
+`J.guide(s)` rend la suite proposée au joueur : `{ id, … }`. Chaque `id` a sa phrase dans `DATA.textes.guide` et sa destination dans `UI.suivre` (`src/ui/coque.js`) ; un test vérifie les trois.
 
 « Prêt à X » : `pretBoss` rejoue vraiment le combat sans aucune parade. 0,75 = le boss perdrait 75 % de sa vie ; 1 et plus = Ilan gagne seul. Un joueur moyen gagne presque toujours dès 0,75, une fois sur deux à 0,5.
 

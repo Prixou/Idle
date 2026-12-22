@@ -206,7 +206,7 @@
 
   // ---------------------------------------------------------------- instruments (une note, transposée à la lecture)
   function pluck(freq, dur, bright, damp, seed) {
-    const n = Math.ceil(dur * SR), out = new Float32Array(n), N = Math.round(SR / freq), ring = new Float32Array(N), r = noise(seed), l = lowpass(bright);
+    const n = Math.ceil(dur * SR), out = new Float32Array(n), N = Math.round(SR / freq + 0.5), ring = new Float32Array(N), r = noise(seed), l = lowpass(bright);
     for (let i = 0; i < N; i++) ring[i] = l(r());
     let mean = 0; for (const v of ring) mean += v / N;
     for (let i = 0; i < N; i++) ring[i] -= mean;

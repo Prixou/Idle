@@ -273,7 +273,7 @@
 .k-fiche__tete > div { min-width: 0; } .k-fiche__tete p { line-height: 20px; } .k-fiche__tete .k-titre { margin: 4px 0 2px; white-space: nowrap; }
 .k-fiche__fermer { position: absolute; right: -2px; top: -4px; }
 .k-vitrine { width: 112px; height: 112px; }
-.k-vitrine .k-ico { z-index: 1; } .k-vitrine .k-rayons { inset: 8px; width: auto; height: auto; margin: 0; overflow: hidden; } .k-vitrine .k-rayons::before, .k-vitrine .k-rayons::after { inset: auto; left: 50%; top: 50%; width: 144px; height: 144px; margin: -72px 0 0 -72px; }
+.k-vitrine .k-ico { z-index: 1; } .k-vitrine .k-case__n { z-index: 2; right: 10px; top: 6px; } .k-vitrine .k-rayons { inset: 8px; width: auto; height: auto; margin: 0; overflow: hidden; } .k-vitrine .k-rayons::before, .k-vitrine .k-rayons::after { inset: auto; left: 50%; top: 50%; width: 144px; height: 144px; margin: -72px 0 0 -72px; }
 .k-rayons { position: absolute; left: 50%; top: 50%; width: 144px; height: 144px; margin: -72px 0 0 -72px; } .k-rayons::before, .k-rayons::after { content: ''; position: absolute; inset: 0; background: var(--piece-rayons-a) 0 0 / 144px 144px; animation: k-bat 1.4s steps(1) infinite; } .k-rayons::after { background-image: var(--piece-rayons-b); opacity: 0; animation-delay: -.7s; } .k-rayons--froids::before { background-image: var(--piece-rayons-froids-a); } .k-rayons--froids::after { background-image: var(--piece-rayons-froids-b); } /* deux images qui alternent : on ne fait jamais tourner du pixel art */
 @keyframes k-bat { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
 .k-stats { display: grid; gap: 0; }

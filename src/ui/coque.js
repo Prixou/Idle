@@ -55,9 +55,10 @@
     if (H >= 620 && !onglets && d) { const r = p.getBoundingClientRect(), b0 = base(ecrans[l], H), libre = r.height + Z.scene.getBoundingClientRect().height - b0 - (d.getBoundingClientRect().bottom - r.top + p.scrollTop) - 16; v = Math.max(0, Math.floor(Math.min(libre, H * 0.52 - b0) / 32) * 32); }
     if (arrive || v < (amples[l] || 0)) amples[l] = v; arrive = false; mesurer(true);
   }
+  let enPlace = false; // au tout premier affichage, l'écran titre est déjà à sa taille : rien ne grandit
   function mesurer(muet) { // muet : la vue prendra sa hauteur avec sa prochaine scène, au rendu qui suit
     const H = app.clientHeight || 700, m = E.mode; let h = m ? (m.def.hauteur ? m.def.hauteur(H, m.params) : H * 0.6) : hauteurLieu(ecrans[E.lieu], H); h = Math.round(h / 2) * 2;
-    if (h !== hScene) { Z.scene.style.transition = h < hScene ? 'none' : ''; hScene = h; Z.scene.style.height = h + 'px'; app.style.setProperty('--scene', h + 'px'); } if (vue && !muet) vue.hauteur(h);
+    if (h !== hScene) { Z.scene.style.transition = !enPlace || h < hScene ? 'none' : ''; hScene = h; Z.scene.style.height = h + 'px'; app.style.setProperty('--scene', h + 'px'); } if (vue && !muet) vue.hauteur(h);
   }
 
   // ================================================================== rendu : du texte HTML, comparé à ce qui est affiché
@@ -114,8 +115,9 @@
   /* suivre le fil rouge : aller au bon endroit et tout préparer, sans agir à la place du joueur */
   UI.suivre = (g) => {
     const ou = g.ou, plan = g.plan; if (ou === 'enclume') return UI.entrer('frappe', { reprise: true });
-    const but = { heros: ['heros', 'equipement'], cuivre: ['forge', 'enclume'], forge: ['forge', 'enclume'], dette: ['forge', 'enclume'], atelier: ['forge', 'atelier'], compagnie: ['cite', 'compagnie'], comptoir: ['cite', 'comptoir'], classement: ['cite', 'classement'], chantiers: ['cite', 'chantiers'], aventure: ['aventure'], mine: ['mine'], orvane: ['forge', 'orvane'] }[ou] || ['forge'];
-    UI.aller(but[0], but[1], Object.assign({ guide: g }, plan ? { plan } : {})); if (g.objet && ou === 'heros') UI.ouvrir(g.id === 'renforcer' ? 'renforcer' : 'fiche', { id: g.objet });
+    if (ou === 'visite') { UI.aller('forge', 'enclume'); return UI.ouvrir('visite', { id: g.visite }); }
+    const but = { sac: ['heros', 'sac'], heros: ['heros', 'equipement'], cuivre: ['forge', 'enclume'], forge: ['forge', 'enclume'], dette: ['forge', 'enclume'], atelier: ['forge', 'atelier'], compagnie: ['cite', 'compagnie'], comptoir: ['cite', 'comptoir'], classement: ['cite', 'classement'], chantiers: ['cite', 'chantiers'], aventure: ['aventure'], mine: ['mine'], orvane: ['forge', 'orvane'] }[ou] || ['forge'];
+    UI.aller(but[0], but[1], Object.assign({ guide: g }, plan ? { plan } : {}, g.id === 'commande' ? { commande: g.commande } : g.id === 'souffler' ? { souffler: true } : {})); if (g.objet && ou === 'heros') UI.ouvrir(g.id === 'renforcer' ? 'renforcer' : 'fiche', { id: g.objet });
   };
 
   // ================================================================== le doigt
@@ -221,5 +223,5 @@
   });
 
   // ================================================================== départ
-  UI.demarrer = (hote) => { batir(hote); tenirPlume(); const s = charger(); UI.nouveau = !s; UI.prendre(s || J.nouvelle(Date.now())); if (s) revenir(); UI.sauver(); if (modes.titre) UI.entrer('titre'); rendre(); root.requestAnimationFrame((t) => { prec = t; boucle(t); }); };
+  UI.demarrer = (hote) => { batir(hote); tenirPlume(); const s = charger(); UI.nouveau = !s; UI.prendre(s || J.nouvelle(Date.now())); if (s) revenir(); UI.sauver(); if (modes.titre) UI.entrer('titre'); rendre(); root.requestAnimationFrame((t) => { prec = t; enPlace = true; boucle(t); }); };
 })(typeof window !== 'undefined' ? window : globalThis);

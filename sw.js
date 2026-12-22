@@ -1,12 +1,13 @@
 /* Jeu installable et jouable hors ligne. Fabriqué par outils/livrer.js : ne pas modifier à la main.
    Toute la version est mise de côté d'un coup, puis servie telle quelle : jamais un mélange d'ancien et de nouveau. */
-const CACHE = 'enclume-2-b47ed0bef0';
+const CACHE = 'enclume-2-2c66d95500';
 const FILES = [
  "./",
  "index.html",
  "manifest.webmanifest",
  "assets/icons/icon-192.png",
  "assets/icons/apple-touch-icon.png",
+ "assets/titre.png",
  "styles/kit.css",
  "styles/jeu.css",
  "styles/forge.css",

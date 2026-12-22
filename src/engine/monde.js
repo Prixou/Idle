@@ -32,9 +32,10 @@
     ouvrirEtabli: (s) => { if (s.etablis.length >= A.max(s)) return non('max'); const c = s.etablis.length ? A.coutEtabli(s) : 0; if (s.or < c) return non('or', { manque: c - s.or }); s.or -= c; s.etablis.push({ niv: 1, plan: null, av: 0 }); s._plan = null; ev(s, 'etabli', { n: s.etablis.length }); return { ok: true }; },
     ameliorer: (s, i, n) => { const b = s.etablis[i]; if (!b) return non('rien'); let k = 0; for (let x = 0; x < (n || 1); x++) { const c = A.cout(s, i); if (s.or < c) break; s.or -= c; b.niv++; k++; } if (k) { s._plan = null; ev(s, 'etabli:niveau', { i, niv: b.niv }); } return k ? { ok: true, n: k } : non('or', { manque: A.cout(s, i) - s.or }); },
     affecter: (s, i, plan) => { const b = s.etablis[i]; if (!b) return non('rien'); b.plan = plan || null; b.poste = plan && plan.poste !== undefined ? plan.poste : undefined; b.av = 0; s._plan = null; return { ok: true }; },
+    garde: (t) => F.cout('armure', t).minerai, // ce que les apprentis laissent au maître : de quoi forger une pièce
     /* Répartition : chaque établi suit sa consigne ou, à défaut, prend la pièce la plus rentable avec le minerai qui reste. */
     repartir: (s) => {
-      if (s._plan && s._planT > 0) return s._plan; s._planT = 4; const reste = [], out = []; for (let t = 0; t <= s.chasse.zoneMax; t++) reste[t] = M.debit(s, t) + J.lire(s.minerai, t) / 7200; const connus = A.plansConnus(s);
+      if (s._plan && s._planT > 0) return s._plan; s._planT = 4; const reste = [], out = []; for (let t = 0; t <= s.chasse.zoneMax; t++) reste[t] = M.debit(s, t) + Math.max(0, J.lire(s.minerai, t) - A.garde(t)) / 7200; const connus = A.plansConnus(s);
       s.etablis.forEach((b, i) => {
         let best = null; const poste = b.poste !== undefined && !C.tenue(s, b.poste) ? b.poste : undefined; if (b.poste !== undefined && poste === undefined) b.poste = undefined;
         const liste = b.plan && b.plan.slot ? [b.plan] : poste !== undefined ? connus.filter((p) => p.t === poste) : connus;
@@ -47,7 +48,7 @@
     produire: (s, dt) => {
       let or = 0, pieces = 0; s._planT = (s._planT || 0) - dt;
       for (const x of A.repartir(s)) {
-        const b = s.etablis[x.i], cout = F.cout(x.p.slot, x.p.t).minerai, n = Math.min(dt / x.d, J.lire(s.minerai, x.p.t) / cout); if (n <= 0) continue; J.ajoute(s.minerai, x.p.t, -n * cout); b.av += n; const k = Math.floor(b.av); if (!k) continue; b.av -= k; pieces += k; F.inscrire(s, x.p.t === undefined ? {} : { slot: x.p.slot, famille: x.p.famille, t: x.p.t, q: 0 }, false); if (k > 1) s.maitrise[J.cle(x.p.slot, x.p.famille, x.p.t)] += k - 1;
+        const b = s.etablis[x.i], cout = F.cout(x.p.slot, x.p.t).minerai, n = Math.min(dt / x.d, (J.lire(s.minerai, x.p.t) - A.garde(x.p.t)) / cout); if (n <= 0) continue; J.ajoute(s.minerai, x.p.t, -n * cout); b.av += n; const k = Math.floor(b.av); if (!k) continue; b.av -= k; pieces += k; F.inscrire(s, x.p.t === undefined ? {} : { slot: x.p.slot, famille: x.p.famille, t: x.p.t, q: 0 }, false); if (k > 1) s.maitrise[J.cle(x.p.slot, x.p.famille, x.p.t)] += k - 1;
         if (x.poste !== undefined) { const av = C.tenue(s, x.poste); while (s.avantPostes.length <= x.poste) s.avantPostes.push(0); s.avantPostes[x.poste] += k; if (!av && C.tenue(s, x.poste)) { s._plan = null; ev(s, 'avantposte', { zone: x.poste }); } ev(s, 'piece', { i: x.i, plan: x.p, n: k, poste: x.poste }); }
         else { const g = k * A.prix(s, x.p); or += g; ev(s, 'piece', { i: x.i, plan: x.p, n: k, or: g }); }
       }
@@ -67,7 +68,7 @@
       const id = J.parmi(la), cl = D.clients[id], c = s.clients[id] || (s.clients[id] = { n: 0, arme: null, armure: null }), tMax = O.metalMax(s); let slot, t;
       if (J.h() < 0.22 && s.plans.casque0) slot = J.h() < 0.5 ? 'casque' : 'anneau'; else { const va = (k) => (c[k] ? c[k].t * 6 + c[k].q : -1); slot = va('arme') <= va('armure') ? 'arme' : 'armure'; }
       t = tMax; while (t > 0 && !(s.plans[slot + t] )) t--; if (!s.plans[slot + t]) return null;
-      const famille = slot === 'arme' ? (s.familles[cl.famille] ? cl.famille : 'lame') : undefined; const porte = c[slot]; let q = s.classe ? J.tirage([0, 0.45, 0.4, 0.15]) : J.h() < 0.5 ? 0 : 1; if (porte && porte.t === t) q = Math.min(4, Math.max(q, porte.q + 1));
+      const famille = slot === 'arme' ? (s.familles[cl.famille] ? cl.famille : 'lame') : undefined; const porte = c[slot]; let q = s.classe ? J.tirage([0, 0.45, 0.4, 0.15]) : J.h() < 0.5 ? 0 : 1; if (porte && porte.t === t) { q = Math.max(q, porte.q + 1); if (q > 3 && (s.commandes.some((x) => x.q > 3) || J.h() < 0.5)) q = 3; q = Math.min(4, q); } // un seul rêve de Légendaire à la fois : sinon le comptoir se bouche
       const rune = s.classe && J.h() < 0.3 ? J.parmi(F.catalyseursPour(slot).filter((x) => x.zone < s.chasse.zoneMax)) : null;
       return { id: s.prochain++, client: id, slot, famille, t, q, rune: rune ? rune.rune : null };
     },
@@ -146,6 +147,7 @@
     gains: (s) => { const e = J.portes(s).map((o) => ({ o, v: J.valeurEclats(o) * (1 + o.plus / 10) })).sort((a, b) => b.v - a.v), boss = Math.max(0, s.chasse.zoneMax - (s.chasse.depart || 0)); const pour = e[0] || null; return { oeuvre: pour ? pour.v : 0, objet: pour ? pour.o : null, braises: Math.floor(e.slice(1).reduce((a, x) => a + x.v, 0) / 2 + R.lignee.braiseBoss * boss) }; },
     renaitre: (s, maintenant) => {
       if (!L.ouverte(s)) return non('ferme'); if (C.serieux(s)) return non('combat'); const g = L.gains(s), n = J.nouvelle(s.cree), garde = ['v', 'cree', 'vu', 'joue', 'eclats', 'braises', 'braisesTotal', 'plans', 'familles', 'maitrise', 'xp', 'forges', 'parQualite', 'dernierPlan', 'guigne', 'coups', 'classe', 'dette', 'livraisons', 'renom', 'rang', 'avantPostes', 'arbre', 'oeuvre', 'histoire', 'titres', 'livre', 'options', 'compteurs', 'ardents', 'ardentT', 'visite']; for (const k of garde) n[k] = s[k];
+      if (J.visites) n.visite.file = n.visite.file.filter((k) => { const v = J.visites.liste[k]; return v && (!v.si || v.si(n)); }); // qui n'a plus rien à faire ici repart sans bruit
       n.prochain = s.prochain; n.vie = s.vie + 1; n.braises += g.braises; n.braisesTotal += g.braises; n.or = R.lignee.or; for (const id in s.clients) n.clients[id] = { n: s.clients[id].n, arme: null, armure: null }; n.equipe = s.equipe.slice();
       if (g.objet) { n.oeuvre.verse.push({ nom: J.nomObjet(g.objet), q: g.objet.q, t: g.objet.t, slot: g.objet.slot, famille: g.objet.famille, v: Math.round(g.oeuvre) }); n.oeuvre.points += g.oeuvre; let up = 0; while (n.oeuvre.points >= J.oeuvreBesoin(n)) { n.oeuvre.points -= J.oeuvreBesoin(n); n.oeuvre.niveau++; up++; } g.niveaux = up; }
       let z = 0; while (C.tenue(s, z) && z < s.chasse.zoneMax - 1) z++; n.chasse.ouverte = true; n.chasse.zoneMax = n.chasse.zone = n.chasse.depart = z; for (let i = 0; i < z; i++) { n.chasse.boss[i] = 1; n.chasse.sommet[i] = 10; J.ajoute(n.composants, i, R.avantPoste.dot[0]); J.ajoute(n.noyaux, i, R.avantPoste.dot[1]); } n.chasse.sommet[z] = 1; n.chasse.record = Math.max(s.chasse.record || 0, s.chasse.zoneMax); n.mineurs[0] = 1; while (n.etablis.length < 1) n.etablis.push({ niv: 1, plan: null, av: 0 });

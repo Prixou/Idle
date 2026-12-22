@@ -64,7 +64,7 @@
     let h = ''; const c = maCommande(s);
     if (c) { const cl = D.clients[c.client], r = c.rune && D.runes[c.rune]; h += `<div class="k-papier fo-carte" data-k="cmd${c.id}">${UI.visage(c.client, 'neutre', 48)}<div><b>Pour ${UI.txt(cl.court)}</b><p>${UI.nomPlan(c)}, <span class="fo-q">${UI.txt(Q[c.q].nom)}${c.q < 5 ? ' ou mieux' : ''}</span>${r ? ` · rune ${UI.txt(r.nom)}` : ''}</p></div><button class="k-btn k-btn--nu" data-act="oublier" aria-label="Oublier la commande">${UI.ico('fermer', 24)}</button></div>`; }
     const v = s.visite && s.visite.file[0], tv = v && T.visites && T.visites[v];
-    if (tv) h += `<button class="k-papier fo-carte" data-k="v${v}" data-act="visite">${typeof tv.qui === 'string' ? UI.visage(tv.qui, 'neutre', 48) : UI.visage(tv.qui, 'neutre', 48)}<div><b>${UI.txt(tv.nom)}</b><p>On frappe à la porte.</p></div>${UI.ico('droite', 24)}</button>`;
+    if (tv) h += `<button class="k-papier fo-carte" data-k="v${v}" data-act="visite">${UI.visiteur(v)}<div><b>${UI.txt(tv.nom)}</b><p>On frappe à la porte.</p></div>${UI.ico('droite', 24)}</button>`;
     s.exceptions.forEach((x, i) => { h += `<button class="k-plaque k-plaque--tole fo-carte fo-exception${E().repere === 'exception' ? ' is-repere' : ''}" data-k="x${i}${forme(x)}${x.t}" data-act="exception" data-i="${i}"><span class="k-case" data-r="2">${UI.icoPlan(x, 48)}</span><div><b class="r-2">${UI.nomPlan(x)}</b><p>Un apprenti n’ose pas la finir.</p></div><span class="fo-appel">Finir${UI.ico('marteau', 24)}</span></button>`; });
     return h;
   }
@@ -83,10 +83,10 @@
   /* --- la fiche du plan : ce que c'est, ce qu'on en sait, ce que ça vaudrait */
   function fiche(s, p) {
     const e = E(), clos = ferme(s, p.t), su = !clos && F.connu(s, p.slot, p.famille, p.t), nom = UI.nomPlan(p), cle = J.cle(p.slot, p.famille, p.t), et = J.etoiles(s, cle), n = s.maitrise[cle] || 0, a = et ? R.maitrise[et - 1] : 0, b = R.maitrise[et];
-    const q = s.classe ? Math.max(1, e.q) : 1, r = garde('essai', cle + q + cleS(s), () => F.essai(s, p, q)), st = D.emplacements[p.slot].stat, ec = Math.round(r.apercu[st][1] - r.apercu[st][0]);
+    const q = s.classe ? Math.max(1, e.q) : 1, r = garde('essai', cle + q + cleS(s), () => F.essai(s, p, q)), st = D.emplacements[p.slot].stat, an = J.objet(s, s.porte[p.slot]), vaut = J.stat(s, Object.assign({}, r.objet, { plus: r.apercu.plus })), ec = Math.round(vaut - (an ? J.stat(s, an) : 0)); // comme sur sa fiche : renfort transmis compris
     return `<div class="fo-fiche" data-k="${cle}"><span class="k-case fo-piece${su ? '' : ' is-ombre'}" data-r="${su ? q : 0}">${UI.icoPlan(p, 64)}${su ? '' : `<span class="fo-verrou">${UI.ico(clos ? 'cadenas' : 'parchemin', 24)}</span>`}</span><div>
       <h2 class="${nom.length > 17 ? 'k-nombre' : 'k-titre'}">${nom}</h2>
-      <p class="fo-valeur"><span class="r-${q}">${UI.txt(Q[q].nom)}</span>${UI.ico(st, 24)}<b class="k-nombre">${UI.n(r.stat)}</b>${ec ? UI.ecart(ec) : '<small>comme la tienne</small>'}</p>
+      <p class="fo-valeur"><span class="r-${q}">${UI.txt(Q[q].nom)}</span>${UI.ico(st, 24)}<b class="k-nombre">${UI.n(vaut)}</b>${ec ? UI.ecart(ec) : '<small>comme la tienne</small>'}</p>
       ${su ? `<p class="fo-maitrise" aria-label="Maîtrise, ${et} étoiles">${UI.rang(et, R.maitrise.length)}${b ? `${UI.jauge((n - a) / (b - a), 'k-jauge--s k-jauge--etoile')}<small>${UI.n(n)}/${UI.n(b)}</small>` : '<small class="t-or">Par cœur</small>'}</p>` : ''}</div></div>`;
   }
 
@@ -221,8 +221,8 @@
       const e = E(), g = o.guide; if (o.plan) { e.plan = { slot: o.plan.slot, famille: o.plan.famille || (o.plan.slot === 'arme' ? 'lame' : undefined), t: o.plan.t, cat: o.plan.cat == null ? null : o.plan.cat, ardent: !!o.plan.ardent }; e.lot = 1; e.commande = null; }
       if (o.commande != null) { e.commande = o.commande; const c = maCommande(s); if (c && !o.plan) e.plan = { slot: c.slot, famille: c.famille, t: c.t, cat: null, ardent: false }; if (c && c.rune && s.classe) { const z = D.catalyseurs.indexOf(c.rune); if (z >= 0 && e.plan.cat == null && J.lire(s.composants, z) >= D.catalyseurCout) e.plan.cat = z; } }
       if (o.souffler) setTimeout(() => { const x = UI.app && UI.app.querySelector('.fo-braisier'); if (x) x.scrollIntoView({ block: 'start' }); }, 60); // au matin : les étoiles sous les yeux
-      if (!g) return; if (g.id === 'ardent' && e.plan) e.plan.ardent = true;
-      const r = { scelle: ['scelle', '.fo-dette'], exception: ['exception', '.fo-exception'], forger: ['forger', '.fo-plan'], ardent: ['forger', '.fo-plan'], manque: ['forger', '.fo-plan'], ameliorer: ['ameliorer', `[data-k=e${g.i}]`] }[g.id]; if (r) { repere(r[0], g.i); montre(r[1]); }
+      if (!g) return; if (['ardent', 'oeuvre', 'destin'].includes(g.id) && e.plan && s.ardents >= 1) e.plan.ardent = true;
+      const r = { scelle: ['scelle', '.fo-dette'], exception: ['exception', '.fo-exception'], forger: ['forger', '.fo-plan'], ardent: ['forger', '.fo-plan'], oeuvre: ['forger', '.fo-plan'], destin: ['forger', '.fo-plan'], eveil: ['forger', '.fo-plan'], commande: ['forger', '.fo-carte'], manque: ['forger', '.fo-plan'], vendre: ['forger', '.fo-plan'], poste: ['poste', `.fo-poste[data-k=z${g.zone}]`], ameliorer: ['ameliorer', `[data-k=e${g.i}]`] }[g.id]; if (r) { repere(r[0], g.i); montre(r[1]); }
     },
     toucher(id, ev, s) {
       if (!id) return; const [k, v] = String(id).split(':'), a = J.acces(s);
@@ -266,7 +266,7 @@
     titre: 'Choisir une rune', cls: 'fo-feuille',
     rendre(s) {
       const p = plan(s), l = F.catalyseursPour(p.slot).filter((c) => c.zone <= s.chasse.zoneMax);
-      return `${UI.aide('catalyseur')}<div class="fo-liste">${l.map((c) => { const r = D.runes[c.rune], a = Math.floor(J.lire(s.composants, c.zone)), b = D.catalyseurCout, ok = a >= b, on = p.cat === c.zone; return `<button class="k-rangee fo-rune${on ? ' is-choisi' : ''}" data-k="${c.rune}" data-act="${ok || on ? 'rune' : 'chercher'}" data-i="${c.zone}" data-type="composants" aria-pressed="${on}">${UI.ico('rune-' + c.rune, 32)}<span><b>${UI.txt(r.nom)}</b><small>${UI.texteRune({ id: c.rune, rang: 1 })}</small></span><span class="fo-prix ${ok ? 't-vert' : 't-rouge'}">${UI.ico('composant-' + Math.min(c.zone, 6), 24)}<b class="k-nombre">${UI.n(a)}/${b}</b>${ok ? '' : '<small>À la chasse</small>'}</span></button>`; }).join('') || UI.vide('catalyseur', UI.texte('raisons.catalyseur'))}</div>`;
+      return `${UI.enTete('Choisir une rune')}${UI.aide('catalyseur')}<div class="fo-liste">${l.map((c) => { const r = D.runes[c.rune], a = Math.floor(J.lire(s.composants, c.zone)), b = D.catalyseurCout, ok = a >= b, on = p.cat === c.zone; return `<button class="k-rangee fo-rune${on ? ' is-choisi' : ''}" data-k="${c.rune}" data-act="${ok || on ? 'rune' : 'chercher'}" data-i="${c.zone}" data-type="composants" aria-pressed="${on}">${UI.ico('rune-' + c.rune, 32)}<span><b>${UI.txt(r.nom)}</b><small>${UI.texteRune({ id: c.rune, rang: 1 })}</small></span><span class="fo-prix ${ok ? 't-vert' : 't-rouge'}">${UI.ico('composant-' + Math.min(c.zone, 6), 24)}<b class="k-nombre">${UI.n(a)}/${b}</b>${ok ? '' : '<small>À la chasse</small>'}</span></button>`; }).join('') || UI.vide('catalyseur', UI.texte('raisons.catalyseur'))}</div>`;
     },
     pied(s) { return plan(s).cat != null ? UI.btn('Sans rune choisie', { act: 'rune', d: { i: '' }, cls: 'k-btn--large' }) : ''; },
     actions: { rune(d) { const p = plan(UI.s), z = d.i === '' ? null : +d.i; p.cat = p.cat === z ? null : z; if (p.cat != null) UI.son('clochette'); UI.fermer(); } },
@@ -276,7 +276,7 @@
     titre: 'Consigne de l’établi', cls: 'fo-feuille',
     entrer(s, f) { const b = s.etablis[f.i], x = A.repartir(s).find((y) => y.i === f.i); f.mode = b.poste !== undefined ? 'poste' : b.plan && b.plan.slot ? 'plan' : 'mieux'; f.p = Object.assign({ slot: 'arme', famille: 'lame', t: 0 }, (b.plan && b.plan.slot && b.plan) || (x && x.p)); },
     rendre(s, f) {
-      const b = s.etablis[f.i]; if (!b) return ''; const x = A.repartir(s).find((y) => y.i === f.i), p = f.p; let h = `<div class="k-puces" role="group">${[['mieux', 'Au mieux'], ['plan', 'Un plan']].concat(J.acces(s).postes ? [['poste', 'Un avant-poste']] : []).map(([k, n]) => `<button class="k-puce" data-k="${k}" data-act="mode" data-m="${k}" aria-pressed="${f.mode === k}">${n}</button>`).join('')}</div>`;
+      const b = s.etablis[f.i]; if (!b) return ''; const x = A.repartir(s).find((y) => y.i === f.i), p = f.p; let h = `${UI.enTete('Consigne de l’établi')}<div class="k-puces" role="group">${[['mieux', 'Au mieux'], ['plan', 'Un plan']].concat(J.acces(s).postes ? [['poste', 'Un avant-poste']] : []).map(([k, n]) => `<button class="k-puce" data-k="${k}" data-act="mode" data-m="${k}" aria-pressed="${f.mode === k}">${n}</button>`).join('')}</div>`;
       if (f.mode === 'mieux') h += `<div class="fo-choix">${x ? UI.icoPlan(x.p, 64) : UI.ico('marteau', 64)}<div><b>Il choisit ce qui rapporte le plus.</b><p class="k-petit">${x ? `En ce moment : ${bas(UI.nomPlan(x.p))}.` : 'En ce moment : rien, faute de minerai.'}</p></div></div>`;
       else if (f.mode === 'plan') { const su = F.connu(s, p.slot, p.famille, p.t) && !ferme(s, p.t), d = A.duree(s, b, p); h += `<div class="k-plaque fo-plan">${ratelier(s, p, 'piece')}${lingots(s, p, 'metal')}<div class="fo-choix">${UI.icoPlan(p, 64)}<div><b>${UI.nomPlan(p)}</b><p class="k-petit">${su ? `${UI.n(A.prix(s, p))} or, ${d < 1 ? `${UI.dec(1 / d)} par seconde` : `une toutes les ${UI.duree(d)}`}` : UI.texte('raisons.plan')}</p></div></div></div>`; }
       else { let l = ''; for (let z = s.chasse.zoneMax - 1; z >= 0; z--) if (!J.combat.tenue(s, z)) { const a = J.lire(s.avantPostes, z), q = J.combat.besoinPoste(z), on = b.poste === z; l += `<button class="k-rangee fo-rune${on ? ' is-choisi' : ''}" data-k="z${z}" data-act="tenirPoste" data-z="${z}" aria-pressed="${on}">${UI.ico('zone-' + (J.zone(z).id || 'puits'), 32)}<span><b>${UI.txt(J.zone(z).nom)}</b><small>+10${NB}% de composants, pour toujours</small></span><span class="fo-prix"><b class="k-nombre">${UI.n(a)}/${UI.n(q)}</b></span></button>`; } h += `<div class="fo-liste">${l || UI.vide('coche', 'Tous les avant-postes sont équipés.')}</div>`; }
@@ -299,7 +299,7 @@
     rendre(s) {
       const g = garde('gains', cleS(s) + s.chasse.zoneMax, () => L.gains(s)), o = { points: s.oeuvre.points + g.oeuvre, niveau: s.oeuvre.niveau }; while (o.points >= J.oeuvreBesoin({ oeuvre: o })) { o.points -= J.oeuvreBesoin({ oeuvre: o }); o.niveau++; }
       let z = 0; while (J.combat.tenue(s, z) && z < s.chasse.zoneMax - 1) z++; const liste = (l) => `<ul>${l.map(([i, t]) => `<li>${UI.ico(i, 24)}<span>${UI.txt(t)}</span></li>`).join('')}</ul>`;
-      return `<section class="fo-verser">${g.objet ? UI.vitrine(g.objet, 64) : UI.ico('oeuvre', 64)}<div><b class="${g.objet ? 'r-' + g.objet.q : ''}">${g.objet ? UI.nomObjet(g.objet) : 'Aucune pièce portée'}</b><p>${g.objet ? 'Versée dans l’Œuvre d’Orvane.' : 'L’Œuvre restera sur sa faim.'}</p></div></section>
+      return `<section class="fo-verser">${g.objet ? UI.vitrine(g.objet, 64) : UI.ico('oeuvre', 64)}<div><b class="${g.objet ? 'r-' + g.objet.q : ''}">${g.objet ? UI.nomObjet(g.objet) : 'Aucune pièce portée'}</b><p>${g.objet ? 'Versée dans l’Œuvre d’Orvane.' : 'L’Œuvre restera sur sa faim.'}</p></div>${UI.croix()}</section>
         <section class="k-plaque k-plaque--tole fo-gagnes"><h3>Tu gagnes</h3><p>${UI.ico('oeuvre', 32)}<span>Force</span><b>×${UI.dec(J.oeuvreMult(s), 2)}${UI.ico('droite', 16)}<em class="t-vert">×${UI.dec(J.oeuvreMult({ oeuvre: o }), 2)}</em></b></p><p>${UI.ico('braises', 32)}<span>Braises</span><b class="t-vert">+${UI.n(g.braises)}</b></p>${z ? `<p>${UI.ico('zone-' + J.zone(z).id, 32)}<span>Départ</span><b>${UI.txt(J.zone(z).nom)}</b></p>` : ''}</section>
         <div class="fo-balance"><section class="is-perdu"><h3>Tu perds</h3>${liste(PERDS)}</section><section><h3>Tu gardes</h3>${liste(GARDES)}</section></div>`;
     },

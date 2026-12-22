@@ -3,7 +3,8 @@
 .fe-raison { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 6px; font-size: var(--t-petit); line-height: 18px; color: var(--encre-2); }
 .fe-raison > .ico, .fe-risque > .ico { flex: none; }
 .fe-centre { text-align: center; line-height: 18px; }
-.fe-titre { position: relative; padding: 0 44px 0 4px; } .fe-titre .k-titre { line-height: 32px; overflow: hidden; text-overflow: ellipsis; } .fe-titre .k-petit { line-height: 18px; }
+.fe-titre { position: relative; padding: 0 44px 0 4px; } .fe-titre .k-titre { line-height: 32px; overflow: hidden; text-overflow: ellipsis; } .fe-titre .k-petit { line-height: 18px; } .fe-titre--seul { margin-bottom: 8px; }
+.fe-petite { background: #181a48 center / 96px 96px no-repeat; background-clip: content-box; image-rendering: pixelated; } .fe-petite--taupe { background-position: -20px -14px; } .fe-petite--chat { background-position: -20px 0; } .fe-petite--etoile { background-position: -20px -28px; } .fe-petite--pluie { background-size: 48px 48px; background-position: 4px 4px; }
 
 /* l'en-tête d'une pièce : le nom peut passer à la ligne, il ne déborde jamais */
 .fe-tete { padding: 2px 0 0 2px; } .fe-tete .k-banniere { max-width: calc(100% - 40px); height: 32px; padding: 0 20px 2px; }

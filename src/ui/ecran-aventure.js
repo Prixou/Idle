@@ -124,7 +124,7 @@
   // ================================================================== la carte : toutes les zones ouvertes, d'un seul coup d'œil
   UI.feuille('carte', { titre: 'La carte', rendre(s) {
     const q = s.chasse, l = []; for (let z = q.zoneMax; z >= 0; z--) { const g = J.zone(z), n = lire(q.boss, z), som = Math.max(1, lire(q.sommet, z)); l.push(`<button class="k-rangee av-lieu" data-k="z${z}" data-act="partir" data-z="${z}"${z === q.zone ? ' aria-current="true"' : ''}>${UI.ico('zone-' + g.id, 32)}<span>${UI.txt(g.nom)}<small>${n ? `${UI.txt(D.boss[g.boss].nom)} : vaincu${D.boss[g.boss].g === 'f' ? 'e' : ''}` : som >= 10 ? 'La porte est ouverte' : `Étape ${som} sur 9`}</small></span>${z === q.zone ? '<b class="t-or">Ici</b>' : n ? UI.ico('coche', 16) : ''}</button>`); }
-    return `<div class="k-plaque k-plaque--tole">${l.join('')}</div>`;
+    return `${UI.enTete('La carte')}<div>${l.join('')}</div>`;
   }, actions: { partir(d, el) { if (UI.tente(C.aller(UI.s, +d.z, null, false), el)) { UI.fermer(); hautDePage(); } } } });
 
   // ================================================================== l'écran
@@ -174,7 +174,7 @@
       else if (e.type === 'recette') { const el = UI.app.querySelector('.av-plans'); if (el) KIT.etincelles(el, { n: 14 }); }
     },
     entrer(s, o) {
-      const g = o.guide, z = o.zone != null ? o.zone : g && ['boss', 'preparer'].includes(g.id) ? g.zone : null; etat().repli = 0;
+      const g = o.guide, z = o.zone != null ? o.zone : g && ['boss', 'preparer', 'front'].includes(g.id) ? g.zone : g && g.id === 'manque' ? g.manque.i : null; etat().repli = 0;
       if (z != null && z !== s.chasse.zone && z <= s.chasse.zoneMax) C.aller(s, z, null, false); if (g && g.id === 'preparer') versAffiche();
     },
   });

@@ -101,8 +101,7 @@
     entrer: (s, p) => { p.pas = pas(s); p.k = 0; UI.son('soufflet', { pitch: 0.5 }); temps(p); }, sortir: partir,
     sur: (s, p) => {
       const x = p.pas[p.k], g = x.g; let h = '';
-      if (g === 'nuit') h = '<div class="mo-voile mo-voile--eteint" data-k="nuit"></div>';
-      else if (g === 'coups') h = '<canvas class="mo-anneau" width="80" height="80" data-k="anneau" data-fige></canvas>' + (p.coup ? `<p class="mo-coup ${p.coup === x.mots.length ? 'mo-coup--fin' : ''}" data-k="m${p.coup}">${UI.txt(x.mots[p.coup - 1][1])}</p>${p.coup === x.mots.length ? '<div class="mo-voile mo-voile--bleu" data-k="bleu"></div>' : ''}` : '');
+      if (g === 'coups') h = '<canvas class="mo-anneau" width="80" height="80" data-k="anneau" data-fige></canvas>' + (p.coup ? `<p class="mo-coup ${p.coup === x.mots.length ? 'mo-coup--fin' : ''}" data-k="m${p.coup}">${UI.txt(x.mots[p.coup - 1][1])}</p>${p.coup === x.mots.length ? '<div class="mo-voile mo-voile--bleu" data-k="bleu"></div>' : ''}` : '');
       else if (g === 'bilan') h = holo('bilan', `<h3 class="mo-dossier">Dossier : échecs</h3><ul class="mo-faits">${x.faits.map(([i, nom, v, u]) => `<li data-k="${i}">${UI.ico(i, 32)}<span>${nom}</span><b data-fige data-de="${v}" data-u="${u || ''}"></b></li>`).join('')}</ul>${x.verdict ? '<p class="mo-verdict" data-k="verdict">' + UI.txt(x.dit.t.split(/\s:\s/).pop().replace(/\.$/, '').toUpperCase()) + '</p>' : ''}`);
       else if (g === 'classe') h = holo('classe', `<div class="k-holo__objet mo-classe"><span class="k-rayons k-rayons--froids"></span>${UI.ico('marteau', 96)}</div><p class="k-holo__titre">Classe légendaire</p><h2 class="k-holo__nom r-4">Héritier d’Orvane</h2>`);
       else if (g === 'verrous') h = holo('verrous', `<h3 class="mo-dossier">Verrous</h3><ul class="mo-verrous">${VERROUS.map((q, i) => `<li data-k="v${q}" class="${i < p.leves ? 'is-ouvert r-' + q : ''}">${UI.ico('gemme-' + (i < p.leves ? q : 'vide'), 48)}${`<i class="mo-cadenas">${UI.ico('cadenas', 32)}</i>`}<b>${UI.txt(D.qualites[q].nom)}</b></li>`).join('')}</ul>`);
@@ -122,12 +121,13 @@
   });
 
   // ================================================================== l'écran titre
+  let vuTitre = false; // la page montre déjà le titre pendant le chargement : la première fois, il reste en place
   UI.mode('titre', {
     hauteur: (H) => pair(H), musique: 'titre', scene: () => ({ nom: 'frappe', params: { mode: 'braise' } }), rendre: () => '',
-    entrer: (s, p) => { p.t = 0; p.note = null; }, sortir: () => { delete UI.partage.frappe; },
-    sur: (s, p) => `<div class="mo-titre ${p.note ? 'is-frappe' : ''}"><div class="mo-ciel"></div><div class="k-braises" data-n="18" data-h="420" data-fige></div><h1 class="k-logo mo-logo"><span>L’Héritier<br>de l’Enclume</span></h1>
+    entrer: (s, p) => { p.t = 0; p.note = null; p.avant = !vuTitre; vuTitre = true; }, sortir: () => { delete UI.partage.frappe; },
+    sur: (s, p) => `<div class="mo-titre ${p.note ? 'is-frappe' : ''}">${p.avant ? `<div class="mo-avant ${p.pret ? 'is-parti' : ''}" data-k="avant"></div>` : ''}<div class="mo-ciel"></div><div class="k-braises" data-n="18" data-h="420" data-fige></div><h1 class="k-logo mo-logo ${p.avant ? 'is-pose' : ''}"><span>L’Héritier<br>de l’Enclume</span></h1>
       <button class="mo-touche" data-act="cogner" data-muet aria-label="Toucher l’enclume"><span>Toucher l’enclume</span></button><p class="mo-pied">${UI.nouveau ? 'Une dette, un marteau, aucune chance.' : `Forge ${J.niveau(s)}${s.vie > 1 ? ` · ${s.vie}e vie` : ''}${s.classe ? ' · Héritier d’Orvane' : ''}`} · v2</p>${p.note ? '<div class="mo-voile mo-voile--titre" data-k="noir"></div>' : ''}</div>`,
-    image: (dt, t, s, p) => { p.t += dt * 1000; const b = UI.app.querySelector('.mo-titre .k-braises:empty'); if (b) KIT.braises(b.parentElement); const tour = 1900, a = (Math.floor(p.t / tour) + 1) * tour - 300; UI.partage.frappe = { t: p.t, anneaux: [{ a: p.note ? 0 : a, vole: 1300, x: 0.5, note: p.note }] }; const V = UI.vue && UI.vue.courante; if (p.note && !p.juste && V && V.fx && V.fx.n) V.fx.n.length = 0; },
+    image: (dt, t, s, p) => { p.t += dt * 1000; const b = UI.app.querySelector('.mo-titre .k-braises:empty'); if (b) KIT.braises(b.parentElement); const tour = 1900, a = (Math.floor(p.t / tour) + 1) * tour - 300; UI.partage.frappe = { t: p.t, anneaux: [{ a: p.note ? 0 : a, vole: 1300, x: 0.5, note: p.note }] }; const V = UI.vue && UI.vue.courante; if (p.avant && !p.pret && V && V.pret) { p.pret = true; UI.rendre(); } if (p.note && !p.juste && V && V.fx && V.fx.n) V.fx.n.length = 0; },
     pointe: (ev, s, p) => frapperTitre(p), actions: { cogner: () => frapperTitre(E.mode.params) },
   });
   async function frapperTitre(p) {
