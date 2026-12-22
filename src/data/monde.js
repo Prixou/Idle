@@ -57,7 +57,7 @@
       composant: { nom: 'Éclat runique', pluriel: 'Éclats runiques', g: 'm' }, noyau: { nom: 'Cœur de pierre', pluriel: 'Cœurs de pierre', g: 'm' },
       texte: 'La cité des premiers forgerons. Ses gardiens attendent toujours la relève.' },
     { id: 'forteresse', nom: 'Forteresse noire', de: 'de la Forteresse', mobs: ['chevalier', 'molosse'], boss: 'capitaine',
-      composant: { nom: 'Plaque maudite', pluriel: 'Plaques maudites', g: 'f' }, noyau: { nom: 'Serment brisé', pluriel: 'Serments brisés', g: 'm' },
+      composant: { nom: 'Plaque', pluriel: 'Plaques', g: 'f' }, noyau: { nom: 'Serment brisé', pluriel: 'Serments brisés', g: 'm' },
       texte: "Ils ont juré de tenir jusqu'à la relève. Elle a mille ans de retard." },
     { id: 'nid', nom: 'Nid du Ver-Étoile', de: 'du Nid', mobs: ['drake', 'larve'], boss: 'sidrael',
       composant: { nom: 'Écaille', pluriel: 'Écailles', g: 'f' }, noyau: { nom: "Braise d'étoile", pluriel: "Braises d'étoile", g: 'f' },
@@ -92,7 +92,7 @@
     maera: { nom: 'Capitaine Maëra', court: 'Maëra', famille: 'lame', role: 'bouclier', cadence: 11, roleTexte: 'Absorbe une partie des coups pendant 3 s.',
       faveur: { id: 'atk', v: 0.03, texte: "+3 % d'attaque" } },
     dorn: { nom: 'Dorn le Sourd', court: 'Dorn', famille: 'masse', role: 'seisme', cadence: 12, roleTexte: 'Sonne les ennemis et entame la garde.',
-      faveur: { id: 'fenetre', v: 4, texte: '+4 ms sur les frappes parfaites' } },
+      faveur: { id: 'fenetre', v: 4, texte: '+4 ms pour un coup parfait' } },
     nim: { nom: 'Nim', court: 'Nim', famille: 'jumelles', role: 'embuscade', cadence: 9, roleTexte: 'Surgit derrière le plus faible.',
       faveur: { id: 'composants', v: 0.05, texte: '+5 % de composants' } },
     aubin: { nom: 'Frère Aubin', court: 'Aubin', famille: 'masse', role: 'soin', cadence: 10, roleTexte: 'Rend de la vie à toute l’équipe.',
@@ -131,7 +131,7 @@
     fourneau: { nom: 'Haut fourneau', texte: '+4 de talent de forge', max: 20, cout: [900, 2.15] },
     galerie: { nom: 'Galerie de mine', texte: '+15 % de minerai', max: 20, cout: [600, 2.05] },
     comptoir: { nom: 'Comptoir', texte: "+10 % sur tout ce qui se vend", max: 20, cout: [700, 2.05] },
-    garnison: { nom: 'Garnison', texte: '+6 % de stats pour toute l’équipe', max: 20, cout: [1200, 2.15] },
+    garnison: { nom: 'Garnison', texte: '+6 % de force pour toute l’équipe', max: 20, cout: [1200, 2.15] },
     foyer: { nom: 'Foyer', texte: 'Un lingot ardent de plus, et ils chauffent plus vite', max: 5, cout: [1500, 4] },
     auberge: { nom: 'Auberge', texte: 'Une expédition de plus, et de meilleur butin', max: 5, cout: [2500, 4] },
   };
@@ -139,7 +139,7 @@
 
   /* La Forge d'Orvane : ce que les braises d'une renaissance achètent. */
   DATA.arbre = {
-    poigne: { nom: 'Poigne', texte: '+10 % de stats pour toujours', cout: 4, max: 99 },
+    poigne: { nom: 'Poigne', texte: '+10 % de force, pour toujours', cout: 4, max: 99 },
     oeil: { nom: 'Œil de braise', texte: '+6 de talent de forge', cout: 4, max: 99 },
     cadence: { nom: 'Cadence', texte: 'Les apprentis forgent 25 % plus vite', cout: 4, max: 99 },
     veine: { nom: 'Veine sûre', texte: '+25 % de minerai', cout: 4, max: 99 },
@@ -147,7 +147,7 @@
     veille: { nom: 'Longue veille', texte: "L'atelier tourne 2 h de plus sans toi", cout: 6, max: 8 },
     flamme: { nom: 'Quatrième flamme', texte: 'Un coup de plus à chaque pièce', cout: 30, max: 1 },
     etabli: { nom: 'Grand atelier', texte: 'Un établi de plus', cout: 24, max: 2 },
-    heritage: { nom: 'Héritage', texte: 'Commence chaque vie avec une arme Rare du meilleur métal tenu', cout: 12, max: 1 },
+    heritage: { nom: 'Héritage', texte: 'Chaque vie commence avec une arme Rare, dans le métal de ta zone de départ', cout: 12, max: 1 },
   };
   DATA.ordreArbre = ['poigne', 'oeil', 'cadence', 'negoce', 'veine', 'veille', 'heritage', 'etabli', 'flamme'];
 })(typeof window !== 'undefined' ? window : globalThis);

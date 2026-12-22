@@ -8,18 +8,30 @@
   const propre = (x) => String(x).replace(/[<>&"'`]/g, (c) => (c === "'" ? '\u2019' : '')).slice(0, 24).trim(); // les seuls textes libres d'une partie
   J.ecrire = (s) => JSON.stringify(s, (k, v) => (k[0] === '_' ? undefined : v));
 
-  /* Complète une partie avec les champs qui manquent (ajoutés depuis) et répare ce qui serait abîmé. */
+  /* Complète une partie avec les champs qui manquent (ajoutés depuis) et répare ce qui serait abîmé : chaque champ garde la nature qu'il a dans une partie neuve. */
+  const objet = (x) => !!x && typeof x === 'object' && !Array.isArray(x), LIBRES = ['bonus', 'dernierPlan'];
   function complete(s, m) {
-    for (const k in m) { if (s[k] === undefined || s[k] === null) { if (m[k] !== null) s[k] = m[k]; } else if (m[k] && typeof m[k] === 'object' && !Array.isArray(m[k]) && typeof s[k] === 'object' && !Array.isArray(s[k]) && k !== 'dernierPlan' && k !== 'bonus') complete(s[k], m[k]); else if (typeof m[k] === 'number' && !isFinite(s[k])) s[k] = m[k]; else if (Array.isArray(m[k]) && !Array.isArray(s[k])) s[k] = m[k]; } return s;
+    for (const k in m) {
+      const a = s[k], b = m[k]; if (a === undefined || a === null) { if (b !== null) s[k] = b; }
+      else if (objet(b)) { if (!objet(a)) s[k] = b; else if (!LIBRES.includes(k)) complete(a, b); }
+      else if (Array.isArray(b) ? !Array.isArray(a) : typeof b === 'number' && (typeof a !== 'number' || !isFinite(a))) s[k] = b;
+    } return s;
+  }
+  /* une pièce saine, ou rien */
+  function piece(o) {
+    if (!objet(o) || !D.emplacements[o.slot] || !(o.q >= 0 && o.q <= 5) || !(typeof o.t === 'number' && o.t >= 0)) return null; o.t = Math.floor(o.t); o.q = Math.floor(o.q); o.plus = Math.max(0, Math.floor(nb(o.plus)));
+    o.runes = (Array.isArray(o.runes) ? o.runes : []).filter((r) => r && D.runes[r.id]).map((r) => ({ id: r.id, rang: J.borne(Math.floor(nb(r.rang, 1)), 1, D.runes[r.id].v.length) })); if (o.slot === 'arme' && !D.familles[o.famille]) o.famille = 'lame'; if (o.don && !D.dons[o.don]) delete o.don; if (o.nom !== undefined) { o.nom = propre(o.nom); if (!o.nom) delete o.nom; }
+    if (o.chronique) o.chronique = (Array.isArray(o.chronique) ? o.chronique : []).filter(objet).map((c) => ({ c: propre(c.c), z: nb(c.z), jour: nb(c.jour, 1), vie: nb(c.vie, 1) })); return o;
   }
   J.relire = (txt, maintenant) => { // texte -> partie jouable, ou null si illisible
     let b; try { b = typeof txt === 'string' ? JSON.parse(txt) : txt; } catch (e) { return null; } if (!b || typeof b !== 'object') return null;
     if (b.v === 1) return J.convertirV1(b, maintenant); if (b.v !== 2) return null;
     const s = complete(b, J.nouvelle(maintenant)); for (const k of ['minerai', 'composants', 'noyaux', 'mineurs']) s[k] = tab(s[k], 6);
-    s.objets = s.objets.filter((o) => o && D.emplacements[o.slot] && o.q >= 0 && o.q <= 5 && o.t >= 0); for (const o of s.objets) { o.runes = (o.runes || []).filter((r) => D.runes[r.id]); if (o.slot === 'arme' && !D.familles[o.famille]) o.famille = 'lame'; if (o.don && !D.dons[o.don]) delete o.don; if (o.nom !== undefined) { o.nom = propre(o.nom); if (!o.nom) delete o.nom; } if (o.chronique) o.chronique = (Array.isArray(o.chronique) ? o.chronique : []).filter((c) => c && typeof c === 'object').map((c) => ({ c: propre(c.c), z: nb(c.z), jour: nb(c.jour, 1), vie: nb(c.vie, 1) })); }
-    for (const k of D.ordre) if (s.porte[k] && !J.objet(s, s.porte[k])) s.porte[k] = null; for (const id in s.clients) if (!D.clients[id]) delete s.clients[id]; s.equipe = s.equipe.filter((id) => s.clients[id]); s.commandes = s.commandes.filter((c) => c && D.clients[c.client] && D.emplacements[c.slot] && (!c.rune || D.runes[c.rune]) && (c.slot !== 'arme' || D.familles[c.famille])); for (const c of s.commandes) { c.id = nb(c.id); c.t = nb(c.t); c.q = J.borne(nb(c.q), 0, 5); }
+    s.objets = s.objets.map(piece).filter(Boolean); s.etablis = s.etablis.filter(objet); for (const e of s.etablis) { e.niv = Math.max(1, Math.floor(nb(e.niv, 1))); e.av = nb(e.av); }
+    const q = s.chasse, ent = (x, d, n) => Math.floor(J.borne(nb(x, d), d, n)); q.zoneMax = ent(q.zoneMax, 0, 999); q.zone = ent(q.zone, 0, q.zoneMax); q.sommet = tab(q.sommet, q.zoneMax + 1).map((x) => ent(x, 1, 10)); q.etape = ent(q.etape, 1, 10);
+    for (const k of D.ordre) if (s.porte[k] && !J.objet(s, s.porte[k])) s.porte[k] = null; for (const id in s.clients) if (!D.clients[id]) delete s.clients[id]; else if (!objet(s.clients[id])) s.clients[id] = { n: 0, arme: null, armure: null }; else s.clients[id].n = nb(s.clients[id].n); s.equipe = s.equipe.filter((id) => s.clients[id]); s.commandes = s.commandes.filter((c) => c && D.clients[c.client] && D.emplacements[c.slot] && (!c.rune || D.runes[c.rune]) && (c.slot !== 'arme' || D.familles[c.famille])); for (const c of s.commandes) { c.id = nb(c.id); c.t = nb(c.t); c.q = J.borne(nb(c.q), 0, 5); }
     s.expeditions = s.expeditions.filter((e) => e && s.clients[e.qui]); s.visite.file = s.visite.file.filter((id) => J.visites.liste[id]); s.histoire.file = s.histoire.file.filter((id) => J.histoire.scenes.some((x) => x.id === id)); s.oeuvre.verse = (Array.isArray(s.oeuvre.verse) ? s.oeuvre.verse : []).filter((x) => x && D.emplacements[x.slot]).map((x) => ({ nom: propre(x.nom), q: J.borne(nb(x.q), 0, 5), t: nb(x.t), slot: x.slot, famille: D.familles[x.famille] ? x.famille : undefined, v: nb(x.v) }));
-    for (const id in s.clients) for (const k of ['arme', 'armure']) { const o = s.clients[id][k]; if (o && (!D.emplacements[o.slot] || !(o.q >= 0 && o.q <= 5))) s.clients[id][k] = null; else if (o && o.nom !== undefined) o.nom = propre(o.nom); }
+    for (const id in s.clients) for (const k of ['arme', 'armure']) s.clients[id][k] = piece(s.clients[id][k]);
     const e = s.enclume; if (e && (!D.emplacements[e.slot] || (e.slot === 'arme' && !D.familles[e.famille]) || !['frappe', 'choix', 'trempe', 'don', 'fini'].includes(e.phase) || !Array.isArray(e.notes))) s.enclume = null;
     return s;
   };

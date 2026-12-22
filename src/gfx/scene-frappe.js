@@ -16,7 +16,7 @@
     if (lance) return; lance = true; for (let i = 0; i < F.NE; i++) RIG.ask('frappeEnclume', [i], (s) => { const c = toCanvas(s); c.ax = s.ax; c.ay = s.ay; C.enc[i] = c; }); for (let i = 0; i < F.NM; i++) RIG.ask('frappeMarteau', [i], (f) => { C.mar[i] = f; });
     RIG.ask('frappeBac', [], (s) => { C.bac = toCanvas(s); C.bac.ax = s.ax; C.bac.ay = s.ay; }); for (let f = 0; f < 3; f++) for (let r = 0; r < 3; r++) for (let e = 0; e < 4; e++) RIG.ask('frappeVapeur', [f, [17, 32, 50][r], e], (s) => { C.vap[f * 16 + r * 4 + e] = toCanvas(s); }); RIG.ask('frappeFer', [], (f) => { C.fer = f; });
   }
-  function fonds(W, H) { const k = W + ',' + H; let l = C.fonds.get(k); if (!l) { l = []; if (C.fonds.size > 2) C.fonds.delete(C.fonds.keys().next().value); C.fonds.set(k, l); for (const i of [1, 0, 2]) RIG.ask('frappeFond', [W, H, i], (s) => { l[i] = toCanvas(s); }, { front: i === 1 }); } return l; }
+  function fonds(W, H) { const k = W + ',' + H; let l = C.fonds.get(k); if (l) { C.fonds.delete(k); C.fonds.set(k, l); } else { l = []; if (C.fonds.size > 3) C.fonds.delete(C.fonds.keys().next().value); C.fonds.set(k, l); for (const i of [1, 0, 2]) RIG.ask('frappeFond', [W, H, i], (s) => { l[i] = toCanvas(s); }, { front: i === 1 }); } return l; }
   function cuirePiece(genre, t) { const k = genre + t; let p = C.pieces.get(k); if (!p) { p = {}; if (C.pieces.size > 8) C.pieces.delete(C.pieces.keys().next().value); C.pieces.set(k, p); RIG.ask('frappePiece', [genre, t], (a) => { p.a = a; }, { front: true }); RIG.ask('frappeFinale', [genre, t], (f) => { p.f = f; }); } return p; }
 
   /* ---------- le feu : deux bruits glissants, précalculés, seuillés en sept couleurs ---------- */
@@ -41,8 +41,9 @@
       this.mode = this.params.mode || 'frappe'; cuire(); this.mote = Array.from({ length: 26 }, () => ({ x: rnd(260), y: rnd(260), v: rnd(2, 7), s: rnd(TAU) })); this.vol = []; this.fl = 0; this.taille(); this.remise();
       if (this.mode === 'noir') { this.lum = 0; this.veil = 0; }
     }
-    taille() { const { W, H } = this; this.fonds = fonds(W, H); this.y0 = F.table(H); this.cx = W >> 1; this.G = F.gueule(W, H); this.foyer = new Foyer(this.G); this.pos = {}; }
-    get pret() { return !!(this.fonds[1] && C.enc[F.NE - 1] && C.mar[F.NM - 1] && this.P && this.P.a); }
+    taille() { const { W, H } = this, av = this.fonds; if (av && av[1]) this.vieux = { l: av, y: this.y0 }; this.fonds = fonds(W, H); this.y0 = F.table(H); // vieux : le mur d'avant, le temps que le nouveau sèche. Jamais de noir
+      this.cx = W >> 1; this.G = F.gueule(W, H); this.foyer = new Foyer(this.G); this.pos = {}; }
+    get pret() { return !!((this.fonds[1] || this.vieux) && C.enc[F.NE - 1] && C.mar[F.NM - 1] && this.P && this.P.a); }
 
     /* ---------- une nouvelle pièce ---------- */
     remise() {
@@ -151,7 +152,7 @@
     dessiner() {
       const st = this.st, { ctx, W, H, px } = st, dx = this.dx, dy = this.dy, E = this.E, f = this.fin, noir = this.mode === 'noir', t = this.t; if (!E) return RIG.waiting(ctx, W, H, t);
       // le fond, le feu, l'enclume
-      const nf = this.fl + this.ecl > .55 ? 2 : this.sombre > .3 ? 0 : 1; ctx.drawImage(this.fonds[nf] || this.fonds[1], dx, dy); if (dx || dy) { ctx.fillStyle = '#0a0812'; if (dx > 0) ctx.fillRect(0, 0, dx, H); if (dx < 0) ctx.fillRect(W + dx, 0, -dx, H); if (dy > 0) ctx.fillRect(0, 0, W, dy); if (dy < 0) ctx.fillRect(0, H + dy, W, -dy); }
+      const nf = this.fl + this.ecl > .55 ? 2 : this.sombre > .3 ? 0 : 1; const mur = this.fonds[nf] || this.fonds[1]; if (mur) ctx.drawImage(mur, dx, dy); else { ctx.fillStyle = '#0a0812'; ctx.fillRect(0, 0, W, H); ctx.drawImage(this.vieux.l[1], (W - this.vieux.l[1].width) >> 1, this.y0 - this.vieux.y + dy); } if (dx || dy) { ctx.fillStyle = '#0a0812'; if (dx > 0) ctx.fillRect(0, 0, dx, H); if (dx < 0) ctx.fillRect(W + dx, 0, -dx, H); if (dy > 0) ctx.fillRect(0, 0, W, dy); if (dy < 0) ctx.fillRect(0, H + dy, W, -dy); }
       const fo = this.foyer; fo.peint(t, noir ? -.2 + this.lum * .9 : .66 + this.fl); ctx.drawImage(fo.c, this.G.x - this.G.r + dx, this.G.y - fo.h + dy);
       const ne = clamp(Math.round((this.froid ? .4 : 1.2) + this.serie * .16 + this.ecl * 4.4 + (this.or > 0 ? 1.4 : 0)), 0, F.NE - 1), en = C.enc[ne]; ctx.drawImage(en, this.cx - en.ax + dx, this.y0 - en.ay + dy);
       if (noir) RIG.veil(ctx, W, H, 1 - clamp(this.lum, 0, 1), '#030207'); if (this.sombre > .02) RIG.veil(ctx, W, H, this.sombre, '#05030c');
@@ -216,8 +217,9 @@
         const f2 = this.P.f, yy = y0 + Math.sin(this.t * 1.7) * 2.6 + (grand ? (1 - K(clamp((t - T * .4) / (T * .34), 0, 1), [[0, 0], [1, 1, 'o']])) * H * .5 : t < r + .2 ? (1 - clamp((t - p - .1) / .24, 0, 1)) * 20 : 0);
         if (f2) { const o = this.on || (this.on = { amb: .04, lights: [{ x: 0, y: 0, z: 30, r: 54, c: [255, 246, 226], i: 1, gain: .3 }], rim: RIG.hex(c[1]), rimK: .8, flash: 0, flashC: RIG.hex(c[0]) }), l0 = o.lights[0]; l0.x = x + Math.sin(this.t * 1.1) * 60; l0.y = yy - 30 + Math.cos(this.t * .8) * 30; o.rim = RIG.hex(c[1]); o.flash = grand && t < r ? .92 : clamp(1 - (t - r) * 3.4, 0, .9); RIG.draw(px, W, H, f2, x, yy, o); this.reflet(px, W, H, f2, x, yy, c); }
       }
+      if (vu && t > r - .1) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.round((.5 + Math.sin(this.t * 3) * .14) * 8) / 8; ctx.drawImage(glow(84, c[1], .34 + q * .03), x - 84, y0 - 84); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } // la lueur passe derrière : devant, elle mangeait le modelé de l'argent
       this.exploser(px, W, H, 0, 0); this.fx.draw(px, W, H, 0, 0); this.fx.stars(px, W, H, 0, 0); st.flush(dx, dy);
-      if (vu && t > r - .1) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.round((.5 + Math.sin(this.t * 3) * .14) * 8) / 8; ctx.drawImage(glow(84, c[1], .34 + q * .03), x - 84, y0 - 84); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } for (const v of this.vol) this.volute(ctx, v);
+      for (const v of this.vol) this.volute(ctx, v);
       st.clear(); this.fx.numbers(px, W, H, 0, 0); st.flush();
     }
     /* un trait de lumière glisse sur la pièce toutes les trois secondes */

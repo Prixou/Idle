@@ -31,7 +31,7 @@
   // ================================================================== la fiche
   function outils(s, o, meilleure) { // ce que l'on peut faire d'autre avec elle, dans l'ordre où l'on en a envie
     const a = J.acces(s), porte = s.porte[o.slot] === o.id, l = [], b = (act, ico, nom) => l.push(UI.btn(nom, { act, d: { id: o.id }, ico, cls: 'k-btn--pile', icoT: 24 }));
-    if (!porte && !meilleure) b('porter', 'porter', 'Porter'); if (meilleure && a.renfort) b('vers-renforcer', 'renforcer', 'Renforcer');
+    if (!porte && !meilleure) b('porter', 'porter', 'Porter'); if (!porte && a.renfort) b('vers-renforcer', 'renforcer', 'Renforcer');
     if (o.q >= 4) b('vers-refonte', 'refondre', 'Refondre'); if (o.runes.length) b('vers-regraver', 'regraver', 'Regraver'); if (o.q >= 4) b('vers-renommer', 'renommer', 'Renommer'); return l;
   }
   UI.feuille('fiche', {
@@ -49,10 +49,10 @@
       const o = J.objet(s, pieceDe(s, p) && pieceDe(s, p).id); if (!o || (p.objet && o !== p.objet)) return '';
       const a = J.acces(s), porte = s.porte[o.slot] === o.id, mieux = !porte && J.mieux(s, o), long = gros(o) ? 700 : null, l = [], b = (t, x) => l.push(UI.btn(t, Object.assign({ d: { id: o.id }, cls: 'k-btn--pile' }, x)));
       if (porte) l.push(...outils(s, o, false)); else {
-        b(`+${UI.n(J.prix(s, o))}`, { act: 'vendre', ico: 'vendre', maintien: long, off: o.verrou, aria: `Vendre ${UI.n(J.prix(s, o))} or`, sous: 'Vendre' }); b(`+${UI.n(J.valeurEclats(o))}`, { act: 'fondre', ico: 'fondre', maintien: long, off: o.verrou, aria: `Fondre pour ${J.valeurEclats(o)} éclats`, sous: 'Fondre' });
+        if (mieux || long || o.verrou) b(`+${UI.n(J.prix(s, o))}`, { act: 'vendre', ico: 'vendre', maintien: long, off: o.verrou, aria: `Vendre ${UI.n(J.prix(s, o))} or`, sous: 'Vendre' }); b(`+${UI.n(J.valeurEclats(o))}`, { act: 'fondre', ico: 'fondre', maintien: long, off: o.verrou, aria: `Fondre pour ${J.valeurEclats(o)} éclats`, sous: 'Fondre' });
         b(o.verrou ? 'Libérer' : 'Garder', { act: 'verrou', ico: o.verrou ? 'cadenas' : 'verrou', aria: o.verrou ? 'Ôter le verrou' : 'Verrouiller', cls: 'k-btn--pile' + (o.verrou ? ' fe-actif' : '') });
       }
-      const grand = mieux ? UI.btn('Porter', { act: 'porter', d: { id: o.id }, cls: 'k-btn--chaud fe-main' }) : a.renfort ? UI.btn('Renforcer', { act: 'vers-renforcer', d: { id: o.id }, cls: 'k-btn--chaud fe-main' }) : porte ? '' : UI.btn('Porter', { act: 'porter', d: { id: o.id }, cls: 'k-btn--chaud fe-main' });
+      const vend = !porte && !mieux && !long && !o.verrou, grand = mieux ? UI.btn('Porter', { act: 'porter', d: { id: o.id }, cls: 'k-btn--chaud fe-main' }) : porte ? (a.renfort ? UI.btn('Renforcer', { act: 'vers-renforcer', d: { id: o.id }, cls: 'k-btn--chaud fe-main' }) : '') : vend ? UI.btn(`Vendre<small>${UI.ico('or', 16)}+${UI.n(J.prix(s, o))}</small>`, { act: 'vendre', d: { id: o.id }, cls: 'k-btn--chaud fe-main' }) : ''; // moins bonne que la portée : ordinaire, on la vend ; belle pièce, à toi de voir
       return (long && !porte && !o.verrou ? `<p class="fe-raison">${UI.ico('info', 16)}<span>Belle pièce : garde le doigt pour la vendre ou la fondre.</span></p>` : o.verrou ? raison('Sous verrou : ni vendue, ni fondue, ni livrée.') : '') + (l.length || grand ? `<div class="fe-actions">${l.join('')}${grand}</div>` : '');
     },
     actions: {
@@ -68,6 +68,7 @@
   let bilan = null;                                                                               // ce que le dernier coup a donné : { id, avant, plus, reussi, protege, n, or, t }
   UI.ecouter((e) => { if (e.type === 'renfort' && !(bilan && bilan.n && Date.now() - bilan.t < 1500)) bilan = { id: e.objet.id, avant: e.avant, plus: e.plus, reussi: e.reussi, protege: e.protege, t: Date.now() }; });
   const manque = (s, o, protege) => { const c = J.renfort.cout(s, o), mi = J.lire(s.minerai, o.t); return !s.dette.etabli ? { raison: 'ferme' } : o.plus >= Rf.max ? { raison: 'max' } : s.or < c.or ? { raison: 'or', manque: c.or - s.or } : mi < c.minerai ? { raison: 'minerai', manque: c.minerai - mi } : protege && J.renfort.perd(o) && s.eclats < c.eclats ? { raison: 'eclats' } : null; };
+  UI.manqueRenfort = manque;                                                                      // le mode « renfort » s'en sert pour proposer le coup suivant
   const echelle = (o, cible) => `<ol class="fe-echelle" aria-label="Renfort +${o.plus} sur 10">${Array.from({ length: Rf.max }, (_, i) => { const n = i + 1; return `<li class="${n <= o.plus ? 'is-faite' : n === cible ? 'is-encours' : ''}${n === Rf.palier ? ' is-palier' : ''}"><b>${n}</b></li>`; }).join('')}</ol>`;
   const motBilan = (b) => (b.n ? `<b class="${b.plus > b.avant ? 't-vert' : 't-rouge'}">${b.n} coup${b.n > 1 ? 's' : ''} : +${b.avant} → +${b.plus}.</b> ${UI.n(b.or)} or de sueur.`
     : b.reussi ? '<b class="t-vert">Ça a pris.</b> Elle tinte plus clair.' : b.protege ? '<b class="t-or">Elle grince</b>, mais les éclats ont tenu.' : b.plus < b.avant ? `<b class="t-rouge">Elle grince.</b> +${b.avant} redevient +${b.plus}.` : '<b class="t-rouge">Elle grince.</b> Rien de perdu, sauf le prix.');
@@ -87,7 +88,7 @@
     },
     pied(s, p) {
       const o = pieceDe(s, p); if (!o || o.plus >= Rf.max) return ''; const m = manque(s, o, p.protege), c = J.renfort.cout(s, o), l = [];
-      if (m && m.raison === 'minerai' && J.acces(s).mine) l.push(UI.btn('À la mine', { act: 'aller', d: { lieu: 'mine' }, ico: 'nav-mine', cls: 'k-btn--pile' })); else if (o.plus < Rf.max - 1) l.push(UI.btn('Jusqu’à…', { act: 'enchainer', d: { id: o.id }, ico: 'serie', cls: 'k-btn--pile', off: !!m })); if (s.coups > 0) l.push(UI.btn('Coup du sort', { act: 'sort', d: { id: o.id }, ico: 'coupdusort', cls: 'k-btn--pile', maintien: 700, off: !!manque(s, o), aria: `Coup du sort, réussite sûre, ${s.coups} en réserve` }));
+      if (m && m.raison === 'minerai' && J.acces(s).mine) l.push(UI.btn('À la mine', { act: 'aller', d: { lieu: 'mine' }, ico: 'nav-mine', cls: 'k-btn--pile' })); else if (o.plus < Rf.max - 1) l.push(UI.btn('Jusqu’à…', { act: 'enchainer', d: { id: o.id }, ico: 'serie', cls: 'k-btn--pile', off: !!m })); if (s.coups > 0) l.push(UI.btn(`Sort ×${s.coups}`, { act: 'sort', d: { id: o.id }, ico: 'coupdusort', cls: 'k-btn--pile', maintien: 700, off: !!manque(s, o), aria: `Coup du sort, réussite sûre, ${s.coups} en réserve` }));
       return `${m ? raison(UI.raison(m)) : s.coups > 0 ? raison('Coup du sort : garde le doigt, ça réussit. Point.') : ''}<div class="fe-prix">${UI.prix({ or: c.or })}${minerai(s, o.t, c.minerai)}${p.protege && J.renfort.perd(o) ? UI.prix({ eclats: c.eclats }) : ''}</div><div class="fe-actions">${l.join('')}${UI.btn('Renforcer', { act: 'renforcer', d: { id: o.id }, cls: 'k-btn--chaud k-btn--forge fe-main', off: !!m })}</div>`;
     },
     actions: {
@@ -174,16 +175,18 @@
   });
 
   // ================================================================== le tri du sac
-  const lot = (s, p) => { const c = `${p.q}|${s.objets.length}|${s.prochain}|${JSON.stringify(s.porte)}|${s.objets.filter((o) => o.verrou).length}`; if (p.cle !== c) { p.cle = c; p.liste = J.surplus(s, p.q).map((id) => J.objet(s, id)).sort((a, b) => a.q - b.q || a.t - b.t); } return p.liste; };
+  /* la pièce que chaque commande attend : la moins chère qui convient. Un tri ne la jette pas. */
+  UI.promises = (s) => { const r = new Set(); for (const c of s.commandes || []) { const l = s.objets.filter((o) => !r.has(o.id) && J.libre(s, o) && J.commandes.convient(s, c, o)).sort((a, b) => J.prix(s, a) - J.prix(s, b)); if (l[0]) r.add(l[0].id); } return r; };
+  const lot = (s, p) => { const c = `${p.q}|${s.commandes.map((x) => x.id)}|${s.objets.length}|${s.prochain}|${JSON.stringify(s.porte)}|${s.objets.filter((o) => o.verrou).length}`; if (p.cle !== c) { p.cle = c; const promis = UI.promises(s); p.liste = J.surplus(s, p.q).filter((id) => !promis.has(id)).map((id) => J.objet(s, id)).sort((a, b) => a.q - b.q || a.t - b.t); } return p.liste; };
   const QTRI = [['Normal', 0], ['Rare', 1], ['Épique', 2], ['Unique', 3]];
   UI.feuille('tri', {
     titre: 'Trier le sac', cls: 'fe-tri',
     entrer(s, p) { p.garde = {}; p.q = UI.etat.triQ != null ? UI.etat.triQ : 1; const m = Math.max(1, ...s.objets.map((o) => o.q)); p.max = Math.min(3, m); if (p.q > p.max) p.q = p.max; },
     rendre(s, p) {
       const l = lot(s, p), a = J.acces(s);
-      return `<header class="fe-titre"><h2 class="k-titre">Faire de la place</h2><p class="k-petit">Jamais ce que tu portes, ni ce qui ferait mieux.</p>${croix()}</header><div class="k-puces fe-qualites" role="group" aria-label="Jusqu’à quelle qualité">${QTRI.filter(([, q]) => q <= p.max).map(([n, q]) => `<button class="k-puce" data-act="qualite" data-q="${q}" aria-pressed="${q === p.q}">${q ? '≤ ' : ''}${n}</button>`).join('')}</div>
+      return `<header class="fe-titre"><h2 class="k-titre">Faire de la place</h2><p class="k-petit">Rien de porté, de meilleur, ni de promis à un client.</p>${croix()}</header><div class="k-puces fe-qualites" role="group" aria-label="Jusqu’à quelle qualité">${QTRI.filter(([, q]) => q <= p.max).map(([n, q]) => `<button class="k-puce" data-act="qualite" data-q="${q}" aria-pressed="${q === p.q}">${q ? '≤ ' : ''}${n}</button>`).join('')}</div>
         ${l.length ? `<div class="k-grille fe-lot">${l.map((o) => UI.caseObjet(o, { act: 'epargner' }).replace('class="k-case"', `class="k-case${p.garde[o.id] ? ' is-garde' : ''}"`).replace('</button>', p.garde[o.id] ? '<span class="k-case__porte">garde</span></button>' : '</button>')).join('')}</div><p class="k-petit fe-centre">Touche une pièce pour l’épargner.</p>` : UI.vide('sac', 'Rien à jeter. Ton sac est mieux rangé que ta forge.')}
-        ${a.serie ? `<div class="fe-auto"><p>${UI.ico('serie', 24)}<span>Vendre tout seul, dans les séries</span></p><div class="k-puces" role="group" aria-label="Vente automatique des séries">${[['Rien', -1], ['Normal', 0], ['≤ Rare', 1], ['≤ Épique', 2]].map(([n, q]) => `<button class="k-puce" data-act="auto" data-q="${q}" aria-pressed="${s.options.venteAuto === q}">${n}</button>`).join('')}</div></div>` : ''}`;
+        ${a.serie ? `<div class="fe-auto"><p>${UI.ico('serie', 24)}<span>Dans les séries, vendre d’office</span></p><div class="k-puces" role="group" aria-label="Vente automatique des séries">${[['Rien', -1], ['Normal', 0], ['≤ Rare', 1], ['≤ Épique', 2]].map(([n, q]) => `<button class="k-puce" data-act="auto" data-q="${q}" aria-pressed="${s.options.venteAuto === q}">${n}</button>`).join('')}</div></div>` : ''}`;
     },
     pied(s, p) {
       const l = lot(s, p).filter((o) => !p.garde[o.id]); if (!l.length) return ''; let or = 0, ec = 0; for (const o of l) { or += J.prix(s, o); ec += J.valeurEclats(o); } const long = l.some(gros) ? 700 : null;
@@ -245,7 +248,7 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!mur && x >= 40 && x < 176) continue; const r = y / 9 | 0, j = y % 9 === 8 || (x + (r & 1) * 8) % 17 === 0, d = Math.min(mur ? Math.hypot((x - 108) * .62, y - 60) * .7 : 99, Math.hypot((x < 108 ? x - 27 : x - 189) * .9, y - 34)) + B[(x & 3) + (y & 3) * 4] * .8, k = d < 16 ? 3 : d < 30 ? 2 : d < 48 ? 1 : 0; pt(x, y, 1, 1, j ? ['#0e0a14', '#1c1018', '#38191a', '#5c2c1c'][k] : y % 9 === 0 ? ['#2a2232', '#442c36', '#7a4632', '#bd7a40'][k] : ['#1f1826', '#33202a', '#5e3228', '#96552e'][k]); }
     if (!mur) for (const x of [34, 176]) { pt(x, 0, 6, H, '#170b12'); pt(x + 1, 0, 4, H, '#53302a'); pt(x + 1, 0, 1, H, '#8a553b'); pt(x + 3, 0, 1, H, '#442426'); for (const y of [10, 46, 80]) { pt(x, y, 6, 4, '#0c0b16'); pt(x + 1, y + 1, 4, 1, '#99a0b4'); pt(x + 1, y + 2, 4, 1, '#444660'); } }
     for (const x of [27, 189]) { pt(x - 1, 14, 2, 10, '#444660'); pt(x - 5, 23, 10, 3, '#0c0b16'); pt(x - 4, 24, 8, 1, '#99a0b4'); pt(x - 5, 26, 10, 15, '#2b2b40'); pt(x - 4, 26, 8, 14, '#f56a1c'); pt(x - 3, 28, 6, 11, '#ffcd55'); pt(x - 1, 30, 2, 8, '#fffbe0'); pt(x - 5, 40, 10, 3, '#0c0b16'); pt(x, 26, 1, 14, '#2b2b40'); }
-    return (DECORS[nom] = c.toDataURL('image/png'));
+    return (DECORS[nom] = KIT.css(c));
   }
 
   /* ce que l'on gagne (ou risque) à chaque réponse, écrit sur le bouton. [icône, texte, couleur] */
@@ -282,7 +285,7 @@
       const h = HUMAIN(p.id), n = p.coups || 0, joues = p.id === 'taupe' ? (p.fin ? 0 : Math.max(0, 3 - Math.ceil(n / 3.4))) : 0, img = h ? '' : image(v.qui, p.id === 'taupe' ? joues : p.fin && p.id === 'chat' ? 1 : 0);
       const qui = h ? `<div class="fe-vivant" data-fige data-k="v${p.id}"${p.parle ? ' data-parle' : ''}></div>` : `<${p.fin ? 'span' : 'button'} class="fe-bete fe-bete--${v.qui}${p.fin ? ' is-fin' : ''}" ${p.fin ? '' : `data-act="${p.id === 'taupe' ? 'secouer' : 'repondre'}" data-i="0" data-muet aria-label="${UI.txt(v.choix[0])}"`}>${img ? `<img class="ico" alt="" width="192" height="192" src="${img}">` : ''}</${p.fin ? 'span' : 'button'}>`;
       const g = p.fin ? gains(p.fin.effet) : [];
-      return `<div class="fe-porte-scene" style="background-image:url(${decor(v.qui === 'etoile')})">${qui}${n && !p.fin ? `<div class="fe-joues">${UI.jauge(1 - n / PLEIN, 'k-jauge--s')}<b class="k-grand" data-k="n${n}">${n}</b></div>` : ''}${croix()}</div>
+      return `<div class="fe-porte-scene" style="background-image:${decor(v.qui === 'etoile')}">${qui}${n && !p.fin ? `<div class="fe-joues">${UI.jauge(1 - n / PLEIN, 'k-jauge--s')}<b class="k-grand" data-k="n${n}">${n}</b></div>` : ''}${croix()}</div>
         <div class="k-papier fe-dit" data-act="lire" data-muet><b class="k-nom fe-qui">${UI.txt(v.nom)}</b><p class="fe-parole k-tape" data-fige data-k="${p.fin ? 'fin' : 'dit'}">${UI.txt(p.fin ? v.fins[p.fin.i] || v.fins[0] : v.t)}</p></div>${g.length ? `<div class="fe-gains" data-k="gains">${p.fin.effet.objet ? `<span class="fe-contre">${UI.icoObjet(p.fin.effet.objet, 32)}${KIT.ico('chevron-d')}</span>` : ''}${jetons(g)}</div>` : ''}`;
     },
     pied(s, p) {

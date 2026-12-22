@@ -48,7 +48,7 @@ La scène montre la pièce entière : Ilan au travail (il martèle, s'essuie, re
 4. **La fiche du plan** : icône, nom, étoiles de maîtrise et leur jauge, ce que vaudrait la pièce en Rare comparée à celle portée, puis le coût. Chaque ingrédient dit `possédé / demandé`. Un minerai qui manque se mine sur place en gardant le doigt dessus (`J.mine.piocher`, 8 fois par seconde). Un composant qui manque mène à sa zone.
 5. **Avec la classe** : le catalyseur (choisir une rune garantie, 10 composants), l'interrupteur « lingot ardent » avec le nombre en réserve et le temps avant le prochain, et l'échelle des qualités : six gemmes et la chance de passer de l'une à l'autre avec le talent actuel. Avant la classe, Épique et au-delà portent un cadenas.
 6. **Fer à cheval** : jauge de guigne et coups du sort en réserve (0 à 3). Avant l'Éveil, après le Vieux Balafré, c'est une fêlure qui grandit, sans explication.
-7. **Quai** : `FORGER` (métal en fusion). À côté, `Série` (×5, ×10, ×25) quand le plan a au moins une étoile.
+7. **Quai** : `FORGER` (métal en fusion). S'il ne manque que du minerai, le même bouton devient `PIOCHER`, à garder sous le doigt. À côté, `Série` (×5, ×10, ×25) quand le plan a au moins une étoile.
 
 ### La frappe (plein écran, le cœur du jeu)
 La scène monte à 60 %. Gros plan sur l'enclume : le lingot rougeoyant arrive, les anneaux se referment dessus.
@@ -57,7 +57,7 @@ La scène monte à 60 %. Gros plan sur l'enclume : le lingot rougeoyant arrive, 
 - **Un coup de plus** : un seul anneau. Réussi, la couleur monte et la note aussi. Raté, la pièce s'assombrit. Suspense de 0,5 s.
 - **Trempe** : la pièce plonge, la vapeur envahit l'écran, la pièce apparaît. Plus la qualité est haute, plus la mise en scène est grande : Normal 0,6 s, Rare 0,9 s, Épique 1,4 s, Unique 2 s (une fenêtre SYSTÈME), Légendaire et Mythique 3,5 s (la cité entière l'apprend).
 - **Légendaire et plus** : l'enclume propose trois dons, on en choisit un, puis on peut changer le nom proposé.
-- **Le bilan** : carte de la pièce, comparaison avec celle portée. Le bouton orange est toujours le plus sensé : `Porter` si elle est meilleure, `Livrer à Nim` si elle répond à une commande, sinon `Forger encore`. Les autres choix restent à côté : garder, vendre, fondre.
+- **Le bilan** : carte de la pièce, comparaison avec celle portée. Le bouton orange est toujours le plus sensé : `Porter` si elle est meilleure, `Livrer à Nim` si elle répond à une commande, `Vendre` tant qu'il reste une dette, `Continuer` si l'histoire attend, sinon `Forger encore`. Les autres choix restent à côté : garder, vendre, fondre.
 - Toucher pendant une animation l'abrège. Quitter la page en pleine frappe ne perd rien : la pièce attend (`s.enclume`).
 
 ### Section Atelier (après le troisième sceau)

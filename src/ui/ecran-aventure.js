@@ -75,7 +75,7 @@
 
   // ================================================================== 4. la porte du boss
   const MOTS = [[0.45, 'Trop fort', 'sang'], [0.7, 'Risqué', 'braise'], [1, 'Jouable', 'or'], [Infinity, 'Prêt', 'vert']], mot = (p) => MOTS.find((m) => p < m[0]);
-  const DEFI = { sang: 'Trop fort pour toi', braise: 'C’est risqué', or: 'C’est jouable', vert: 'Tu es prêt' };
+  const DEFI = { sang: 'trop fort', braise: 'risqué', or: 'jouable' }, prets = (p) => `${Math.min(100, Math.floor(p * 100))}${NB}%`;
   function ombre(s, z) {
     const n = 10 - Math.max(1, lire(s.chasse.sommet, z));
     return `<section class="k-plaque k-plaque--tole av-ombre" data-k="ombre${z}"><span class="av-cache">${UI.ico('boss-' + J.zone(z).boss, 48)}</span><div><b>Quelque chose attend</b><small>Encore ${n}${NB}étape${n > 1 ? 's' : ''} avant la porte</small></div></section>`;
@@ -92,9 +92,10 @@
     const id = J.zone(z).boss, b = D.boss[id], fam = J.stats(s).famille, battu = lire(s.chasse.boss, z), cic = lire(s.chasse.cicatrices, z), v = verdict(s, z), p = v ? v.pret : null, m = p == null ? null : mot(p), f = b.faille && D.familles[b.faille];
     const faille = b.faille === 'change' ? `${UI.ico('garde', 24)}<span>Sa faille change sans cesse</span>` : f ? `${UI.icoPlan({ slot: 'arme', famille: b.faille, t: Math.min(9, z) }, 24)}<span>Craint ${{ lame: 'l’épée', masse: 'le marteau', jumelles: 'les dagues', lance: 'la lance' }[b.faille]}</span>${b.faille === fam ? UI.ico('coche', 16) : ''}` : `${UI.ico('garde', 24)}<span>Aucune faille connue</span>`;
     const oeuvre = b.oeuvre && !puits(z) && !s.oeuvre.niveau && J.acces(s).orvane, liste = oeuvre ? `<button class="k-btn av-conseil" data-k="oeuvre" data-act="aller" data-lieu="forge" data-section="orvane">${UI.ico('oeuvre', 32)}<span>L’Œuvre d’Orvane<small>Sans elle, rien ne l’atteint</small></span></button>` : !v || p >= 1 ? '' : v.liste.length ? v.liste.map((c) => conseil(c, p)).join('') : v.faible ? conseil({ type: 'forger', plan: v.faible }, 0) : '';
-    return `<section class="k-papier av-affiche" data-k="affiche${z}"><div class="av-haut"><span class="av-portrait">${UI.ico('boss-' + id, 96)}</span><div><h2>${UI.txt(b.nom)}</h2><p class="av-titre">${UI.txt(b.titre)}</p><p class="av-faille${b.faille === fam ? ' is-bonne' : ''}">${faille}</p></div></div>
-      <div class="av-pret"><b>${p == null ? 'Prêt…' : `Prêt à ${Math.min(100, Math.floor(p * 100))}${NB}%`}</b>${m ? `<span class="av-mot av-mot--${m[2]}" data-k="${m[1]}">${m[1]}</span>` : ''}</div>
-      <span class="k-jauge av-jauge av-jauge--${m ? m[2] : 'sang'}"><span class="k-jauge__plein"><i style="--v:${Math.min(1, p || 0).toFixed(3)}"></i></span><s style="left:45%"></s><s style="left:70%"></s></span>
+    return `<section class="k-papier av-affiche" data-k="affiche${z}"><div class="av-haut"><span class="av-portrait">${UI.ico('boss-' + id, 96)}</span><div><h2>${UI.txt(b.nom)}</h2>
+      <div class="av-pret"><b>${p == null ? 'Prêt…' : `Prêt à ${prets(p)}`}</b>${m ? `<span class="av-mot av-mot--${m[2]}" data-k="${m[1]}">${m[1]}</span>` : ''}</div>
+      <span class="k-jauge av-jauge av-jauge--${m ? m[2] : 'sang'}"><span class="k-jauge__plein"><i style="--v:${Math.min(1, p || 0).toFixed(3)}"></i></span><s style="left:45%"></s><s style="left:70%"></s></span></div></div>
+      <p class="av-titre">${UI.txt(b.titre)}</p><p class="av-faille${b.faille === fam ? ' is-bonne' : ''}">${faille}</p>
       ${cic > 0.004 ? `<p class="av-cicatrice">${UI.ico('crane', 16)}<span>Cicatrice : ${UI.pct(cic)} de sa vie ne reviendra pas.</span></p>` : ''}
       ${liste ? `<div class="av-conseils">${liste}</div>` : ''}<p class="av-signature">${UI.txt(b.signature)}</p>${prime(s, z, battu)}</section>`;
   }
@@ -139,13 +140,13 @@
       const z = s.chasse.zone, tech = armee(s), ouverte = C.porteOuverte(s, z), battu = lire(s.chasse.boss, z) > 0, debut = premier(s);
       const aide = UI.aide('chasse') || (tech ? UI.aide('technique') : '') || (J.acces(s).compagnie ? UI.aide('equipe') : '') || (puits(z) ? UI.aide('puits') : ''), table = `<section class="k-plaque k-plaque--tole av-table" data-k="table">${chemin(s, z)}${s.chasse.ouverte ? vie() : ''}</section>`;
       if (debut) return zoneTete(s, z) + table + aide; const porte = ouverte ? affiche(s, z) : ombre(s, z), c = consignes(s, tech);
-      return zoneTete(s, z) + table + aide + (ouverte && !battu ? porte + c + equipe(s) : c + equipe(s) + (ouverte ? '' : porte)) + butin(s, z) + (battu && ouverte ? porte : '');
+      return zoneTete(s, z) + table + (ouverte && !battu ? porte + aide + c + equipe(s) : aide + c + equipe(s) + (ouverte ? '' : porte)) + butin(s, z) + (battu && ouverte ? porte : '');
     },
     quai(s) {
       const z = s.chasse.zone, tech = armee(s), ouverte = C.porteOuverte(s, z), prete = tech && pleine(s), st = J.stats(s), t = D.familles[st.famille].technique; if (!tech && !ouverte) return '';
       const rond = (plein) => `<button class="av-tech${prete ? ' is-prete' : ''}${plein ? ' av-tech--large' : ''}" data-k="tech" data-act="technique" data-muet aria-label="${UI.txt(t.nom)}${prete ? ', prête' : ', la ferveur monte'}">${medaillon(s)}${plein ? `<span class="av-tech__t"><b>${UI.txt(t.nom)}</b><small>${prete ? (etat().lance ? 'Au prochain ennemi.' : 'Prête. Touche.') : UI.txt(t.texte)}</small></span>` : ''}</button>`;
       if (!ouverte) return rond(true); const v = etat().memo[z], n = lire(s.chasse.boss, z);
-      return `<div class="av-quai">${tech ? rond(false) : ''}${UI.btn(n ? 'Revanche' : 'Défier', { act: 'defier', cls: 'k-btn--chaud k-btn--forge k-btn--large av-defi', sous: v ? DEFI[mot(v.pret)[2]] : 'Il t’attend', aria: `Défier ${D.boss[J.zone(z).boss].nom}${v ? `, prêt à ${Math.min(100, Math.floor(v.pret * 100))} %` : ''}` })}</div>`;
+      return `<div class="av-quai">${tech ? rond(false) : ''}${UI.btn(n ? 'Revanche' : 'Défier', { act: 'defier', cls: 'k-btn--chaud k-btn--forge k-btn--large av-defi', sous: !v ? 'On t’attend' : v.pret >= 1 ? 'Tu es prêt' : `Prêt à ${prets(v.pret)}, ${DEFI[mot(v.pret)[2]]}`, aria: `Défier ${D.boss[J.zone(z).boss].nom}${v ? `, prêt à ${Math.min(100, Math.floor(v.pret * 100))} %` : ''}` })}</div>`;
     },
     actions: {
       zone(d, el) { if (UI.tente(C.aller(UI.s, +d.z, null, false), el)) hautDePage(); },
@@ -157,11 +158,18 @@
       technique(d, el) { if (!pleine(UI.s)) { KIT.choc(el); return; } const c = UI.s._c; KIT.etincelles(el, { n: 20 }); UI.vibre(30); if (c.phase === 'combat') UI.tente(C.technique(UI.s), el); else etat().lance = horloge(); },
       defier(d, el) { defier(el); },
       conseil(d) { if (d.id) UI.ouvrir('renforcer', { id: +d.id }) || UI.ouvrir('fiche', { id: +d.id }); else UI.aller('forge', 'enclume', { plan: JSON.parse(d.plan) }); },
+      trouve() { const l = etat().plans, x = l && l.shift(); if (x) UI.aller('forge', 'enclume', { plan: x.plan }); },
       compagnie() { if (J.acces(UI.s).compagnie) UI.aller('cite', 'compagnie'); },
     },
     /* un doigt sur la scène : une étincelle, sur le monstre touché ou sur le premier debout */
     toucher(id, ev, s) { const m = /^ennemi:(\d+)$/.exec(id || ''), r = C.etincelle(s, m ? +m[1] : undefined); if (r.ok && ev) UI.vibre(8); },
+    /* un plan arraché à un monstre : il se montre là où le butin tombe, et mène à l'enclume */
+    sur() {
+      const l = etat().plans || [], x = l[0]; if (!x) return ''; if (horloge() - x.t > 5000) { l.shift(); if (l[0]) l[0].t = horloge(); return ''; }
+      return `<button class="k-papier av-trouve" data-k="plan${J.cle(x.plan.slot, x.plan.famille, x.plan.t)}" data-act="trouve">${UI.icoPlan(x.plan, 48)}<span><small>Plan trouvé</small><b>${UI.nomPlan(x.plan)}</b></span></button>`;
+    },
     evenement(e, s) {
+      if (e.type === 'recette' && e.plan) { const m = /^(\D+)(\d+)$/.exec(e.plan), l = (etat().plans = etat().plans || []); if (m && m[1] !== 'arme') l.push({ t: horloge(), plan: { slot: m[1], t: +m[2] } }); }
       if (e.type === 'repli') etat().repli = horloge(); else if (e.type === 'etape') { etat().repli = 0; const el = UI.app.querySelector('.av-chemin .is-ici button'); if (el && !UI.calme()) KIT.etincelles(el, { n: 8 }); }
       else if (e.type === 'recette') { const el = UI.app.querySelector('.av-plans'); if (el) KIT.etincelles(el, { n: 14 }); }
     },

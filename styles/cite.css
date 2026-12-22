@@ -3,7 +3,8 @@
 .ci-titre { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px; font: var(--t-nombre)/18px var(--f-titre); text-shadow: 0 2px 0 var(--noir); } .ci-titre small { font: var(--t-petit)/18px var(--f-texte); color: var(--encre-2); }
 .ci-force { display: inline-flex; align-items: center; gap: 4px; font: var(--t-nombre)/20px var(--f-titre); white-space: nowrap; } .ci-force i { color: var(--encre-3); }
 .ci-raison { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--t-petit); line-height: 18px; color: var(--encre-2); text-align: center; }
-.ci-ruban { position: absolute; left: 8px; top: 54px; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 2px; border: 2px solid transparent; border-image: var(--cadre-etiquette) 5 / 10px repeat; background: var(--tex-parchemin) 0 0 / 132px 144px; background-clip: padding-box; font-size: var(--t-petit); line-height: 18px; color: var(--encre-papier); white-space: nowrap; }
+.ci-vogue { display: flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 8px; font-size: var(--t-petit); line-height: 18px; } .ci-vogue span { flex: 1; } .ci-vogue b { color: var(--vert); } .ci-vogue i { font-style: normal; color: var(--encre-2); }
+.ci-promesse { display: grid; grid-template-columns: 32px 1fr; align-items: center; gap: 8px; line-height: 18px; } .ci-promesse .ico { justify-self: center; } .ci-promesse b { font: var(--t-nombre)/18px var(--f-titre); }
 .ci-saute { animation: ci-saute .3s steps(4) 2; } @keyframes ci-saute { 50% { transform: translateY(-8px); } }
 
 /* ------------------------------------------------ commande : à gauche qui et quoi, à droite combien et quoi faire */
@@ -53,7 +54,7 @@
 .ci-marche.is-vaincu { min-height: 52px; filter: brightness(.6) saturate(.5); } .is-vaincu span b { text-decoration: line-through; text-decoration-thickness: 2px; }
 
 /* ------------------------------------------------ chantiers */
-.ci-bat { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 4px 0 4px; min-height: 68px; } .ci-bat h3 { font: var(--t-nombre)/20px var(--f-titre); white-space: nowrap; } .ci-bat .k-petit { line-height: 18px; } .ci-effet { display: flex; align-items: center; gap: 6px; font: var(--t-nombre)/18px var(--f-titre); }
+.ci-bat { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 4px 0 4px; min-height: 68px; } .ci-bat h3 { font: var(--t-nombre)/20px var(--f-titre); white-space: nowrap; } .ci-bat .k-petit { line-height: 18px; } .ci-effet { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font: var(--t-nombre)/18px var(--f-titre); }
 .ci-bat__ico { position: relative; display: block; width: 52px; height: 52px; } .ci-niv { position: absolute; right: -4px; bottom: -4px; min-width: 24px; padding: 0 4px; background: #121119; border: 2px solid #7a5a30; font: var(--t-nombre)/18px var(--f-titre); color: var(--or); text-align: center; }
 .is-friche .ci-bat__ico > .ico { filter: grayscale(1) brightness(.45); } .is-friche .ci-niv { visibility: hidden; }
 .ci-bat__p .k-btn { min-width: 104px; } .ci-bat__p .k-prix { justify-content: center; } .ci-fini { padding: 0 12px; font: var(--t-nombre)/18px var(--f-titre); color: var(--or); }

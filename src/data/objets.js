@@ -91,7 +91,7 @@
     souffle: { nom: 'Second souffle', sur: ['armure', 'casque'], v: [15, 25, 35], texte: 'Presque à terre, reprend {n} % de vie.' },
     colosse: { nom: 'Colosse', sur: ['armure', 'casque', 'anneau'], v: [8, 14, 22], texte: '+{n} % de vie.' },
     trempe: { nom: 'Double trempe', sur: ['armure', 'casque'], v: [8, 14, 22], texte: '+{n} % de défense.' },
-    reflexe: { nom: 'Réflexe', sur: ['armure', 'casque'], v: [8, 14, 20], texte: '+{n} % de parades sans y penser.' },
+    reflexe: { nom: 'Réflexe', sur: ['armure', 'casque'], v: [8, 14, 20], texte: '+{n} % de chances de parer seul.' },
     fureur: { nom: 'Fureur', sur: ['arme', 'armure', 'anneau'], v: [30, 50, 80], texte: 'Blessé, frappe {n} % plus fort.' },
     torpeur: { nom: 'Torpeur', sur: ['arme', 'armure', 'anneau'], v: [8, 14, 20], texte: 'Ralentit les ennemis de {n} %.' },
     dor: { nom: "Main d'or", sur: ['anneau'], v: [8, 14, 22], texte: "+{n} % d'or." },
@@ -105,14 +105,14 @@
 
   /* Dons : le pouvoir unique d'un objet Légendaire ou Mythique. L'enclume en propose trois. */
   DATA.dons = {
-    aube: { nom: "Lame d'aube", sur: ['arme'], texte: 'Un coup sur cinq lâche une vague de lumière : 240 % à tous.' },
-    orage: { nom: 'Orage captif', sur: ['arme', 'anneau'], texte: "Chaque critique appelle la foudre : 160 % et la garde s'effrite." },
+    aube: { nom: "Lame d'aube", sur: ['arme'], texte: 'Un coup sur cinq lâche une vague de lumière : 240 % de dégâts à tous.' },
+    orage: { nom: 'Orage captif', sur: ['arme', 'anneau'], texte: "Chaque critique appelle la foudre : 160 % de dégâts, et la garde s'effrite." },
     faim: { nom: 'Faim', sur: ['arme'], texte: "Chaque victime : +2 % d'attaque, jusqu'à +40 %." },
     echo: { nom: 'Écho', sur: ['arme', 'casque'], texte: 'La technique frappe une deuxième fois, à moitié force.' },
     bourreau: { nom: 'Bourreau', sur: ['arme', 'anneau'], texte: 'Sous 20 % de vie, les ennemis subissent le double.' },
     phenix: { nom: 'Phénix', sur: ['armure'], texte: 'Une fois par combat, se relève avec 40 % de vie.' },
     miroir: { nom: 'Miroir', sur: ['armure', 'casque'], texte: 'Une parade parfaite renvoie 300 % de ton attaque.' },
-    montagne: { nom: 'Montagne', sur: ['armure', 'casque'], texte: '+25 % de vie et les parades automatiques sont deux fois plus sûres.' },
+    montagne: { nom: 'Montagne', sur: ['armure', 'casque'], texte: '+25 % de vie, et tu pares seul deux fois plus souvent.' },
     etendard: { nom: 'Étendard', sur: ['armure', 'casque'], texte: 'Tes compagnons frappent 60 % plus fort.' },
     midas: { nom: 'Midas', sur: ['anneau'], texte: '+25 % d\'or sur tout ce que tu vends.' },
     veilleuse: { nom: 'Veilleuse', sur: ['casque', 'anneau'], texte: 'En ton absence, tout rapporte 30 % de plus.' },

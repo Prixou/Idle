@@ -26,7 +26,7 @@ RIGMOD(function (root) {
   }
   RIG.JOBS.cel = cel;
   function strip(kind, name, g) { const k = name + '|' + tagOf(kind, g); let s = STORE.get(k); if (!s) { s = { fr: new Array(clipOf(kind, name, g).n), ask: [], n: 0 }; STORE.set(k, s); } return s; }
-  function want(kind, name, g, i, front) { const s = strip(kind, name, g); if (s.fr[i]) return; if (s.ask[i]) { if (front) RIG.hurry(s.ask[i]); return; } s.ask[i] = 1; s.ask[i] = RIG.ask('cel', [kind, name, g, i], (f) => { if (!s.fr[i]) s.n++; s.fr[i] = f; s.ask[i] = 0; }, { front, tag: tagOf(kind, g), off: () => { s.ask[i] = 0; } }) || 0; }
+  function want(kind, name, g, i, front) { const s = strip(kind, name, g); if (s.fr[i]) return; if (s.ask[i]) { RIG.hurry(s.ask[i], !front); return; } s.ask[i] = 1; s.ask[i] = RIG.ask('cel', [kind, name, g, i], (f) => { if (!s.fr[i]) s.n++; s.fr[i] = f; s.ask[i] = 0; }, { front, tag: tagOf(kind, g), off: () => { s.ask[i] = 0; } }) || 0; }
   function plan(kind, names, g) { for (const n of names) for (let i = 0; i < clipOf(kind, n, g).n; i++) want(kind, n, g, i); }
   const bake = (kind, name, g, i) => { const s = strip(kind, name, g); if (!s.fr[i]) { s.fr[i] = cel(kind, name, g, i); s.n++; } return s.fr[i]; };
   /* l'image i, ou à défaut sa plus proche voisine déjà prête : l'animation ne bloque jamais le jeu */

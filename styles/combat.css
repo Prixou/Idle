@@ -71,3 +71,8 @@
   .co-bas, .co-fin { gap: 4px; padding-top: 4px; padding-bottom: 4px; } .co-acte { height: 48px; } .co-heros { padding: 4px 8px; } .co-tech { height: 110px; } .co-pied { min-height: 56px; }
   .co-avis { top: 6px; padding-top: 12px; gap: 6px; } .co-gains .k-case { width: 52px; height: 52px; } .co-recette { padding: 4px 12px; } .co-recette__i { width: 64px; height: 64px; } .co-recette h3 { font-size: var(--t-titre); line-height: 26px; } .co-boutons .k-btn { min-height: 52px; height: 56px; padding-top: 0; padding-bottom: 4px; } .co-pourquoi { padding: 6px 12px; }
 }
+/* grand téléphone : la place gagnée grossit ce qu'on regarde en se battant */
+@media (min-height: 800px) {
+  .co-acte { height: 76px; padding: 0 14px; } .co-acte p { font-size: var(--t-nombre); line-height: 22px; } .co-acte:not([data-etat=rupture]) .co-pips i { width: 48px; height: 48px; background-size: 48px 48px; }
+  .co-heros { padding: 16px 12px; } .co-heros__c { gap: 8px; } .co-ilan { align-items: center; } .co-suite { height: 68px; gap: 8px; } .co-suite i { width: 48px; height: 48px; background-size: 48px 48px; } .co-aide p { font-size: var(--t-corps); line-height: 20px; }
+}

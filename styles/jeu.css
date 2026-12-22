@@ -2,7 +2,7 @@
 html, body { margin: 0; height: 100%; background: #07060a; overscroll-behavior: none; overflow: hidden; }
 #jeu { height: 100%; }
 .j-app { max-width: 430px; height: 100%; }
-@media (min-width: 480px) { body { background: #07060a radial-gradient(#1d1216, #07060a 70%); } .j-app { box-shadow: 0 0 0 2px #07060a, 0 0 0 4px #53302a, 0 0 0 6px #07060a; } }
+@media (min-width: 480px) { body { background: radial-gradient(#07060a48, #07060ad8 80%), var(--tex-bois, none) center / 384px 176px #07060a; } #jeu { image-rendering: pixelated; } .j-app { box-shadow: 0 0 0 2px #07060a, 0 0 0 4px #53302a, 0 0 0 6px #07060a; } }
 .ico { display: inline-block; flex: none; vertical-align: middle; image-rendering: pixelated; } .ico--vide { background: #fff1; }
 [hidden] { display: none !important; }
 
@@ -19,7 +19,10 @@ html, body { margin: 0; height: 100%; background: #07060a; overscroll-behavior: 
 .j-app .j-guide { left: 8px; top: 8px; max-width: calc(100% - 60px); height: 40px; padding: 2px 20px 4px; font: var(--t-corps)/28px var(--f-texte); overflow: visible; } .j-guide > span { display: block; overflow: hidden; text-overflow: ellipsis; }
 .j-guide:active { transform: translateY(2px); }
 .j-histoire { position: absolute; right: 4px; top: 6px; width: 44px; height: 44px; display: grid; place-items: center; } .j-histoire:active { transform: translateY(2px); }
-.j-app .k-canal { bottom: 14px; }
+.j-app .k-canal { bottom: 14px; } .j-sur:has(.mi-prise, .mi-filon, .mi-geste, .fo-conseil) ~ .k-canal { visibility: hidden; } /* la scène a plus urgent à dire */
+/* un avis se pose au pied de la scène : ni sur le fil rouge, ni sur l'entête, ni sur les boutons. Devant une feuille, il prend la barre du haut. */
+.j-app[data-mode=""] > .k-avis-pile { top: auto; bottom: calc(100% - 48px - var(--haut-sur) - var(--scene, 200px) + 12px); }
+.j-app[data-mode=""]:has(> .k-tiroir) > .k-avis-pile { bottom: auto; top: calc(2px + var(--haut-sur)); }
 /* sections d'un lieu */
 .j-sections { flex: none; position: relative; z-index: 3; padding: 4px 8px 0; } .j-sections .k-puces { display: flex; gap: 4px; } .j-sections .k-puce { position: relative; flex: 1; justify-content: center; } .j-sections .k-pastille { position: absolute; top: -8px; right: -4px; }
 /* le texte peut grossir */
@@ -47,4 +50,4 @@ html, body { margin: 0; height: 100%; background: #07060a; overscroll-behavior: 
 .k-vitrine > .ico { position: relative; z-index: 1; } /* la pièce passe devant ses rayons */
 .k-props small { display: block; font-size: var(--t-petit); line-height: 18px; color: var(--encre-2); }
 .j-feuille .k-tiroir__corps[data-suite]::after { content: ''; position: sticky; bottom: -10px; flex: none; height: 22px; margin: -30px -8px 0; background: var(--tex-suite) left bottom / 16px 22px repeat-x; pointer-events: none; z-index: 4; }
-@media (max-width: 379px) { .j-app .j-guide { padding: 2px 12px 4px; font-size: var(--t-petit); } }
+@media (max-width: 379px) { .j-app .j-guide { padding: 2px 16px 4px; font-size: var(--t-petit); } }

@@ -16,7 +16,7 @@
 .he-stats .is-hausse b { color: var(--vert); } .he-stats .is-baisse b { color: var(--rouge); }
 
 .he-titre { display: flex; align-items: center; gap: 6px; font: var(--t-nombre)/20px var(--f-titre); color: var(--encre); } .he-titre .k-petit { margin-left: auto; font-family: var(--f-texte); }
-.he-arme { display: grid; grid-template-columns: 48px 1fr; gap: 6px 10px; align-items: center; } .he-arme p { line-height: 18px; } .he-arme h3.k-nombre { color: var(--or); } .he-technique { grid-column: 1 / -1; }
+.he-arme { display: grid; grid-template-columns: 48px 1fr; gap: 6px 10px; align-items: center; } .he-arme p { line-height: 18px; } .he-arme > p:only-child { grid-column: 1 / -1; padding: 2px 4px; } .he-arme h3.k-nombre { color: var(--or); } .he-technique { grid-column: 1 / -1; }
 .he-ferme { display: flex; align-items: center; gap: 6px; font-size: var(--t-petit); color: var(--encre-2); }
 .he-runes { display: grid; gap: 6px; } .he-runes small { display: block; font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); } .he-runes .k-props b { color: var(--e4); } .he-fois { font-style: normal; color: var(--encre-2); }
 .he-dons { display: grid; gap: 6px; } .he-dons li { display: flex; gap: 8px; align-items: center; line-height: 18px; }
@@ -26,7 +26,7 @@
 .he-tri { flex: none; min-width: 84px; padding: 0 6px 6px; gap: 4px; }
 .he-place { flex: none; width: 104px; display: grid; gap: 4px; } .he-place > span { display: flex; align-items: center; gap: 6px; } .he-place.is-plein b { color: var(--rouge); }
 .he-mot { flex: 1; min-width: 0; line-height: 16px; } .he-centre { display: grid; justify-content: center; }
-.he-reprise { animation: he-monte .24s steps(4) both; } .he-reprise p { margin-bottom: 4px; }
+
 
 /* livre : signets, page de parchemin, cachets de cire */
 .he-signets { display: flex; gap: 2px; padding: 0 10px; margin-bottom: -12px; position: relative; z-index: 0; }

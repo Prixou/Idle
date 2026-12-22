@@ -130,6 +130,7 @@ DATA.textes = {
   canal: { ambiance: ['…'], evenement: { 'boss:fin': ['…'] } }, // {rival}, {objet}, {zone}, {client}…
   raisons: { or: 'Il manque {manque} or.' },                 // { ok:false, raison }
   aide: { … }, absence: ['…'], defaites: { … },
+  cite: { commandes: { maera: { arme: ['…'] } }, merci: { maera: ['…'] }, rivaux: { navet: ['…'] }, ligue: ['…'] }, // plusieurs phrases par liste, 62 signes au plus
 };
 ```
 

@@ -374,7 +374,7 @@
   const instrBuffer = (name) => buffers['i:' + name] || null;
 
   function unlock() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return true; }
+    if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return true; } // « interrupted » aussi : un appel sur iPhone
     const AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return false;
     try {

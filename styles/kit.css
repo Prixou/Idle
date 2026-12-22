@@ -208,7 +208,7 @@
 .k-jauge--s { height: 14px; min-height: 14px; border-image: var(--cadre-jauge-s) 3 5 fill / 6px 10px repeat; }
 .k-jauge--pv { --t: var(--tex-pv); --b: #f4ffd8; } .k-jauge--sang { --t: var(--tex-sang); --b: #ffd9c0; } .k-jauge--etoile { --t: var(--tex-etoiles); --b: #fae8ff; }
 .k-jauge__cicatrice { position: absolute; right: 6px; top: 0; bottom: 0; width: calc((100% - 12px) * var(--c)); background: repeating-linear-gradient(90deg, #5a1420 0 2px, #2a0a12 2px 8px); border-left: 2px solid #a33040; } /* ce qui ne reviendra pas */
-.k-jauge > b { position: absolute; left: 0; right: 0; top: -1px; z-index: 1; text-align: center; font: var(--t-nombre)/18px var(--f-titre); color: #fff; text-shadow: var(--contour); }
+.k-jauge > b { position: absolute; left: 0; right: 0; top: 0; z-index: 1; width: max-content; max-width: calc(100% - 12px); height: 16px; margin: 0 auto; padding: 0 6px; font: var(--t-nombre)/16px var(--f-titre); white-space: nowrap; color: #fff; text-shadow: var(--contour); background: #07060a90; } /* un voile sombre sous le mot : lisible sur la braise, sans cacher où s'arrête la jauge */
 
 /* ============================================================ socle de catalyseur, pastilles, étiquettes, plaques de nom */
 .k-socle { position: relative; isolation: isolate; display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; align-items: center; justify-items: center; flex: none; align-self: stretch; column-gap: 2px; width: 84px; min-height: 64px; padding: 0 0 2px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; font-size: var(--t-mini); line-height: 16px; color: var(--encre-2); }

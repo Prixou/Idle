@@ -11,7 +11,7 @@
   const TEINTES = [['#7a2f14', '#c4602a', '#f09a54', '#ffd9a0'], ['#3c4256', '#717a92', '#aab4c8', '#eef4ff'], ['#5c6884', '#a2b2cc', '#dde8f6', '#ffffff'], ['#125c54', '#26a08a', '#70e0bc', '#dcfff0'], ['#2a1648', '#5a34a0', '#9a68e8', '#e4ccff'], ['#7a4a10', '#d8962a', '#ffd25c', '#fff8d0'], ['#44607c', '#86aecb', '#cfe9f8', '#ffffff'], ['#7c1c1c', '#cc4630', '#ff8e5a', '#ffe0b8'], ['#0e2440', '#24568c', '#58a4d8', '#d4f4ff'], ['#6c1c5c', '#c84a94', '#ff94b8', '#ffe8c8']];
   (function matieres() {
     const c = doc.createElement('canvas'); c.width = 32; c.height = 8; const x = c.getContext('2d'), h = J.rng(41), bruit = Array.from({ length: 256 }, h), l = [];
-    TEINTES.forEach((t, i) => { for (let a = 0; a < 32; a++) for (let b = 0; b < 8; b++) { const f = (a + b * 2) % 16, n = bruit[(b >> 1) * 16 + (a >> 1)]; x.fillStyle = b === 0 ? t[2] : b > 6 ? t[0] : f === 3 && n > 0.35 ? t[3] : f > 1 && f < 6 ? t[2] : n > 0.86 ? t[0] : t[1]; x.fillRect(a, b, 1, 1); } l.push(`[data-m="${i}"]{--t:url(${c.toDataURL()});--b:${t[3]}}`); });
+    TEINTES.forEach((t, i) => { for (let a = 0; a < 32; a++) for (let b = 0; b < 8; b++) { const f = (a + b * 2) % 16, n = bruit[(b >> 1) * 16 + (a >> 1)]; x.fillStyle = b === 0 ? t[2] : b > 6 ? t[0] : f === 3 && n > 0.35 ? t[3] : f > 1 && f < 6 ? t[2] : n > 0.86 ? t[0] : t[1]; x.fillRect(a, b, 1, 1); } l.push(`[data-m="${i}"]{--t:${KIT.css(c)};--b:${t[3]}}`); });
     const st = doc.createElement('style'); st.textContent = l.join(''); doc.head.append(st);
   })();
   const matiere = (t) => (t < 10 ? t : 6 + ((t - 6) % 4));
@@ -24,7 +24,7 @@
   const equipe = (n) => (n ? `${UI.n(n)}${NB}mineur${n > 1 ? 's' : ''}` : 'Aucun mineur');
   function mot(s, t, f) {
     if (!f.n) return 'Personne ne creuse ici. À part toi.'; if (f.plein) return '<b class="mi-alerte">Réserve pleine</b> : les mineurs soufflent.';
-    const p = pris(s, t), net = f.d - p; return net <= f.d * 0.05 ? `Les apprentis prennent tout : ${parMin(p)}/min.` : `Pleine dans ${UI.duree((f.r - f.a) / net)}${p > 0.005 ? ', apprentis servis' : ''}.`;
+    const p = pris(s, t), net = f.d - p; return net <= f.d * 0.05 ? `Les apprentis prennent tout\u00a0: ${parMin(p)}/min.` : `Pleine dans ${UI.duree((f.r - f.a) / net)}${p > 0.005 ? ', apprentis servis' : ''}.`;
   }
   /* le métal que l'on pioche : grande carte, en tête */
   function grande(s, t) {

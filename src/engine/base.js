@@ -73,7 +73,7 @@
   J.nomPlan = (slot, famille, t) => { const l = D.noms[slot === 'arme' ? famille : slot], n = l[t < l.length ? t : (t - 6) % l.length]; return { nom: n[0], g: n[1], p: !!n[2], complet: `${n[0]} ${J.metal(t).de}` }; };
   J.nomObjet = (o) => (o.nom ? o.nom : J.nomPlan(o.slot, o.famille, o.t).complet);
   J.valeurEclats = (o) => (o.t + 1) * R.eclatsQ[o.q];
-  J.jour = (s) => 1 + Math.floor((s.vu - s.cree) / 86400000);
+  J.jour = (s) => 1 + Math.max(0, Math.floor((s.vu - s.cree) / 86400000)); // l'horloge du téléphone peut reculer
 
   // ------------------------------------------------------------------ niveaux et bonus
   J.niveau = (s) => 1 + Math.floor(Math.sqrt(s.xp / R.xpNiveau));

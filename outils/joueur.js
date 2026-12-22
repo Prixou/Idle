@@ -21,7 +21,7 @@ const DANS = () => { // ce qui tourne dans la page
   const moins = (l, quoi) => l.slice().sort((a, b) => (R.essais.get(quoi + '|' + dit(a.e)) || 0) - (R.essais.get(quoi + '|' + dit(b.e)) || 0))[0];
   R.suivant = () => {
     const s = UI.s, E = UI.etat, A = app(), M = A.querySelector('.k-modale:not(.sort)'); let l;
-    if (M) { l = boutons(M, 'button'); return l.length ? geste(l[l.length - 1], 'fenêtre') : { quoi: 'fenêtre', x: innerWidth / 2, y: innerHeight / 2 }; }
+    if (M) { l = boutons(M, 'button'); return l.length ? geste(l[l.length - 1], 'fenêtre « ' + M.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) + ' »') : { quoi: 'fenêtre', x: innerWidth / 2, y: innerHeight / 2 }; }
     const f = E.feuilles[E.feuilles.length - 1]; if (f) { R.feuille = (R.feuille || 0) + 1; l = boutons(f.el, '.k-btn--chaud, .k-btn--holo'); if (R.feuille < 5 && l.length) return geste(l[0], 'feuille ' + f.nom); l = boutons(f.el, '.k-btn:not(.k-btn--nu):not(.k-btn--danger), .k-option, .k-carte[data-act]'); if (R.feuille < 4 && l.length) return geste(moins(l, 'feuille ' + f.nom), 'feuille ' + f.nom); R.feuille = 0; UI.fermer(); return { quoi: 'ferme ' + f.nom }; } R.feuille = 0;
     const m = E.mode; if (m) {
       const Z = A.querySelector('.j-mode'); if (m.nom === 'recit' || m.nom === 'titre') { const p = A.getBoundingClientRect(); l = boutons(Z, '.k-btn--chaud'); return l.length ? geste(l[0], m.nom) : { quoi: m.nom, x: p.left + p.width / 2, y: p.top + p.height * .75, vite: 1 }; }
@@ -31,8 +31,9 @@ const DANS = () => { // ce qui tourne dans la page
     }
     const g = UI.guide(), id = g ? g.id + JSON.stringify(g.plan || g.objet || g.k || '') : '-', ec = [...A.querySelectorAll('.j-guide')].map((e) => ({ e, p: vu(e) }))[0]; if (id !== R.id) { R.id = id; R.pas = 0; } R.pas++; const P = A.querySelector('.k-panneau'), Q = A.querySelector('.k-quai');
     const aide = boutons(P, '.j-aide')[0]; if (aide && R.pas > 2) return geste(aide, 'aide'); if (R.pas === 1 || R.pas % 9 === 0) return ec && ec.p ? geste(ec, 'fil rouge') : { quoi: '' };
+    if (g && g.id === 'regarde' && E.lieu === 'aventure') { const z = A.querySelector('.k-scene').getBoundingClientRect(); return { quoi: 'étincelle', x: z.left + z.width * .7, y: z.top + z.height * .72 }; }
     if (g && g.id === 'scelle') { l = boutons(A, '.fo-scelle.is-pret'); if (l.length) return geste(l[0], 'brise'); }
-    if (g && ['cuivre', 'manque'].includes(g.id)) { if (E.lieu === 'mine') { const z = A.querySelector('.k-scene').getBoundingClientRect(); return { quoi: 'pioche', x: z.left + z.width * .5, y: z.top + z.height * .72, tenir: 1800 }; } l = boutons(P, '[data-tenir=piocher]'); if (l.length) return geste(l[0], 'tient', { tenir: 1500 }); }
+    if (g && (['cuivre', 'manque'].includes(g.id) || g.id === 'vendre' && g.manque)) { if (E.lieu === 'mine') { const z = A.querySelector('.k-scene').getBoundingClientRect(); return { quoi: 'pioche', x: z.left + z.width * .5, y: z.top + z.height * .72, tenir: 1800 }; } l = boutons(P, '[data-tenir=piocher]').concat(boutons(Q, '[data-tenir=piocher]')); if (l.length) return geste(l[0], 'tient', { tenir: 1500 }); }
     l = boutons(Q, '.k-btn--chaud').concat(boutons(P, '.k-btn--chaud, .is-payable, .is-pret[data-act], [data-maintien]')); if (l.length && R.pas % 9 < 5) return geste(l[0], 'principal'); if (g && ['tout-tourne', 'preparer', 'boss', 'forger'].includes(g.id) && R.pas % 3) return { quoi: '', dort: 600 };
     l = boutons(P, '.k-btn:not(.k-btn--danger), [data-tenir], .k-metal').concat(boutons(Q, '.k-btn')); return l.length ? geste(moins(l, 'essaie'), 'essaie') : { quoi: '', dort: 500 };
   };

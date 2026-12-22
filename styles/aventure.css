@@ -30,16 +30,20 @@
 .av-cache { display: grid; place-items: center; width: 56px; height: 56px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; } .av-cache > .ico { filter: brightness(0) drop-shadow(0 -2px 0 #6e1420); }
 
 /* l'affiche de prime */
-.av-affiche { padding: 14px 16px 16px; display: grid; gap: 8px; }
-.av-haut { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: center; } .av-haut h2 { font: var(--t-titre)/28px var(--f-titre); color: #5e0e14; } .av-titre { margin-top: 2px; font-size: var(--t-petit); line-height: 18px; color: var(--encre-papier-2); }
+.av-affiche { padding: 12px 16px 16px; display: grid; gap: 8px; }
+.av-haut { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: start; } .av-haut h2 { font: var(--t-titre)/28px var(--f-titre); color: #5e0e14; } .av-titre { font-size: var(--t-petit); line-height: 18px; color: var(--encre-papier-2); }
 .av-portrait { position: relative; display: grid; place-items: center; width: 104px; height: 104px; background: repeating-linear-gradient(0deg, #3a0c16 0 2px, #2a0a12 2px 4px); box-shadow: inset 0 0 0 2px #07060a, inset 0 0 0 4px #8a5219, inset 0 0 0 6px #24100c; }
-.av-faille { display: flex; align-items: center; gap: 6px; margin-top: 6px; line-height: 18px; } .av-faille.is-bonne { color: #1c5a2c; }
-.av-pret { display: flex; align-items: center; justify-content: space-between; min-height: 36px; } .av-pret > b { font: var(--t-titre)/28px var(--f-titre); }
-.av-mot { padding: 2px 12px 4px; border: 2px solid transparent; border-image: var(--cadre-tampon) 8 / 16px repeat; font: var(--t-titre)/28px var(--f-titre); color: #8f141c; animation: k-frappe .2s steps(4) both; }
+.av-faille { display: flex; align-items: center; gap: 6px; line-height: 18px; } .av-faille.is-bonne { color: #1c5a2c; }
+.av-haut .av-pret { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 36px; margin: 2px 0; } .av-pret > b { font: var(--t-nombre)/20px var(--f-titre); }
+.av-mot { padding: 2px 12px 4px; border: 2px solid transparent; border-image: var(--cadre-tampon) 8 / 16px repeat; font: var(--t-nombre)/20px var(--f-titre); white-space: nowrap; color: #8f141c; animation: k-frappe .2s steps(4) both; }
 .av-jauge--sang { --t: var(--tex-sang); --b: #ffd9c0; } .av-jauge--vert { --t: var(--tex-pv); --b: #f4ffd8; } .av-jauge s { position: absolute; top: 0; bottom: 0; width: 2px; background: #07060a; }
 .av-signature { font-size: var(--t-petit); line-height: 18px; color: var(--encre-papier-2); } .av-cicatrice { display: flex; gap: 6px; align-items: center; font-size: var(--t-petit); line-height: 18px; color: #8f141c; }
 .av-conseils { display: grid; gap: 6px; } .av-conseil { width: 100%; justify-content: flex-start; text-align: left; } .av-conseil > span { flex: 1; min-width: 0; line-height: 18px; } .av-conseil small { font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); } .av-conseil > b { font: var(--t-nombre)/18px var(--f-titre); }
 .av-prime { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-top: 8px; border-top: 2px solid #a97e50; } .av-prime > span { display: inline-flex; align-items: center; gap: 4px; font: var(--t-nombre)/24px var(--f-titre); } .av-prime > b { color: var(--encre-papier-2); font-weight: 400; }
+
+/* un plan arraché : une étiquette clouée sur la scène, cinq secondes */
+.av-trouve { position: absolute; left: 8px; top: 50px; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 16px); min-height: 58px; padding: 5px 16px 5px 8px; text-align: left; animation: av-cloue .28s steps(5) both; } .av-trouve:active { transform: translateY(2px); } .av-trouve small { display: block; font-size: var(--t-petit); line-height: 16px; color: var(--encre-papier-2); } .av-trouve b { font: var(--t-nombre)/20px var(--f-titre); }
+@keyframes av-cloue { 0% { transform: translateY(-40px); opacity: 0; } 70% { transform: translateY(4px); opacity: 1; } }
 
 /* la compagnie */
 .av-equipe { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .av-ami { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 8px; align-items: center; padding: 2px 4px 6px; text-align: left; } .av-ami:active { transform: translateY(2px); }

@@ -70,3 +70,16 @@
 .fr-corps .k-props small { display: block; color: var(--encre-2); } .fr-corps .k-props li > span { line-height: 18px; }
 .fr-cotes.is-peu .k-btn--pile { flex-direction: row; min-height: 48px; gap: 8px; font-size: var(--t-corps); }
 .fr-dons:has([aria-checked=true]) .fr-don[aria-checked=false] { filter: brightness(.72); }
+
+/* la scène se rétrécit d'un coup : la toile est déjà à sa taille, une glissade montrerait du noir au-dessus */
+.j-app[data-mode=frappe]:has(.fr-defile) .k-scene { transition: none; }
+
+/* le bilan d'une pièce à runes : les chiffres sur une ligne, les runes côte à côte */
+.fr-chiffres { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; } .fr-chiffres li { display: grid; justify-items: center; align-content: center; padding: 2px 2px 4px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; }
+.fr-chiffres small { font-size: var(--t-mini); line-height: 14px; color: var(--encre-2); } .fr-chiffres b { display: flex; align-items: center; gap: 4px; font: var(--t-nombre)/18px var(--f-titre); } .fr-chiffres .k-ecart { line-height: 16px; }
+.fr-defile:has(.fr-chiffres) .k-props:has(li + li) { grid-template-columns: 1fr 1fr; gap: 4px 8px; } .fr-defile:has(.fr-chiffres) .k-props li { align-items: flex-start; } .fr-defile:has(.fr-chiffres) .k-props small { line-height: 15px; }
+
+/* le renfort : la suite, sous le verdict */
+.fr-autre { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px 6px 6px; font: var(--t-nombre)/18px var(--f-titre); }
+.fr-cotes.is-peu .k-btn--pile > span { line-height: 16px; text-align: left; } .fr-defile:has(.fr-chiffres) { gap: 5px; } .fr-defile:has(.fr-chiffres) .k-pouvoir { padding: 2px 8px 6px; line-height: 16px; } .fr-defile:has(.fr-chiffres) .k-pouvoir h3 .ico { margin: -4px 0; }
+@media (max-height: 619px) { .fr-chiffres small { display: none; } }

@@ -24,7 +24,7 @@
   /* le plan choisi, toujours possible à montrer */
   function plan(s) {
     const e = E(); let p = e.plan;
-    if (!p) { const d = s.dernierPlan || { slot: 'arme', famille: 'lame', t: 0 }; let t = Math.min(d.t, s.chasse.zoneMax); while (t > 0 && !s.plans[d.slot + t]) t--; p = e.plan = { slot: d.slot, famille: d.famille, t, cat: null, ardent: false }; }
+    if (!p) { const g = J.dette.reste(s) && !enCours(s) && UI.guide(), d = (g && g.plan) || s.dernierPlan || { slot: 'arme', famille: 'lame', t: 0 }; let t = Math.min(d.t, s.chasse.zoneMax); while (t > 0 && !s.plans[d.slot + t]) t--; p = e.plan = { slot: d.slot, famille: d.famille, t, cat: null, ardent: false }; }
     if (p.slot === 'arme' && !s.familles[p.famille]) p.famille = familles(s)[0] || 'lame'; if (p.cat === undefined) p.cat = null;
     if (p.cat != null && (!s.classe || !D.runes[D.catalyseurs[p.cat]].sur.includes(p.slot))) p.cat = null; if (p.ardent && s.ardents < 1) p.ardent = false;
     return p;
@@ -106,8 +106,9 @@
   function enclume(s) {
     if (nu(s)) return debut(s); const p = plan(s), d = dagueLibre(s);
     if (d) return `<section class="k-plaque k-plaque--rivets fo-debut">${UI.vitrine(d, 96)}<div class="fo-debut__txt"><h2 class="k-titre">${UI.nomObjet(d)}</h2><p>Ta première pièce. Elle ne servira à rien posée là.</p></div></section>${dette(s)}`;
-    const ai = aideDe(s); return `${ai ? UI.aide(ai) : ''}${cartes(s)}${dette(s)}<section class="k-plaque fo-plan${E().repere === 'forger' ? ' is-repere' : ''}" data-k="plan">${ratelier(s, p, 'piece')}${lingots(s, p, 'metal', J.dette.reste(s) === 0)}${fiche(s, p)}${s.forges >= 3 && !ferme(s, p.t) && s.plans[p.slot + p.t] ? echelle(s, p) : ''}${guigne(s)}</section>`;
+    const ai = !court() && aideDe(s); return `${ai ? UI.aide(ai) : ''}${cartes(s)}${dette(s)}<section class="k-plaque fo-plan${E().repere === 'forger' ? ' is-repere' : ''}" data-k="plan">${ratelier(s, p, 'piece')}${lingots(s, p, 'metal', J.dette.reste(s) === 0)}${fiche(s, p)}${s.forges >= 3 && !ferme(s, p.t) && s.plans[p.slot + p.t] ? echelle(s, p) : ''}${guigne(s)}</section>`;
   }
+  const court = () => root.innerHeight < 700; // écran court : le conseil se pose sur la scène, et la fiche de la pièce reste sous les yeux
   /* le conseil du moment : un seul à la fois, et jamais avant qu'il serve */
   function aideDe(s) {
     const vu = (id) => UI.reglages.vus['aide-' + id];
@@ -138,21 +139,22 @@
     if (!F.connu(s, p.slot, p.famille, p.t)) return `<p class="fo-raison" data-k="r">${UI.ico('parchemin', 24)}<span>${UI.texte('raisons.plan')}</span></p><div class="k-ligne" data-k="l">${UI.btn('Chercher le plan', { act: 'chasser', d: { z: p.t }, cls: 'k-btn--large', ico: 'nav-aventure' })}</div>`;
     const e = E(), serie = F.peutSerie(s, p); if (!serie) e.lot = 1; const lot = e.lot, plein = s.objets.length >= R.sac, max = permis(s, p), n = lot > 1 ? Math.max(1, Math.min(lot, max)) : 1, off = plein || F.manque(s, lot > 1 ? { slot: p.slot, famille: p.famille, t: p.t, cat: null } : p).length > 0;
     const c = s.classe, m = c ? J.ardents.max(s) : 0;
-    return `${off ? '' : braises}${plein ? `<p class="fo-raison" data-k="r">${UI.ico('sac', 24)}<span>${UI.texte('raisons.sac')}</span>${UI.btn('Trier', { act: 'trier', cls: 'k-btn--petit' })}</p>` : cout(s, p, off ? lot : n)}<div class="k-ligne fo-frappe" data-k="l">
+    const ml = off && !plein ? F.manque(s, lot > 1 ? { slot: p.slot, famille: p.famille, t: p.t, cat: null } : p) : [], pioche = ml.length === 1 && ml[0].type === 'minerai', seul = pioche && F.cout(p.slot, p.t).composants + F.cout(p.slot, p.t).noyaux === 0 && p.cat == null; // il ne manque que du minerai : le grand bouton devient la pioche
+    return `${off ? '' : braises}${plein ? `<p class="fo-raison" data-k="r">${UI.ico('sac', 24)}<span>${UI.texte('raisons.sac')}</span>${UI.btn('Trier', { act: 'trier', cls: 'k-btn--petit' })}</p>` : seul ? '' : cout(s, p, off ? lot : n)}<div class="k-ligne fo-frappe" data-k="l">
       ${c ? `<button class="k-socle fo-socle${p.cat != null ? ' is-choisi' : ''}" data-k="cat" data-act="catalyseur"${lot > 1 ? ' disabled' : ''} aria-label="Catalyseur : ${p.cat != null ? 'rune ' + UI.txt(D.runes[D.catalyseurs[p.cat]].nom) : 'aucun'}">${UI.ico(p.cat != null ? 'rune-' + D.catalyseurs[p.cat] : 'catalyseur', 32)}<span>Rune</span></button>
       <button class="k-socle fo-socle${p.ardent ? ' is-allume' : ''}" data-k="ard" data-act="ardent" role="switch" aria-checked="${!!p.ardent}"${s.ardents < 1 || lot > 1 ? ' disabled' : ''} aria-label="Lingot ardent, ${s.ardents} sur ${m}">${UI.ico(s.ardents ? 'ardent-' + Math.min(p.t, 9) : 'ardents', 32)}${s.ardents ? `<em>${s.ardents}</em>` : ''}<span>${s.ardents ? 'Ardent' : UI.duree(J.ardents.delai(s) - s.ardentT)}</span></button>` : ''}
-      ${UI.btn(lot > 1 ? `SÉRIE${NB}×${off ? lot : n}` : 'FORGER', { act: 'forger', d: { muet: '' }, off, cls: `k-btn--chaud k-btn--forge k-suite${lot > 1 ? ' fo-long' : ''}` })}
+      ${pioche ? UI.btn('PIOCHER', { tenir: 'piocher', d: { i: p.t, muet: '', k: 'pio' }, ico: 'minerai-' + Math.min(p.t, 9), icoT: 32, cls: 'k-btn--forge k-suite fo-pioche', sous: seul ? `${UI.n(Math.floor(ml[0].a))} sur ${UI.n(ml[0].besoin)} : garde le doigt` : 'garde le doigt' }) : UI.btn(lot > 1 ? `SÉRIE${NB}×${off ? lot : n}` : 'FORGER', { act: 'forger', d: { muet: '' }, off, cls: `k-btn--chaud k-btn--forge k-suite${lot > 1 ? ' fo-long' : ''}` })}
       ${serie ? `<button class="k-btn k-btn--pile fo-lot" data-k="lot" data-act="lot" aria-label="Forger en série : ${lot} à la fois"><span>×${lot}<small>Série</small></span></button>` : ''}</div>`;
   }
 
   // ================================================================== ATELIER
-  const consigne = (s, b) => (b.poste !== undefined ? `Avant-poste : ${UI.txt(J.zone(b.poste).nom)}` : b.plan && b.plan.slot ? 'Plan imposé' : 'Au mieux');
+  const consigne = (s, b) => (b.poste !== undefined ? UI.txt(J.zone(b.poste).nom) : b.plan && b.plan.slot ? 'Plan imposé' : 'Au mieux');
   function atelier(s) {
     const plan = A.repartir(s), rev = A.revenu(s), repere = E().repere, sec = Math.max(0, s.vogue || 0);
     const lignes = s.etablis.map((b, i) => {
       const x = plan.find((y) => y.i === i), c = A.cout(s, i), off = s.or < c, faim = x && x.f < 0.98, vite = x && x.d < 0.7;
       return `<div class="fo-etabli${repere === 'ameliorer' && E().i === i ? ' is-repere' : ''}" data-k="e${i}"><button class="k-case fo-tache" data-act="consigne" data-i="${i}" data-r="${b.poste !== undefined ? 1 : 0}" aria-label="Consigne de l’établi ${i + 1}">${x ? UI.icoPlan(x.p, 48) : UI.ico('minerai-0', 48)}<span class="fo-niv">${b.niv}</span></button>
-        <div><b>${x ? UI.nomPlan(x.p) : 'Il attend du minerai'}</b>${UI.jauge(x ? (vite ? 1 : b.av % 1) : 0, `k-jauge--s${vite ? ' is-vite' : ''}`)}<small class="${faim ? 't-rouge' : ''}">${faim ? `Manque de ${UI.txt(bas(J.metal(x.p.t).nom))}` : consigne(s, b)}</small></div>
+        <div><b>${x ? UI.nomPlan(x.p) : 'Il attend du minerai'}</b>${UI.jauge(x ? (vite ? 1 : b.av % 1) : 0, `k-jauge--s${vite ? ' is-vite' : ''}`)}<small class="${faim ? 't-rouge' : ''}">${faim ? `Manque ${UI.txt(J.metal(x.p.t).de)}` : consigne(s, b)}</small></div>
         <b class="fo-gain">${x ? (x.poste === undefined ? `+${UI.dec(x.g) === '0' || x.g < 10 ? UI.dec(x.g) : UI.n(x.g)}<small>or/s</small>` : `${x.d < 1 ? UI.dec(1 / x.d) : UI.dec(60 / x.d)}<small>${x.d < 1 ? 'par s' : 'par min'}</small>`) : ''}</b>
         ${UI.btn(`${UI.ico('hausse', 16)}`, { tenir: 'ameliorer', d: { i, muet: '' }, off, cls: 'fo-plus', sous: UI.n(c), aria: `Améliorer l’établi ${i + 1}, ${UI.n(c)} or` })}</div>`;
     }).join('');
@@ -183,17 +185,19 @@
       return `<button class="fo-etoile${n ? ' is-la' : ''}${peut ? ' is-prete' : ''}" data-k="${k}" data-act="noeud" data-id="${k}" style="left:${x - 26}px;top:${y - 26}px" aria-pressed="${e.noeud === k}" aria-label="${UI.txt(a.nom)}, niveau ${n}">${UI.ico(ico, 32)}${n ? `<em>${plein && a.max === 1 ? UI.ico('coche', 16) : n}</em>` : ''}<span>${UI.txt(a.nom)}</span></button>`;
     }).join('')}</section>`;
   }
+  const souffle = (s) => D.ordreArbre.some((k) => J.arb(s, k) < D.arbre[k].max && s.braises >= L.coutArbre(s, k)); // assez de braises pour une étoile
   function orvane(s) {
     const o = s.oeuvre, b = J.oeuvreBesoin(s), m = J.oeuvreMult(s), v = o.verse.slice(-3);
     return `${UI.aide('orvane')}<section class="k-plaque k-plaque--clous fo-oeuvre" data-k="oeuvre"><span class="fo-coeur"><span class="k-rayons"></span>${UI.ico('oeuvre', 96)}</span><div><h2 class="k-nombre">L’Œuvre inachevée</h2><div class="fo-force"><b class="k-grand">×${m < 1000 ? UI.dec(m, m < 10 ? 2 : 1) : UI.n(m)}</b><small>ta force</small>${v.length ? `<span class="fo-verse" role="img" aria-label="${o.verse.length} pièces versées">${o.verse.length > 3 ? `<small>+${o.verse.length - 3}</small>` : ''}${v.map((x, i) => `<span class="k-case" data-r="${x.q}" data-k="v${i}">${UI.icoPlan(x, 32)}</span>`).join('')}</span>` : ''}</div>${UI.jauge(o.points / b, 'k-jauge--etoile', `${UI.n(o.points)}/${UI.n(b)}`)}</div></section>
-      <div class="fo-braisier" data-k="br">${UI.ico('braises', 32)}<b class="k-nombre">${UI.n(s.braises)}</b><span>${s.braises === 1 ? 'braise' : 'braises'} à souffler sur une étoile</span></div>${constellation(s)}`;
+      <div class="fo-braisier" data-k="br">${UI.ico('braises', 32)}<b class="k-nombre">${UI.n(s.braises)}</b><span>${s.braises < 2 ? 'braise' : 'braises'} à souffler sur une étoile</span></div>${constellation(s)}`;
   }
   function quaiOrvane(s) {
     const k = E().noeud, a = k && D.arbre[k];
     if (a) { const n = J.arb(s, k), plein = n >= a.max, c = L.coutArbre(s, k), off = plein || s.braises < c; return `<div class="fo-detail" data-k="d${k}">${UI.ico(CIEL[k][3], 32)}<div><b>${UI.txt(a.nom)}${n ? ` <small>niveau ${n}</small>` : ''}</b><p>${UI.txt(a.texte)}</p></div><button class="k-btn k-btn--nu" data-act="noeud" data-id="${k}" aria-label="Fermer">${UI.ico('fermer', 24)}</button></div><div class="k-ligne" data-k="l">${UI.btn(plein ? 'Au plus haut' : 'Souffler', { act: 'souffler', d: { id: k, muet: '' }, off, cls: 'k-btn--chaud k-suite', sous: plein ? '' : `${UI.n(c)} braises${off ? `, il en manque ${UI.n(c - s.braises)}` : ''}` })}</div>`; }
-    if (!L.ouverte(s)) return `<p class="fo-raison" data-k="r">${UI.ico('cadenas', 24)}<span>Le feu d’Orvane se rouvre passé ${UI.txt(bas(J.zone(3).nom).replace(/^ruines/, 'les Ruines'))}.</span></p>`;
+    if (!L.ouverte(s)) return `<p class="fo-raison" data-k="r">${UI.ico('cadenas', 24)}<span>Bats encore le Colosse fendu : le feu d’Orvane se rouvrira.</span></p>`;
     const g = garde('gains', cleS(s) + s.chasse.zoneMax, () => L.gains(s));
-    return `${braises}<div class="k-ligne" data-k="l">${UI.btn('Rendre au feu', { act: 'renaitre', cls: 'k-btn--chaud k-suite', sous: `${g.objet ? `Œuvre +${UI.n(g.oeuvre)} · ` : ''}${UI.n(g.braises)} braises` })}</div>`;
+    const tot = s.vie > 1 && s.chasse.zoneMax <= (s.chasse.depart || 0); // rien de neuf depuis le dernier matin : on peut, mais on ne le conseille pas
+    return `${tot ? `<p class="fo-raison" data-k="r">${UI.ico('braises', 24)}<span>${souffle(s) ? 'D’abord, souffle tes braises sur une étoile.' : `Trop tôt. Bats un gardien de plus : +${R.lignee.braiseBoss} braises.`}</span></p>` : braises}<div class="k-ligne" data-k="l">${UI.btn('Rendre au feu', { act: 'renaitre', cls: `${tot ? '' : 'k-btn--chaud '}k-suite`, sous: `${g.objet ? `Œuvre +${UI.n(g.oeuvre)} · ` : ''}${UI.n(g.braises)} braises` })}</div>`;
   }
 
   // ================================================================== gestes
@@ -208,13 +212,15 @@
 
   UI.ecran('forge', {
     musique: 'forge', part: 0.28,
-    sections(s) { const a = J.acces(s), l = [['enclume', 'Enclume', s.exceptions.length]]; if (a.atelier) l.push(['atelier', 'Atelier', 0]); if (a.orvane) l.push(['orvane', 'Orvane', 0]); return l; },
+    sections(s) { const a = J.acces(s), l = [['enclume', 'Enclume', s.exceptions.length]]; if (a.atelier) l.push(['atelier', 'Atelier', 0]); if (a.orvane) l.push(['orvane', 'Orvane', souffle(s) ? 1 : 0]); return l; },
     scene: () => ({ nom: 'forge', params: {} }),
     rendre: (s, sec) => (sec === 'atelier' ? atelier(s) : sec === 'orvane' ? orvane(s) : enclume(s)),
+    sur(s, sec) { const ai = sec === 'enclume' && court() && !nu(s) && !dagueLibre(s) && aideDe(s); return ai ? `<div class="fo-conseil" data-k="c-${ai}">${UI.aide(ai)}</div>` : ''; },
     quai: (s, sec) => (sec === 'atelier' ? quaiAtelier(s) : sec === 'orvane' ? quaiOrvane(s) : quaiEnclume(s)),
     entrer(s, o) {
       const e = E(), g = o.guide; if (o.plan) { e.plan = { slot: o.plan.slot, famille: o.plan.famille || (o.plan.slot === 'arme' ? 'lame' : undefined), t: o.plan.t, cat: o.plan.cat == null ? null : o.plan.cat, ardent: !!o.plan.ardent }; e.lot = 1; e.commande = null; }
       if (o.commande != null) { e.commande = o.commande; const c = maCommande(s); if (c && !o.plan) e.plan = { slot: c.slot, famille: c.famille, t: c.t, cat: null, ardent: false }; if (c && c.rune && s.classe) { const z = D.catalyseurs.indexOf(c.rune); if (z >= 0 && e.plan.cat == null && J.lire(s.composants, z) >= D.catalyseurCout) e.plan.cat = z; } }
+      if (o.souffler) setTimeout(() => { const x = UI.app && UI.app.querySelector('.fo-braisier'); if (x) x.scrollIntoView({ block: 'start' }); }, 60); // au matin : les étoiles sous les yeux
       if (!g) return; if (g.id === 'ardent' && e.plan) e.plan.ardent = true;
       const r = { scelle: ['scelle', '.fo-dette'], exception: ['exception', '.fo-exception'], forger: ['forger', '.fo-plan'], ardent: ['forger', '.fo-plan'], manque: ['forger', '.fo-plan'], ameliorer: ['ameliorer', `[data-k=e${g.i}]`] }[g.id]; if (r) { repere(r[0], g.i); montre(r[1]); }
     },
@@ -226,12 +232,12 @@
       else if (k === 'ilan') { if (a.heros) UI.aller('heros', 'equipement'); } else if (k === 'foyer') { UI.aller('forge', 'enclume'); if (a.ardents && s.ardents >= 1 && !enCours(s)) { const p = plan(s); p.ardent = !p.ardent; UI.son('soufflet'); } else UI.son('soufflet', { vol: 0.5 }); }
       else if (k === 'enclume') { UI.aller('forge', 'enclume'); if (enCours(s)) UI.entrer('frappe', { reprise: true }); else if (!nu(s)) { repere('forger'); montre('.fo-plan'); UI.son('frappe', { vol: 0.4 }); } }
     },
-    evenement(e, s) { if (e.type === 'renaissance') { delete UI.etat.forge; } else if (e.type === 'piece' && UI.section() === 'atelier' && e.or && !e.poste) { const x = UI.app.querySelector(`[data-k=e${e.i}] .fo-gain`), t = performance.now(); if (x && t - (memo.gain || 0) > 700) { memo.gain = t; KIT.etincelles(x, { n: 4 }); } } },
+    evenement(e, s) { if (e.type === 'renaissance') { delete UI.etat.forge; } else if (e.type === 'forge:fini' && J.dette.reste(s) && E().commande == null) E().plan = null; /* les premières pièces : l'enclume propose d'elle-même celle du fil rouge */  else if (e.type === 'piece' && UI.section() === 'atelier' && e.or && !e.poste) { const x = UI.app.querySelector(`[data-k=e${e.i}] .fo-gain`), t = performance.now(); if (x && t - (memo.gain || 0) > 700) { memo.gain = t; KIT.etincelles(x, { n: 4 }); } } },
     actions: {
       piece(d) { const p = plan(UI.s), e = E(); p.slot = d.slot; p.famille = d.slot === 'arme' ? d.famille : undefined; e.lot = 1; const s = UI.s; if (!ferme(s, p.t) && !s.plans[p.slot + p.t]) { let t = p.t; while (t > 0 && !s.plans[p.slot + t]) t--; if (s.plans[p.slot + t] && !maCommande(s)) p.t = t; } },
       metal(d) { plan(UI.s).t = +d.t; E().lot = 1; E().tous = false; }, tous() { E().tous = true; },
       cran(d) { E().q = +d.q; },
-      piocher(d) { const s = UI.s, r = J.mine.piocher(s, +d.i), e = E(); if (!r.ok) return; e.coups = (e.coups || 0) + 1; UI.son('pioche', { vol: 0.6, pitch: 0.9 + (e.coups % 5) * 0.06 }); UI.vibre(8); gerbe(nu(s) ? '.fo-tas' : '.fo-cout li:first-child', { n: 5, couleurs: +d.i ? undefined : CUIVRE }); if (nu(s) && J.lire(s.minerai, 0) >= F.cout('arme', 0).minerai) UI.son('filon'); },
+      piocher(d) { const s = UI.s, r = J.mine.piocher(s, +d.i), e = E(); if (!r.ok) return; e.coups = (e.coups || 0) + 1; UI.son('pioche', { vol: 0.6, pitch: 0.9 + (e.coups % 5) * 0.06 }); UI.vibre(8); gerbe(nu(s) ? '.fo-tas' : '.fo-pioche .ico, .fo-cout li:first-child', { n: 5, couleurs: +d.i ? undefined : CUIVRE }); if (nu(s) && J.lire(s.minerai, 0) >= F.cout('arme', 0).minerai) UI.son('filon'); },
       forger(d, el) { const s = UI.s, e = E(), p = plan(s), c = maCommande(s); if (e.lot > 1 && F.peutSerie(s, p)) { if (UI.serie) UI.serie({ slot: p.slot, famille: p.famille, t: p.t, cat: null }, Math.min(e.lot, Math.max(1, permis(s, p))), el); return; } if (UI.forger) UI.forger(Object.assign({}, p), el, c ? c.id : undefined); },
       reprendre() { UI.entrer('frappe', { reprise: true }); },
       porter(d, el) { if (UI.tente(J.porter(UI.s, +d.id), el, 'equiper')) UI.vibre(20); },

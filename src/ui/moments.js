@@ -4,7 +4,16 @@
   'use strict';
   const UI = root.UI, J = root.Jeu, D = root.DATA, T = D.textes, KIT = root.KIT, E = UI.etat, NB = '\u00a0';
   const pair = (x) => Math.round(x / 2) * 2, parmi = (l) => l[Math.floor(Math.random() * l.length)], attendre = (ms) => new Promise((r) => setTimeout(r, UI.calme() ? Math.min(ms, 60) : ms));
-  const ouvre = (H) => pair(H - 170 * Math.max(1, UI.reglages.texte / 108));                                                             // la scène d'un dialogue : tout, sauf la boîte de texte
+  /* la scène d'un dialogue : tout, sauf la boîte de texte. La boîte est taillée pour la plus longue réplique de la scène : elle ne bouge pas, et une scène brève n'a pas un grand vide. */
+  let mesure = null; const boiteDe = (n, z) => (58 + 24 * n) * z + 16;
+  const ouvre = (H, p) => {
+    const z = UI.reglages.texte / 100; let n = 4;
+    if (p && p.lignes) {
+      const g = (mesure = mesure || root.document.createElement('canvas').getContext('2d')), L = (UI.app.clientWidth - 16) / z - 48; g.font = "18px 'Jersey 15'"; n = 2;
+      for (const l of p.lignes) { let k = 1, x = 0; for (const m of UI.fr(l.t).split(' ')) { const w = g.measureText(m + ' ').width; if (x + w > L) { k++; x = 0; } x += w; } n = Math.max(n, k); }
+    }
+    return pair(H - Math.min(H * 0.5, boiteDe(Math.min(6, n), z)));
+  };
 
   // ================================================================== une réplique : la boîte, le portrait, la machine à écrire
   // p.dit = { qui, hum, t }, p.n = son numéro (une boîte neuve à chaque numéro), p.ecrit = le texte est en train de s'écrire
@@ -14,7 +23,7 @@
     const l = p.dit; if (!l) return ''; const s = suite(p);
     if (l.qui === 'systeme') return `<div class="mo-bas" data-k="sys"><section class="k-holo mo-holo"><div class="k-holo__tete">SYSTÈME</div>${texte(p)}${s}</section></div>`;
     if (l.qui === 'recit') return `<div class="mo-bas" data-k="nar"><section class="k-papier mo-narre">${texte(p)}${s}</section></div>`;
-    return `<div class="mo-bas" data-k="dit"><section class="k-plaque mo-dit mo-dit--${l.qui === 'ilan' ? 'g' : 'd'}"><h2 class="k-nom" data-k="${l.qui}">${UI.nomGens(l.qui)}</h2>${texte(p)}${s}</section></div>`;
+    return `<div class="mo-bas" data-k="dit"><section class="k-plaque mo-dit mo-dit--${l.qui === 'ilan' ? 'g' : 'd'}"><h2 class="k-nom" data-k="${l.nom || l.qui}">${l.nom ? UI.txt(l.nom) : UI.nomGens(l.qui)}</h2>${texte(p)}${s}</section></div>`;
   }
   /* celui qui parle, en grand : Ilan à gauche, les autres en face */
   const portrait = (p, cls = '') => { const l = p.dit; return !l || l.qui === 'systeme' || l.qui === 'recit' ? '' : `<div class="mo-buste mo-buste--${l.qui === 'ilan' ? 'g' : 'd'} ${cls}" data-k="b-${l.qui}">${root.Portraits ? root.Portraits.img(l.qui, l.hum || 'neutre', 192) : UI.ico('?', 192)}</div>`; };
@@ -31,8 +40,9 @@
 
   // ================================================================== dialogues
   const LIEU = { forge: 'forge', 'forge-nuit': 'forge', comptoir: 'forge', cite: 'cite', galeries: 'mine', route: 'route', taniere: 'route', ruines: 'route', forteresse: 'route', nid: 'route' }, SOLENNEL = ['intro', 'lignee', 'oeuvre', 'fin', 'renaissance', 'eveil'];
+  let enRoute = false;                                                                              // Ilan part pour la première fois : on part avec lui
   function clore(p, vu) {                                                                          // fin d'une scène, lue ou passée
-    if (p.clos) return; p.clos = true; if (p.tape) p.tape.tout(); if (!p.relire) J.histoire.lire(UI.s, p.id); if (!p.suite) UI.sortir(); p.fini(vu);
+    if (p.clos) return; p.clos = true; if (p.tape) p.tape.tout(); if (!p.relire) { J.histoire.lire(UI.s, p.id); if (p.id === 'depart') enRoute = true; } if (!p.suite) UI.sortir(); p.fini(vu);
   }
   const partir = (s, p) => { delete UI.partage.recit; if (p.clos) return; p.clos = true; p.fini(false); }; // on a quitté sans finir : la scène attendra
   const montre = (p) => { const l = p.lignes[p.i]; dire(p, l); UI.partage.recit = { id: p.id, ligne: p.i, gens: p.gens, parle: l.qui, hum: l.hum || 'neutre' }; };
@@ -50,7 +60,7 @@
   /* tout ce qui attend d'être lu, d'une traite */
   async function lireTout() {
     const s = UI.s; let n = 0; while (UI.s === s && s.histoire.file.length && n++ < 12) { const id = s.histoire.file[0]; await UI.recit(id, { suite: true }); if (UI.s !== s || s.histoire.file[0] === id) break; J.histoire.verifier(s); }
-    if (E.mode && ['recit', 'eveil'].includes(E.mode.nom)) UI.sortir();
+    if (E.mode && ['recit', 'eveil'].includes(E.mode.nom)) UI.sortir(); if (enRoute) { enRoute = false; if (vu) vu.a.aventure = true; UI.aller('aventure'); }
   }
 
   // ================================================================== l'Éveil : cinq coups dans le noir
@@ -66,7 +76,7 @@
   const VERROUS = [2, 3, 4, 5], ecartes = [[16, 0], [-15, 3], [13, -4], [8, 5], [0, 0]];
   function temps(p) {
     const x = p.pas[p.k]; p.te = 0; const l = x.dit; if (l) UI.partage.recit = { id: 'eveil', ligne: x.i, gens: p.gens, parle: l.qui, hum: l.hum || 'neutre' };
-    if (x.g === 'coups') { dire(p, null); p.coup = 0; } else dire(p, l); if (x.g === 'verrous') p.leves = 0;
+    if (x.g === 'coups') { dire(p, null); p.coup = 0; UI.partage.recit = { id: 'eveil', ligne: p.pas[p.k + 1].i - 1, gens: p.gens, parle: 'recit', hum: 'neutre', coup: 0 }; } else dire(p, l); if (x.g === 'verrous') p.leves = 0;
     if (x.g === 'classe') { UI.son('q5', { delay: 0.25 }); UI.vibre([20, 60, 40]); } if (x.g === 'feu' && p.pas[p.k - 1].g !== 'feu') { UI.son('soufflet'); UI.son('frappe', { delay: 0.2, pitch: 0.7 }); }
   }
   function avance(p) { // la suite, ou la fin
@@ -81,8 +91,7 @@
     const juste = u < 0.12; rond(10, juste ? '#ffffff' : '#8fd3ff'); rond(11, juste ? '#ffd97a' : '#3f9bff'); rond(12 + u * 26, juste ? '#ffd97a' : '#dff6ff'); rond(13 + u * 26, juste ? '#ff9c2e' : '#3f9bff');
   }
   function cogner(p) { // chaque coup est bon, puisqu'aucun ne l'est. Et chacun éclaire un peu plus la pièce.
-    const l = p.pas[p.k].mots; if (p.coup >= l.length || p.te - (p.dernier || 0) < 0.32) return; const V = UI.vue && UI.vue.courante, N = root.RIG && root.RIG.ROOM && root.RIG.ROOM.NOIRE, e = ecartes[p.coup % 5]; p.dernier = p.te; p.coup++; const fin = p.coup === l.length, k = p.coup;
-    if (V && V.at && N) { const X = N.x + V.ox + e[0], Y = N.top + V.oy, B = root.RIG.BLEU, q = V.gens && V.gens.ilan; V.niveau = Math.round((5 * k) / l.length); V.at.flash = fin ? 1.8 : 0.5 + k * 0.14; if (q) q.play('forge', { t: 0.5 }); V.fx.star(X, Y, fin ? 34 : 7 + k * 2, B, { life: fin ? 0.22 : 0.12 }); V.fx.sparks(X, Y, fin ? 80 : 10 + k * 7, B, { spread: 1.5, v0: 40, v1: fin ? 280 : 90 + k * 26, life: fin ? 1.4 : 0.7, g: 200 }); V.secouer(fin ? 8 : 1 + k * 0.6); if (fin) { V.arret(0.16); V.eclair(1, '#c8ecff'); V.fx.ring(X, Y, 120, B, { life: 1.1, th: 0.04 }); } }
+    const l = p.pas[p.k].mots; if (p.coup >= l.length || p.te - (p.dernier || 0) < 0.32) return; p.dernier = p.te; p.coup++; const fin = p.coup === l.length, k = p.coup; UI.partage.recit.coup = Math.round((5 * k) / l.length); // la scène fait le reste
     UI.son(fin ? 'parfait' : 'rate', { pitch: fin ? 0.6 : 0.8 + k * 0.05 }); if (fin) { UI.son('systeme', { delay: 0.35 }); UI.son('q4', { delay: 0.2, pitch: 0.6 }); } UI.vibre(fin ? [40, 60, 80] : 20); p.sonne = fin ? p.te : 0; UI.rendre();
   }
   const holo = (cle, html, cls = '') => `<div class="mo-haut" data-k="${cle}"><section class="k-holo ${cls}">${html}</section></div>`;
@@ -129,12 +138,12 @@
   // ================================================================== annonces du SYSTÈME : tout ce qui tombe ensemble tient dans une seule fenêtre
   let lot = [], lotT = 0, occupe = false, tait = {}, vu = null; const LIEUX = {
     aventure: ['nav-aventure', 'Aventure', 'Dehors, il y a des monstres. Et de quoi forger mieux.'], cite: ['nav-cite', 'Cité', 'On y a besoin d’un forgeron. Discret, si possible.'], mine: ['nav-mine', 'Mine', 'Un mineur creuse déjà. Il siffle.'],
-    compagnie: ['equipe', 'Compagnie', 'Quelqu’un veut bien se battre à côté de toi.'], classement: ['duel', 'Classement', 'Tu es dernier. C’est un début.'], chantiers: ['bat-fourneau', 'Chantiers', 'Six bâtiments à relever. Aucun ne se relèvera seul.'], orvane: ['oeuvre', 'L’Œuvre d’Orvane', 'Inachevée depuis mille ans. Elle a faim.'] };
+    compagnie: ['equipe', 'Compagnie', 'Quelqu’un veut bien se battre à côté de toi.'], classement: ['duel', 'Classement', 'Tu es dernier. Il y a de la marge.'], chantiers: ['bat-fourneau', 'Chantiers', 'Six bâtiments à relever. Aucun ne se relèvera seul.'], orvane: ['oeuvre', 'L’Œuvre d’Orvane', 'Inachevée depuis mille ans. Elle a faim.'] };
   const noter = (x) => { lot.push(x); lotT = performance.now(); };
   const ANNONCES = {
     titre: (e) => { const x = T.titres[e.id]; if (!x || tait['titre:' + e.id]) return; noter({ p: 3, msg: 'Titre accordé.', petit: 'etoile', nom: x.nom, sous: x.texte, val: `<small>Talent</small>+1`, lignes: [['marteau', 'Talent', '+1'], ['puissance', 'Force', '+0,5' + NB + '%']] }); },
     rang: (e) => { if (e.perdu || !e.rival) return; noter({ p: 6, msg: 'Classement corrigé.', gens: e.rival.id, petit: 'duel', nom: 'Rang ' + e.rang, sous: `${e.rival.nom} recule d’une case.` }); },
-    objectif: (e) => { const x = T.objectifs[e.id], o = J.histoire.objectif(UI.s), y = o && o.id !== e.id && T.objectifs[o.id], l = [e.or ? ['or', 'Or', '+' + UI.n(e.or)] : 0, e.eclats ? ['eclats', 'Éclats', '+' + UI.n(e.eclats)] : 0].filter(Boolean); if (x) noter({ p: 4, msg: 'Objectif accompli.', petit: 'parchemin', nom: x.titre, sous: '', val: l.map((v) => UI.ico(v[0], 16) + v[2]).join(' '), lignes: l, note: y ? `Ensuite : ${y.titre}.` : '' }); },
+    objectif: (e) => { if (e.id === 'marteau') return; const x = T.objectifs[e.id], o = J.histoire.objectif(UI.s), y = o && o.id !== e.id && T.objectifs[o.id], l = [e.or ? ['or', 'Or', '+' + UI.n(e.or)] : 0, e.eclats ? ['eclats', 'Éclats', '+' + UI.n(e.eclats)] : 0].filter(Boolean); if (x) noter({ p: 4, msg: 'Objectif accompli.', petit: 'parchemin', nom: x.titre, sous: '', val: l.map((v) => UI.ico(v[0], 16) + v[2]).join(' '), lignes: l, note: y ? `Ensuite : ${y.titre}.` : '' }); },
     recette: (e) => {
       const s = UI.s; if (e.famille) { const f = D.familles[e.famille]; noter({ p: 5, msg: 'Famille d’armes découverte.', petit: e.famille + '-' + Math.min(9, s.chasse.zone), nom: f.pluriel, sous: f.resume }); return; }
       const m = /^(\D+)(\d+)$/.exec(e.plan || ''); if (!m) return; const t = +m[2], n = J.nomPlan(m[1], 'lame', t).complet; if (Object.keys(s.plans).filter((k) => /\d+$/.exec(k)[0] === m[2]).length === 1) noter({ p: 7, msg: 'Nouveau métal.', petit: 'lingot-' + Math.min(9, t), nom: J.metal(t).nom, sous: `Premier plan : ${n.charAt(0).toLowerCase() + n.slice(1)}.`, metal: t }); else if (!E.mode && E.lieu !== 'aventure') UI.avis(UI.txt(`Plan trouvé : ${n.charAt(0).toLowerCase() + n.slice(1)}`), `${m[1] === 'arme' ? 'lame' : m[1]}-${Math.min(9, t)}`);
@@ -168,7 +177,7 @@
     if (petits.length) lignes.push(large('mo-petits', petits.map(([i, n, l]) => `<span>${UI.ico(i, 24)}<small>${l}</small><b>${UI.n(n)}</b></span>`))); if (!lignes.length) lignes.push([UI.ico('sablier', 32), 'Rien n’a bougé', 'pas même la poussière', '']);
     UI.son('quete'); KIT.absence({ hote: UI.app, duree: UI.duree(r.duree), gains: lignes, bouton: lignes[0][1] !== 'Rien n’a bougé' ? 'Encaisser' : 'Reprendre' }).then(() => { UI.son('piece'); UI.rendre(); ok(); });
     const m = [...UI.app.querySelectorAll('.k-registre')].pop(); if (!m) return; m.classList.add('mo-retour'); const id = qui.toLowerCase(); m.querySelector('.k-tampon').after(UI.cree(`<div class="mo-mot">${UI.visage(id, 'sourire', 64, 'k-portrait--s')}<p><b>${UI.txt(qui)}</b>${UI.txt(mot)}</p></div>`));
-    const ul = m.querySelector('ul'); if (r.plein) ul.after(UI.cree(`<p class="mo-plein">${UI.ico('sablier', 16)}<span>Au bout de ${UI.duree(r.compte)}, tout était plein. La forge en a profité pour souffler.</span></p>`)); const li = [...ul.children]; li.forEach((e, i) => { e.style.animationDelay = (0.35 + i * 0.16).toFixed(2) + 's'; if (e.querySelector('.mo-mat, .mo-petits')) e.className = 'mo-li-mat'; });
+    const ul = m.querySelector('ul'); if (r.plein) ul.after(UI.cree(`<p class="mo-plein">${UI.ico('sablier', 16)}<span>Au bout de ${UI.duree(r.compte)}, tout était plein. La forge en a profité pour souffler.</span></p>`)); const suite = () => m.classList.toggle('a-suite', ul.scrollHeight - ul.clientHeight - ul.scrollTop > 6); ul.after(UI.cree(`<i class="mo-encore" aria-hidden="true">${KIT.ico('chevron-b')}</i>`)); ul.addEventListener('scroll', suite, { passive: true }); requestAnimationFrame(suite); const li = [...ul.children]; li.forEach((e, i) => { e.style.animationDelay = (0.35 + i * 0.16).toFixed(2) + 's'; if (e.querySelector('.mo-mat, .mo-petits')) e.className = 'mo-li-mat'; });
     if (!UI.calme()) li.forEach((e, i) => setTimeout(() => { if (e.isConnected && !m.classList.contains('is-tout')) UI.son('piece', { pitch: 0.9 + i * 0.06, vol: 0.4 }); }, 380 + i * 160)); m.closest('.k-modale').addEventListener('pointerdown', () => m.classList.add('is-tout'), { once: true });
   });
 
@@ -190,7 +199,7 @@
         <div class="k-brulure">${UI.btn('Rallumer', { act: 'rallumer', cls: 'k-btn--chaud k-btn--forge k-btn--large' })}</div></section>`;
     },
     image: (dt, t, s, p) => { p.t += dt * 1000; if (p.etape === 'matin') UI.partage.heure = 7; else UI.partage.frappe = { t: 0, anneaux: [] }; if (p.etape === 'fond' && p.t > 400 + p.sons * 170 && p.sons < p.choses.length) { p.sons++; UI.son('fonte', { vol: 0.3, pitch: 0.8 + p.sons * 0.04 }); } if (DUREES[p.etape] && p.t > (UI.calme() ? 900 : DUREES[p.etape])) etape(p, APRES[p.etape]); },
-    pointe: (ev, s, p) => { if (APRES[p.etape] && p.t > 250) etape(p, APRES[p.etape]); }, actions: { rallumer: () => { UI.son('soufflet'); UI.aller('forge', 'enclume'); } },
+    pointe: (ev, s, p) => { if (APRES[p.etape] && p.t > 250) etape(p, APRES[p.etape]); }, actions: { rallumer: () => { const s = UI.s; UI.son('soufflet'); if (J.acces(s).orvane && D.ordreArbre.some((k) => J.arb(s, k) < D.arbre[k].max && s.braises >= J.lignee.coutArbre(s, k))) UI.aller('forge', 'orvane', { souffler: true }); /* des braises en main : on les souffle d'abord */ else UI.aller('forge', 'enclume'); } },
   });
   UI.renaitre = (o = {}) => new Promise((ok) => {
     const s = UI.s, g = J.lignee.gains(s), porte = J.portes(s), choses = porte.filter((x) => x !== g.objet).map((x) => UI.icoObjet(x, 64)), av = s.oeuvre.points / J.oeuvreBesoin(s), pour = g.objet ? { nom: UI.nomObjet(g.objet), ico: UI.icoObjet(g.objet, 96) } : null;
@@ -228,8 +237,9 @@
   });
   const avant = UI.apresPrise; UI.apresPrise = (s) => { if (avant) avant(s); lot = []; occupe = false; tait = {}; vu = null; C.file.length = 0; };
   const garde = (f) => { occupe = true; UI.moment(() => f().finally(() => { occupe = false; })); };
+  let enMode = false; // on vient de quitter un plein écran : l'histoire enchaîne aussitôt, sans laisser voir la forge entre deux
   setInterval(() => {
-    const s = UI.s, t = performance.now(); if (!s || !UI.app || root.document.hidden) return; if (!E.mode || E.mode.nom !== 'titre') lieux(s); canal(t); if (occupe || E.mode) return;
+    const s = UI.s, t = performance.now(); if (!s || !UI.app || root.document.hidden) return; if (enMode && !E.mode) J.histoire.verifier(s); enMode = !!E.mode; if (!E.mode || E.mode.nom !== 'titre') lieux(s); canal(t); if (occupe || E.mode) return;
     if (s.histoire.file.length) garde(lireTout); else if (lot.length && t - lotT > 500) garde(annoncer);
-  }, 250);
+  }, 120);
 })(typeof window !== 'undefined' ? window : globalThis);

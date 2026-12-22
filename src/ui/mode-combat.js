@@ -19,19 +19,19 @@
     corbeau: ['Une petite prière avant ?', 'La prière était pour toi.', 'La prière était donc pour moi.'],
     kaiser: ['Pousse-toi, l’artisan.', 'Je te l’avais dit : pousse-toi.', 'Elle vaut combien, ta lame ?'],
     lune: ['La première place ? Je n’y pense jamais.', 'Reviens mardi.', 'Je vais y penser, maintenant.'],
-    azrel: ['Fais vite. J’étais assis.', 'Je retourne m’asseoir.', 'Enfin. La chaise est à toi.'],
+    azrel: ['…', '…', '…'], // ses trois mots de l'année sont pour sa scène
   };
-  const LIGUE = ['On m’a dit de viser ton marteau.', 'On m’avait dit que tu étais fort.', 'On m’avait prévenu, pourtant.'];
-  const mot = (r, i) => UI.txt((MOTS[r.id] || LIGUE)[i]);
+  const LIGUE = [['On m’a dit de viser ton marteau.', 'On m’avait dit que tu étais fort.', 'On m’avait dit de venir à deux.'], ['Un artisan. On m’envoie un artisan.', 'C’est bien ce que je disais.', 'On ne le dira à personne, d’accord ?'], ['Je salue toujours avant. C’est l’usage.', 'Je salue aussi après.', 'À toi de saluer, maintenant.'], ['J’ai lu ton dossier. Il est court.', 'J’y ajoute une ligne.', 'Il manquait une page, à ton dossier.'], ['Tu as une dernière volonté ?', 'Accordé.', 'Garde ton marteau. J’en ai assez vu.']];
+  const mot = (r, i) => UI.txt((MOTS[r.id] || LIGUE[(+String(r.id).slice(5) || 0) % LIGUE.length])[i]);
 
   // ================================================================== petits dessins propres au combat : anneaux et bouton rond
   const OR = ['#fff6c8', '#ffcd55', '#d9701c', '#3a140e'], RG = ['#ff9a80', '#e23c34', '#8f141c', '#2a0610'], BL = ['#f0fbff', '#8cd0ff', '#3a78c0', '#0c1a34'], VI = ['#b9a2d8', '#6c5296', '#34244e', '#120a1e'], GR = ['#6a6474', '#403a4a', '#262230', '#0c0a12'];
-  function pix(n, f) { const c = doc.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = f(i + 0.5 - n / 2, j + 0.5 - n / 2); if (k) { x.fillStyle = k; x.fillRect(i, j, 1, 1); } } return `url(${c.toDataURL()})`; }
+  function pix(n, f) { const c = doc.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = f(i + 0.5 - n / 2, j + 0.5 - n / 2); if (k) { x.fillStyle = k; x.fillRect(i, j, 1, 1); } } return KIT.css(c); }
   const lum = (x, y, C) => (x + y < -3 ? C[0] : x + y > 5 ? C[2] : C[1]);
   const anneau = (a, b, C, trou, coeur) => (x, y) => { const d = Math.hypot(x, y); if (trou && trou(x, y)) return null; if (d > a && d < b) return lum(x, y, C); if (d >= b && d < b + 1.2) return C[3]; if (d <= a && d > a - 1.2) return C[3]; return coeur ? coeur(x, y, d) : null; };
   const croix = (C, l) => (x, y) => (Math.abs(Math.abs(x) - Math.abs(y)) < 1.1 && Math.abs(x) < l ? lum(x, y, C) : null);
   const dessins = {
-    normal: anneau(4.6, 7, OR), lourd: anneau(3, 7, OR), sombre: anneau(4.6, 7, VI, (x, y) => x > 1 && y < 1), feinte: anneau(4.6, 7, RG, (x, y) => (((Math.atan2(y, x) + 7) * 1.6) % 1.68) < 0.42, croix(RG, 3)),
+    normal: anneau(4.6, 7, OR), lourd: (x, y) => { const a = Math.abs(x), b = Math.abs(y); return a > 4.4 && b > 4.4 && a + b < 14.2 ? (a + b > 12.8 ? OR[3] : lum(x, y, OR)) : anneau(3, 6.4, OR)(x, y); }, sombre: anneau(4.6, 7, VI, (x, y) => x > 1 && y < 1), feinte: anneau(4.6, 7, RG, (x, y) => (((Math.atan2(y, x) + 7) * 1.6) % 1.68) < 0.42, croix(RG, 3)),
     parfait: (x, y) => { const d = Math.abs(x) + Math.abs(y), e = Math.min(Math.abs(x), Math.abs(y)); return d < 7.5 && e < 3.2 && (d < 5.2 || e < 1.6) ? (d < 3 ? '#ffffff' : lum(x, y, OR)) : Math.hypot(x, y) < 7.4 ? '#8c3a14' : null; },
     bien: (x, y) => (Math.hypot(x, y) < 4.6 ? lum(x, y, BL) : Math.hypot(x, y) < 6 ? BL[3] : null), rate: anneau(4.6, 7, GR, null, croix(RG, 4)), evite: anneau(4.6, 7, GR, (x, y) => (((Math.atan2(y, x) + 7) * 1.6) % 1.68) < 0.42, (x, y, d) => (d < 2.2 ? '#7cd65a' : null)),
     felure: (x, y) => { const c = (Math.abs(((y + 8.5) % 6) - 3) - 1.5) * 1.7 - y * 0.25, e = Math.abs(y) > 5 ? 0.9 : 1.7; return Math.abs(y) < 7.4 && Math.abs(x - c) < e ? (Math.abs(x - c) < 0.7 ? OR[0] : OR[1]) : Math.abs(y) < 8 && Math.abs(x - c) < e + 1.4 ? OR[2] : Math.abs(x - c) < e + 2.6 ? OR[3] : null; },
@@ -73,7 +73,7 @@
   }
   function sur(s) {
     const c = s._c; if (M.fin && M.montre) return affiche(s); if (!c || !c.boss) return '';
-    if (c.phase !== 'entree') return tete(s, c);
+    if (c.phase !== 'entree') return tete(s, c); if (!M.parti) return '';
     const q = infos(c); return `<div class="co-entree ${c.rival ? 'co-entree--duel' : ''}" data-k="entree${numero}">${c.rival ? UI.visage(c.rival.id, 'fier', 64) : ''}<h2 class="${q.nom.length > 15 ? 'is-long' : ''}">${q.nom}</h2><p>${q.titre}</p></div>`;
   }
 
@@ -83,7 +83,7 @@
   /* le bandeau : ce que fait l'adversaire, battement par battement */
   function bandeau(s, c) {
     const b = c.boss, q = infos(c), ch = b.charge; let etat = 'calme', dedans = `<p>${q.dit}</p>`;
-    if (c.phase === 'fini') { etat = 'calme'; dedans = '<p></p>'; } else if (b.rupture > 0) { etat = 'rupture'; dedans = `<h3>Frappe${NB}!</h3>${pips(b.lames || [], 'felure')}`; } else if (ch) { etat = ch.temps.some((x) => x.genre === 'feinte') ? 'piege' : 'charge'; dedans = `<h3>${M.tot > performance.now() ? 'Trop tôt' : UI.txt(ch.nom)}</h3>${pips(ch.temps)}`; }
+    if (c.phase === 'fini') { etat = 'calme'; dedans = `<h3>${!M.fin ? '' : M.fin.gagne ? 'Victoire' : M.fin.fuite ? 'Tu te retires' : 'Tu tombes'}</h3>`; } else if (b.rupture > 0) { etat = 'rupture'; dedans = `<h3>Frappe${NB}!</h3>${pips(b.lames || [], 'felure')}`; } else if (ch) { etat = ch.temps.some((x) => x.genre === 'feinte') ? 'piege' : 'charge'; dedans = `<h3>${M.tot > performance.now() ? 'Trop tôt' : UI.txt(ch.nom)}</h3>${pips(ch.temps)}`; }
     return `<div class="k-plaque co-acte" data-etat="${etat}" data-k="acte" data-co="acte"><span class="co-eclat" data-fige data-k="eclat"><i data-co="eclat"></i></span>${dedans}${M.serie >= 2 ? `<b class="co-serie" data-k="serie${M.serie}" aria-label="${M.serie} parades d’affilée">×${M.serie}</b>` : ''}</div>`;
   }
   function conseil(s, c) { // une aide à la fois, la plus urgente ; elle s'efface dès que le geste est fait
@@ -124,7 +124,7 @@
   function pointe(ev, s) {
     const c = s._c; if (M.fin) { if (!M.montre && M.fin.t > 0.5) M.fin.t = 9; return; } if (!c || !c.boss || c.phase !== 'combat') return;
     if (c.boss.charge || c.boss.rupture > 0) { const r = J.combat.parer(s, UI.decalage(ev)); if (!r.ok && r.raison === 'trop tot' && c.boss.charge) { M.tot = performance.now() + 500; joue('acte', [{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 160, 3); } return; }
-    if (J.combat.etincelle(s, 0).ok) joue('acte', [{ transform: 'translateY(2px)' }, { transform: 'none' }], 90, 2);
+    if (ev.clientX && UI.vue) UI.vue.toucher(ev.clientX, ev.clientY); if (J.combat.etincelle(s, 0).ok) joue('acte', [{ transform: 'translateY(2px)' }, { transform: 'none' }], 90, 2);
   }
   function evenement(e, s) {
     switch (e.type) {
@@ -159,34 +159,40 @@
     return `<div class="co-voile" data-k="voile"></div><article class="k-papier co-avis ${F.gagne ? 'is-gagne' : 'is-perdu'}" data-k="avis${numero}">
       <header>${r ? UI.visage(r.id, F.gagne ? 'triste' : 'sourire', 64) : `<span class="co-avis__i">${UI.ico('boss-' + F.boss, 64)}</span>`}<div><h2>${q.nom}</h2><p>${r ? `«${NB}${mot(r, F.gagne ? 2 : 1)}${NB}»` : q.titre}</p></div>${F.gagne ? `<b class="k-tampon co-tampon">Vaincu${!r && D.boss[F.boss] && D.boss[F.boss].g === 'f' || r && r.g === 'f' ? 'e' : ''}</b>` : ''}</header>
       ${F.gagne ? '' : `<div class="co-reste"><span class="k-jauge k-jauge--sang"><span class="k-jauge__plein"><i style="--v:${F.reste.toFixed(3)}"></i></span>${F.cicatrice ? `<span class="k-jauge__cicatrice co-cic" style="--c:${F.cicatrice.toFixed(3)}"></span>` : ''}<b>${F.fuite ? 'Tu t’es retiré' : 'Il restait'} ${F.fuite ? '' : UI.pct(Math.max(0.01, F.reste))}</b></span>${F.cicatrice >= 0.005 ? `<p>${F.neufCic ? UI.texte('aide.cicatrice') : `Cicatrice${NB}: ${UI.pct(F.cicatrice)} de sa vie ne reviendra pas.`}</p>` : ''}</div>`}
-      <ul class="co-bilan">${compte('parade', b.parfaits + b.bons, b.parfaits ? `dont ${b.parfaits} parfaite${b.parfaits > 1 ? 's' : ''}` : 'parades')}${net ? compte('coche', '0', 'charge encaissée') : compte('croix', b.encaisses, b.encaisses > 1 ? 'encaissées' : 'encaissée')}${compte('atk', UI.n(b.inflige), 'dégâts')}${compte('vitesse', UI.duree(b.duree), 'durée')}</ul></article>`;
+      <ul class="co-bilan">${compte('parade', b.parfaits + b.bons, b.parfaits ? `dont ${b.parfaits} parfaite${b.parfaits > 1 ? 's' : ''}` : b.bons > 1 ? 'parades' : 'parade')}${net ? compte('coche', '0', 'charge encaissée') : compte('croix', b.encaisses, b.encaisses > 1 ? 'encaissées' : 'encaissée')}${compte('atk', UI.n(b.inflige), 'dégâts')}${compte('vitesse', UI.duree(b.duree), 'durée')}</ul></article>`;
   }
   const gain = (ico, n, nom, i) => `<li data-k="g${i}" style="--i:${i}"><span class="k-case">${UI.ico(ico, 48)}</span><b>+${UI.n(n)}</b><small>${UI.txt(nom)}</small></li>`;
+  const nomBut = (k, z, n) => { const x = J.zone(z)[k]; return n > 1 ? x.pluriel : x.nom; };
   const phraseConseil = (s, k) => { if (k.type === 'forger') { const n = J.nomPlan(k.plan.slot, k.plan.famille, k.plan.t); return [UI.icoPlan(k.plan, 48), `Forger ${UI.un(n.g, n.p)} ${UI.txt(n.complet.charAt(0).toLowerCase() + n.complet.slice(1))}`, 'forger']; } const o = s.objets.find((x) => x.id === k.objet); return o ? [UI.icoObjet(o, 48), `Renforcer jusqu’à +${k.plus}`, 'renforcer'] : null; };
   function resultat(s) {
     const F = M.fin, r = F.rival, z = F.zone;
     if (F.gagne) {
-      const g = r ? (M.rang && M.rang.gains) || {} : F.gains, zc = Math.min(6, z), l = r ? [['or', g.or, 'Or'], ['eclats', g.eclats, 'Éclats'], ['renom', g.renom, 'Renom']] : [['or', g.or, 'Or'], ['noyau-' + zc, g.noyaux, UI.nomMatiere('noyau', z)], ['composant-' + zc, g.composants, UI.nomMatiere('composant', z)]];
+      const g = r ? (M.rang && M.rang.gains) || {} : F.gains, zc = Math.min(6, z), l = r ? [['or', g.or, 'Or'], ['eclats', g.eclats, 'Éclats'], ['renom', g.renom, 'Renom']] : [['or', g.or, 'Or'], ['noyau-' + zc, g.noyaux, nomBut('noyau', z, g.noyaux)], ['composant-' + zc, g.composants, nomBut('composant', z, g.composants)]];
       const fam = J.stats(s).famille || 'lame', plan = { slot: 'arme', famille: fam, t: z + 1 }, neuf = !r && F.premiere, suite = r ? J.duels.prochain(s) : null;
       return `<div class="co-fin" data-k="fin"><ul class="co-gains ${neuf || r ? 'co-gains--serre' : ''}">${l.filter((x) => x[1] > 0).map((x, i) => gain(x[0], x[1], x[2], i)).join('')}</ul>
         ${neuf ? `<section class="k-papier co-recette"><span class="co-recette__i"><span class="k-rayons"></span>${UI.icoPlan(plan, 64)}</span><div><small>Nouveau métal</small><h3>${UI.txt(J.metal(z + 1).nom)}</h3><p>${UI.nomPlan(plan)}${z === 0 ? ', et les marteaux' : ''}</p></div>${UI.ico('lingot-' + Math.min(9, z + 1), 48)}</section>` : r && M.rang ? `<section class="k-papier co-recette"><div><small>Classement</small><h3>Rang ${M.rang.rang}</h3><p>${suite ? `Devant toi${NB}: ${UI.txt(suite.nom)}` : 'Plus personne devant toi.'}</p></div>${suite ? UI.visage(suite.id, 'colere', 64) : ''}</section>` : ''}
         <div class="co-boutons">${neuf ? UI.btn('Continuer', { act: 'suite' }) + UI.btn('Forger', { act: 'forger', cls: 'k-btn--chaud k-btn--forge', sous: 'en ' + UI.txt(J.metal(z + 1).nom.toLowerCase()) }) : r ? UI.btn('Classement', { act: 'classement' }) + UI.btn('Continuer', { act: 'suite', cls: 'k-btn--chaud k-btn--forge' }) : UI.btn('Revanche', { act: 'encore' }) + UI.btn('Continuer', { act: 'suite', cls: 'k-btn--chaud k-btn--forge' })}</div></div>`;
     }
     const co = F.conseils || { base: 0, liste: [] }, k = co.liste[0], ph = k && phraseConseil(s, k), faible = !r && ph && co.base < 0.5, p = (x) => UI.pct(Math.min(1, x));
-    return `<div class="co-fin" data-k="fin"><section class="k-plaque co-pourquoi"><p>${F.fuite && !r ? 'Repli en bon ordre. Il t’attendra : il n’a rien d’autre à faire.' : F.pourquoi}</p></section>
+    return `<div class="co-fin" data-k="fin"><section class="k-plaque co-pourquoi"><p>${F.fuite && !r ? 'Repli en bon ordre. Le boss n’a pas bougé : il t’attendra.' : F.pourquoi}</p></section>
       <div class="co-choix">${ph ? `<button class="k-btn ${faible ? 'k-btn--chaud' : ''} co-conseil" data-act="${ph[2]}">${ph[0]}<span>${ph[1]}${r || co.base >= 1 || p(co.base) === p(k.pret) ? '' : `<small>Prêt à ${p(co.base)} → ${p(k.pret)}</small>`}</span></button>` : ''}<button class="k-btn ${faible ? '' : 'k-btn--chaud'} co-encore" data-act="encore"><span>Réessayer</span></button></div>
       <button class="k-btn k-btn--nu co-retour" data-act="suite"><span>${r ? 'Retour au Classement' : 'Retour à la chasse'}</span></button></div>`;
+  }
+
+  /* le décor et l'adversaire sèchent encore : le combat les attend, deux secondes au plus */
+  function attend() {
+    if (M.parti || M.fin) return false; const c = UI.s && UI.s._c, v = UI.vue && UI.vue.courante; if (c && c.boss && c.phase === 'entree' && v && v.nom === 'aventure' && !v.prete && performance.now() - M.ne < 2000) return true; M.parti = true; UI.rendre(); return false;
   }
 
   // ================================================================== le mode
   const partir = (lieu, sec, o) => { UI.aller(lieu, sec, o); };
   UI.mode('combat', {
     get combat() { return !M.fin; },
-    get arrete() { const c = UI.s && UI.s._c; return !!(M.fin && c && c.phase === 'fini' && c.t < 0.45); },                // le temps s'arrête sur la dernière image, le temps de lire
+    get arrete() { if (attend()) return true; const c = UI.s && UI.s._c; return !!(M.fin && c && c.phase === 'fini' && c.t < 0.45); },                // le temps s'arrête sur la dernière image, le temps de lire
     musique: () => (M.fin ? null : 'boss'),
     scene: () => ({ nom: 'aventure', params: {} }), hauteur: (H) => H * (H < 620 ? 0.55 : H < 760 ? 0.58 : 0.61),
     sur, rendre, image, pointe, evenement,
-    entrer(s) { peindre(); numero++; M = { serie: 0, mieux: 0, suite: [], nCharge: 0, v: {}, vu: {}, el: {}, fin: null, montre: false }; const c = s._c; if (!c || !c.boss) root.setTimeout(() => { if (UI.etat.mode && UI.etat.mode.nom === 'combat' && !M.fin && !(UI.s._c && UI.s._c.boss)) UI.sortir(); }, 0); },
+    entrer(s) { peindre(); numero++; M = { ne: performance.now(), parti: false, serie: 0, mieux: 0, suite: [], nCharge: 0, v: {}, vu: {}, el: {}, fin: null, montre: false }; const c = s._c; if (!c || !c.boss) root.setTimeout(() => { if (UI.etat.mode && UI.etat.mode.nom === 'combat' && !M.fin && !(UI.s._c && UI.s._c.boss)) UI.sortir(); }, 0); },
     sortir(s) { if (M.fin && !M.fin.gagne && M.fin.cicatrice) appris('cicatrice'); rattrape(s); },
     actions: {
       technique(d, x) { const r = J.combat.technique(UI.s); if (r.ok) { KIT.etincelles(x, { n: 20 }); UI.vibre(30); } else { UI.son('erreur', { vol: 0.5 }); KIT.choc(x); } },

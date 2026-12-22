@@ -15,7 +15,7 @@
     if (vu.s === s && vu.cle === c && temps() - vu.t < 15000) return vu;
     const base = J.puissance(s), l = [], meilleur = {}, porte = new Set(D.ordre.map((k) => s.porte[k]));
     for (const o of s.objets) { const p = porte.has(o.id), f = p ? base : J.apercu(s, o).puissance[1], x = { o, porte: p, f, mieux: !p && f > base * 1.004 }; l.push(x); if (x.mieux && (!meilleur[o.slot] || meilleur[o.slot].f < f)) meilleur[o.slot] = x; }
-    return (vu = { s, cle: c, t: temps(), l, meilleur, nMieux: Object.keys(meilleur).length, surplus: J.surplus(s, 2).length, tries: {} });
+    return (vu = { s, cle: c, t: temps(), l, meilleur, nMieux: Object.keys(meilleur).length, surplus: ((promis) => J.surplus(s, 2).filter((id) => !promis.has(id)).length)(UI.promises(s)), tries: {} });
   }
   const RANG = { arme: 0, armure: 1, casque: 2, anneau: 3 };
   /* la liste montrée : ce qu'on porte d'abord, puis selon le tri choisi */
@@ -84,12 +84,6 @@
     return `<div class="k-ligne"><div class="he-place${plein ? ' is-plein' : ''}"><span>${UI.ico('sac', 24)}<b class="k-nombre">${n}/${R.sac}</b></span>${UI.jauge(n / R.sac, 'k-jauge--s')}</div>
       ${v.surplus ? UI.btn('Faire le tri', { act: 'tri', ico: 'tri', cls: 'k-btn--chaud k-suite' }) : `<p class="he-mot k-petit">${plein ? UI.texte('raisons.sac') : 'Rien à jeter. Chaque pièce a sa raison.'}</p>${UI.btn('Trier', { act: 'tri', ico: 'tri' })}`}</div>`;
   }
-  /* reprendre ce qui vient de partir : 8 secondes, la jauge se vide */
-  let depart = null; const DELAI = 8000;
-  function quaiAnnuler(s) {
-    if (!depart || depart.s !== s || !s._annule) return ''; const r = DELAI - (temps() - depart.t); if (r <= 0) { depart = null; return ''; } const f = depart.f;
-    return `<div class="k-ligne he-reprise" data-k="reprise${depart.t | 0}"><div class="k-suite"><p>${depart.n > 1 ? `${UI.n(depart.n)}${NB}pièces ${f ? 'fondues' : 'vendues'}` : f ? 'Pièce fondue' : 'Pièce vendue'} <b class="t-vert">+${UI.n(depart.g)}</b> ${UI.ico(f ? 'eclats' : 'or', 16)}</p>${UI.jauge(r / DELAI, 'k-jauge--s')}</div>${UI.btn('Reprendre', { act: 'reprendre', ico: 'annuler' })}</div>`;
-  }
 
   // ================================================================== LIVRE : un album de cachets de cire
   // Les cachets sont dessinés ici, une fois : une goutte de cire par qualité, chacune avec son poinçon, et l'empreinte en creux de celui qui manque.
@@ -102,7 +96,7 @@
       x.clearRect(0, 0, 12, 12); const [n, m, k, w] = q < 0 ? ['#a97e50', '#e3c795', '#dcbf90', '#dcbf90'] : CIRE[q];
       for (let b = 0; b < 12; b++) for (let a = 0; a < 12; a++) if (plein(a, b)) { const bord = !plein(a - 1, b) || !plein(a + 1, b) || !plein(a, b - 1) || !plein(a, b + 1); if (q < 0) { x.fillStyle = bord ? (plein(a - 1, b) && plein(a, b - 1) ? '#fdf2cf' : n) : m; x.fillRect(a, b, 1, 1); continue; } x.fillStyle = bord ? n : a + b < 7 ? k : m; x.fillRect(a, b, 1, 1); }
       if (q >= 0) { const g = POINCON[q], ox = Math.round(6 - g[0].length / 2), oy = Math.round(6 - g.length / 2); g.forEach((l, j) => [...l].forEach((p, i) => { if (p !== '#') return; x.fillStyle = n; x.fillRect(ox + i, oy + j + 1, 1, 1); x.fillStyle = w; x.fillRect(ox + i, oy + j, 1, 1); })); }
-      regles.push(`.he-cire${q < 0 ? '' : `[data-q="${q}"]`}{background-image:url(${c.toDataURL()})}`);
+      regles.push(`.he-cire${q < 0 ? '' : `[data-q="${q}"]`}{background-image:${KIT.css(c)}}`);
     }
     const st = doc.createElement('style'); st.textContent = regles.join(''); doc.head.append(st);
   }
@@ -167,17 +161,16 @@
     sections: (s) => { const a = J.acces(s), l = [['equipement', 'Équipement', sac(s).nMieux]]; if (a.sac) l.push(['sac', 'Sac']); if (a.livre) l.push(['livre', 'Livre']); return l; },
     scene: () => ({ nom: 'heros', params: {} }),
     rendre: (s, sec) => (sec === 'sac' ? rendreSac(s) : sec === 'livre' ? rendreLivre(s) : equipement(s)),
-    quai: (s, sec) => quaiAnnuler(s) || (sec === 'sac' ? quaiSac(s) : sec === 'livre' ? quaiLivre(s) : sac(s).nMieux ? UI.btn('S’équiper au mieux', { act: 'mieux', ico: 'hausse', cls: 'k-btn--chaud k-btn--large' }) : ''),
+    quai: (s, sec) => (sec === 'sac' ? quaiSac(s) : sec === 'livre' ? quaiLivre(s) : sac(s).nMieux ? UI.btn('S’équiper au mieux', { act: 'mieux', ico: 'hausse', cls: 'k-btn--chaud k-btn--large' }) : ''),
     sur: (s, sec) => ((sec === 'equipement' || !sec) && !petit() ? casesAuBord(s) : ''),
     toucher: (id, ev, s) => { if (id in RANG) { const o = s.porte[id]; if (o) UI.ouvrir('fiche', { id: o }); else UI.agir('creux', { slot: id }); } },
-    evenement: (e, s) => { if (e.type === 'vente' || e.type === 'fonte') depart = { s, t: temps(), n: e.n, f: e.type === 'fonte', g: e.or || e.eclats || 0 }; else if (e.type === 'titre' || e.type === 'livre') memTitres.t = -1e9; },
+    evenement: (e) => { if (e.type === 'titre' || e.type === 'livre') memTitres.t = -1e9; },
     entrer: () => { UI.partage.heros = UI.partage.heros || { essai: null }; P.s = null; },
     sortir: () => { UI.partage.heros = { essai: null }; },
     actions: {
       mieux: (d, el) => auMieux(el), tri: () => { UI.ouvrir('tri'); },
       filtre: (d) => { etat().filtre = d.f || ''; }, ordre: () => { const e = etat(); e.tri = e.tri === 'force' ? 'neuf' : 'force'; },
       creux: (d) => { const s = UI.s, m = sac(s).meilleur[d.slot], p = planVide(s, d.slot); if (m) UI.ouvrir('fiche', { id: m.o.id }); else if (p) UI.aller('forge', 'enclume', { plan: p }); },
-      reprendre: (d, el) => { depart = null; UI.tente(J.annuler(UI.s), el, 'equiper'); },
       page: (d) => ouvrirPage(d.p), tourner: (d) => { const { l, i } = page(UI.s), p = l[i + +d.sens]; if (p) ouvrirPage(p.id); },
       ligne: (d) => { const e = etat(); e.ligne = e.ligne === d.cle ? null : d.cle; },
       forger: (d) => UI.aller('forge', 'enclume', { plan: { slot: d.slot, famille: d.famille || undefined, t: +d.t } }),

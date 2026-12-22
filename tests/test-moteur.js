@@ -55,6 +55,14 @@ essai('contre un boss, l’étincelle ne part qu’entre deux charges, et peut l
 essai('une sauvegarde venue d’ailleurs ne peut rien glisser dans la page', () => {
   const r = new Robot(16); r.session(4); const s = JSON.parse(J.ecrire(r.s)); s.objets.push({ id: 9999, slot: 'arme', famille: 'lame', t: 0, q: 4, plus: 0, runes: [], nom: '<img src=x onerror="alert(1)">' }); s.commandes.push({ id: 1, client: 'intrus', slot: 'arme', t: 0, q: 0 }); s.visite.file = ['<b>']; s.histoire.file = ['inconnue']; s.oeuvre.verse = [{ nom: '<script>', slot: 'arme', q: 9, t: 0 }]; const t = J.relire(JSON.stringify(s), 0); assert(!/[<>]/.test(J.ecrire(t))); assert(t.commandes.every((c) => c.client !== 'intrus')); assert.strictEqual(t.visite.file.length + t.histoire.file.length, 0); assert.strictEqual(t.oeuvre.verse[0].q, 5);
 });
+essai('une sauvegarde abîmée se répare, ou se refuse, mais ne plante jamais', () => {
+  const r = new Robot(16); r.session(6); const sain = J.ecrire(r.s), faux = [null, -1, 'x', {}, [], true, 99], voie = (o, c, l) => { if (o && typeof o === 'object') for (const k of Object.keys(o).slice(0, 12)) { l.push([...c, k]); if (c.length < 3) voie(o[k], [...c, k], l); } return l; };
+  for (const c of voie(JSON.parse(sain), [], [])) for (const m of faux) {
+    const b = JSON.parse(sain); let o = b; for (const k of c.slice(0, -1)) o = o[k]; o[c[c.length - 1]] = m; const s = J.relire(JSON.stringify(b), 1); if (!s) continue;
+    try { for (let i = 0; i < 3; i++) J.avancer(s, 0.25); J.absence(s, 300); J.guide(s); J.pastilles(s); assert(isFinite(J.puissance(s)) && isFinite(s.or) && isFinite(s.xp), 'un nombre perdu'); } catch (e) { assert(false, `${c.join('.')} = ${JSON.stringify(m)} : ${e.message}`); }
+  }
+});
+essai('l’horloge du téléphone peut reculer', () => { const s = J.nouvelle(1e12); s.vu = 1e12 - 5 * 86400000; assert.strictEqual(J.jour(s), 1); });
 essai('combat : un héros équipé avance, un héros nu recule', () => {
   J.semer(6); const s = habille(riche(1), 1, 1, 5); s.chasse.sommet = [10, 1]; s.chasse.zone = 1; s.chasse.etape = 1; for (let i = 0; i < 1200; i++) J.avancer(s, 0.25); assert(s.chasse.etape >= 5, 'étape ' + s.chasse.etape); assert(s.composants[1] > 1e6);
   const n = J.nouvelle(0); n.chasse = Object.assign(n.chasse, { ouverte: true, zoneMax: 3, zone: 3, etape: 5, sommet: [10, 10, 10, 6] }); for (let i = 0; i < 400; i++) J.avancer(n, 0.25); assert(n.chasse.etape < 5, 'étape ' + n.chasse.etape);
