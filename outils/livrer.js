@@ -5,7 +5,7 @@
    node outils/livrer.js paquet D   écrit dans le dossier D une version en une dizaine de fichiers (une seule feuille de style, un seul script) */
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), R = path.join(__dirname, '..'), lis = (f) => fs.readFileSync(path.join(R, f));
-const PAGE = fs.existsSync(path.join(R, 'v2.html')) ? 'v2.html' : 'index.html';
+const PAGE = 'index.html';
 function fichiers() {
   const html = lis(PAGE).toString(), l = [PAGE]; for (const m of html.matchAll(/(?:src|href)="((?!https?:|data:|#)[^"]+)"/g)) l.push(m[1]);
   for (const f of l.filter((x) => x.endsWith('.css') && fs.existsSync(path.join(R, x)))) for (const m of lis(f).toString().matchAll(/url\(["']?((?!data:|https?:|#)[^"')]+)["']?\)/g)) l.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])));
@@ -47,10 +47,10 @@ function paquet(l, dos) {
   const faits = [ecrit('index.html', html), ecrit('jeu.css', css.map((f) => lis(f).toString().replace(/url\((["']?)\.\.\//g, 'url($1')).join('\n')), ecrit('jeu.js', js.map((f) => `// ${f}\ntry {\n${lis(f)}\n} catch (e) { console.error('${f}', e); }`).join('\n')), ...autres.map((f) => ecrit(f, lis(f)))];
   console.log(`${dos} : ${faits.length} fichiers\n` + faits.map((f) => `  ${f} ${Math.round(fs.statSync(path.join(dos, f)).size / 1024)} ko`).join('\n'));
 }
-const l = fichiers(), mode = process.argv[2], essai = PAGE !== 'index.html'; // la page d'essai n'est pas numérotée : rien n'y est gardé d'une retouche à l'autre
+const l = fichiers(), mode = process.argv[2];
 if (mode === 'liste') console.log(l.join('\n')); else if (mode === 'paquet') paquet(l, path.resolve(process.argv[3] || 'paquet'));
-else if (mode === 'verifie') { const h = lis(PAGE).toString(), ok = (essai || h === marque(h, l)) && lis('sw.js').toString() === service(l); console.log(ok ? 'La version est à jour.' : 'La version est périmée : node outils/livrer.js'); if (!ok) process.exitCode = 1; }
+else if (mode === 'verifie') { const h = lis(PAGE).toString(), ok = h === marque(h, l) && lis('sw.js').toString() === service(l); console.log(ok ? 'La version est à jour.' : 'La version est périmée : node outils/livrer.js'); if (!ok) process.exitCode = 1; }
 else {
-  if (!essai) fs.writeFileSync(path.join(R, PAGE), marque(lis(PAGE).toString(), l)); fs.writeFileSync(path.join(R, 'sw.js'), service(l));
+  fs.writeFileSync(path.join(R, PAGE), marque(lis(PAGE).toString(), l)); fs.writeFileSync(path.join(R, 'sw.js'), service(l));
   console.log(`${PAGE} et sw.js : ${l.length} fichiers, ${Math.round(l.reduce((a, f) => a + lis(f).length, 0) / 1024)} ko`);
 }

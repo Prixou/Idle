@@ -2,7 +2,7 @@
    node outils/joueur.js [secondes réelles=50] [dossier des images] [partie=neuve] [taille=390x664] [vitesse=6] [main=40 (écart type de ses frappes, en ms)]
    Il raconte ce qui se passe, photographie chaque écran nouveau, et dit s'il reste coincé. Le temps du jeu est accéléré hors des frappes et des boss. */
 'use strict';
-const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), RAC = path.join(__dirname, '..'), PAGE = 'file://' + path.join(RAC, fs.existsSync(path.join(RAC, 'v2.html')) ? 'v2.html' : 'index.html');
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), RAC = path.join(__dirname, '..'), PAGE = 'file://' + path.join(RAC, 'index.html');
 const [, , DUREE = 50, DOS = '', PARTIE = 'neuve', TAILLE = '390x664', VITESSE = 6, MAIN = 40] = process.argv, [w, h] = TAILLE.split('x').map(Number);
 const DANS = () => { // ce qui tourne dans la page
   const R = (window.ROBOT = { vitesse: 6, main: 40, t: 0, guides: {}, essais: new Map(), attente: 0 }), vu = (e) => { const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return null; const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return null; const t = document.elementFromPoint(x, y); return t && (e.contains(t) || t.contains(e)) ? { x, y } : null; };
@@ -27,6 +27,7 @@ const DANS = () => { // ce qui tourne dans la page
       const Z = A.querySelector('.j-mode'); if (m.nom === 'recit' || m.nom === 'titre') { const p = A.getBoundingClientRect(); l = boutons(Z, '.k-btn--chaud'); return l.length ? geste(l[0], m.nom) : { quoi: m.nom, x: p.left + p.width / 2, y: p.top + p.height * .75, vite: 1 }; }
       if (m.nom === 'frappe' && s.enclume && s.enclume.phase === 'choix') { const e = s.enclume, c = Jeu.forge.chance(s, 1), tr = boutons(Z, '[data-act=tremper]')[0], en = boutons(Z, '[data-act=encore], [data-act=frapper]')[0]; const b = en && c >= .5 ? en : tr || en; return b ? geste(b, 'choix ' + e.q) : { quoi: '' }; }
       if (m.nom === 'combat') { const t = boutons(Z, '.k-technique.is-pret, [data-act=technique]:not([disabled])')[0], fin = boutons(Z, '.k-btn--chaud')[0]; if (fin) return geste(fin, 'combat'); if (t && Math.random() < .2) return geste(t, 'combat'); return { quoi: '' }; }
+      if (m.nom === 'renfort') { const fin = boutons(Z, '[data-act=partir]')[0]; if (!boutons(Z, '.k-btn').length) return { quoi: '' }; R.renforts = (R.renforts || 0) + 1; if (R.renforts > 2 && fin) { R.renforts = 0; return geste(fin, 'renfort'); } } // deux renforts de suite, puis on passe à autre chose
       l = boutons(Z, '.k-btn--chaud'); if (!l.length) l = boutons(Z, '[data-act=don], .k-carte[data-act]'); if (l.length) return geste(l[0], m.nom); l = boutons(Z, '.k-btn:not(.k-btn--nu)'); return l.length && Math.random() < .3 ? geste(moins(l, m.nom), m.nom) : { quoi: '' };
     }
     const g = UI.guide(), id = g ? g.id + JSON.stringify(g.plan || g.objet || g.k || '') : '-', ec = [...A.querySelectorAll('.j-guide')].map((e) => ({ e, p: vu(e) }))[0]; if (id !== R.id) { R.id = id; R.pas = 0; } R.pas++; const P = A.querySelector('.k-panneau'), Q = A.querySelector('.k-quai');

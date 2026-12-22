@@ -11,7 +11,7 @@
      options : taille=390x664  zoom=2  colonnes=4  calme=1  boite=.k-panneau (ne garde que cet élément)
    La planche montre l'état après les gestes, plus une image par « photo ». Erreurs, débordements et cibles trop petites sont listés. */
 'use strict';
-const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), PAGE = fs.existsSync(path.join(__dirname, '../v2.html')) ? 'v2.html' : 'index.html';
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), PAGE = 'index.html';
 (async () => {
   const [, , partie, lieu, sortie, ...reste] = process.argv, opt = {}, gestes = []; for (const r of reste) { const m = /^(taille|zoom|colonnes|calme|boite)=(.*)$/.exec(r); if (m) opt[m[1]] = m[2]; else gestes.push(...r.split(';').map((x) => x.trim()).filter(Boolean)); }
   const [w, h] = (opt.taille || '390x664').split('x').map(Number), zoom = +(opt.zoom || 2), nav = await chromium.launch(), ctx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: zoom, hasTouch: true, reducedMotion: opt.calme ? 'reduce' : 'no-preference' }), page = await ctx.newPage(), err = [];

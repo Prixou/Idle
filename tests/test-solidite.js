@@ -1,7 +1,7 @@
 /* Ce qui arrive à un vrai téléphone : page cachée puis revenue, deux onglets, deux doigts, double toucher, mémoire refusée, règle qui casse, appel qui coupe le son.
    node tests/test-solidite.js [nom d'un essai]     une trentaine de secondes */
 'use strict';
-const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), http = require('http'), RAC = path.join(__dirname, '..'), PAGE = fs.existsSync(path.join(RAC, 'v2.html')) ? '/v2.html' : '/index.html';
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), http = require('http'), RAC = path.join(__dirname, '..'), PAGE = '/index.html';
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css' }, source = fs.readFileSync(path.join(RAC, 'outils/parties.js'), 'utf8') + ';window.PARTIES = PARTIES;';
 const serveur = () => new Promise((r) => { const s = http.createServer((q, a) => { const f = path.join(RAC, q.url.split('?')[0]); if (!f.startsWith(RAC) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { a.statusCode = 404; a.end(); return; } a.setHeader('content-type', TYPES[f.split('.').pop()] || 'application/octet-stream'); a.end(fs.readFileSync(f)); }).listen(0, () => r(s)); });
 /* une page dont on tient l'horloge et la visibilité : __decal (ms de plus), cacher(vrai ou faux) */
