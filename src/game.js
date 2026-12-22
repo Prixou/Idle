@@ -1,622 +1,303 @@
-/**
- * Pokémon Tycoon — logique du jeu : état, sauvegarde, économie, événements, game loop.
- */
-(function () {
+/* Moteur : état et règles. Aucun accès au DOM (testable avec Node). */
+(function (root) {
   'use strict';
+  const D = root.DATA;
+  const SAVE_VERSION = 1;
+  const BAG_SIZE = 40;
+  const OFFLINE_CAP = 8 * 3600;
 
-  const {
-    GAME, RARITIES, REGIONS, POKEMON, POKEMON_BY_ID, GENERATORS, GENERATORS_BY_ID,
-    UPGRADES, UPGRADES_BY_ID, BUFFS, ROAMER,
-  } = window.CONFIG;
-  const UI = window.UI;
-
-  const Game = {
-    state: null,
-    derived: {
-      damage: 1, critChance: 0, prodMult: 1, dexMult: 1, clickPps: 0,
-      basePps: 0, pps: 0, genMult: {}, genProd: {},
-    },
-    catching: false,
-    roamer: null, // { timeLeft } quand Leveinard est à l'écran
-    buyMode: 1,   // 1, 10 ou 'max'
-  };
-
-  /* ------------------------------------------------------------------ */
-  /* État & sauvegarde                                                   */
-  /* ------------------------------------------------------------------ */
-
-  const randomBetween = ([min, max]) => min + Math.random() * (max - min);
-
-  function defaultState() {
-    const now = Date.now();
+  function newState() {
     return {
-      version: GAME.SAVE_VERSION,
-      coins: 0,
-      totalEarned: 0,
-      totalCaught: 0,
-      totalClicks: 0,
-      totalCrits: 0,
-      totalDamage: 0,
-      totalShinies: 0,
-      roamersCaught: 0,
-      playTime: 0,
-      generators: Object.fromEntries(GENERATORS.map((g) => [g.id, 0])),
-      upgrades: Object.fromEntries(UPGRADES.map((u) => [u.id, 0])),
-      pokedex: {},   // numéro Pokédex -> nombre de captures
-      shinydex: {},  // numéro Pokédex -> nombre de chromatiques capturés
-      buffs: {},     // id de bonus -> secondes restantes
-      roamerIn: randomBetween(ROAMER.firstDelay),
-      wild: null,
-      persistAsked: false,
-      lastSave: now,
-      createdAt: now,
+      v: SAVE_VERSION, gold: 0, ores: [0, 0, 0, 0, 0, 0], parts: [0, 0, 0, 0, 0, 0],
+      cores: [0, 0, 0, 0, 0, 0], miners: [0, 0, 0, 0, 0, 0], mineAcc: [0, 0, 0, 0, 0, 0],
+      recipes: ['arme0', 'armure0'], items: [], nextId: 1,
+      equip: { arme: null, armure: null, casque: null, anneau: null },
+      zone: 0, stage: 1, kills: 0, maxZone: 0, maxStage: [1, 1, 1, 1, 1, 1],
+      bosses: [0, 0, 0, 0, 0, 0], auto: true,
+      smithXp: 0, forged: 0, bestQuality: 0, ordersDone: 0, orders: [], reputation: 0,
+      buildings: { fourneau: 0, galerie: 0, comptoir: 0, garnison: 0 },
+      debtPaid: false, chapter: 0, seenIntro: -1, ended: false, lastSeen: Date.now(),
     };
   }
 
-  // Lecture défensive : une sauvegarde corrompue ne doit jamais casser le jeu.
-  function num(v, fallback = 0) {
-    return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
+  const isLegend = (s) => s.chapter >= 4; // classe obtenue après « L'enclume oubliée »
+  const smithLevel = (s) => 1 + Math.floor(Math.sqrt(s.smithXp / 12));
+  const talent = (s) => smithLevel(s) * 2 + s.buildings.fourneau * 4 + (isLegend(s) ? 30 : 0);
+
+  const itemName = (it) => `${D.SLOTS[it.slot].names[it.tier]} ${D.SUFFIX[it.tier]}`;
+  function itemStat(it) {
+    const base = D.SLOTS[it.slot].base[it.tier];
+    return Math.round(base * D.QUALITIES[it.q].mult * (1 + 0.12 * it.plus));
   }
-  function int(v) {
-    return Math.floor(num(v));
+  const itemById = (s, id) => s.items.find((i) => i.id === id) || null;
+  const equipped = (s, slot) => (s.equip[slot] ? itemById(s, s.equip[slot]) : null);
+  const isEquipped = (s, id) => D.SLOT_KEYS.some((k) => s.equip[k] === id);
+
+  function heroStats(s) {
+    let atk = 6, def = 0, hp = 110;
+    for (const slot of D.SLOT_KEYS) {
+      const it = equipped(s, slot);
+      if (!it) continue;
+      const v = itemStat(it), stat = D.SLOTS[slot].stat;
+      if (stat === 'atk') atk += v; else if (stat === 'def') { def += v; hp += v * 3; } else hp += v;
+    }
+    const m = (1 + 0.08 * s.buildings.garnison) * (isLegend(s) ? 1.15 : 1);
+    return { atk: Math.round(atk * m), def: Math.round(def * m), hp: Math.round(hp * m) };
   }
+  const power = (s) => { const h = heroStats(s); return Math.round(h.atk * 4 + h.def * 4 + h.hp / 3); };
+  const score = (s) => power(s) + s.reputation * 20;
 
-  // Sauvegardes v1 : Pokédex de 24 espèces indexé par nom, Boost additif +10%/niveau
-  const V1_SPECIES = {
-    rattata: 19, roucool: 16, chenipan: 10, aspicot: 13, magicarpe: 129, nosferapti: 41,
-    abo: 23, piafabec: 21, pikachu: 25, salameche: 4, carapuce: 7, bulbizarre: 1,
-    psykokwak: 54, miaouss: 52, ponyta: 77, tentacool: 72, evoli: 133, ronflex: 143,
-    lokhlass: 131, dracaufeu: 6, rondoudou: 39, artikodin: 144, electhor: 145, mewtwo: 150,
-  };
-
-  function migrate(raw) {
-    if ((raw.version || 1) < 2) {
-      const dex = {};
-      for (const [slug, count] of Object.entries(raw.pokedex || {})) {
-        if (V1_SPECIES[slug]) dex[V1_SPECIES[slug]] = count;
-      }
-      raw.pokedex = dex;
-      raw.wild = null;
-      const ups = raw.upgrades || {};
-      const oldBoost = int(ups.boost);
-      ups.boost = Math.round(Math.log(1 + 0.1 * oldBoost) / Math.log(1.25));
-      raw.upgrades = ups;
-    }
-    return raw;
+  function enemy(zone, stage, boss) {
+    const z = D.ZONES[zone];
+    let hp = 24 * Math.pow(3.15, zone) * Math.pow(1.18, stage - 1);
+    let atk = 5 * Math.pow(2.9, zone) * Math.pow(1.11, stage - 1);
+    let gold = 4 * Math.pow(3, zone) * Math.pow(1.1, stage - 1);
+    if (boss) { hp *= 4; atk *= 1.3; gold *= 10; }
+    return { name: boss ? z.boss : z.monster, boss, sprite: z.sprite, color: z.color,
+      hp: Math.round(hp), atk: Math.round(atk), gold: Math.round(gold) };
   }
-
-  function parseDex(src) {
-    const dex = {};
-    if (src && typeof src === 'object') {
-      for (const p of POKEMON) {
-        const count = int(src[p.id]);
-        if (count > 0) dex[p.id] = count;
-      }
-    }
-    return dex;
-  }
-
-  // Construit un état valide à partir de n'importe quel objet (sauvegarde ou import)
-  function parseState(raw) {
-    const state = defaultState();
-    if (!raw || typeof raw !== 'object') return state;
-    raw = migrate(raw);
-
-    for (const key of ['coins', 'totalEarned', 'totalDamage', 'playTime']) state[key] = num(raw[key]);
-    for (const key of ['totalCaught', 'totalClicks', 'totalCrits', 'totalShinies', 'roamersCaught']) {
-      state[key] = int(raw[key]);
-    }
-
-    const gens = raw.generators || {};
-    for (const g of GENERATORS) state.generators[g.id] = int(gens[g.id]);
-
-    const ups = raw.upgrades || {};
-    for (const u of UPGRADES) {
-      const lvl = int(ups[u.id]);
-      state.upgrades[u.id] = u.maxLevel == null ? lvl : Math.min(lvl, u.maxLevel);
-    }
-
-    state.pokedex = parseDex(raw.pokedex);
-    state.shinydex = parseDex(raw.shinydex);
-
-    const buffs = raw.buffs || {};
-    for (const id of Object.keys(BUFFS)) {
-      const left = Math.min(num(buffs[id]), BUFFS[id].duration);
-      if (left > 0) state.buffs[id] = left;
-    }
-
-    state.roamerIn = num(raw.roamerIn, state.roamerIn);
-    state.persistAsked = raw.persistAsked === true;
-
-    const w = raw.wild;
-    if (w && POKEMON_BY_ID[w.id] && num(w.maxHp) > 0) {
-      const hp = num(w.hp);
-      state.wild = {
-        id: w.id,
-        maxHp: w.maxHp,
-        hp: hp > 0 ? Math.min(hp, w.maxHp) : w.maxHp,
-        shiny: w.shiny === true,
-      };
-    }
-
-    state.lastSave = num(raw.lastSave, Date.now());
-    state.createdAt = num(raw.createdAt, Date.now());
-    return state;
+  // Le boss apparaît après les monstres du dernier étage, tant qu'il n'est pas vaincu ou redéfié.
+  const bossReady = (s) => s.stage === D.STAGES && s.kills >= D.KILLS_PER_STAGE;
+  const damageTaken = (foe, h) => Math.max(foe.atk - h.def, Math.ceil(foe.atk * 0.15));
+  function canBeat(s, foe) {
+    const h = heroStats(s);
+    return Math.ceil(foe.hp / h.atk) <= Math.ceil(h.hp / damageTaken(foe, h));
   }
 
-  function load() {
-    let raw = null;
-    try {
-      raw = JSON.parse(localStorage.getItem(GAME.SAVE_KEY));
-    } catch (e) {
-      raw = null;
-    }
-    return parseState(raw);
-  }
-
-  function save() {
-    Game.state.lastSave = Date.now();
-    try {
-      localStorage.setItem(GAME.SAVE_KEY, JSON.stringify(Game.state));
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  // Export / import en texte base64 (convention des idle games)
-  function toBase64(text) {
-    const bytes = new TextEncoder().encode(text);
-    let bin = '';
-    for (const b of bytes) bin += String.fromCharCode(b);
-    return btoa(bin);
-  }
-  function fromBase64(b64) {
-    const bin = atob(b64);
-    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
-  }
-
-  Game.exportSave = function () {
-    save();
-    return GAME.EXPORT_PREFIX + toBase64(JSON.stringify(Game.state));
-  };
-
-  Game.importSave = function (text) {
-    let raw;
-    try {
-      const clean = String(text).trim().replace(/^PKTY\d+:/, '').replace(/\s+/g, '');
-      raw = JSON.parse(fromBase64(clean));
-    } catch (e) {
-      return false;
-    }
-    if (!raw || typeof raw !== 'object' || !raw.generators) return false;
-    Game.state = parseState(raw);
-    Game.catching = false;
-    hideRoamer();
-    recalc();
-    if (Game.state.wild) UI.renderWild(false);
-    else spawn();
-    save();
-    UI.refreshAll();
+  function addRecipe(s, key, log) {
+    if (s.recipes.includes(key)) return false;
+    s.recipes.push(key);
+    const slot = key.slice(0, -1), tier = +key.slice(-1);
+    log.push({ type: 'recipe', text: `Recette trouvée : ${D.SLOTS[slot].names[tier]} ${D.SUFFIX[tier]}` });
     return true;
-  };
-
-  // Évite l'effacement automatique (Safari efface après 7 jours sans visite)
-  function requestPersistence() {
-    const s = Game.state;
-    if (s.persistAsked || s.totalCaught < GAME.PERSIST_AFTER_CATCHES) return;
-    s.persistAsked = true;
-    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Économie                                                            */
-  /* ------------------------------------------------------------------ */
-
-  function upgradeValue(id) {
-    return UPGRADES_BY_ID[id].value(Game.state.upgrades[id]);
-  }
-
-  Game.milestonesReached = function (g) {
-    const owned = Game.state.generators[g.id];
-    return GAME.GEN_MILESTONES.filter((t) => owned >= t).length;
-  };
-
-  Game.nextMilestone = function (g) {
-    const owned = Game.state.generators[g.id];
-    return GAME.GEN_MILESTONES.find((t) => owned < t) || null;
-  };
-
-  Game.buffActive = function (id) {
-    return (Game.state.buffs[id] || 0) > 0;
-  };
-
-  // Recalcule les valeurs dérivées après chaque changement (achat, capture, bonus)
-  function recalc() {
-    const s = Game.state;
-    const d = Game.derived;
-    const species = Object.keys(s.pokedex).length;
-    const shinySpecies = Object.keys(s.shinydex).length;
-
-    d.critChance = upgradeValue('crit');
-    d.prodMult = upgradeValue('boost');
-    d.clickPps = upgradeValue('clickPps');
-    d.dexMult = 1 + species * GAME.DEX_BONUS_PER_SPECIES + shinySpecies * GAME.DEX_BONUS_PER_SHINY;
-
-    d.basePps = 0;
-    for (const g of GENERATORS) {
-      d.genMult[g.id] = Math.pow(2, Game.milestonesReached(g)) * d.prodMult * d.dexMult;
-      d.genProd[g.id] = g.baseProd * s.generators[g.id] * d.genMult[g.id];
-      d.basePps += d.genProd[g.id];
-    }
-    d.pps = d.basePps * (Game.buffActive('frenzy') ? BUFFS.frenzy.mult : 1);
-    d.damage = upgradeValue('damage') + d.clickPps * d.pps;
-  }
-
-  function addCoins(amount) {
-    Game.state.coins += amount;
-    Game.state.totalEarned += amount;
-  }
-
-  Game.zone = function () {
-    return 1 + Math.floor(Game.state.totalCaught / GAME.CATCHES_PER_ZONE);
-  };
-
-  // Dernière région débloquée (les Pokémon des régions précédentes restent présents)
-  Game.region = function () {
-    const zone = Game.zone();
-    return REGIONS.filter((r) => r.zone <= zone).pop();
-  };
-
-  // Un générateur est visible si c'est le premier ou si le précédent a été acheté.
-  Game.isGeneratorUnlocked = function (g) {
-    const i = GENERATORS.indexOf(g);
-    const s = Game.state;
-    return i === 0 || s.generators[g.id] > 0 || s.generators[GENERATORS[i - 1].id] > 0;
-  };
-
-  // Coût de `qty` unités : somme géométrique base * r^owned * (r^qty - 1) / (r - 1)
-  Game.generatorCost = function (g, qty) {
-    const r = GAME.GENERATOR_COST_GROWTH;
-    const owned = Game.state.generators[g.id];
-    return Math.ceil(g.baseCost * Math.pow(r, owned) * (Math.pow(r, qty) - 1) / (r - 1));
-  };
-
-  Game.maxAffordable = function (g) {
-    const r = GAME.GENERATOR_COST_GROWTH;
-    const coins = Game.state.coins;
-    const first = g.baseCost * Math.pow(r, Game.state.generators[g.id]);
-    if (coins < first) return 0;
-    let n = Math.floor(Math.log((coins * (r - 1)) / first + 1) / Math.log(r));
-    while (n > 0 && Game.generatorCost(g, n) > coins) n--; // garde-fou flottants
-    return n;
-  };
-
-  Game.buyQuantity = function (g) {
-    if (Game.buyMode === 'max') return Math.max(1, Game.maxAffordable(g));
-    return Game.buyMode;
-  };
-
-  Game.buyGenerator = function (id) {
-    const g = GENERATORS_BY_ID[id];
-    if (!g || !Game.isGeneratorUnlocked(g)) return false;
-    const qty = Game.buyQuantity(g);
-    const cost = Game.generatorCost(g, qty);
-    if (Game.state.coins < cost) return false;
-    const before = Game.milestonesReached(g);
-    Game.state.coins -= cost;
-    Game.state.generators[id] += qty;
-    recalc();
-    const after = Game.milestonesReached(g);
-    if (after > before) {
-      const owned = GAME.GEN_MILESTONES[after - 1];
-      UI.toast(g.name + ' : palier ' + owned + ' ! Production x' + Math.pow(2, after - before), 'gold');
-    }
-    return true;
-  };
-
-  Game.isUpgradeMaxed = function (u) {
-    return u.maxLevel != null && Game.state.upgrades[u.id] >= u.maxLevel;
-  };
-
-  Game.upgradeCost = function (u) {
-    return Math.ceil(u.baseCost * Math.pow(u.costGrowth, Game.state.upgrades[u.id]));
-  };
-
-  Game.buyUpgrade = function (id) {
-    const u = UPGRADES_BY_ID[id];
-    if (!u || Game.isUpgradeMaxed(u)) return false;
-    const cost = Game.upgradeCost(u);
-    if (Game.state.coins < cost) return false;
-    Game.state.coins -= cost;
-    Game.state.upgrades[id] += 1;
-    recalc();
-    return true;
-  };
-
-  /* ------------------------------------------------------------------ */
-  /* Pokémon sauvages & clic                                             */
-  /* ------------------------------------------------------------------ */
-
-  function pickSpecies() {
-    const zone = Game.zone();
-    const pools = {};
-    for (const p of POKEMON) {
-      if (p.minZone <= zone) (pools[p.rarity] = pools[p.rarity] || []).push(p);
-    }
-    // Premier Pokémon toujours commun pour un départ en douceur
-    const rarities = Game.state.totalCaught === 0
-      ? ['common']
-      : Object.keys(RARITIES).filter((r) => pools[r]);
-    const total = rarities.reduce((sum, r) => sum + RARITIES[r].weight, 0);
-    let roll = Math.random() * total;
-    let rarity = rarities[0];
-    for (const r of rarities) {
-      roll -= RARITIES[r].weight;
-      if (roll < 0) {
-        rarity = r;
-        break;
+  function rewardKill(s, foe, rng, log) {
+    const z = s.zone;
+    s.gold += foe.gold;
+    if (rng() < 0.55) s.parts[z] += 1;
+    const missing = D.SLOT_KEYS.map((k) => k + z).filter((k) => !s.recipes.includes(k) && !(z > 0 && k.startsWith('arme')));
+    if (missing.length && rng() < 0.09) addRecipe(s, missing[Math.floor(rng() * missing.length)], log);
+    if (foe.boss) {
+      const first = s.bosses[z] === 0;
+      s.bosses[z] += 1;
+      s.cores[z] += 1;
+      s.parts[z] += 4;
+      log.push({ type: 'boss', text: `${foe.name} vaincu ! +1 ${D.ZONES[z].core}` });
+      if (z + 1 < D.ZONES.length) {
+        addRecipe(s, 'arme' + (z + 1), log);
+        if (first) {
+          s.maxZone = Math.max(s.maxZone, z + 1);
+          s.zone = z + 1; s.stage = 1; s.kills = 0;
+          log.push({ type: 'zone', text: `Nouvelle zone : ${D.ZONES[z + 1].name}` });
+          return;
+        }
       }
-    }
-    const pool = pools[rarity];
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
-  function spawn() {
-    const p = pickSpecies();
-    const maxHp = Math.ceil(
-      GAME.BASE_HP * RARITIES[p.rarity].hp * Math.pow(GAME.ZONE_HP_GROWTH, Game.zone() - 1)
-    );
-    const aura = Game.buffActive('shinyAura') ? BUFFS.shinyAura.mult : 1;
-    const shiny = Math.random() < GAME.SHINY_CHANCE * aura;
-    Game.state.wild = { id: p.id, hp: maxHp, maxHp, shiny };
-    UI.renderWild(true);
-    if (shiny) UI.toast('✨ Un ' + p.name + ' chromatique apparaît !', 'gold');
-  }
-
-  function zoneReward() {
-    return GAME.BASE_REWARD * Math.pow(GAME.ZONE_REWARD_GROWTH, Game.zone() - 1);
-  }
-
-  function catchReward(p, shiny) {
-    const d = Game.derived;
-    const reward = zoneReward() * d.dexMult * RARITIES[p.rarity].reward + d.pps * GAME.CATCH_PROD_BONUS;
-    return shiny ? reward * GAME.SHINY_REWARD_MULT : reward;
-  }
-
-  // x / y : coordonnées écran du clic (null pour le clavier)
-  Game.attack = function (x, y) {
-    const s = Game.state;
-    if (Game.catching || !s.wild) return;
-    const d = Game.derived;
-    const crit = Math.random() < d.critChance;
-    let dmg = d.damage * (crit ? GAME.CRIT_MULTIPLIER : 1);
-    if (Game.buffActive('clickFrenzy')) dmg *= BUFFS.clickFrenzy.mult;
-
-    s.totalClicks++;
-    if (crit) s.totalCrits++;
-    s.totalDamage += dmg;
-    s.wild.hp = Math.max(0, s.wild.hp - dmg);
-
-    UI.showDamage(x, y, dmg, crit);
-    UI.updateHp();
-    if (s.wild.hp <= 0) catchWild();
-    else UI.hitWild();
-  };
-
-  function catchWild() {
-    const s = Game.state;
-    const wild = s.wild;
-    const p = POKEMON_BY_ID[wild.id];
-    const zoneBefore = Game.zone();
-    const reward = catchReward(p, wild.shiny);
-    const isNew = !s.pokedex[p.id];
-    const isNewShiny = wild.shiny && !s.shinydex[p.id];
-
-    Game.catching = true;
-    s.pokedex[p.id] = (s.pokedex[p.id] || 0) + 1;
-    if (wild.shiny) {
-      s.shinydex[p.id] = (s.shinydex[p.id] || 0) + 1;
-      s.totalShinies++;
-    }
-    s.totalCaught++;
-    addCoins(reward);
-    recalc(); // le bonus Pokédex a pu changer
-    UI.playCatch(p, reward, wild.shiny, isNew);
-
-    if (isNewShiny) UI.toast('★ ' + p.name + ' chromatique ajouté au Pokédex !', 'gold');
-    else if (p.rarity === 'legendary') UI.toast(p.name + ' légendaire attrapé !', 'gold');
-    if (Game.zone() > zoneBefore) {
-      const region = REGIONS.find((r) => r.zone === Game.zone());
-      if (region) {
-        const count = POKEMON.filter((x) => x.gen === region.gen).length;
-        UI.toast('Nouvelle région : ' + region.name + ' ! ' + count + ' Pokémon à découvrir.', 'gold');
-      } else {
-        UI.toast('Zone ' + Game.zone() + ' atteinte ! Pokémon plus forts.', 'blue');
-      }
-    }
-    requestPersistence();
-
-    const delay = Game.buffActive('clickFrenzy') ? GAME.CATCH_ANIM_FAST_MS : GAME.CATCH_ANIM_MS;
-    setTimeout(() => {
-      spawn();
-      Game.catching = false;
-    }, delay);
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Pokémon errant (Leveinard) & bonus temporaires                      */
-  /* ------------------------------------------------------------------ */
-
-  function pickEffect() {
-    const total = ROAMER.effects.reduce((sum, e) => sum + e.weight, 0);
-    let roll = Math.random() * total;
-    for (const e of ROAMER.effects) {
-      roll -= e.weight;
-      if (roll < 0) return e.type;
-    }
-    return ROAMER.effects[0].type;
-  }
-
-  function showRoamer() {
-    Game.roamer = { timeLeft: ROAMER.visible };
-    UI.showRoamer(ROAMER.visible);
-  }
-
-  function hideRoamer() {
-    Game.roamer = null;
-    Game.state.roamerIn = randomBetween(ROAMER.delay);
-    UI.hideRoamer();
-  }
-
-  Game.catchRoamer = function () {
-    if (!Game.roamer) return;
-    const s = Game.state;
-    const type = pickEffect();
-    s.roamersCaught++;
-    hideRoamer();
-
-    if (type === 'fortune') {
-      const d = Game.derived;
-      const gain = Math.min(s.coins * ROAMER.fortuneBankShare, d.basePps * ROAMER.fortuneProdSeconds) +
-        zoneReward() * d.dexMult * ROAMER.fortuneMinCatches;
-      addCoins(gain);
-      UI.roamerEffect('FORTUNE !', '+' + UI.format(gain) + ' ₽');
-    } else {
-      const buff = BUFFS[type];
-      s.buffs[type] = buff.duration; // rafraîchit la durée si déjà actif
-      recalc();
-      UI.roamerEffect(buff.label + ' !', buff.desc + ' pendant ' + buff.duration + ' s');
-    }
-  };
-
-  function tickBuffs(dt) {
-    const buffs = Game.state.buffs;
-    let changed = false;
-    for (const id of Object.keys(buffs)) {
-      buffs[id] -= dt;
-      if (buffs[id] <= 0) {
-        delete buffs[id];
-        changed = true;
-      }
-    }
-    if (changed) recalc();
-  }
-
-  function tickRoamer(dt) {
-    const s = Game.state;
-    if (Game.roamer) {
-      Game.roamer.timeLeft -= dt;
-      if (Game.roamer.timeLeft <= 0) hideRoamer();
+      s.kills = 0; // boss redéfiable
       return;
     }
-    s.roamerIn -= dt;
-    if (s.roamerIn <= 0) showRoamer();
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Game loop                                                           */
-  /* ------------------------------------------------------------------ */
-
-  let autosaveTimer = 0;
-  let lastFrame = 0;
-
-  function tick(dt) {
-    const d = Game.derived;
-    // La Frénésie ne s'applique que sur la part de dt où elle était active
-    // (rattrapage après un onglet en arrière-plan).
-    const frenzyTime = Math.min(dt, Game.state.buffs.frenzy || 0);
-    const gain = d.basePps * (dt + frenzyTime * (BUFFS.frenzy.mult - 1));
-    if (gain > 0) addCoins(gain);
-
-    // rAF est suspendu onglet caché : la production rattrape le retard,
-    // mais on ne compte pas ce temps comme du temps de jeu actif.
-    const activeDt = Math.min(dt, 1);
-    Game.state.playTime += activeDt;
-    tickBuffs(dt);
-    tickRoamer(activeDt);
-
-    autosaveTimer += dt;
-    if (autosaveTimer >= GAME.AUTOSAVE_INTERVAL) {
-      autosaveTimer = 0;
-      save();
+    s.kills += 1;
+    if (s.kills >= D.KILLS_PER_STAGE && s.stage < D.STAGES && s.auto) {
+      s.stage += 1; s.kills = 0;
+      s.maxStage[z] = Math.max(s.maxStage[z], s.stage);
     }
   }
 
-  function frame(now) {
-    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, GAME.MAX_OFFLINE_SECONDS) : 0;
-    lastFrame = now;
-    tick(dt);
-    UI.update(dt);
-    requestAnimationFrame(frame);
+  function travel(s, zone, stage) {
+    if (zone > s.maxZone || zone < 0) return false;
+    const max = s.bosses[zone] > 0 ? D.STAGES : s.maxStage[zone];
+    s.zone = zone;
+    s.stage = Math.max(1, Math.min(stage, max));
+    s.kills = 0;
+    return true;
   }
 
-  function applyOfflineEarnings() {
-    const elapsed = Math.min(
-      Math.max(0, (Date.now() - Game.state.lastSave) / 1000),
-      GAME.MAX_OFFLINE_SECONDS
-    );
-    // Les bonus temporaires sont mis en pause hors-ligne : production de base uniquement
-    const gain = Game.derived.basePps * elapsed;
-    if (elapsed > 10 && gain > 0) {
-      addCoins(gain);
-      UI.toast('Absent ' + UI.formatTime(elapsed) + ' : +' + UI.format(gain) + ' ₽', 'gold');
+  // ---- Mine ----
+  const mineUnlocked = (s, t) => t <= s.maxZone;
+  const tapYield = (s) => 1 + Math.floor(s.maxZone / 2);
+  const minerCost = (s, t) => Math.round(40 * Math.pow(5, t) * Math.pow(1.3, s.miners[t]));
+  const minerRate = (s, t) => s.miners[t] * 0.2 * (1 + 0.2 * s.buildings.galerie);
+  function mine(s, t) { if (!mineUnlocked(s, t)) return 0; const n = tapYield(s); s.ores[t] += n; return n; }
+  function hireMiner(s, t) {
+    const c = minerCost(s, t);
+    if (!s.debtPaid || !mineUnlocked(s, t) || s.gold < c) return false;
+    s.gold -= c; s.miners[t] += 1; return true;
+  }
+  function tickMines(s, dt) {
+    for (let t = 0; t < 6; t++) {
+      s.mineAcc[t] += minerRate(s, t) * dt;
+      const n = Math.floor(s.mineAcc[t]);
+      s.ores[t] += n; s.mineAcc[t] -= n;
     }
   }
 
-  /* ------------------------------------------------------------------ */
-  /* API publique                                                        */
-  /* ------------------------------------------------------------------ */
+  // ---- Forge ----
+  function cost(slot, tier) {
+    const c = { ore: D.SLOTS[slot].ore * (1 + tier * 2), oreTier: tier, part: 0, partZone: 0, core: 0, coreZone: 0 };
+    if (tier > 0) { c.part = 8 + tier * 8; c.partZone = tier - 1; }
+    if (tier > 0 && slot === 'arme') { c.core = 1 + Math.floor(tier / 2); c.coreZone = tier - 1; }
+    return c;
+  }
+  function canForge(s, slot, tier) {
+    const c = cost(slot, tier);
+    return s.recipes.includes(slot + tier) && s.items.length < BAG_SIZE && s.ores[tier] >= c.ore &&
+      s.parts[c.partZone] >= c.part && s.cores[c.coreZone] >= c.core;
+  }
+  // Poids de chaque qualité selon le mini-jeu (perf de 0 à 1) et le talent.
+  function qualityOdds(s, perf) {
+    const power = talent(s) / 100 + perf;
+    const w = [
+      Math.max(4, 70 - power * 55),
+      25 + power * 15,
+      2 + power * power * 14,
+      power * power * 6,
+      power * power * power * 1.8,
+      Math.pow(power, 4) * 0.35,
+    ];
+    if (!isLegend(s)) { w[2] = w[3] = w[4] = w[5] = 0; }
+    const total = w.reduce((a, b) => a + b, 0);
+    return w.map((x) => x / total);
+  }
+  function rollQuality(odds, r) {
+    let acc = 0;
+    for (let q = 0; q < odds.length; q++) { acc += odds[q]; if (r < acc) return q; }
+    return 0;
+  }
+  function forge(s, slot, tier, perf, rng = Math.random) {
+    if (!canForge(s, slot, tier)) return null;
+    const c = cost(slot, tier);
+    s.ores[tier] -= c.ore; s.parts[c.partZone] -= c.part; s.cores[c.coreZone] -= c.core;
+    const q = rollQuality(qualityOdds(s, perf), rng());
+    const it = { id: s.nextId++, slot, tier, q, plus: 0 };
+    s.items.push(it);
+    s.forged += 1;
+    s.smithXp += Math.round((tier + 1) * (2 + perf * 4));
+    s.bestQuality = Math.max(s.bestQuality, q);
+    const cur = equipped(s, slot);
+    if (!cur) s.equip[slot] = it.id;
+    return it;
+  }
 
-  Game.save = save;
+  function equip(s, id) { const it = itemById(s, id); if (!it) return false; s.equip[it.slot] = id; return true; }
+  const sellPrice = (s, it) => Math.round(12 * Math.pow(3, it.tier) * D.QUALITIES[it.q].mult *
+    (1 + 0.25 * it.plus) * (1 + 0.1 * s.buildings.comptoir));
+  function sell(s, id) {
+    const it = itemById(s, id);
+    if (!it || isEquipped(s, id)) return 0;
+    const p = sellPrice(s, it);
+    s.gold += p;
+    s.items = s.items.filter((i) => i.id !== id);
+    return p;
+  }
+  // Vend tout objet non équipé qui n'est pas meilleur que celui porté.
+  function sellJunk(s) {
+    let total = 0, n = 0;
+    for (const it of s.items.slice()) {
+      const cur = equipped(s, it.slot);
+      if (!isEquipped(s, it.id) && cur && itemStat(it) <= itemStat(cur) && it.q < 2) { total += sell(s, it.id); n++; }
+    }
+    return { n, total };
+  }
 
-  Game.reset = function () {
+  // ---- Amélioration : un échec à partir de +3 fait perdre un niveau, jamais de casse ----
+  const UP_CHANCE = [1, 0.95, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2];
+  function upgradeInfo(it) {
+    if (it.plus >= 10) return null;
+    return { chance: UP_CHANCE[it.plus], gold: Math.round(15 * Math.pow(3, it.tier) * (it.plus + 1)),
+      ore: 2 + it.plus, risk: it.plus >= 3 };
+  }
+  function upgrade(s, id, rng = Math.random) {
+    const it = itemById(s, id);
+    const u = it && upgradeInfo(it);
+    if (!u || s.gold < u.gold || s.ores[it.tier] < u.ore) return null;
+    s.gold -= u.gold; s.ores[it.tier] -= u.ore;
+    const ok = rng() < u.chance;
+    if (ok) it.plus += 1; else if (u.risk) it.plus -= 1;
+    return { ok, plus: it.plus, lost: !ok && u.risk };
+  }
+
+  // ---- Commandes, ateliers, dette ----
+  function makeOrder(s, rng) {
+    const zone = Math.floor(rng() * (s.maxZone + 1));
+    const pool = s.recipes.filter((k) => +k.slice(-1) <= zone);
+    const key = pool[Math.floor(rng() * pool.length)];
+    const slot = key.slice(0, -1), tier = +key.slice(-1);
+    const minQ = isLegend(s) ? (rng() < 0.3 ? 2 : 1) : (rng() < 0.5 ? 1 : 0);
+    const reward = Math.round(12 * Math.pow(3, tier) * D.QUALITIES[minQ].mult * 3);
+    return { id: s.nextId++, client: Math.floor(rng() * D.CLIENTS.length), slot, tier, minQ, reward, rep: (tier + 1) * (minQ + 1) * 3 };
+  }
+  function refreshOrders(s, rng = Math.random) { while (s.orders.length < 3) s.orders.push(makeOrder(s, rng)); }
+  function orderCandidate(s, o) {
+    return s.items.filter((i) => i.slot === o.slot && i.tier === o.tier && i.q >= o.minQ && !isEquipped(s, i.id))
+      .sort((a, b) => itemStat(a) - itemStat(b))[0] || null;
+  }
+  const orderReward = (s, o) => Math.round(o.reward * (1 + 0.1 * s.buildings.comptoir));
+  function deliver(s, orderId, rng = Math.random) {
+    const o = s.orders.find((x) => x.id === orderId);
+    const it = o && orderCandidate(s, o);
+    if (!it) return false;
+    s.gold += orderReward(s, o);
+    s.reputation += o.rep; s.ordersDone += 1;
+    s.items = s.items.filter((i) => i.id !== it.id);
+    s.orders = s.orders.filter((x) => x.id !== orderId);
+    refreshOrders(s, rng);
+    return true;
+  }
+  function dropOrder(s, orderId, rng = Math.random) { s.orders = s.orders.filter((o) => o.id !== orderId); refreshOrders(s, rng); }
+
+  const buildingCost = (s, k) => Math.round(D.BUILDINGS[k].cost * Math.pow(1.9, s.buildings[k]));
+  function build(s, k) {
+    const c = buildingCost(s, k);
+    if (s.buildings[k] >= D.BUILDINGS[k].max || s.gold < c) return false;
+    s.gold -= c; s.buildings[k] += 1; return true;
+  }
+  function payDebt(s) {
+    if (s.debtPaid || s.gold < D.DEBT) return false;
+    s.gold -= D.DEBT; s.debtPaid = true; return true;
+  }
+
+  function checkChapter(s) {
+    const ch = D.CHAPTERS[s.chapter];
+    if (!ch || !ch.check(s)) return null;
+    s.gold += ch.reward;
+    s.chapter += 1;
+    return ch;
+  }
+  function ranking(s) {
+    const list = D.RIVALS.map(([name, sc]) => ({ name, score: sc }));
+    list.push({ name: 'Ilan (toi)', score: score(s), me: true });
+    return list.sort((a, b) => b.score - a.score);
+  }
+
+  // ---- Hors ligne : mineurs + chasse sur l'étage actuel, à demi-rendement ----
+  function offline(s, now = Date.now(), rng = Math.random) {
+    const sec = Math.min(OFFLINE_CAP, Math.max(0, (now - s.lastSeen) / 1000));
+    s.lastSeen = now;
+    if (sec < 60) return null;
+    const before = s.ores.slice();
+    tickMines(s, sec);
+    const foe = enemy(s.zone, s.stage, false);
+    let kills = 0;
+    if (canBeat(s, foe)) kills = Math.floor(sec / (Math.ceil(foe.hp / heroStats(s).atk) + 1) / 2);
+    const gold = kills * foe.gold, parts = Math.floor(kills * 0.55);
+    s.gold += gold; s.parts[s.zone] += parts;
+    return { sec, gold, parts, zone: s.zone, ores: s.ores.map((v, i) => v - before[i]) };
+  }
+
+  function load(text) {
     try {
-      localStorage.removeItem(GAME.SAVE_KEY);
-    } catch (e) {
-      /* stockage indisponible */
-    }
-    Game.state = defaultState();
-    Game.catching = false;
-    hideRoamer();
-    Game.state.roamerIn = randomBetween(ROAMER.firstDelay);
-    recalc();
-    spawn();
-    save();
-    UI.refreshAll();
-    UI.toast('Partie réinitialisée');
-  };
-
-  function registerServiceWorker() {
-    // Pas de service worker en file:// : le jeu reste jouable en ouvrant index.html
-    if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-    // Télécharge en arrière-plan les sprites pour pouvoir jouer hors ligne
-    navigator.serviceWorker.ready.then((reg) => {
-      if (reg.active) reg.active.postMessage({ type: 'warm', count: POKEMON.length });
-    });
+      const data = JSON.parse(text);
+      if (!data || data.v !== SAVE_VERSION) return null;
+      const base = newState();
+      return Object.assign(base, data, {
+        equip: Object.assign(base.equip, data.equip), buildings: Object.assign(base.buildings, data.buildings),
+      });
+    } catch (e) { return null; }
   }
 
-  function init() {
-    Game.state = load();
-    recalc();
-    UI.init(Game);
-    if (Game.state.wild) UI.renderWild(false);
-    else spawn();
-    applyOfflineEarnings();
-    save();
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') save();
-    });
-    window.addEventListener('pagehide', save);
-    registerServiceWorker();
-
-    requestAnimationFrame(frame);
-  }
-
-  window.Game = Game;
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})();
+  root.Game = { BAG_SIZE, newState, load, isLegend, smithLevel, talent, itemName, itemStat, itemById, equipped,
+    isEquipped, heroStats, power, score, enemy, bossReady, damageTaken, canBeat, rewardKill, travel,
+    mineUnlocked, tapYield, minerCost, minerRate, mine, hireMiner, tickMines, cost, canForge, qualityOdds,
+    forge, equip, sellPrice, sell, sellJunk, upgradeInfo, upgrade, refreshOrders, orderCandidate, orderReward,
+    deliver, dropOrder, buildingCost, build, payDebt, checkChapter, ranking, offline };
+})(typeof window !== 'undefined' ? window : globalThis);
