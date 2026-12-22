@@ -297,6 +297,17 @@ Le dessin est cuit à la demande puis gardé ; l'image apparaît d'elle-même qu
 
 Identifiants d'icônes : `<famille>-<t>`, `armure-<t>`, `casque-<t>`, `anneau-<t>` ; `minerai-<t>`, `lingot-<t>`, `ardent-<t>` ; `composant-<z>`, `noyau-<z>` (z de 0 à 6, 6 = le Puits) ; `or`, `eclats`, `braises`, `xp`, `renom`, `puissance` ; `rune-<id>` (`DATA.runes`), `don-<id>` (`DATA.dons`) ; `atk`, `def`, `pv`, `crit`, `vitesse`, `parade`, `ferveur`, `garde` ; `flamme`, `ardents`, `guigne`, `coupdusort`, `catalyseur`, `marteau`, `trempe`, `protege`, `serie`, `oeuvre` ; `nav-mine`, `nav-aventure`, `nav-forge`, `nav-heros`, `nav-cite` ; `bat-<id>` (`DATA.batiments`), `role-<id>` (`DATA.clients[…].role`), `zone-<id>`, `boss-<id>` ; `gemme-<q>` (0 à 5), `gemme-vide` ; `coche`, `croix`, `hausse`, `baisse`, `fermer`, `reglages`, `cadenas`, `verrou`, `etoile`, `etoile-vide`, `coeur`, `coeur-vide`, `info`, `gauche`, `droite`, `parchemin`, `canal`, `sac`, `livre`, `sablier`, `neuf`, `crane`, `sceau`, `son`, `musique`, `vibration`, `tri`, `vendre`, `fondre`, `renforcer`, `refondre`, `regraver`, `renommer`, `annuler`, `commande`, `expedition`, `duel`, `porter`.
 
+### Qui passe en premier
+
+Tout dessin est demandé par `RIG.ask(tâche, arguments, suite)`, jamais fait pendant une image.
+
+- **Le lieu que l'on regarde d'abord.** Chaque demande retient le lieu pour lequel elle est faite. `RIG.focaliser(lieu)`, appelé par la vue à chaque changement, renvoie en arrière-plan ce que les autres lieux attendaient encore et ramène devant ce que celui-ci attendait déjà.
+- **Les lieux voisins ensuite.** Au repos, `vue.prechauffer(lieu, paramètres, hauteur)` fait demander ses dessins à une scène fantôme ; ils ne passent que si rien d'autre n'attend. Un `entrer()` ne doit donc rien changer hors de la scène.
+- **Les petites images restent.** `memoire.js` garde icônes et petits visages d'un lancement à l'autre, tant que le numéro de version de la page ne change pas. La sauvegarde a toujours la priorité sur elles.
+- **Sans travailleur** (page isolée), les mêmes tâches passent entre deux images, 30 ms à la fois tant que la scène n'est pas prête.
+
+Une image destinée à une feuille de style passe par `KIT.css(canevas)`, jamais par `url(…)` à la main : Safari lisse les textures répétées et les cadres malgré `pixelated`, et `KIT.css` lui donne une image déjà agrandie.
+
 ## 9. Voir ce qu'on fait
 
 Sans navigateur, en moins d'une seconde :
