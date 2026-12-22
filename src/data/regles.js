@@ -96,7 +96,7 @@
       faille: [1.25, 1.5],                // dégâts, garde
       prime: [70, 3.2, 1800],             // or du premier triomphe (au moins 30 min de revenus)
     },
-    etincelle: { atk: 0.12, ferveur: 2 }, // toucher un monstre : part de l'attaque, ferveur gagnée
+    etincelle: { atk: 0.12, boss: 0.04, ferveur: 2 }, // toucher un monstre : part de l'attaque (moins contre un boss, entre deux charges), ferveur gagnée
     ferveur: { seconde: 2.5, bien: 8, parfait: 20, auto: 0.7, max: 100 },
     duel: { atk: 0.115, def: 0.05, pv: 1.9, garde: 60, seuil: 0.7, recompense: 1 },
 

@@ -21,7 +21,7 @@ function planche(fr, z, nc, info) {
 }
 if (quoi === 'geste') {
   const [kind, gestes, z = 4, pas = 1, col = 8, t] = a, g = kind === 'humain' ? tenue(t) : t ? { k: +t } : null, fr = [], t0 = Date.now();
-  for (const c of gestes.split(',')) { if (!C.clipOf(kind, c)) { console.error('geste absent :', c, '— présents :', Object.keys(C.ACTORS[kind].clips).join(', ')); process.exit(1); } for (let i = 0; i < C.clipOf(kind, c).n; i += +pas) fr.push(C.bake(kind, c, g, i)); }
+  for (const c of gestes.split(',')) { if (!C.clipOf(kind, c)) { console.error('geste absent :', c, '— présents :', Object.keys(C.ACTORS[kind].clips).join(', ')); process.exit(1); } for (let i = 0; i < C.clipOf(kind, c, g).n; i += +pas) fr.push(C.bake(kind, c, g, i)); }
   const pen = C.ACTORS[kind].pen.map((v) => v * ((g && g.k) || 1)), coupe = fr.some((f) => f.ax >= pen[2] - 1 || f.w - f.ax >= pen[0] - pen[2] - 1 || f.ay >= pen[3] - 1 || f.h - f.ay >= pen[1] - pen[3]);
   planche(fr, +z, +col, `, ${((Date.now() - t0) / fr.length).toFixed(1)} ms par image${coupe ? ' — ATTENTION : le dessin touche le bord du tampon (pen)' : ''}`);
 } else if (quoi === 'poses') {

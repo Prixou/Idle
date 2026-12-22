@@ -45,7 +45,7 @@
   }
   /* La scène : 31 % de l'écran, 60 % pour une frappe ou un boss, 120 px sur un très petit écran. */
   function mesurer() {
-    const H = app.clientHeight || 700, m = E.mode, e = ecrans[E.lieu]; let h = m ? (m.def.hauteur ? m.def.hauteur(H) : H * 0.6) : H < 620 ? 120 : Math.min(300, H * ((e && e.part) || 0.31)); h = Math.round(h / 2) * 2;
+    const H = app.clientHeight || 700, m = E.mode, e = ecrans[E.lieu]; let h = m ? (m.def.hauteur ? m.def.hauteur(H) : H * 0.6) : H < 620 ? (e && e.petit) || 120 : Math.min(300, H * ((e && e.part) || 0.31)); h = Math.round(h / 2) * 2;
     if (h === hScene) return; hScene = h; Z.scene.style.height = h + 'px'; if (vue) vue.hauteur(h);
   }
 

@@ -13,7 +13,7 @@
   const PASSANTS = { corps: ['mince', 'normal', 'fort'], coiffure: ['epi', 'plaque', 'boucles', 'court', 'rase', 'chignon', 'long', 'capuche', 'queue', 'crete', 'tresse'], teinte: ['noir', 'chatain', 'roux', 'blond', 'argent', 'bleu', 'rose'], tenue: ['noble', 'garde', 'cuir', 'robe', 'cape', 'haillons'], couleur: ['rouge', 'bleu', 'noir', 'or', 'violet', 'vert'] };
   const CONNUS = new Map(), qui = (p) => { if (typeof p !== 'object') return p; CONNUS.set(p.id, p.allure); return p.id; }; // un rival de la Ligue, que DATA ne connaît pas, se passe en entier : { id, allure }
   function allure(id) {
-    if (CONNUS.has(id)) return CONNUS.get(id); const D = root.DATA || {}, r = (D.rivaux || []).find((x) => x.id === id), a = (D.allures && D.allures[id]) || (r && r.allure); if (a || RIG.PORTRAITS.FICHES[id]) return a || null;
+    if (CONNUS.has(id)) return CONNUS.get(id); if (/^ligue/.test(id) && root.UI && root.UI.s) { const x = root.Jeu.duels.liste(root.UI.s).find((y) => y.id === id); if (x) return qui(x), x.allure; } const D = root.DATA || {}, r = (D.rivaux || []).find((x) => x.id === id), a = (D.allures && D.allures[id]) || (r && r.allure); if (a || RIG.PORTRAITS.FICHES[id]) return a || null;
     let g = 7; for (const c of String(id)) g = (Math.imul(g, 31) + c.charCodeAt(0)) >>> 0; const al = RIG.rng(g), o = { peau: (al() * 4) | 0 }; for (const k in PASSANTS) o[k] = PASSANTS[k][(al() * PASSANTS[k].length) | 0]; return o;
   }
 

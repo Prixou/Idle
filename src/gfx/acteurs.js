@@ -26,17 +26,17 @@
   class Acteur {
     constructor(kind, x, y, tenue) { Object.assign(this, { kind, tenue: tenue || null, x, y, t: 0, clip: 'repos', speed: 1, flash: 0, ko: 0, dash: 0, dissolve: 0, hidden: false, flip: false }); }
     /* o : speed ; hit : appelé à l'instant de l'impact ; reach : avance (px) pendant le coup ; fin : appelé à la fin */
-    play(clip, o = {}) { const C = CLIPS.clipOf(this.kind, clip); if (!C) return this; this.clip = clip; this.C = C; this.t = o.t || 0; this.speed = o.speed || 1; this.onHit = o.hit; this.onEnd = o.fin; this.reach = o.reach || 0; this.done = false; return this; }
+    play(clip, o = {}) { const C = CLIPS.clipOf(this.kind, clip, this.tenue); if (!C) return this; this.clip = clip; this.C = C; this.t = o.t || 0; this.speed = o.speed || 1; this.onHit = o.hit; this.onEnd = o.fin; this.reach = o.reach || 0; this.done = false; return this; }
     /* joue un coup dont l'impact tombe dans « dans » secondes */
-    coup(clip, dans, o = {}) { const C = CLIPS.clipOf(this.kind, clip); if (!C) return this; const h = (C.hit || .4) * C.n / C.fps; return this.play(clip, Object.assign({ speed: clamp(h / Math.max(.05, dans), .5, 3.4) }, o)); }
-    get frame() { const C = this.C || CLIPS.clipOf(this.kind, this.clip), i = C.loop ? Math.floor(this.t * C.n) % C.n : Math.min(C.n - 1, Math.floor(this.t * C.n)); return (this.last = CLIPS.get(this.kind, this.clip, this.tenue, i) || this.last || NONE); }
+    coup(clip, dans, o = {}) { const C = CLIPS.clipOf(this.kind, clip, this.tenue); if (!C) return this; const h = (C.hit || .4) * C.n / C.fps; return this.play(clip, Object.assign({ speed: clamp(h / Math.max(.05, dans), .5, 3.4) }, o)); }
+    get frame() { const C = this.C || CLIPS.clipOf(this.kind, this.clip, this.tenue), i = C.loop ? Math.floor(this.t * C.n) % C.n : Math.min(C.n - 1, Math.floor(this.t * C.n)); return (this.last = CLIPS.get(this.kind, this.clip, this.tenue, i) || this.last || NONE); }
     get dur() { return this.C.n / this.C.fps; }
     get fiche() { return CLIPS.ACTORS[this.kind].fight || {}; }
     update(dt) {
       if (!this.C) this.play(this.clip); const C = this.C, p = this.t; this.t += dt * this.speed / this.dur;
       if (this.onHit && p < C.hit && this.t >= C.hit) { const f = this.onHit; if (!C.loop) this.onHit = null; f(); }
       if (C.loop) this.t %= 1; else if (this.t >= 1) { const f = this.onEnd; this.onEnd = null; this.done = true; if (C.next) { this.play(C.next); this.done = true; } else this.t = .9999; if (f) f(); }
-      this.dash = this.reach ? this.reach * K(clamp(this.t, 0, 1), this.path || Acteur.PATH) : 0; if (this.clip === 'repos') { this.reach = 0; this.dash = 0; }
+      this.dash = this.reach ? this.reach * K(clamp(this.t, 0, 1), this.path || C.path || Acteur.PATH) : 0; if (this.clip === 'repos') { this.reach = 0; this.dash = 0; }
       this.flash = Math.max(0, this.flash - dt * 9); this.ko *= Math.exp(-dt * 9); if (Math.abs(this.ko) < .2) this.ko = 0;
     }
     get sx() { return this.x + this.dash + this.ko; }

@@ -31,8 +31,9 @@ const DANS = () => { // ce qui tourne dans la page
     }
     const g = UI.guide(), id = g ? g.id + JSON.stringify(g.plan || g.objet || g.k || '') : '-', ec = [...A.querySelectorAll('.j-guide')].map((e) => ({ e, p: vu(e) }))[0]; if (id !== R.id) { R.id = id; R.pas = 0; } R.pas++; const P = A.querySelector('.k-panneau'), Q = A.querySelector('.k-quai');
     const aide = boutons(P, '.j-aide')[0]; if (aide && R.pas > 2) return geste(aide, 'aide'); if (R.pas === 1 || R.pas % 9 === 0) return ec && ec.p ? geste(ec, 'fil rouge') : { quoi: '' };
-    if (g && ['cuivre', 'manque'].includes(g.id)) { l = boutons(A, '[data-tenir]'); if (l.length) return geste(l[0], 'tient', { tenir: 1500 }); }
-    l = boutons(Q, '.k-btn--chaud').concat(boutons(P, '.k-btn--chaud, .is-payable, [data-maintien]')); if (l.length && R.pas % 9 < 5) return geste(l[0], 'principal'); if (g && ['tout-tourne', 'preparer', 'boss', 'forger'].includes(g.id) && R.pas % 3) return { quoi: '', dort: 600 };
+    if (g && g.id === 'scelle') { l = boutons(A, '.fo-scelle.is-pret'); if (l.length) return geste(l[0], 'brise'); }
+    if (g && ['cuivre', 'manque'].includes(g.id)) { if (E.lieu === 'mine') { const z = A.querySelector('.k-scene').getBoundingClientRect(); return { quoi: 'pioche', x: z.left + z.width * .5, y: z.top + z.height * .72, tenir: 1800 }; } l = boutons(P, '[data-tenir=piocher]'); if (l.length) return geste(l[0], 'tient', { tenir: 1500 }); }
+    l = boutons(Q, '.k-btn--chaud').concat(boutons(P, '.k-btn--chaud, .is-payable, .is-pret[data-act], [data-maintien]')); if (l.length && R.pas % 9 < 5) return geste(l[0], 'principal'); if (g && ['tout-tourne', 'preparer', 'boss', 'forger'].includes(g.id) && R.pas % 3) return { quoi: '', dort: 600 };
     l = boutons(P, '.k-btn:not(.k-btn--danger), [data-tenir], .k-metal').concat(boutons(Q, '.k-btn')); return l.length ? geste(moins(l, 'essaie'), 'essaie') : { quoi: '', dort: 500 };
   };
   R.etat = () => { const s = UI.s, q = s.chasse; return { joue: Math.round(s.joue), or: UI.n(s.or), niv: Jeu.niveau(s), zone: q.zone, etape: q.etape, zmax: q.zoneMax, forges: s.forges, puis: UI.n(Jeu.puissance(s)), dette: Object.values(s.dette).filter(Boolean).length, classe: !!s.classe, objets: s.objets.length, q: s.parQualite.join('/'), rang: Object.keys(s.rang.vaincus).length, livr: s.livraisons }; };

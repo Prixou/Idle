@@ -7,7 +7,7 @@ RIGMOD(function (root) {
   mat('vitrail', '#060614', ['#0b1138', '#152a68', '#2350a0', '#3f8ccc', '#8fd8ec', '#7a1c3c', '#d04438', '#f0a030', '#ffe08a', '#fffbe0'], { emit: true });
   const verre = (i) => ({ glow: (i + .5) / 10 + .22, edge: 0 }); // +.22 : la salle est assombrie d'autant à la cuisson
 
-  function plan(W, H) { const pied = Math.max(H - 17 - Math.round(clamp((H - 150) * .14, 0, 16)), 119); return { W, H, cx: W >> 1, pied, sol: pied - 13, vy: Math.max(-40, Math.round(pied - 128 - clamp((H - 150) * .62, 0, 70))), vh: 96 }; }
+  function plan(W, H) { const pied = Math.max(H - 17 - Math.round(clamp((H - 150) * .14, 0, 16)), 131); return { W, H, cx: W >> 1, pied, sol: pied - 13, vy: Math.max(-40, Math.round(pied - 128 - clamp((H - 150) * .62, 0, 70))), vh: 96 }; }
 
   function ogive(x, y0, y1, w, n = 9) { const p = [[x - w, y1]], R = w * 1.36, h = Math.sqrt(R * R - (R - w) * (R - w)), a1 = Math.atan2(h, R - w); for (let i = 0; i <= n; i++) { const a = a1 * i / n; p.push([x - w + R - Math.cos(a) * R, y0 + h - Math.sin(a) * R]); } for (let i = n - 1; i >= 0; i--) { const a = a1 * i / n; p.push([x + w - R + Math.cos(a) * R, y0 + h - Math.sin(a) * R]); } p.push([x + w, y1]); return p; }
 

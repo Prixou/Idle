@@ -106,7 +106,7 @@
     if (J.expeditions.ouvert(s) && J.expeditions.libres(s).length && s.expeditions.length < J.expeditions.places(s)) return g('envoyer', 'compagnie', {});
     if (s.classe && s.ardents >= J.ardents.max(s) && z >= 0) { for (const slot of D.ordre) { const p = { slot, famille: slot === 'arme' ? st.famille : undefined, t: z, cat: null }; if (F.connu(s, slot, p.famille, z) && !F.manque(s, p).length) return g('ardent', 'forge', { plan: p, n: s.ardents }); } }
     if (s.dette.atelier && s.etablis.length) { for (let i = 0; i < s.etablis.length; i++) if (J.atelier.cout(s, i) < s.or * 0.5) return g('ameliorer', 'atelier', { i }); for (const b of D.ordreBatiments) if (J.bat(s, b) < D.batiments[b].max && J.batir.cout(s, b) <= s.or) return g('batir', 'chantiers', { k: b }); }
-    for (const slot of D.ordre) { const t = z, o = st.eq[slot]; if (o && o.t >= t) continue; const p = { slot, famille: slot === 'arme' ? st.famille : undefined, t, cat: null }; if (!F.connu(s, slot, p.famille, t)) continue; const m = F.manque(s, p)[0]; if (m) return g('manque', m.type === 'minerai' ? 'mine' : 'aventure', { plan: p, manque: m }); }
+    for (const slot of D.ordre) { const t = z, o = st.eq[slot]; if (o && o.t >= t) continue; const p = { slot, famille: slot === 'arme' ? st.famille : undefined, t, cat: null }; if (!F.connu(s, slot, p.famille, t)) continue; const m = F.manque(s, p)[0]; if (m) return g('manque', m.type !== 'minerai' ? 'aventure' : s.dette.atelier ? 'mine' : 'forge', { plan: p, manque: m }); }
     if (C.porteOuverte(s, z) && !vaincu(s, z)) return g('preparer', 'aventure', { zone: z, pret: C.pretBoss(s, z) });
     return g('tout-tourne', 'aventure', { zone: q.zone, etape: q.etape });
   };

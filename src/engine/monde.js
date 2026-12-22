@@ -107,9 +107,13 @@
     ratio: (s, id, z) => { const a = s.clients[id].arme; return J.borne((a ? J.stat(s, a) : 0) / (J.base('arme', z) * 1.4), 0.4, 1.6); },
     partir: (s, id, z, duree) => { if (!X.libres(s).includes(id)) return non('occupe'); if (s.expeditions.length >= X.places(s)) return non('places'); if (z >= s.chasse.zoneMax) return non('zone'); s.expeditions.push({ qui: id, zone: z, reste: duree, duree }); ev(s, 'expedition:depart', { qui: id, zone: z }); return { ok: true }; },
     avancer: (s, dt) => { for (const e of s.expeditions) if (e.reste > 0) { e.reste -= dt; if (e.reste <= 0) { e.reste = 0; ev(s, 'expedition:retour', { qui: e.qui, zone: e.zone }); } } },
+    butin: (s, id, z, duree) => { // ce qu'une expédition rapporte ; les noyaux gardent leur part de hasard : { composants, minerai, noyaux (à virgule), eclats }
+      const h = duree / 3600, r = X.ratio(s, id, z) * (1 + 0.15 * J.bat(s, 'auberge')) * (1 + 0.05 * J.cran(s, id));
+      return { composants: Math.round(R.expeditions.composants * h * r * Math.pow(0.93, h)), noyaux: R.expeditions.noyaux * h * r, eclats: Math.round((z + 1) * h * r * 1.5), minerai: Math.round(40 * h * r * (1 + z)) };
+    },
     recolter: (s, id) => {
-      const e = s.expeditions.find((x) => x.qui === id); if (!e || e.reste > 0) return non('encours'); s.expeditions = s.expeditions.filter((x) => x !== e); const h = e.duree / 3600, r = X.ratio(s, id, e.zone) * (1 + 0.15 * J.bat(s, 'auberge')) * (1 + 0.05 * J.cran(s, id));
-      const g = { composants: Math.round(R.expeditions.composants * h * r * Math.pow(0.93, h)), noyaux: Math.floor(R.expeditions.noyaux * h * r + J.h()), eclats: Math.round((e.zone + 1) * h * r * 1.5), minerai: Math.round(40 * h * r * (1 + e.zone)) };
+      const e = s.expeditions.find((x) => x.qui === id); if (!e || e.reste > 0) return non('encours'); s.expeditions = s.expeditions.filter((x) => x !== e);
+      const g = X.butin(s, id, e.zone, e.duree); g.noyaux = Math.floor(g.noyaux + J.h());
       J.ajoute(s.composants, e.zone, g.composants); J.ajoute(s.noyaux, e.zone, g.noyaux); J.ajoute(s.minerai, e.zone + 1, g.minerai); s.eclats += g.eclats; s.compteurs.expeditions++; ev(s, 'expedition:butin', { qui: id, zone: e.zone, gains: g }); return { ok: true, gains: g, zone: e.zone };
     },
   });

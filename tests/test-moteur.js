@@ -46,6 +46,12 @@ essai('forge : l’échelle annoncée est celle qu’on joue', () => {
 essai('toucher un monstre fait mal, sans dépasser sept coups par seconde', () => {
   J.semer(15); const s = habille(riche(1), 1, 2, 0); s.chasse.zone = 1; s.chasse.etape = 5; C.chasse(s); while (s._c.phase !== 'combat') J.avancer(s, 0.05); let n = 0; const t0 = s._c.horloge; for (let i = 0; i < 60 && s._c.phase === 'combat'; i++) { for (let k = 0; k < 5; k++) if (C.etincelle(s).ok) n++; J.avancer(s, 0.05); } const d = s._c.horloge - t0; assert(n >= 1 && n <= 1 + d / 0.14, `${n} étincelles en ${d.toFixed(2)} s`); proche(C.instant(s), s._c.horloge, 0.051);
 });
+essai('contre un boss, l’étincelle ne part qu’entre deux charges, et peut l’achever', () => {
+  J.semer(17); const s = habille(riche(1), 1, 2, 0); s.chasse.zone = 0; s.chasse.sommet[0] = 10; C.defier(s, 0); C.direct = true; let dehors = 0, dedans = 0;
+  for (let i = 0; i < 1200 && s._c.phase !== 'fini'; i++) { const b = s._c.boss, occupe = b.charge || b.rupture > 0, combat = s._c.phase === 'combat', r = C.etincelle(s, 0); if (combat && occupe) { assert(!r.ok, 'étincelle pendant une charge'); dedans++; } else if (r.ok) { dehors++; proche(r.degats, r.degats, 1); } J.avancer(s, 0.05); }
+  assert(dehors > 3 && dedans > 3, `${dehors} dehors, ${dedans} dedans`);
+  const t = habille(riche(1), 1, 2, 0); t.chasse.zone = 0; t.chasse.sommet[0] = 10; C.defier(t, 0); while (t._c.phase !== 'combat') J.avancer(t, 0.05); t._c.boss.charge = null; t._c.boss.rupture = 0; t._c.e[0].pv = 0.01; assert(C.etincelle(t, 0).ok); assert.strictEqual(t._c.issue, 'victoire'); assert.strictEqual(J.lire(t.chasse.boss, 0), 1); C.direct = false;
+});
 essai('une sauvegarde venue d’ailleurs ne peut rien glisser dans la page', () => {
   const r = new Robot(16); r.session(4); const s = JSON.parse(J.ecrire(r.s)); s.objets.push({ id: 9999, slot: 'arme', famille: 'lame', t: 0, q: 4, plus: 0, runes: [], nom: '<img src=x onerror="alert(1)">' }); s.commandes.push({ id: 1, client: 'intrus', slot: 'arme', t: 0, q: 0 }); s.visite.file = ['<b>']; s.histoire.file = ['inconnue']; s.oeuvre.verse = [{ nom: '<script>', slot: 'arme', q: 9, t: 0 }]; const t = J.relire(JSON.stringify(s), 0); assert(!/[<>]/.test(J.ecrire(t))); assert(t.commandes.every((c) => c.client !== 'intrus')); assert.strictEqual(t.visite.file.length + t.histoire.file.length, 0); assert.strictEqual(t.oeuvre.verse[0].q, 5);
 });

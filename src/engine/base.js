@@ -136,6 +136,7 @@
     o.plus = op; s.porte[o.slot] = sp; if (dehors) s.objets.pop(); s._st = av;
     return { plus: p, atk: [av.atk, ap.atk], def: [av.def, ap.def], pv: [av.pv, ap.pv], puissance: [av.puissance, ap.puissance] };
   };
+  J.regarder = (s, id) => { const o = J.objet(s, id); if (o) o.neuf = false; }; // sa fiche a été ouverte : elle n'est plus neuve
   J.renfortTransmis = (ancien, neuf) => (ancien && ancien !== neuf ? Math.max(neuf.plus, ancien.plus - (neuf.t > ancien.t ? R.renfort.transmission : 0)) : neuf.plus);
   J.mieux = (s, o) => s.porte[o.slot] !== o.id && J.apercu(s, o).puissance[1] > J.stats(s).puissance * 1.004;
 })(typeof window !== 'undefined' ? window : globalThis);

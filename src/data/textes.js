@@ -439,7 +439,7 @@
       qualite: 'Seule une Légendaire ou mieux supporte la refonte.',
       porte: 'Porte fermée : finis les neuf étapes de la zone.',
       combat: 'Pas en plein combat : finis celui-ci d’abord.',
-      ferveur: 'Il faut une arme Épique et la ferveur pleine : parer la remplit.',
+      ferveur: 'Il faut une arme Épique et la ferveur pleine : elle monte au combat.',
       verrou: 'Rien à parer pour l’instant : attends le prochain anneau.',
       'trop tot': 'Trop tôt : laisse venir, puis touche.',
       zone: 'Un boss barre encore le chemin : bats-le d’abord.',

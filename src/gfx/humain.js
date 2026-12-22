@@ -52,7 +52,7 @@ RIGMOD(function (root) {
     if (jeune) { const k = .8; c.hanche *= k; c.l = c.l.map((v) => v * k); c.b = c.b.map((v) => v * .84); c.sy *= .82; c.sx *= .96; c.r *= .86; c.ec *= .86; c.tete *= 1.1; }
     if (vieux) { c.hanche *= .96; c.ay = (c.ay || 0) + 2.6; c.av += 1; }
     if (al.spectre) { c.hanche *= 1.1; c.l = c.l.map((v) => v * 1.1); c.b = c.b.map((v) => v * 1.1); c.sx = 1.5; c.sy = 1.24; c.r = 1.22; c.tete = 1.14; c.ay = 0; }
-    F = { al, id, c, fem, jeune, vieux, ombre: al.coiffure === 'capuche' && al.tenue === 'cape', fort: al.corps === 'fort', nain: al.corps === 'nain', peau: CARNATION[al.peau || 0], poil: CHEVEU[al.teinte] || 'hair', tissu: TISSU[al.couleur] || 'cloth', iris: IRIS[al.teinte] || IRIS.chatain,
+    F = { al, id, c, fem, jeune, vieux, ombre: al.coiffure === 'capuche' && al.tenue === 'cape', fort: al.corps === 'fort', nain: al.corps === 'nain', peau: CARNATION[Math.min(CARNATION.length - 1, al.peau || 0)], poil: CHEVEU[al.teinte] || 'hair', tissu: TISSU[al.couleur] || 'cloth', iris: IRIS[al.teinte] || IRIS.chatain,
       grand: fem || jeune || al.coiffure === 'epi' || id === 'navet', ilan: al.coiffure === 'epi' && al.tenue === 'forgeron', regard: REGARD[id], porte: al.accessoire || '' };
     const [i, v] = F.iris; F.oeil = { k: ['ink', .1], b: ['ink', .4], w: ['eyewhite', .9], v: ['eyewhite', .2], i: F.ilan ? ['iris', .4] : [i, v], l: F.ilan ? ['iris', .9] : [i, Math.min(.92, v + .3)], d: F.ilan ? ['iris', .1] : ['ink', .1], e: [F.peau, .34], h: ['hot', .34], H: ['hot', .74], r: ['eyeR', .3], R: ['eyeR', .6] };
     F.cil = { k: [F.poil, al.teinte === 'blanc' || al.teinte === 'argent' ? .2 : .04] };

@@ -1,0 +1,115 @@
+/* La Forge : enclume, atelier, Orvane. Tout le reste vient du kit. */
+
+/* ============================================================ choisir : le râtelier et les lingots */
+.j-app .fo-plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 2px 4px; }
+.fo-ratelier { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.fo-ratelier .k-option { height: 50px; justify-content: center; padding: 0; } .fo-ratelier.is-large .k-option { height: 58px; justify-content: flex-end; padding-bottom: 2px; } .fo-ratelier.is-large .ico { margin: -4px 0 -6px; } .fo-ratelier.is-large span { position: relative; text-shadow: var(--contour); }
+.fo-ratelier .k-option .ico { filter: brightness(.62) saturate(.7); } .fo-ratelier .k-option[aria-pressed=true] .ico { filter: none; }
+.fo-metaux { display: grid; gap: 4px; }
+.fo-metaux .k-metal { min-width: 0; height: 44px; white-space: nowrap; }
+.fo-metaux .k-metal > .ico { margin: 0 -4px; }
+.fo-metaux .fo-tous { --m: var(--cadre-lingot-fer); } .fo-metaux .fo-tous::before { filter: brightness(.45); }
+.fo-metaux .is-clos { color: #ded2c4; font-size: var(--t-petit); text-shadow: 0 2px 0 var(--noir); } .fo-metaux .is-clos::before { filter: brightness(.3) saturate(.5); }
+.fo-metaux .is-inconnu::before { filter: brightness(.6) saturate(.6); } .fo-metaux .is-inconnu > .ico { filter: brightness(.5); }
+
+/* ============================================================ la fiche du plan */
+.fo-fiche { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 76px; }
+.fo-piece { width: 76px; height: 76px; display: grid; place-items: center; } .fo-piece > .ico { animation: fo-pose .24s steps(4); }
+@keyframes fo-pose { from { transform: translateY(-16px); opacity: 0; } }
+.fo-piece.is-ombre > .ico { filter: brightness(0) opacity(.55); } .fo-verrou { position: absolute; right: 4px; bottom: 4px; }
+.fo-fiche > div { display: grid; gap: 4px; min-width: 0; } .fo-fiche h2 { white-space: nowrap; } .fo-fiche .k-titre { line-height: 24px; }
+.fo-maitrise { display: flex; align-items: center; gap: 4px; } .fo-maitrise .k-jauge { min-width: 30px; } .fo-maitrise small { font-size: var(--t-mini); line-height: 16px; color: var(--encre-2); white-space: nowrap; }
+.fo-valeur { display: flex; align-items: center; gap: 6px; line-height: 24px; white-space: nowrap; } .fo-valeur .k-ecart { margin-left: 2px; } .fo-valeur small { font-size: var(--t-petit); color: var(--encre-2); }
+.fo-echelle { margin: 0 4px; height: 42px; } .fo-echelle button { position: absolute; left: -10px; bottom: -8px; width: 44px; height: 50px; z-index: 2; }
+.fo-echelle .is-vue::before { transform: translateY(-4px); filter: brightness(1.25); } .fo-echelle .is-vue > button::after { content: ''; position: absolute; left: 14px; bottom: 6px; width: 16px; height: 2px; background: var(--e4); box-shadow: 0 2px 0 var(--noir); }
+.fo-cad { position: absolute; left: 4px; bottom: 4px; z-index: 1; line-height: 0; }
+.fo-guigne { display: flex; align-items: center; gap: 6px; min-height: 32px; font-size: var(--t-petit); color: var(--encre-2); } .fo-guigne .k-jauge { flex: 1; }
+.fo-coups { display: flex; } .fo-coups i { filter: brightness(.25) saturate(.2); } .fo-coups .is-la { filter: none; animation: k-flotte .6s steps(2) infinite alternate; }
+.fo-felure { flex: 1; min-width: 0; height: 20px; overflow: hidden; } .fo-felure > span { display: block; height: 20px; overflow: hidden; } .fo-felure svg { display: block; }
+
+/* ============================================================ ce qui attend */
+.fo-carte { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; text-align: left; } .j-app .fo-carte.k-papier { padding: 6px 12px 8px 10px; }
+.fo-carte > div { min-width: 0; } .fo-carte b { font: var(--t-nombre)/18px var(--f-titre); display: block; } .fo-carte p { line-height: 18px; font-size: var(--t-petit); } .fo-carte.k-papier .fo-q { white-space: nowrap; }
+.fo-exception { padding: 2px 6px; } .fo-exception .k-case { width: 52px; height: 52px; } .fo-exception p { color: var(--encre-2); } button.fo-carte:active { transform: translateY(2px); }
+.fo-appel { display: grid; justify-items: center; color: var(--or); font-size: var(--t-petit); line-height: 16px; }
+
+/* ============================================================ la dette, trois scellés de cire */
+.j-app .fo-dette { padding: 6px 10px 10px; }
+.fo-dette header { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px 2px; font-size: var(--t-petit); color: var(--encre-papier-2); } .fo-dette header b { font: var(--t-nombre)/20px var(--f-titre); color: var(--encre-papier); }
+.fo-scelles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.fo-scelle { position: relative; display: flex; align-items: center; gap: 2px; min-width: 0; height: 56px; } .fo-scelle > span:last-of-type { min-width: 0; } .fo-scelle b { display: flex; align-items: center; gap: 2px; font: var(--t-nombre)/18px var(--f-titre); } .fo-scelle small { display: block; font-size: var(--t-mini); line-height: 16px; color: var(--encre-papier-2); }
+.fo-cire { position: relative; flex: none; display: block; width: 52px; height: 52px; }
+.fo-scelle.is-paye:not(.is-neuf) { opacity: .62; } .fo-scelle.is-paye { gap: 8px; } .fo-scelle[aria-disabled] .k-cachet { filter: saturate(.7) brightness(.86); }
+.fo-part { position: absolute; left: 60px; right: 6px; bottom: 4px; height: 4px; background: #a97e50; overflow: hidden; } .fo-part::before { content: ''; position: absolute; inset: 0; background: #b0262c; transform: translateX(calc((var(--v) - 1) * 100%)); }
+.fo-scelle.is-pret .fo-cire { animation: fo-tremble 1.6s steps(1) infinite; } .fo-scelle.is-pret b { color: #1f6a1c; } .fo-scelle.is-pret::after { content: ''; position: absolute; inset: -2px 0; border: 2px solid transparent; border-image: var(--cadre-laiton) 8 / 16px repeat; pointer-events: none; } .fo-scelle:active .fo-cire { transform: translateY(2px); }
+@keyframes fo-tremble { 0%, 100% { transform: none; } 80% { transform: translateX(-2px); } 85% { transform: translateX(2px); } 90% { transform: translate(-2px, -2px); } 95% { transform: translateX(2px); } }
+.k-cachet.is-frais::before { animation: fo-gauche .3s steps(5); } .k-cachet.is-frais::after { animation: fo-droite .3s steps(5); } @keyframes fo-gauche { from { transform: none; filter: brightness(2.4); } } @keyframes fo-droite { from { transform: none; filter: brightness(2.4); } }
+.fo-eclats { position: absolute; left: 24px; top: 24px; } .fo-eclats i { position: absolute; width: 6px; height: 6px; background: #d8323a; opacity: 0; animation: fo-vole .7s steps(9); box-shadow: inset -2px -2px 0 #6e1420; }
+.fo-eclats i:nth-child(3n) { width: 4px; height: 8px; background: #ff8a7a; } .fo-eclats i:nth-child(4n) { width: 10px; height: 6px; background: #a82030; }
+@keyframes fo-vole { from { opacity: 1; transform: none; } 80% { opacity: 1; } to { opacity: 0; transform: translate(var(--x), var(--y)); } }
+.fo-eclats i:nth-child(1) { --x: -44px; --y: -20px; } .fo-eclats i:nth-child(2) { --x: 40px; --y: -28px; } .fo-eclats i:nth-child(3) { --x: -20px; --y: -44px; } .fo-eclats i:nth-child(4) { --x: 18px; --y: -46px; } .fo-eclats i:nth-child(5) { --x: -52px; --y: 14px; } .fo-eclats i:nth-child(6) { --x: 50px; --y: 12px; } .fo-eclats i:nth-child(7) { --x: -32px; --y: 36px; } .fo-eclats i:nth-child(8) { --x: 30px; --y: 40px; } .fo-eclats i:nth-child(9) { --x: 0; --y: 48px; } .fo-eclats i:nth-child(10) { --x: 60px; --y: -8px; } .fo-eclats i:nth-child(11) { --x: -60px; --y: -4px; } .fo-eclats i:nth-child(12) { --x: 4px; --y: -56px; }
+/* ce que le fil rouge désigne : deux battements de laiton */
+.is-repere { animation: fo-repere .5s steps(2) 4; } @keyframes fo-repere { 50% { filter: brightness(1.45); } }
+
+/* ============================================================ tout au début */
+.fo-debut { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 148px; }
+.fo-tas { position: relative; display: grid; place-items: center; width: 124px; height: 124px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; touch-action: none; } .fo-tas::after { content: ''; position: absolute; inset: -4px; border: 2px solid transparent; border-image: var(--cadre-laiton) 8 / 16px repeat; pointer-events: none; }
+.fo-tas:active { transform: translateY(2px); } .fo-tas.is-plein::after { display: none; } .fo-tas > .ico { position: relative; animation: fo-pose .3s steps(5); }
+.fo-bond { display: block; animation: fo-bond .12s steps(3); } @keyframes fo-bond { 40% { transform: translateY(6px) scale(1.06, .92); } }
+.fo-debut__txt { display: grid; gap: 8px; } .fo-debut__txt p { line-height: 20px; }
+.fo-debut.is-haut { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px; text-align: center; } .is-haut .fo-tas { width: 100%; height: 168px; } .is-haut .fo-bond { display: flex; align-items: flex-end; justify-content: center; } .is-haut .fo-bond .ico:nth-child(1) { margin: 0 -22px 8px 0; filter: brightness(.7); } .is-haut .fo-bond .ico:nth-child(2) { position: relative; } .is-haut .fo-bond .ico:nth-child(3) { margin: 0 0 4px -26px; filter: brightness(.82); }
+.fo-logements { display: grid; grid-template-columns: repeat(6, 40px); justify-content: center; gap: 4px; } .fo-logements li { width: 40px; height: 40px; display: grid; place-items: center; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; } .fo-logements .ico { animation: fo-pose .16s steps(3); }
+
+/* ============================================================ le quai */
+.fo-braises i { bottom: 0; }
+.j-app .fo-cout .k-besoin { height: 44px; grid-template-columns: 32px auto; justify-content: center; column-gap: 4px; padding: 0; } .j-app .fo-cout small { font-size: var(--t-mini); } .fo-cout .k-besoin .ico:first-child { grid-row: 1 / 3; } .j-app .fo-cout .k-besoin__q { align-self: end; line-height: 16px; justify-self: start; } .j-app .fo-cout small { grid-column: 2; align-self: start; justify-self: start; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.fo-cout.is-serre .k-besoin { grid-template-columns: 24px auto; column-gap: 2px; } .fo-cout.is-serre small, .fo-cout.is-serre .k-besoin__q .ico { display: none; } .j-app .fo-cout.is-serre .k-besoin__q { grid-row: 1 / 3; align-self: center; }
+.fo-cout button.j-besoin { touch-action: none; } .fo-cout button.j-besoin::before { content: ''; position: absolute; inset: 0; z-index: 1; } .fo-cout .k-besoin:has(button)::after { content: ''; position: absolute; inset: -2px; border: 2px solid transparent; border-image: var(--cadre-laiton) 8 / 16px repeat; pointer-events: none; }
+.fo-cout .k-besoin:has(button) small { color: var(--or); }
+.fo-raison { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; line-height: 18px; color: var(--encre); } .fo-raison .k-btn { flex: none; }
+.j-app .fo-long { font-size: var(--t-titre); }
+.j-app .fo-socle { width: 62px; min-height: 0; grid-template-columns: 1fr; line-height: 14px; text-align: center; } .fo-socle > span { white-space: nowrap; } .fo-socle em { position: absolute; right: -4px; top: -6px; z-index: 1; min-width: 20px; padding: 0 2px; font: var(--t-nombre)/18px var(--f-titre); text-align: center; color: #2c120b; background: #ffcd55; box-shadow: 0 0 0 2px #2c120b; }
+.fo-socle:disabled { color: var(--encre-3); } .fo-socle:disabled::after { opacity: .35; } .fo-socle:disabled .ico { filter: brightness(.45) saturate(.4); }
+.fo-socle.is-choisi, .fo-socle.is-allume { color: #fff3dc; background: var(--tex-foyer) left bottom / 16px 56px repeat-x; } .fo-socle.is-allume .ico { animation: k-flotte .5s steps(2) infinite alternate; }
+.j-app .fo-lot { width: 50px; min-width: 50px; padding: 0 0 8px; font: var(--t-nombre)/18px var(--f-titre); text-align: center; } .fo-lot small { font: var(--t-mini)/14px var(--f-texte); }
+
+/* ============================================================ l'atelier */
+.j-app .fo-revenu { display: flex; align-items: center; gap: 10px; padding: 2px 8px; } .fo-revenu > div { flex: 1; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; } .fo-revenu .k-grand { line-height: 40px; }
+.fo-vogue { display: flex; align-items: center; gap: 4px; color: var(--or); font-size: var(--t-petit); line-height: 16px; } .fo-vogue small { display: block; color: var(--encre-2); }
+.j-app .fo-etablis { padding: 0 4px; }
+.fo-etabli { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto 72px; gap: 8px; align-items: center; padding: 6px 0; } .fo-etabli + .fo-etabli, .fo-poste + .fo-poste { box-shadow: 0 -2px 0 #343744, 0 -4px 0 #0b0a10; }
+.fo-tache { width: 56px; height: 56px; display: grid; place-items: center; } .fo-niv { position: absolute; left: -2px; bottom: -2px; min-width: 24px; padding: 0 4px; font: var(--t-nombre)/18px var(--f-titre); color: #2c120b; text-align: center; background: #ffcd55; box-shadow: 0 0 0 2px #2c120b, inset 0 -2px 0 #c2851f; }
+.fo-etabli > div { display: grid; gap: 4px; min-width: 0; } .fo-etabli > div > b { line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fo-etabli small, .fo-poste small { font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); }
+.fo-etabli > div small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fo-etabli .is-vite i { animation: fo-file .5s steps(8) infinite; } @keyframes fo-file { from { background-position-x: 0; } to { background-position-x: 128px; } }
+.fo-gain { font: var(--t-nombre)/18px var(--f-titre); color: var(--or); text-align: right; } .fo-gain small { display: block; }
+.j-app .fo-plus { width: 72px; min-width: 0; min-height: 52px; padding: 0 2px 8px; text-align: center; } .j-app .fo-plus small { font: var(--t-nombre)/16px var(--f-titre); color: var(--or); } .j-app .fo-plus:disabled small { color: var(--rouge); }
+.fo-mot { padding: 8px 4px; text-align: center; }
+.fo-postes h2 { padding: 2px 4px; } .fo-poste { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 60px; padding: 4px; } .fo-poste > div { display: grid; gap: 2px; min-width: 0; } .fo-poste b { white-space: nowrap; } .fo-poste.is-tenu { min-height: 48px; }
+
+/* ============================================================ Orvane */
+.j-app .fo-oeuvre { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 2px 12px; align-items: center; padding: 0 8px 0 2px; } .fo-oeuvre > div:nth-child(2) { display: grid; gap: 2px; } .fo-oeuvre .k-grand { line-height: 34px; } .fo-oeuvre small { color: var(--encre-2); font-size: var(--t-petit); line-height: 16px; } .fo-oeuvre .k-jauge { margin-top: 4px; }
+.fo-coeur { position: relative; display: grid; place-items: center; width: 96px; height: 96px; overflow: hidden; } .fo-coeur > .ico { position: relative; animation: k-flotte 1.4s steps(2) infinite alternate; }
+.fo-force { display: flex; align-items: center; gap: 6px; } .fo-verse { margin-left: auto; display: flex; align-items: center; gap: 2px; } .fo-verse .k-case { width: 36px; height: 36px; display: grid; place-items: center; }
+.fo-braisier { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--encre-2); font-size: var(--t-petit); } .fo-braisier b { color: var(--braise); }
+.fo-ciel { position: relative; width: 320px; height: 316px; margin: 0 auto; } .fo-ciel svg { position: absolute; left: 0; top: 0; }
+.fo-etoile { position: absolute; width: 52px; height: 52px; display: grid; place-items: center; } .fo-etoile::before { content: ''; position: absolute; inset: 0; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; }
+.fo-etoile > .ico { position: relative; filter: brightness(.45) saturate(.4); } .fo-etoile > span { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); width: 92px; text-align: center; font-size: var(--t-mini); line-height: 14px; color: var(--encre-2); text-shadow: var(--contour); }
+.fo-etoile.is-la::before { background: var(--tex-foyer) left bottom / 16px 52px repeat-x; } .fo-etoile.is-la > .ico { filter: none; } .fo-etoile.is-la > span { color: var(--encre); }
+.fo-etoile.is-la::after, .fo-etoile.is-prete::after, .fo-etoile[aria-pressed=true]::after { content: ''; position: absolute; inset: -2px; border: 2px solid transparent; border-image: var(--cadre-laiton) 8 / 16px repeat; } .fo-etoile.is-prete:not(.is-la) > .ico { filter: brightness(.8); } .fo-etoile.is-prete::after { animation: fo-luit .8s steps(3) infinite alternate; } @keyframes fo-luit { to { filter: brightness(1.7); } }
+.fo-etoile[aria-pressed=true] { transform: translateY(-2px); } .fo-etoile[aria-pressed=true]::after { inset: -4px; filter: brightness(1.4); }
+.fo-etoile em { position: absolute; right: -6px; top: -6px; z-index: 1; min-width: 20px; padding: 0 2px; font: var(--t-nombre)/18px var(--f-titre); text-align: center; color: #2c120b; background: #ffcd55; box-shadow: 0 0 0 2px #2c120b; }
+.fo-detail { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; } .fo-detail b { font: var(--t-nombre)/20px var(--f-titre); } .fo-detail small, .fo-detail p { font-size: var(--t-petit); line-height: 18px; color: var(--encre-2); }
+
+/* ============================================================ feuilles */
+.fo-liste { display: grid; } .fo-rune { text-align: left; grid-template-columns: 40px minmax(0, 1fr) auto; min-height: 60px; } .fo-rune b { line-height: 18px; } .fo-rune.is-choisi { background: var(--tex-foyer) left bottom / 16px 56px repeat-x; }
+.fo-prix { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: end; column-gap: 4px; } .j-app .fo-prix small { grid-column: 1 / -1; color: var(--or); }
+.fo-feuille .k-puces { margin-bottom: 8px; } .fo-choix { display: flex; align-items: center; gap: 12px; min-height: 84px; padding: 0 4px; } .fo-choix > div { flex: 1; } .fo-choix p { margin-top: 2px; line-height: 18px; }
+.fo-verser { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; } .fo-verser .k-vitrine { width: 84px; height: 84px; } .fo-verser b { font: var(--t-titre)/28px var(--f-titre); } .fo-verser p { color: var(--encre-2); }
+.fo-gagnes { margin-top: 8px; padding: 4px 8px; } .fo-gagnes h3, .fo-balance h3 { font: var(--t-nombre)/22px var(--f-titre); } .fo-gagnes h3 { color: var(--vert); } .fo-gagnes p { display: flex; align-items: center; gap: 8px; min-height: 36px; } .fo-gagnes p span { flex: 1; } .fo-gagnes p b { display: flex; align-items: center; gap: 6px; font: var(--t-nombre)/18px var(--f-titre); } .fo-gagnes em { font-style: normal; }
+.fo-balance { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; } .fo-balance h3 { color: var(--or); } .fo-balance .is-perdu h3 { color: var(--rouge); } .fo-balance li { display: flex; align-items: center; gap: 6px; min-height: 28px; font-size: var(--t-petit); line-height: 16px; } .fo-balance .is-perdu li { color: var(--encre-2); } .fo-balance .is-perdu .ico { filter: brightness(.6) saturate(.5); }
+
+/* petits écrans : la hauteur est comptée */
+@media (max-height: 620px) { .j-app .fo-plan { padding: 0 2px; gap: 4px; } .fo-ratelier .k-option { height: 46px; } .fo-ratelier.is-large .k-option { height: 52px; } .fo-ratelier .k-option .ico { margin: 0; } .fo-fiche { grid-template-columns: 68px minmax(0, 1fr); min-height: 68px; } .fo-piece { width: 68px; height: 68px; } }
+@media (max-width: 380px) { .j-app .fo-socle { width: 58px; } .fo-ratelier { gap: 2px; } .fo-ratelier .k-option .ico { margin-left: -4px; margin-right: -4px; } }
+
+@media (max-height: 740px) { .fo-dette header { display: none; } .j-app .fo-dette { padding: 8px 8px 10px; } }

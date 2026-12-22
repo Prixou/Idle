@@ -73,11 +73,11 @@ Toutes les actions rendent `{ ok:true, … }` ou `{ ok:false, raison, manque? }`
 | Noms et valeurs | `J.metal(t)`, `J.zone(z)`, `J.nomPlan(slot, famille, t)`, `J.nomObjet(o)`, `J.stat(s, o)`, `J.prix(s, o)`, `J.valeurEclats(o)`, `J.runeValeur(r)`, `J.cle(slot, famille, t)`, `J.etoiles(s, cle)` |
 | Héros | `J.stats(s)` (atk, def, pv, crit, periode, puissance, eq, run, dons, famille), `J.puissance(s)`, `J.talent(s)`, `J.niveau(s)`, `J.xpDuNiveau(n)`, `J.apercu(s, o)` (avant/après), `J.mieux(s, o)`, `J.porter(s, id)` |
 | Forge | `J.forge.connu / cout / manque / chant / fenetres / note / commencer / frapper / chance / plafond / encore / peutForcer / tremper / choisirDon / nommer / ranger / finition / peutSerie / serie / catalyseursPour`, `J.forge.echelle(s, plan, precision)` (les cinq chances, de Normal→Rare à Légendaire→Mythique, avant de commencer), `J.forge.essai(s, plan, q)` → `{ objet, stat, apercu }` (ce que vaudrait la pièce) |
-| Sac | `J.vendre(s, ids)`, `J.fondre(s, ids)`, `J.annuler(s)` (reprend la dernière vente ou fonte), `J.surplus(s, qMax)`, `J.verrouiller(s, id)`, `J.libre(s, o)` |
+| Sac | `J.vendre(s, ids)`, `J.fondre(s, ids)`, `J.annuler(s)` (reprend la dernière vente ou fonte), `J.surplus(s, qMax)`, `J.verrouiller(s, id)`, `J.regarder(s, id)` (plus « neuf »), `J.libre(s, o)` |
 | Renfort, œuvres | `J.renfort.ouvert / cout / chance / perd / faire(s, id, { note, protege, forcer }) / jusqua(s, id, cible, orMax)`, `J.refonte.cout / peut / faire`, `J.regraver.cout / essayer / garder` |
-| Combat | `J.combat.etat / aller(s, z, e, fixe) / porteOuverte / defier(s, z) / abandonner / technique / etincelle(s, index) / parer(s, decalage) / instant(s) / serieux / pretBoss / pretRival / statsBoss / statsRival / tenue / besoinPoste`, drapeaux `J.combat.direct` (le joueur regarde) et `J.combat.assiste` |
+| Combat | `J.combat.etat / aller(s, z, e, fixe) / fixer(s, oui) / techniqueAuto(s, oui) / porteOuverte / defier(s, z) / abandonner / technique / etincelle(s, index) / parer(s, decalage) / instant(s) / serieux / pretBoss / pretRival / statsBoss / statsRival / tenue / besoinPoste`, drapeaux `J.combat.direct` (le joueur regarde) et `J.combat.assiste` |
 | Mine, atelier | `J.mine.cout / debit / embaucher / piocher`, `J.reserve(s, t)`, `J.atelier.max / coutEtabli / cout / ouvrirEtabli / ameliorer / affecter / repartir / revenu / plansConnus` |
-| Cité | `J.commandes.candidats / paie / livrer / refuser / delai`, `J.equipe.peut / basculer`, `J.expeditions.places / libres / partir / recolter / ratio`, `J.batir.cout / faire`, `J.dette.reste / payer`, `J.duels.liste / rang / prochain / peut / defier` |
+| Cité | `J.commandes.candidats / paie / livrer / refuser / delai`, `J.equipe.peut / basculer`, `J.expeditions.places / libres / partir / recolter / ratio / butin(s, id, z, duree)`, `J.batir.cout / faire`, `J.dette.reste / payer`, `J.duels.liste / rang / prochain / peut / defier` |
 | Lignée | `J.lignee.ouverte / gains / renaitre / coutArbre / acheter`, `J.oeuvreMult`, `J.oeuvreBesoin` |
 | Histoire | `J.histoire.lire(s, id)`, `J.histoire.objectif(s)`, `J.guide(s)` (la suite proposée), `J.acces(s)` (ce qui est ouvert), `J.pastilles(s)`, `J.conseils(s, z, n)`, `J.visites.repondre(s, id, choix, n)`, `J.ardents.max / delai` |
 
@@ -182,7 +182,7 @@ UI.ecran('forge', {
   actions: { nom(d, el, ev) {} },                              // d = les data-* de l'élément touché
   toucher(id, ev, s) {}, continu: false,                       // un doigt sur la scène : id = zone touchée ou null ; continu : se répète tant que le doigt reste
   evenement(e, s) {}, entrer(s, o) {}, sortir(s) {},           // o : ce que UI.aller(lieu, section, o) a passé
-  musique: 'forge', part: 0.31 });                             // part de la hauteur donnée à la scène
+  musique: 'forge', part: 0.31 });                             // part de la hauteur donnée à la scène (accepte un accesseur « get part() ») ; petit: 160 → hauteur sur un écran de moins de 620 px (120 sinon)
 
 UI.mode('frappe', {                                            // plein écran : la scène prend 60 %, le mode a le reste
   scene(s, p) {}, hauteur(H) { return H * 0.6; }, rendre(s, p) {}, sur(s, p) {}, actions: {},

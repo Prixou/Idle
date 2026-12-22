@@ -15,18 +15,19 @@ RIGMOD(function (root) {
 
   const ACTORS = {};
   const STORE = new Map(), gk = (g) => (g ? [g.id, g.famille, g.arme, g.armure, g.casque, g.k || 1].join('.') : ''), tagOf = (kind, g) => kind + '|' + gk(g);
-  function clipOf(kind, name) { return ACTORS[kind].clips[name]; }
+  /* un geste peut avoir une version par famille d'arme (variantes) : passer la tenue pour connaître sa vraie durée et son impact */
+  function clipOf(kind, name, g) { const C = ACTORS[kind].clips[name]; return (C && C.variantes && g && g.arme >= 0 && C.variantes[g.famille]) || C; }
   /* une image : pose, dessin, finitions. Fonction pure, donc confiée à l'arrière-plan.
      tenue.k : grossissement (élite 1.25, grand Ilan de l'écran Héros 2) ; le trait reste d'un pixel. */
   function cel(kind, name, g, i) {
-    const A = ACTORS[kind], C = A.clips[name], k = (g && g.k) || 1, c = '_P' + k, P = A[c] || (A[c] = new Pen(...A.pen.map((v) => Math.ceil(v * k)))), t = C.loop ? i / C.n : i / (C.n - 1); P.clear().light(...A.light); P.base(RIG.xf(0, 0, 0, k));
+    const A = ACTORS[kind], C = clipOf(kind, name, g), k = (g && g.k) || 1, c = '_P' + k, P = A[c] || (A[c] = new Pen(...A.pen.map((v) => Math.ceil(v * k)))), t = C.loop ? i / C.n : i / (C.n - 1); P.clear().light(...A.light); P.base(RIG.xf(0, 0, 0, k));
     const m = A.draw(P, C.pose(t, g), g) || {}, meta = {}; for (const n in m) meta[n] = Array.isArray(m[n]) ? m[n].map((v, j) => (j < 2 ? v * k : v)) : m[n];
     P.finish({ rim: A.rim }); return P.frame({ meta });
   }
   RIG.JOBS.cel = cel;
-  function strip(kind, name, g) { const k = name + '|' + tagOf(kind, g); let s = STORE.get(k); if (!s) { s = { fr: new Array(clipOf(kind, name).n), ask: [], n: 0 }; STORE.set(k, s); } return s; }
+  function strip(kind, name, g) { const k = name + '|' + tagOf(kind, g); let s = STORE.get(k); if (!s) { s = { fr: new Array(clipOf(kind, name, g).n), ask: [], n: 0 }; STORE.set(k, s); } return s; }
   function want(kind, name, g, i, front) { const s = strip(kind, name, g); if (s.fr[i]) return; if (s.ask[i]) { if (front) RIG.hurry(s.ask[i]); return; } s.ask[i] = 1; s.ask[i] = RIG.ask('cel', [kind, name, g, i], (f) => { if (!s.fr[i]) s.n++; s.fr[i] = f; s.ask[i] = 0; }, { front, tag: tagOf(kind, g), off: () => { s.ask[i] = 0; } }) || 0; }
-  function plan(kind, names, g) { for (const n of names) for (let i = 0; i < clipOf(kind, n).n; i++) want(kind, n, g, i); }
+  function plan(kind, names, g) { for (const n of names) for (let i = 0; i < clipOf(kind, n, g).n; i++) want(kind, n, g, i); }
   const bake = (kind, name, g, i) => { const s = strip(kind, name, g); if (!s.fr[i]) { s.fr[i] = cel(kind, name, g, i); s.n++; } return s.fr[i]; };
   /* l'image i, ou à défaut sa plus proche voisine déjà prête : l'animation ne bloque jamais le jeu */
   function get(kind, name, g, i) { const s = strip(kind, name, g); if (s.fr[i]) return s.fr[i]; if (RIG.SYNC) return bake(kind, name, g, i); want(kind, name, g, i, true); if (!s.n) return null; for (let d = 1; d < s.fr.length; d++) { const f = s.fr[i - d] || s.fr[i + d]; if (f) return f; } return null; }

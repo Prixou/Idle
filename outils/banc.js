@@ -9,7 +9,7 @@
   const graine = +(o.graine || 7); J.semer(graine); let g = graine * 7919; Math.random = () => { g = (g * 1664525 + 1013904223) >>> 0; return g / 4294967296; }; // captures reproductibles
   const s = o.partie === 'neuve' ? J.nouvelle(Date.now()) : J.relire(root.PARTIES[o.partie || 'classe'], Date.now()), vue = root.Vue.creer(el, { hauteur: +(o.h || 260), reduit: !!o.calme }); C.direct = true;
   s.chasse.ouverte = true; if (o.zone != null) { s.chasse.zoneMax = Math.max(s.chasse.zoneMax, +o.zone); C.aller(s, +o.zone, +(o.etape || 1), true); }
-  if (o.boss) { const z = +(o.zone || 0); s.chasse.sommet[z] = 10; C.defier(s, z); if (o.pv) s._c.h.max = s._c.h.pv = s._c.h.max * +o.pv; } if (o.duel) C.defierRival(s, o.duel);
+  if (o.boss) { const z = +(o.zone || 0); s.chasse.sommet[z] = 10; C.defier(s, z); if (o.pv) s._c.h.max = s._c.h.pv = s._c.h.max * +o.pv; } if (o.duel) C.defierRival(s, DATA.rivaux.find((r) => r.id === o.duel));
   let journal = []; vue.etat(s); const params = o.params ? JSON.parse(o.params) : {}; vue.scene(o.scene || 'aventure', params);
   function pas(dt) {
     J.avancer(s, dt); const c = s._c;
