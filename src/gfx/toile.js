@@ -14,8 +14,9 @@
     constructor(el) { this.el = el; this.cv = document.createElement('canvas'); this.cv.setAttribute('aria-hidden', 'true'); this.cv.className = 'px'; el.prepend(this.cv); this.lay = document.createElement('canvas'); }
     /* un pixel de scène = 2 px CSS, arrondi à un nombre entier de pixels physiques : toujours net et carré.
        h : hauteur voulue en px CSS ; le canevas est posé sur le bas du cadre. */
+    mesure(h) { const dpr = root.devicePixelRatio || 1, k = Math.max(1, Math.round(2 * dpr)); return { dpr, k, W: clamp(Math.ceil((this.el.clientWidth || 390) * dpr / k), 150, 260), H: clamp(Math.ceil((h || this.el.clientHeight || 300) * dpr / k), 60, 470) }; }
     fit(h) {
-      const dpr = root.devicePixelRatio || 1, k = Math.max(1, Math.round(2 * dpr)), w = this.el.clientWidth || 390, W = clamp(Math.ceil(w * dpr / k), 150, 260), H = clamp(Math.ceil((h || this.el.clientHeight || 300) * dpr / k), 60, 470);
+      const { dpr, k, W, H } = this.mesure(h);
       if (W === this.W && H === this.H && k === this.k) return false;
       this.W = W; this.H = H; this.k = k; this.u = k / dpr; for (const c of [this.cv, this.lay]) { c.width = W; c.height = H; }
       this.cv.style.width = W * this.u + 'px'; this.cv.style.height = H * this.u + 'px';

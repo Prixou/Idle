@@ -4,10 +4,10 @@
    passent une par une entre deux images. RIG.SYNC = true : tout, tout de suite (captures, planche). */
 var RIGMOD = (function (root) {
   'use strict';
-  const RIG = root.RIG || (root.RIG = {}), JOBS = (RIG.JOBS = RIG.JOBS || {}), mods = [], Q = [], sent = new Map(); let pool = null, seq = 0, tick = 0;
+  const RIG = root.RIG || (root.RIG = {}), JOBS = (RIG.JOBS = RIG.JOBS || {}), mods = [], Q = [], FOND = [], sent = new Map(); let pool = null, seq = 0, tick = 0;
   const add = (f) => { mods.push(f); f(root); };
 
-  function close() { if (!pool) return; for (const w of pool) w.terminate && w.terminate(); pool = []; Q.unshift(...sent.values()); sent.clear(); } // plus de travailleur : on reprend ses tâches ici
+  function close() { if (!pool) return; for (const w of pool) w.terminate && w.terminate(); pool = []; Q.unshift(...sent.values()); Q.push(...FOND.splice(0)); sent.clear(); } // plus de travailleur : on reprend ses tâches ici
   function open() {
     pool = []; if (typeof Worker === 'undefined' || typeof Blob === 'undefined') return;
     try {
@@ -19,12 +19,21 @@ var RIGMOD = (function (root) {
       setTimeout(() => { if (pool.length && sent.size && !pool.some((w) => w.ok)) close(); }, 4000); // muet : on s'en passe
     } catch (err) { close(); }
   }
-  function pump() { for (let d = 0; d < 2; d++) for (const w of pool) if (Q.length && w.n <= d) { const j = Q.shift(); w.n++; sent.set(j.id, j); w.postMessage([j.id, j.fn, j.args]); } }
+  function pump() { for (let d = 0; d < 2; d++) for (const w of pool) if ((Q.length || FOND.length) && w.n <= d) { const j = Q.shift() || FOND.shift(); w.n++; sent.set(j.id, j); w.postMessage([j.id, j.fn, j.args]); } }
 
-  /* demander un dessin : le résultat arrive par cb. o.front : passe devant ; o.tag : pour pouvoir l'annuler */
-  RIG.ask = function (fn, args, cb, o = {}) { if (RIG.SYNC) return cb(JOBS[fn](...args)); if (!pool) open(); const j = { id: ++seq, fn, args, cb, tag: o.tag, off: o.off }; if (o.front) Q.unshift(j); else Q.push(j); if (pool.length) pump(); return j; };
-  RIG.hurry = (j) => { const i = Q.indexOf(j); if (i > 0) { Q.splice(i, 1); Q.unshift(j); } };
-  RIG.drop = (test) => { for (let i = Q.length - 1; i >= 0; i--) if (Q[i].tag && test(Q[i].tag)) { const j = Q.splice(i, 1)[0]; if (j.off) j.off(); } };
+  /* les décors redemandés à chaque visite d'un lieu (mine, salle du héros) sont gardés : 16 Mo au plus, les moins vus partent d'abord */
+  const GARDE = { mine: 1, heros: 1 }, MEMO = new Map(); let lourd = 0; const pese = (r) => { let n = 0; for (const k in r) if (ArrayBuffer.isView(r[k])) n += r[k].byteLength; return n; };
+  function retenir(k, r) { if (MEMO.has(k)) return; MEMO.set(k, r); lourd += pese(r); while (lourd > 16e6 && MEMO.size > 1) { const [a, b] = MEMO.entries().next().value; MEMO.delete(a); lourd -= pese(b); } }
+
+  /* demander un dessin : le résultat arrive par cb. o.front : passe devant ; o.tag : pour pouvoir l'annuler.
+     RIG.enFond = true : ce qui est demandé alors ne passe qu'une fois tout le reste fini (lieux peints d'avance) */
+  RIG.ask = function (fn, args, cb, o = {}) {
+    if (RIG.SYNC) return cb(JOBS[fn](...args)); if (GARDE[fn]) { const k = fn + JSON.stringify(args), r = MEMO.get(k), f = cb; if (r) { MEMO.delete(k); MEMO.set(k, r); cb(r); return; } cb = (x) => { retenir(k, x); f(x); }; } if (!pool) open(); const j = { id: ++seq, fn, args, cb, tag: o.tag, off: o.off }; if (RIG.enFond && pool.length) FOND.push(j); else if (o.front) Q.unshift(j); else Q.push(j); if (pool.length) pump(); return j;
+  };
+  RIG.file = () => ({ attente: Q.length, fond: FOND.length, encours: sent.size, travailleurs: pool ? pool.length : 0 }); // pour les mesures
+  RIG.enFond = false; RIG.arriere = () => !!pool && pool.some((w) => w.ok); // un travailleur répond : on peut peindre d'avance
+  RIG.hurry = (j) => { const f = FOND.indexOf(j); if (f >= 0) { FOND.splice(f, 1); Q.unshift(j); return; } const i = Q.indexOf(j); if (i > 0) { Q.splice(i, 1); Q.unshift(j); } };
+  RIG.drop = (test) => { for (const L of [Q, FOND]) for (let i = L.length - 1; i >= 0; i--) if (L[i].tag && test(L[i].tag)) { const j = L.splice(i, 1)[0]; if (j.off) j.off(); } };
   /* appelé à chaque image : ne fait rien quand un travailleur est là */
   RIG.work = function (busy) { if (pool && pool.length) return; if (!Q.length || (busy && ++tick % 3)) return; const j = Q.shift(); j.cb(JOBS[j.fn](...j.args)); };
   RIG.flushJobs = () => { close(); while (Q.length) { const j = Q.shift(); j.cb(JOBS[j.fn](...j.args)); } }; // tout finir ici et maintenant

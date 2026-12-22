@@ -45,8 +45,9 @@
   }
   /* La scène : 31 % de l'écran, 60 % pour une frappe ou un boss, 120 px sur un très petit écran. */
   UI.mesurer = () => mesurer(); // un mode qui veut changer la hauteur de sa scène en route
+  const hauteurLieu = (e, H) => (H < 620 ? (e && e.petit) || 120 : Math.min(300, H * ((e && e.part) || 0.31)));
   function mesurer() {
-    const H = app.clientHeight || 700, m = E.mode, e = ecrans[E.lieu]; let h = m ? (m.def.hauteur ? m.def.hauteur(H) : H * 0.6) : H < 620 ? (e && e.petit) || 120 : Math.min(300, H * ((e && e.part) || 0.31)); h = Math.round(h / 2) * 2;
+    const H = app.clientHeight || 700, m = E.mode; let h = m ? (m.def.hauteur ? m.def.hauteur(H) : H * 0.6) : hauteurLieu(ecrans[E.lieu], H); h = Math.round(h / 2) * 2;
     if (h === hScene) return; hScene = h; Z.scene.style.height = h + 'px'; if (vue) vue.hauteur(h);
   }
 
@@ -176,6 +177,16 @@
     const s = UI.s; if (!s) return; const t = (Date.now() - s.vu) / 1000; prec = performance.now(); if (!(t > 1)) return; s.vu = Date.now(); const r = J.absence(s, t); if (r) { if (t > 300 && UI.retour) UI.moment(() => UI.retour(r)); } else for (let x = Math.min(t, 60); x > 0; x -= 0.25) J.avancer(s, Math.min(0.25, x)); sale = true;
   }
 
+  /* les lieux ouverts sont peints d'avance, un par un, tant que rien d'important ne se passe : changer d'onglet ne montre pas de noir */
+  let repos = 0; const peints = {};
+  function devancer(dt) {
+    if (!vue || E.mode || E.feuilles.length || (repos += dt) < 2) return; repos = 0; const s = UI.s, a = J.acces(s), H = app.clientHeight || 700;
+    for (const l of ['aventure', 'forge', 'heros', 'mine', 'cite']) {
+      if (!a[l] || l === E.lieu || !ecrans[l]) continue; const h = Math.round(hauteurLieu(ecrans[l], H) / 2) * 2, k = [l, h, l === 'aventure' ? s.chasse.zone : l === 'mine' ? s.chasse.zoneMax : 0].join();
+      if (!peints[k] && vue.prechauffer(l, {}, h)) { peints[k] = 1; return; }
+    }
+  }
+
   // ================================================================== la boucle
   function boucle(t) {
     root.requestAnimationFrame(boucle); const dt = Math.max(0, Math.min(0.1, (t - prec) / 1000)); prec = t; const s = UI.s, m0 = Date.now(), trou = mur && m0 - mur > 5000; if (!s || doc.hidden) return; if (trou) { s.vu = mur; mur = m0; revenir(); return; } mur = m0; // un trou de plus de 5 s : le téléphone dormait
@@ -183,7 +194,7 @@
       cadre = t; const m = E.mode; if (!(m && m.def.arrete)) { J.combat.direct = !!(m ? m.def.combat : E.lieu === 'aventure'); J.avancer(s, dt); }
       const ev = J.evenements(s); if (ev.length) { if (vue) vue.evenements(ev); for (const e of ev) { if (UI.sonDe) UI.sonDe(e, s); if (E.mode && E.mode.def.evenement) E.mode.def.evenement(e, s, E.mode.params); const ec = ecrans[E.lieu]; if (ec && ec.evenement) ec.evenement(e, s); for (const f of ecoutes) f(e, s); } sale = true; }
       const h = new Date(); UI.partage.heure = h.getHours() + h.getMinutes() / 60;
-      if (E.mode && E.mode.def.image) E.mode.def.image(dt, t, s, E.mode.params); if (vue) vue.image(dt); tic += dt; if (sale || tic >= 0.25) { tic = 0; rendre(); } else compteOr(0); moments(); sauve += dt; if (sauve > 10) UI.sauver();
+      if (E.mode && E.mode.def.image) E.mode.def.image(dt, t, s, E.mode.params); if (vue) vue.image(dt); tic += dt; if (sale || tic >= 0.25) { tic = 0; rendre(); } else compteOr(0); moments(); devancer(dt); sauve += dt; if (sauve > 10) UI.sauver();
     } catch (e) { if (UI.derniereErreur !== e.message) { UI.derniereErreur = e.message; console.error(e); } }
   }
 
