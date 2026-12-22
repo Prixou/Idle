@@ -1,0 +1,102 @@
+/* Un joueur simulé : il forge, chasse, livre, améliore, avec les gestes et les lenteurs d'une vraie personne. */
+'use strict';
+const J = require('./moteur.js');
+const { D, R, forge: F, combat: C } = J;
+const MULT = R.qualite;
+
+class Robot {
+  constructor(graine, opt) {
+    this.o = Object.assign({ parfait: 0.7, bien: 0.27, paradeP: 0.4, paradeB: 0.4, renaissance: true, patience: 3 }, opt);
+    J.semer(graine); this.s = J.nouvelle(0); this.t = 0; this.actif = 0; this.occupe = 0; this.journal = []; this.vus = {}; this.sessions = []; C.direct = true;
+  }
+  note() { const r = J.h(); return r < this.o.parfait ? 2 : r < this.o.parfait + this.o.bien ? 1 : 0; }
+  dit(x) { this.journal.push({ j: this.t / 86400, a: this.actif / 60, vie: this.s.vie, x }); }
+  evenements() {
+    const s = this.s;
+    for (const e of J.evenements(s)) {
+      const cle = e.type + (e.id || e.k || e.cle || '') + (e.zone === undefined ? '' : e.zone); if (this.ses) this.ses.ev[e.type] = (this.ses.ev[e.type] || 0) + 1;
+      if (e.type === 'boss:fin' && e.gagne && e.premiere) this.dit(`BOSS ${e.zone + 1} vaincu en ${e.bilan.duree.toFixed(0)} s (puissance ${J.puissance(s)})`);
+      if (e.type === 'boss:fin' && !e.gagne) { this.echec = J.puissance(s); this.echecs = (this.echecs || 0) + 1; }
+      if (e.type === 'duel:fin' && !e.gagne) this.echecDuel = J.puissance(s);
+      if (['scelle', 'classe', 'renaissance', 'rang', 'avantposte', 'client'].includes(e.type) && !this.vus[cle + s.vie]) { this.vus[cle + s.vie] = 1; this.dit(e.type + ' ' + (e.k || (e.rival && e.rival.nom) || e.client || (e.zone !== undefined ? 'zone ' + (e.zone + 1) : ''))); }
+      if (e.type === 'forge:fini' && e.objet.q >= 4 && e.premiere) this.dit(`premier ${D.qualites[e.objet.q].nom}`);
+      if (e.type === 'scene') { this.occupe += 5; J.histoire.lire(s, e.id); }
+    }
+  }
+  passe(dt) { // le temps s'écoule, le joueur pare s'il y a un boss
+    const s = this.s; let r = dt;
+    while (r > 0) {
+      const d = Math.min(r, 0.25); J.avancer(s, d); this.t += d; this.actif += d; r -= d; const c = s._c;
+      if (c && c.boss && c.phase === 'combat') {
+        if (c.boss.charge) for (const x of c.boss.charge.temps) if (x.note === null && !x.prevu && c.horloge >= x.a - 0.3) { x.prevu = 1; const a = J.h(); const e = a < this.o.paradeP ? 0.05 : a < this.o.paradeP + this.o.paradeB ? 0.18 : 0.4; if (x.genre === 'feinte') { if (J.h() < 0.25) C.parer(s, x.a - c.horloge); } else if (e < 0.4) C.parer(s, x.a - c.horloge - e); }
+        if (c.boss && c.boss.rupture > 0 && c.boss.lames) for (const l of c.boss.lames) if (l.note === null && c.horloge >= l.a - 0.2) C.parer(s, l.a - c.horloge + (J.h() < 0.6 ? 0.02 : 0.12));
+        if (c.h.ferveur >= 100 && c.boss && (c.boss.rupture > 0 || J.h() < 0.02)) C.technique(s);
+      }
+    }
+    this.evenements();
+  }
+  forger(p) { // une pièce à la main, du premier anneau à la trempe
+    const s = this.s, ardent = s.ardents >= 1 && p.t >= s.chasse.zoneMax - 1, r = F.commencer(s, Object.assign({ ardent }, p)); if (!r.ok) return null; return this.finir();
+  }
+  finir() {
+    const s = this.s; let t = 0.8; while (s.enclume.phase === 'frappe') { F.frapper(s, this.note()); t += 0.8; }
+    while (s.enclume.phase === 'choix') {
+      const e = s.enclume, p = F.chance(s, 2) * this.o.parfait + F.chance(s, 1) * (1 - this.o.parfait), haut = MULT[Math.min(5, e.q + 1)] - MULT[e.q], bas = s.classe ? MULT[e.q] - MULT[Math.max(0, e.q - 1)] : 0;
+      if (F.peutForcer(s) && e.q === 3) F.encore(s, 2, true); else if (p * haut > (1 - p) * bas && e.q < F.plafond(s)) F.encore(s, this.note()); else break; t += 1.6;
+    }
+    const o = F.tremper(s).objet; if (s.enclume.phase === 'don') { F.choisirDon(s, s.enclume.dons[0]); t += 6; } F.ranger(s); this.occupe += t + 3; if (this.ses) this.ses.forges++; return o;
+  }
+  porteMieux() { const s = this.s; for (const o of s.objets) if (J.mieux(s, o)) { J.porter(s, o.id); this.occupe += 2; return true; } return false; }
+  trier() { const s = this.s; if (s.objets.length > 18) { const l = J.surplus(s, 5).filter((id) => { const o = J.objet(s, id); return !s.commandes.some((c) => J.commandes.convient(s, c, o)); }); J.vendre(s, l); this.occupe += 3; return true; } return false; }
+  decide() {
+    const s = this.s, z = s.chasse.zoneMax, q = s.chasse; const vend = (o) => { if (o && J.libre(s, o) && !J.mieux(s, o) && !s.commandes.some((c) => J.commandes.convient(s, c, o))) J.vendre(s, [o.id]); };
+    if (s.enclume) return void this.finir(); if (s.visite.file.length) { const id = s.visite.file[0]; let r = J.visites.repondre(s, id, 0, 8); if (!r.ok) r = J.visites.repondre(s, id, 1); if (!r.ok) s.visite.file.shift(); this.occupe += 4; return; }
+    if (!q.ouverte) { if (this.porteMieux()) return; if (J.lire(s.minerai, 0) < 6) { J.mine.piocher(s, 0); this.occupe += 0.7; return; } this.forger({ slot: 'arme', famille: 'lame', t: 0 }); return; }
+    if (this.porteMieux() || this.trier()) return;
+    for (const k of ['etabli', 'comptoir', 'atelier']) if (!s.dette[k] && s.or >= R.dette[k]) { J.dette.payer(s, k); this.occupe += 5; return; }
+    if (s.exceptions.length) { F.finition(s, 0); this.finir(); return; }
+    for (const e of s.expeditions) if (e.reste <= 0) { J.expeditions.recolter(s, e.qui); this.occupe += 2; return; }
+    for (const c of s.commandes) { const l = J.commandes.candidats(s, c); if (l.length) { J.commandes.livrer(s, c.id, l[0].id); this.occupe += 4; return; } }
+    if (s.equipe.length < 2) for (const id of D.ordreClients) if (J.equipe.peut(s, id) && !s.equipe.includes(id) && !J.expeditions.occupe(s, id)) { J.equipe.basculer(s, id); this.occupe += 2; return; }
+    if (J.expeditions.ouvert(s) && s.expeditions.length < J.expeditions.places(s)) { const l = J.expeditions.libres(s); if (l.length) { J.expeditions.partir(s, l[0], Math.max(0, z - 1), R.expeditions.durees[1]); this.occupe += 3; return; } }
+    if (C.serieux(s)) { this.occupe += 1; return; }
+    if (C.porteOuverte(s, z) && !J.lire(q.boss, z) && C.pretBoss(s, z) > (this.o.audace || 0.85) && J.puissance(s) > (this.echec || 0) * 1.04) { this.echec = 0; C.defier(s, z); this.occupe += 3; return; }
+    const r = J.duels.ouvert(s) && J.duels.prochain(s); if (r && J.duels.peut(s, r) && C.pretRival(s, r) > 0.9 && J.puissance(s) > (this.echecDuel || 0) * 1.05) { J.duels.defier(s); this.occupe += 3; return; }
+    // forger pour soi, pour une commande, pour vendre
+    const st = J.stats(s), chance = (o, slot, t) => { if (!o || o.t < t) return 1; const v = J.base(slot, o.t) * MULT[o.q]; const p = s.classe ? [0.15, 0.1, 0.35, 0.3, 0.09, 0.01] : [0.45, 0.55, 0, 0, 0, 0]; let c = 0; for (let k = 0; k < 6; k++) if (J.base(slot, t) * MULT[k] > v) c += p[k]; return c; };
+    let best = null; for (const slot of D.ordre) for (let t = z; t >= Math.max(0, z - 1); t--) { const fam = slot === 'arme' ? st.famille : undefined; if (!F.connu(s, slot, fam, t) || F.manque(s, { slot, t }).length) continue; const c = chance(st.eq[slot], slot, t); if (c > 0.12 && (!best || c > best.c)) best = { c, slot, famille: fam, t }; break; }
+    if (best) { vend(this.forger(best)); return; }
+    for (const c of s.commandes) if (F.connu(s, c.slot, c.famille, c.t) && !F.manque(s, { slot: c.slot, t: c.t }).length) { this.forger({ slot: c.slot, famille: c.famille, t: c.t }); return; }
+    if (this.achats()) return;
+    if (!s.dette.atelier && !F.manque(s, { slot: 'arme', t: 0 }).length) { vend(this.forger({ slot: 'arme', famille: 'lame', t: 0 })); return; }
+    // chercher ce qui manque
+    if (z > 0 && !C.serieux(s)) { let veut = z; for (const slot of D.ordre) { const o = st.eq[slot]; if (o && o.t >= z) continue; const m = F.manque(s, { slot, t: z }); if (m.some((x) => x.type === 'composants')) veut = z - 1; if (m.some((x) => x.type === 'noyaux') && F.connu(s, 'arme', st.famille, z)) { if (C.pretBoss(s, z - 1) > 1) { C.defier(s, z - 1); this.occupe += 3; return; } } } if (q.zone !== veut) { C.aller(s, veut); this.occupe += 1.5; return; } }
+    const besoin = D.ordre.map((slot) => { const o = st.eq[slot]; const t = o && o.t >= z ? null : z; return t; }).find((t) => t !== null); const tm = besoin === undefined ? z : besoin; J.mine.piocher(s, tm); this.occupe += 0.35;
+  }
+  achats() {
+    const s = this.s, z = s.chasse.zoneMax;
+    if (s.dette.etabli) for (const o of J.portes(s)) { if (o.plus >= (o.t === z ? 8 : 5)) continue; const c = J.renfort.cout(s, o); if (c.or < s.or * (s.dette.atelier ? 0.3 : 0.12) && J.lire(s.minerai, o.t) >= c.minerai) { J.renfort.faire(s, o.id, { note: this.note() }); this.occupe += 1.8; return true; } }
+    if (!s.dette.atelier) return false; if (s.etablis.length < J.atelier.max(s) && s.or >= J.atelier.coutEtabli(s)) { J.atelier.ouvrirEtabli(s); this.occupe += 1.5; return true; }
+    for (let t = z; t >= Math.max(0, z - 1); t--) if (J.lire(s.mineurs, t) < 4 && J.mine.cout(s, t) < s.or * 0.6) { J.mine.embaucher(s, t); this.occupe += 0.8; return true; }
+    const r0 = J.atelier.revenu(s); let b = null; const essai = (cout, faire, defaire, poids) => { if (cout > s.or) return; faire(); s._plan = null; s._prix = null; const g = (J.atelier.revenu(s) - r0) * (poids || 1); defaire(); s._plan = null; s._prix = null; const v = g / cout; if (v > 0 && (!b || v > b.v)) b = { v, cout, faire }; };
+    s.etablis.forEach((e, i) => essai(J.atelier.cout(s, i), () => e.niv++, () => e.niv--)); for (let t = Math.max(0, z - 2); t <= z; t++) essai(J.mine.cout(s, t), () => J.ajoute(s.mineurs, t, 1), () => J.ajoute(s.mineurs, t, -1));
+    for (const k of ['comptoir', 'galerie']) essai(J.batir.cout(s, k), () => { s.batiments[k] = J.bat(s, k) + 1; }, () => { s.batiments[k]--; });
+    for (const k of ['garnison', 'fourneau', 'foyer', 'auberge']) if (J.bat(s, k) < D.batiments[k].max && J.batir.cout(s, k) < s.or * 0.3) { J.batir.faire(s, k); this.occupe += 1; return true; }
+    if (b && b.v * 6 * 3600 > 1) { s.or -= b.cout; b.faire(); s._plan = null; J.touche(s); this.occupe += 0.7; return true; } return false;
+  }
+  session(min) {
+    const s = this.s, z = s.chasse.zoneMax, vie = s.vie; this.ses = { j: this.t / 86400, ev: {}, forges: 0 }; const fin = this.actif + min * 60; this.occupe = 6;
+    while (this.actif < fin) { this.passe(0.5); this.occupe -= 0.5; let n = 0; while (this.occupe <= 0 && n++ < 6) { this.decide(); this.evenements(); } }
+    if (C.serieux(s)) while (C.serieux(s)) this.passe(0.5); this.sessions.push(this.ses); this.ses = null;
+    if (s.chasse.zoneMax > z || s.vie !== vie) this.stagne = 0; else this.stagne = (this.stagne || 0) + 1;
+    if (this.o.renaissance && J.lignee.ouverte(s) && this.stagne >= this.o.patience) { const g = J.lignee.gains(s); this.dit(`RENAISSANCE : zone ${s.chasse.zoneMax + 1}, œuvre +${g.oeuvre.toFixed(0)}, braises +${g.braises}`); J.lignee.renaitre(s); this.stagne = 0; this.echec = 0; this.echecDuel = 0; for (;;) { const l = D.ordreArbre.filter((k) => J.arb(s, k) < D.arbre[k].max && J.lignee.coutArbre(s, k) <= s.braises).sort((a, b) => J.lignee.coutArbre(s, a) - J.lignee.coutArbre(s, b)); if (!l.length) break; J.lignee.acheter(s, l[0]); } this.evenements(); }
+  }
+  absence(sec) { this.t += sec; const r = J.absence(this.s, sec); this.evenements(); return r; }
+  jouer(jours, premier, min, trous) { trous = trous || [4, 4, 5, 10.7]; for (let d = 0; d < jours; d++) for (let k = 0; k < trous.length; k++) { if (d || k) this.absence(trous[(k + trous.length - 1) % trous.length] * 3600); this.session(d === 0 && k === 0 ? premier : min); } return this; }
+}
+module.exports = { Robot, J };
+if (require.main === module) {
+  const g = +process.argv[2] || 1, jours = +process.argv[3] || 5, premier = +process.argv[4] || 15, min = +process.argv[5] || 4; const t0 = Date.now(), r = new Robot(g).jouer(jours, premier, min), s = r.s;
+  for (const l of r.journal) console.log(`J${(l.j + 1).toFixed(2)} (${l.a.toFixed(1)} min) vie ${l.vie} : ${l.x}`);
+  const c = s.compteurs, tot = c.orAtelier + c.orChasse + c.orMain + c.orCommandes; console.log(`or : atelier ${((c.orAtelier / tot) * 100).toFixed(0)}% chasse ${((c.orChasse / tot) * 100).toFixed(0)}% main ${((c.orMain / tot) * 100).toFixed(0)}% commandes ${((c.orCommandes / tot) * 100).toFixed(0)}% | forgés ${s.forges} [${s.parQualite}] | zone ${s.chasse.zoneMax + 1} étape ${s.chasse.etape} | niveau ${J.niveau(s)} talent ${J.talent(s)} | puissance ${J.puissance(s)} | rang ${J.duels.rang(s)} | titres ${J.nbTitres(s)} | ${Date.now() - t0} ms`);
+}
