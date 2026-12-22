@@ -93,7 +93,15 @@
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
   const trame = (x, y) => BAYER[((y & 3) << 2) | (x & 3)];
 
-  let etabli = null, plan = null;
+  /* Safari, donc tout iPhone, lisse les textures répétées et les cadres malgré « pixelated » (bugs WebKit 177037 et 289023) : on lui donne des images
+     déjà agrandies, un pixel d'image par pixel d'écran. image-set annonce l'échelle ; les mesures du CSS restent en pixels d'art. */
+  const LOUPE = /Apple/.test((root.navigator || {}).vendor || '') ? borne(Math.round(2 * (root.devicePixelRatio || 1)), 2, 6) : 1, JEU = root.CSS && root.CSS.supports && root.CSS.supports('background-image', 'image-set(url("a.png") 2x)') ? 'image-set' : '-webkit-image-set';
+  const enCSS = (u) => (LOUPE > 1 ? `${JEU}(url(${u}) ${LOUPE}x)` : `url(${u})`);
+  let etabli = null, plan = null; // un seul canvas pour toutes les textures, gardé en mémoire vive : pas d'aller-retour avec la carte graphique
+  function versURL(src, w, h) {
+    if (!etabli) { etabli = document.createElement('canvas'); plan = etabli.getContext('2d', { willReadFrequently: true }); }
+    etabli.width = w * LOUPE; etabli.height = h * LOUPE; if (LOUPE > 1) { plan.imageSmoothingEnabled = false; plan.drawImage(src, 0, 0, w * LOUPE, h * LOUPE); } else plan.putImageData(src, 0, 0); return etabli.toDataURL();
+  }
   class Toile {
     constructor(w, h) { this.w = w; this.h = h; this.d = new Uint8ClampedArray(w * h * 4); }
     px(x, y, c, a = 1) {
@@ -151,10 +159,7 @@
       T.forEach(([x, y]) => this.px(x, y, mix(this.lit(x, y), c, f))); return this;
     }
     canvas() { const k = document.createElement('canvas'); k.width = this.w; k.height = this.h; k.getContext('2d').putImageData(new ImageData(this.d, this.w, this.h), 0, 0); return k; }
-    url() { // un seul canvas pour toutes les textures, gardé en mémoire vive : pas d'aller-retour avec la carte graphique
-      if (!etabli) { etabli = document.createElement('canvas'); plan = etabli.getContext('2d', { willReadFrequently: true }); }
-      etabli.width = this.w; etabli.height = this.h; plan.putImageData(new ImageData(this.d, this.w, this.h), 0, 0); return etabli.toDataURL();
-    }
+    url() { return versURL(LOUPE > 1 ? this.canvas() : new ImageData(this.d, this.w, this.h), this.w, this.h); }
   }
   KIT.Toile = Toile; KIT.outils = { rgb, mix, borne, hasard, bruit, trame, hexa };
 
@@ -1474,20 +1479,21 @@
     pose('cadre-enseigne', enseigne()); pose('cadre-enseigne-s', enseigne(16)); pose('cadre-tampon', tampon()); pose('piece-pince', pince()); pose('piece-pointe', pointe()); pose('tex-voile', voile()); pose('tex-suite', lueur(16, '#050408', 0.9, { bandes: 6, p: 1.1 })); pose('cadre-ruban', ruban()); pose('piece-braise', braise()); pose('cadre-curseur', curseur()); pose('tex-foyer', lueur(28, '#ff6a1e', 0.46, { bandes: 7, p: 1.5 })); pose('tex-foyer-l', lueur(44, '#ff6a1e', 0.44, { bandes: 8, p: 1.7 })); pose('cadre-tiroir', cadrePlaque('haut', 16)); pose('cadre-brulure', brulure()); pose('cadre-portrait', cadreLaiton({ pal: R.acier.slice(1) })); pose('cadre-laniere', laniere()); pose('piece-poignee', poignee()); for (const k of ['faite', 'encours', 'avenir', 'boss']) pose('piece-etape-' + k, etape(k)); pose('piece-garde', garde(true)); pose('piece-garde-brisee', garde(false)); pose('tex-chaleur', chaleur());
     { const OR = ['#c98a22', '#8a5219', '#532d14'], BL = ['#5db0ff', '#2a6fd6', '#164496']; pose('piece-rayons-a', rayons(0, OR)); pose('piece-rayons-b', rayons(1, OR)); pose('piece-rayons-froids-a', rayons(0, BL)); pose('piece-rayons-froids-b', rayons(1, BL)); for (const r of [4, 5]) pose('piece-eclat-' + r, rayons(0, [mix(EMAIL[r][1], EMAIL[r][2], 0.75), mix(EMAIL[r][1], EMAIL[r][2], 0.35), EMAIL[r][1]], 30, 10)); }
     { const t = new Toile(8, 8); rivet(t, 1, 1); pose('piece-rivet', t); const u = new Toile(8, 8); rivet(u, 1, 1, R.acier.slice(1)); pose('piece-rivet-acier', u); }
-    let css = ':root{'; Object.keys(VARS).forEach((n) => { css += `--${n}:url(${VARS[n].url()});`; }); css += '}\n';
+    let css = ':root{'; Object.keys(VARS).forEach((n) => { css += `--${n}:${enCSS(VARS[n].url())};`; }); css += '}\n';
     // --- icônes : .i-nom (et .i-nom-metal pour tout ce qui se forge)
     const TEINTES = ['epee', 'marteau', 'dagues', 'lance', 'epee-m', 'marteau-m', 'dagues-m', 'lance-m', 'armure', 'casque', 'anneau', 'minerai', 'lingot'];
     Object.keys(dessins).forEach((n) => { if (!TEINTES.includes(n) && n !== 'croc-de-braise') css += regleIcone(n, dessins[n]()); });
     return css;
   };
-  const image = (t) => (t.url ? t.url() : t.toDataURL()); // une Toile du kit, ou n'importe quel <canvas>
-  const regleIcone = (n, t) => `.i-${n}{--i:url(${image(t)});--iw:${(t.w || t.width) * 2}px;--ih:${(t.h || t.height) * 2}px}`;
+  const image = (t) => (t.url ? t.url() : LOUPE > 1 ? versURL(t, t.width, t.height) : t.toDataURL()); // une Toile du kit, ou n'importe quel <canvas>
+  KIT.css = (t) => enCSS(image(t)); // la même, prête à servir de fond dans une feuille de style
+  const regleIcone = (n, t) => `.i-${n}{--i:${enCSS(image(t))};--iw:${(t.w || t.width) * 2}px;--ih:${(t.h || t.height) * 2}px}`;
 
   // La feuille vient, dans l'ordre : de la page elle-même, si on l'y a figée (<link id="kit-textures"> ou <style id="kit-textures">) ;
   // de la mémoire du navigateur ; sinon on la dessine, et on la garde pour la fois suivante.
   // Elle est signée par le code de ce fichier : la moindre retouche ici la fait redessiner.
   const page = root.document, CLE = 'kit-atelier'; let signature = '';
-  const signe = () => { if (!signature) { const s = atelier.toString(); let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); signature = `/*${(h >>> 0).toString(36)}-${s.length}*/`; } return signature; };
+  const signe = () => { if (!signature) { const s = atelier.toString(); let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); signature = `/*${(h >>> 0).toString(36)}-${s.length}-${LOUPE}*/`; } return signature; };
   const relit = () => { try { const s = root.localStorage.getItem(CLE); return s && s.startsWith(signe()) && s.endsWith('}') ? s : ''; } catch (e) { return ''; } }; // mémoire refusée (navigation privée, page isolée) : tant pis, on dessine
   const conserve = (css) => setTimeout(() => { try { root.localStorage.setItem(CLE, signe() + css); } catch (e) { /* pleine ou refusée */ } }, 0);
   let feuille = page.getElementById('kit-textures'); const figee = !!feuille;
@@ -1501,7 +1507,7 @@
     const v = root.getComputedStyle(e).getPropertyValue(i ? '--i' : '--' + n); if (i) e.remove(); return (URLS[n] = (/url\("?([^")]+)"?\)/.exec(v) || [])[1]);
   };
   // ajouter ses propres dessins, à l'échelle du pixel d'art : KIT.pose('cadre-coffre', toile) → var(--cadre-coffre) ; KIT.icone('potion', canvas) → <i class="k-ico i-potion">
-  KIT.pose = (n, t) => { URLS[n] = image(t); page.documentElement.style.setProperty('--' + n, `url(${URLS[n]})`); };
+  KIT.pose = (n, t) => { URLS[n] = image(t); page.documentElement.style.setProperty('--' + n, enCSS(URLS[n])); };
   let ajouts = null; KIT.icone = (n, t) => { if (!ajouts) { ajouts = page.createElement('style'); ajouts.id = 'kit-ajouts'; page.head.append(ajouts); } URLS['ico-' + n] = image(t); ajouts.sheet.insertRule(regleIcone(n, t), ajouts.sheet.cssRules.length); if (!KIT.icones.includes(n)) KIT.icones.push(n); };
   KIT.icones = Object.keys(dessins);
   KIT.ico = (n, cls = '') => `<i class="k-ico i-${n}${cls ? ' ' + cls : ''}" aria-hidden="true"></i>`;
@@ -1584,7 +1590,7 @@
   // fenêtre SYSTÈME : await KIT.systeme({ message, objet, nom, sous, rarete, lignes: [[icone, libellé, valeur]], note, bouton })
   // le mot de la rareté (ou « fort ») prend sa couleur dans le message
   // (la grande lueur froide, 70 000 pixels, ne sert qu'ici : elle est dessinée à la première ouverture, puis gardée avec le reste)
-  const refroidit = () => { if (KIT.url('piece-lueur-froide')) return; KIT.pose('piece-lueur-froide', lueurFroide()); if (!figee) conserve(feuille.textContent.replace(/^\/\*[^*]*\*\//, '') + `:root{--piece-lueur-froide:url(${KIT.url('piece-lueur-froide')})}`); };
+  const refroidit = () => { if (KIT.url('piece-lueur-froide')) return; KIT.pose('piece-lueur-froide', lueurFroide()); if (!figee) conserve(feuille.textContent.replace(/^\/\*[^*]*\*\//, '') + `:root{--piece-lueur-froide:${enCSS(KIT.url('piece-lueur-froide'))}}`); };
   const image2 = (i) => (String(i)[0] === '<' ? i : KIT.ico(i)); // un nom d'icône du kit, ou déjà du HTML
   KIT.systeme = (o) => new Promise((r) => {
     refroidit();
