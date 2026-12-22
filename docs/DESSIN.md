@@ -318,3 +318,14 @@ node outils/capture.js "scene=aventure&partie=classe&zone=1&boss=1&auto=1&h=470"
 ```
 
 **La méthode** : dessiner, produire l'aperçu, l'ouvrir et le regarder vraiment, noter ce qui cloche, corriger, recommencer. Trois tours au moins par créature. Se demander à chaque tour : est-ce que je reconnais la chose en une demi-seconde ? qu'est-ce qui est mou, symétrique, vide, bouillie ? où va l'œil ? le geste a-t-il du poids ? Regarder aussi le dessin **dans son décor**, à côté d'Ilan, à sa vraie taille (zoom 2).
+
+## 10. Compléments, relevés par ceux qui ont dessiné
+
+- **Gestes** : `RIG.clipOf(kind, nom, tenue)` : passer la tenue, sinon on obtient la version lame. Un geste peut porter `hits` (tous ses instants d'impact), `path` (le déplacement du corps), `vol` (le moment où il ne touche plus terre), `vitesse` (défilement sans glissement des pieds : 24 px/s pour `marche`, 105 pour `course`), `outil`, `assise`. `bladeAt(nom, t, tenue, 1)` : la seconde lame des jumelles. Gestes en plus : `contemple`, `regard` (`heros-dessin.js`), `lit`.
+- **Gens** : pour n'afficher qu'une tête, appeler `RIG.HUMAIN.nuque(…)` avant `head(…)`. Un passant : `RIG.HUMAIN.passant(graine)`, avec un identifiant propre à chaque graine.
+- **Frappe** : `vue.courante.abreger()` termine l'animation en cours et rend vrai s'il y en avait une ; `vue.courante.occupe` ; `RIG.SCENES.frappe.prechauffer(W, H, genre, t)` prépare la pièce avant d'entrer (`genre` : famille d'arme, ou `armure`, `casque`, `anneau`). Paramètres de scène : `{ renfort: id }`, `{ mode: 'noir' }` pour l'Éveil (cinq anneaux). La nouvelle qualité se révèle 0,5 s après `forge:encore`, le résultat d'un renfort 0,3 s après `renfort` : l'interface attend ce moment pour le dire.
+- **Mine** : appeler `vue.toucher(x, y)` avant `J.mine.piocher`, la scène retient le point d'impact. `partage.mine.filon` repasse à faux dès que le filon doré est pris.
+- **Héros** : `vue.courante.reperes()` rend la place de chaque pièce en pixels de scène (à multiplier par `vue.st.u` ; objet réutilisé, copier les valeurs).
+- **Visages** : `Portraits.prepare(ids, humeurs, taille)` avant une scène ; `Portraits.vivant(el, id, humeur)` : un buste qui respire et parle tant que l'élément porte `data-parle` ; taille par la variable CSS `--portrait` ; un rival se donne entier : `{ id, allure }` ; à droite de l'écran, retourner le buste (`transform: scaleX(-1)`).
+- **Décors** : outils communs de `RIG.DECOR` : `plus`, `taille`, `poutre`, `motif`, `plein`, `cale`. Le Puits a une humeur par métal : `calme` et `boss`, puis `calme7`, `boss7`, `calme8`, `boss8`, `calme9`, `boss9`.
+- **Boss** : la Mère-des-Ombres a besoin de 95 à 100 px entre Ilan et elle ; le Colosse lève son enclume à 205 px du sol ; à la mort du Capitaine, attendre une demi-seconde de plus avant de le dissoudre (la lanterne se rallume). « Engloutir », de la grande gelée, recouvre Ilan : le boss passe alors devant lui.

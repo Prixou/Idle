@@ -1,15 +1,33 @@
 {
   "name": "L'Héritier de l'Enclume",
-  "short_name": "Enclume",
+  "short_name": "L'Enclume",
   "lang": "fr",
   "start_url": ".",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#14121f",
-  "theme_color": "#14121f",
+  "background_color": "#07060a",
+  "theme_color": "#07060a",
   "icons": [
-    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "description": "Un jeu de forge et d'aventure : bats ton équipement, il se bat pour toi.",
+  "categories": [
+    "games"
+  ],
+  "id": "./"
 }

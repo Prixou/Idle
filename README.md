@@ -1,30 +1,45 @@
 # L'Héritier de l'Enclume
 
-Jeu idle de forge et d'aventure, pensé pour mobile, en pixel art. Univers original inspiré
-des manhwas de MMORPG et de forgerons légendaires.
+Un jeu de forge et d'aventure en pixel art, en français, pour téléphone et ordinateur.
+Ilan hérite d'une forge en ruine, d'une dette et d'une malchance officielle. Il forge, son équipement se bat pour lui, et un jour le Système finit par se tromper de personne.
 
-Ilan Courtecendre, apprenti malchanceux et endetté de 500 pièces d'or, mine, forge et se bat
-jusqu'à devenir l'héritier du forgeron légendaire Orvane.
+Univers, personnages, textes, dessins et musiques originaux, dans l'esprit des manhwas de forgeron légendaire.
 
 ## Jouer
 
+Ouvrir `index.html` dans un navigateur. Aucune installation, aucune connexion nécessaire.
+Publié sur une adresse `https`, le jeu s'installe sur l'écran d'accueil et marche hors ligne.
+La partie est gardée dans le navigateur ; un code de sauvegarde (Réglages) permet de la déplacer. Une partie commencée dans la première version du jeu se convertit toute seule.
+
+## Ce qu'on y fait
+
+- **Forger** : frapper le métal en rythme, puis choisir : tremper la pièce, ou tenter un coup de plus vers la qualité supérieure, de Normal à Mythique. La chance est toujours écrite. Une pièce ne casse jamais.
+- **Se battre** : Ilan avance seul, avec ce qu'il porte vraiment sur lui. On l'aide d'une étincelle, on lâche sa technique. Six boss, chacun avec ses charges à parer et sa garde à briser, puis un puits sans fond.
+- **Équiper** : 7 sortes de pièces, 10 métaux, 20 runes, 12 dons, renforts jusqu'à +10, un livre à compléter.
+- **Vivre** : une dette à rembourser, six clients qui deviennent des compagnons, des expéditions, des apprentis, un classement de rivaux à remonter, des visiteurs à la porte.
+- **Recommencer** : rendre au feu sa plus belle pièce pour nourrir l'Œuvre, et repartir plus fort.
+
+## Les dossiers
+
+| Dossier | Contenu |
+|---|---|
+| `src/data/` | tous les nombres et tous les textes |
+| `src/engine/` | les règles du jeu, sans aucun affichage |
+| `src/gfx/` | le dessin : personnages, monstres, décors, icônes, visages, tout est tracé par le code |
+| `src/ui/`, `styles/` | l'interface |
+| `src/audio.js` | les sons et les musiques, calculés par le code |
+| `docs/` | les contrats entre les parties, les règles de dessin, la description des écrans |
+| `outils/` | aperçus de dessin, captures d'écran, préparation d'une version |
+| `tests/` | les vérifications |
+
+## Vérifier
+
 ```bash
-python3 -m http.server 8000
-# puis http://localhost:8000
+node tests/test-moteur.js
+node tests/test-textes.js
+node tests/test-page.js
 ```
 
-## Mécaniques
+Avant de publier, `node outils/livrer.js` met à jour la liste des fichiers du mode hors ligne (`sw.js`).
 
-- **Forge** : mini-jeu de 5 coups de marteau ; la précision et le talent fixent la qualité
-  (Normal → Mythique). Épique et au-delà demandent la classe légendaire.
-- **Amélioration** jusqu'à +10 : à partir de +3, un échec retire un niveau. Aucune casse.
-- **Combat** automatique sur 6 zones de 10 étages, chacune avec son boss.
-- **Mine** : au toucher, puis avec des mineurs. Gains hors ligne jusqu'à 8 h.
-- **Monde** : dette, commandes de clients, ateliers, classement, 8 chapitres.
-
-Pas encore fait : la renaissance (recommencer avec des bonus permanents).
-
-## Code
-
-- `src/data.js` : contenu · `src/game.js` : règles · `src/ui.js` : interface · `src/art.js` : dessins
-- `node tests/sim.js` : vérifie les règles et fait terminer le jeu à un robot.
+Polices Jersey et Jacquard, sous licence libre OFL (`assets/fonts/`).
