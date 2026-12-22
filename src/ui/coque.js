@@ -8,7 +8,7 @@
   const CLE = 'enclume-save', SECOURS = 'enclume-secours', REGLAGES = 'enclume-reglages';
   const memoire = (UI.memoire = {
     lire(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } },
-    ecrire(k, v) { try { root.localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+    ecrire(k, v) { for (const lest of ['enclume-images', 'kit-atelier', null]) try { root.localStorage.setItem(k, v); return true; } catch (e) { if (!lest) break; memoire.oublier(lest); } return false; }, // plus de place : les images se redessinent, la partie non
     oublier(k) { try { root.localStorage.removeItem(k); } catch (e) { /* tant pis */ } },
   });
 

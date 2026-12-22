@@ -1,6 +1,6 @@
 /* Prépare la version à publier : la liste des fichiers du jeu et leur empreinte, pour que le jeu s'installe et marche hors ligne.
-   node outils/livrer.js            écrit sw.js
-   node outils/livrer.js verifie    dit seulement si sw.js est à jour (utilisé par les tests)
+   node outils/livrer.js            numérote la page et écrit sw.js
+   node outils/livrer.js verifie    dit seulement si tout est à jour (utilisé par les tests)
    node outils/livrer.js liste      affiche les fichiers nécessaires au jeu, un par ligne
    node outils/livrer.js paquet D   écrit dans le dossier D une version en une dizaine de fichiers (une seule feuille de style, un seul script) */
 'use strict';
@@ -35,12 +35,22 @@ self.addEventListener('fetch', (e) => {
 });
 `;
 }
+/* le numéro de version, posé sur la page : il change dès qu'un fichier change, et avec lui les images gardées par le navigateur */
+function marque(html, l) {
+  const nu = html.replace(/<html lang="fr"[^>]*>/, '<html lang="fr">'), h = crypto.createHash('sha256').update(nu); for (const f of l) if (f !== PAGE) h.update(f).update(lis(f));
+  return nu.replace('<html lang="fr">', `<html lang="fr" data-version="${h.digest('hex').slice(0, 10)}">`);
+}
 /* tout le jeu en peu de fichiers : plus rapide à charger, plus simple à poser quelque part */
 function paquet(l, dos) {
   const ecrit = (f, t) => { const p = path.join(dos, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, t); return f; }, css = l.filter((f) => f.endsWith('.css')), js = l.filter((f) => f.endsWith('.js')), autres = l.filter((f) => !/\.(css|js|html)$/.test(f));
-  let html = lis(PAGE).toString(); for (const f of css) html = html.replace(`<link rel="stylesheet" href="${f}">\n`, f === css[0] ? '<link rel="stylesheet" href="jeu.css">\n' : ''); for (const f of js) html = html.replace(`<script src="${f}"></script>\n`, f === js[0] ? '<script src="jeu.js"></script>\n' : ''); html = html.replace(/<!--(?!\[)[\s\S]*?-->\n?/g, '');
+  let html = marque(lis(PAGE).toString(), l); for (const f of css) html = html.replace(`<link rel="stylesheet" href="${f}">\n`, f === css[0] ? '<link rel="stylesheet" href="jeu.css">\n' : ''); for (const f of js) html = html.replace(`<script src="${f}"></script>\n`, f === js[0] ? '<script src="jeu.js"></script>\n' : ''); html = html.replace(/<!--(?!\[)[\s\S]*?-->\n?/g, '');
   const faits = [ecrit('index.html', html), ecrit('jeu.css', css.map((f) => lis(f).toString().replace(/url\((["']?)\.\.\//g, 'url($1')).join('\n')), ecrit('jeu.js', js.map((f) => `// ${f}\ntry {\n${lis(f)}\n} catch (e) { console.error('${f}', e); }`).join('\n')), ...autres.map((f) => ecrit(f, lis(f)))];
   console.log(`${dos} : ${faits.length} fichiers\n` + faits.map((f) => `  ${f} ${Math.round(fs.statSync(path.join(dos, f)).size / 1024)} ko`).join('\n'));
 }
-const l = fichiers(), mode = process.argv[2];
-if (mode === 'liste') console.log(l.join('\n')); else if (mode === 'paquet') paquet(l, path.resolve(process.argv[3] || 'paquet')); else if (mode === 'verifie') { const ok = lis('sw.js').toString() === service(l); console.log(ok ? 'sw.js est à jour.' : 'sw.js est périmé : node outils/livrer.js'); if (!ok) process.exitCode = 1; } else { fs.writeFileSync(path.join(R, 'sw.js'), service(l)); console.log(`sw.js : ${l.length} fichiers, ${Math.round(l.reduce((a, f) => a + lis(f).length, 0) / 1024)} ko`); }
+const l = fichiers(), mode = process.argv[2], essai = PAGE !== 'index.html'; // la page d'essai n'est pas numérotée : rien n'y est gardé d'une retouche à l'autre
+if (mode === 'liste') console.log(l.join('\n')); else if (mode === 'paquet') paquet(l, path.resolve(process.argv[3] || 'paquet'));
+else if (mode === 'verifie') { const h = lis(PAGE).toString(), ok = (essai || h === marque(h, l)) && lis('sw.js').toString() === service(l); console.log(ok ? 'La version est à jour.' : 'La version est périmée : node outils/livrer.js'); if (!ok) process.exitCode = 1; }
+else {
+  if (!essai) fs.writeFileSync(path.join(R, PAGE), marque(lis(PAGE).toString(), l)); fs.writeFileSync(path.join(R, 'sw.js'), service(l));
+  console.log(`${PAGE} et sw.js : ${l.length} fichiers, ${Math.round(l.reduce((a, f) => a + lis(f).length, 0) / 1024)} ko`);
+}

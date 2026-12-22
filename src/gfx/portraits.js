@@ -20,8 +20,8 @@
   /* ---------- images fixes ---------- */
   const remplis = (k) => { const u = URLS.get(k); for (const i of document.querySelectorAll('img[data-portrait="' + CSS.escape(k) + '"]')) if (i.getAttribute('src') !== u) i.src = u; };
   function url(p, hum, taille = 192) {
-    const id = qui(p), h = humeur(hum), n = art(taille), k = cle(id, h, n); if (URLS.has(k)) return URLS.get(k); URLS.set(k, '');
-    RIG.ask('portrait', [id, h, n, allure(id)], (s) => { URLS.set(k, RIG.toCanvas(s).toDataURL('image/png')); remplis(k); for (const t of [40, 400, 2000]) setTimeout(remplis, t, k); }, { front: true }); // le texte HTML est parfois posé un peu après
+    const id = qui(p), h = humeur(hum), n = art(taille), k = cle(id, h, n); if (URLS.has(k)) return URLS.get(k); const petit = n <= 32 && RIG.memoire, deja = petit && petit.lire('v|' + k); if (deja) { URLS.set(k, deja); return deja; } URLS.set(k, '');
+    RIG.ask('portrait', [id, h, n, allure(id)], (s) => { URLS.set(k, RIG.toCanvas(s).toDataURL('image/png')); if (petit) petit.garder('v|' + k, URLS.get(k)); remplis(k); for (const t of [40, 400, 2000]) setTimeout(remplis, t, k); }, { front: true }); // le texte HTML est parfois posé un peu après
     return URLS.get(k);
   }
   function img(p, hum, taille = 192) { const id = qui(p), u = url(id, hum, taille); return `<img class="ico" alt="" width="${taille}" height="${taille}" data-portrait="${String(cle(id, humeur(hum), art(taille))).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" src="${u || VIDE}">`; }

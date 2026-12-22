@@ -15,9 +15,9 @@
   function avancer() { moteur = 0; if (!ATTENTE.size) return; RIG.work(false); moteur = setTimeout(avancer, 12); }
 
   function cuire(cle, tache, args) {
-    if (PRET.has(cle) || ATTENTE.has(cle)) return; ATTENTE.set(cle, []);
+    if (PRET.has(cle) || ATTENTE.has(cle)) return; const deja = RIG.memoire && RIG.memoire.lire('i|' + cle); if (deja) { PRET.set(cle, deja); return; } ATTENTE.set(cle, []);
     RIG.ask(tache, args, (s) => {
-      PRET.set(cle, RIG.toCanvas(s).toDataURL('image/png')); const suites = ATTENTE.get(cle) || []; ATTENTE.delete(cle); for (const f of suites) f(); bientot(0);
+      PRET.set(cle, RIG.toCanvas(s).toDataURL('image/png')); if (RIG.memoire) RIG.memoire.garder('i|' + cle, PRET.get(cle)); const suites = ATTENTE.get(cle) || []; ATTENTE.delete(cle); for (const f of suites) f(); bientot(0);
       if (!ATTENTE.size) setTimeout(() => bientot(0), 400); // une balise écrite pendant la cuisson et posée après coup
     }, { front: true });
     if (ATTENTE.size && !moteur) moteur = setTimeout(avancer, 12);
