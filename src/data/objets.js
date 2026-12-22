@@ -101,7 +101,7 @@
 
   // Un catalyseur garantit la rune de la zone d'où il vient (index = zone du composant)
   DATA.catalyseurs = ['torpeur', 'saignee', 'vampire', 'rempart', 'fureur', 'brasier'];
-  DATA.catalyseurCout = 6;
+  DATA.catalyseurCout = 10;
 
   /* Dons : le pouvoir unique d'un objet Légendaire ou Mythique. L'enclume en propose trois. */
   DATA.dons = {

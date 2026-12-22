@@ -10,12 +10,13 @@ class Robot {
     J.semer(graine); this.s = J.nouvelle(0); this.t = 0; this.actif = 0; this.occupe = 0; this.journal = []; this.vus = {}; this.sessions = []; C.direct = true;
   }
   note() { const r = J.h(); return r < this.o.parfait ? 2 : r < this.o.parfait + this.o.bien ? 1 : 0; }
+  tenue() { const st = J.stats(this.s); return D.ordre.map((k) => (st.eq[k] ? st.eq[k].t + 1 + 'NREULM'[st.eq[k].q] + '+' + st.eq[k].plus : '-')).join(' '); }
   dit(x) { this.journal.push({ j: this.t / 86400, a: this.actif / 60, vie: this.s.vie, x }); }
   evenements() {
     const s = this.s;
     for (const e of J.evenements(s)) {
       const cle = e.type + (e.id || e.k || e.cle || '') + (e.zone === undefined ? '' : e.zone); if (this.ses) this.ses.ev[e.type] = (this.ses.ev[e.type] || 0) + 1;
-      if (e.type === 'boss:fin' && e.gagne && e.premiere) this.dit(`BOSS ${e.zone + 1} vaincu en ${e.bilan.duree.toFixed(0)} s (puissance ${J.puissance(s)})`);
+      if (e.type === 'boss:fin' && e.gagne && e.premiere) this.dit(`BOSS ${e.zone + 1} vaincu en ${e.bilan.duree.toFixed(0)} s (puissance ${J.puissance(s)}) ${this.tenue()}`);
       if (e.type === 'boss:fin' && !e.gagne) { this.echec = J.puissance(s); this.echecs = (this.echecs || 0) + 1; }
       if (e.type === 'duel:fin' && !e.gagne) this.echecDuel = J.puissance(s);
       if (['scelle', 'classe', 'renaissance', 'rang', 'avantposte', 'client'].includes(e.type) && !this.vus[cle + s.vie]) { this.vus[cle + s.vie] = 1; this.dit(e.type + ' ' + (e.k || (e.rival && e.rival.nom) || e.client || (e.zone !== undefined ? 'zone ' + (e.zone + 1) : ''))); }
@@ -60,8 +61,8 @@ class Robot {
     if (s.equipe.length < 2) for (const id of D.ordreClients) if (J.equipe.peut(s, id) && !s.equipe.includes(id) && !J.expeditions.occupe(s, id)) { J.equipe.basculer(s, id); this.occupe += 2; return; }
     if (J.expeditions.ouvert(s) && s.expeditions.length < J.expeditions.places(s)) { const l = J.expeditions.libres(s); if (l.length) { J.expeditions.partir(s, l[0], Math.max(0, z - 1), R.expeditions.durees[1]); this.occupe += 3; return; } }
     if (C.serieux(s)) { this.occupe += 1; return; }
-    if (C.porteOuverte(s, z) && !J.lire(q.boss, z) && C.pretBoss(s, z) > (this.o.audace || 0.85) && J.puissance(s) > (this.echec || 0) * 1.04) { this.echec = 0; C.defier(s, z); this.occupe += 3; return; }
-    const r = J.duels.ouvert(s) && J.duels.prochain(s); if (r && J.duels.peut(s, r) && C.pretRival(s, r) > 0.9 && J.puissance(s) > (this.echecDuel || 0) * 1.05) { J.duels.defier(s); this.occupe += 3; return; }
+    if (C.porteOuverte(s, z) && !J.lire(q.boss, z) && C.pretBoss(s, z) > (this.o.audace || 0.65) && J.puissance(s) > (this.echec || 0) * 1.04) { this.echec = 0; C.defier(s, z); this.occupe += 3; return; }
+    const r = J.duels.ouvert(s) && J.duels.prochain(s); if (r && J.duels.peut(s, r) && C.pretRival(s, r) > 0.7 && J.puissance(s) > (this.echecDuel || 0) * 1.05) { J.duels.defier(s); this.occupe += 3; return; }
     // forger pour soi, pour une commande, pour vendre
     const st = J.stats(s), chance = (o, slot, t) => { if (!o || o.t < t) return 1; const v = J.base(slot, o.t) * MULT[o.q]; const p = s.classe ? [0.15, 0.1, 0.35, 0.3, 0.09, 0.01] : [0.45, 0.55, 0, 0, 0, 0]; let c = 0; for (let k = 0; k < 6; k++) if (J.base(slot, t) * MULT[k] > v) c += p[k]; return c; };
     let best = null; for (const slot of D.ordre) for (let t = z; t >= Math.max(0, z - 1); t--) { const fam = slot === 'arme' ? st.famille : undefined; if (!F.connu(s, slot, fam, t) || F.manque(s, { slot, t }).length) continue; const c = chance(st.eq[slot], slot, t); if (c > 0.12 && (!best || c > best.c)) best = { c, slot, famille: fam, t }; break; }
@@ -78,6 +79,7 @@ class Robot {
     if (s.dette.etabli) for (const o of J.portes(s)) { if (o.plus >= (o.t === z ? 8 : 5)) continue; const c = J.renfort.cout(s, o); if (c.or < s.or * (s.dette.atelier ? 0.3 : 0.12) && J.lire(s.minerai, o.t) >= c.minerai) { J.renfort.faire(s, o.id, { note: this.note() }); this.occupe += 1.8; return true; } }
     if (!s.dette.atelier) return false; if (s.etablis.length < J.atelier.max(s) && s.or >= J.atelier.coutEtabli(s)) { J.atelier.ouvrirEtabli(s); this.occupe += 1.5; return true; }
     for (let t = z; t >= Math.max(0, z - 1); t--) if (J.lire(s.mineurs, t) < 4 && J.mine.cout(s, t) < s.or * 0.6) { J.mine.embaucher(s, t); this.occupe += 0.8; return true; }
+    if (z >= 2 && s.etablis.length >= 2 && this.o.postes !== false) { const i = s.etablis.length - 1, e = s.etablis[i]; if (e.poste === undefined) for (let k = 0; k < z; k++) if (!C.tenue(s, k)) { J.atelier.affecter(s, i, { poste: k }); this.occupe += 2; return true; } }
     const r0 = J.atelier.revenu(s); let b = null; const essai = (cout, faire, defaire, poids) => { if (cout > s.or) return; faire(); s._plan = null; s._prix = null; const g = (J.atelier.revenu(s) - r0) * (poids || 1); defaire(); s._plan = null; s._prix = null; const v = g / cout; if (v > 0 && (!b || v > b.v)) b = { v, cout, faire }; };
     s.etablis.forEach((e, i) => essai(J.atelier.cout(s, i), () => e.niv++, () => e.niv--)); for (let t = Math.max(0, z - 2); t <= z; t++) essai(J.mine.cout(s, t), () => J.ajoute(s.mineurs, t, 1), () => J.ajoute(s.mineurs, t, -1));
     for (const k of ['comptoir', 'galerie']) essai(J.batir.cout(s, k), () => { s.batiments[k] = J.bat(s, k) + 1; }, () => { s.batiments[k]--; });

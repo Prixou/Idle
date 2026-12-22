@@ -9,7 +9,7 @@
   const M = (J.mine = {
     ouverte: (s) => s.dette.atelier,
     cout: (s, t) => Math.round(R.mineurs.cout[0] * Math.pow(R.mineurs.cout[1], t) * Math.pow(R.mineurs.cout[2], J.lire(s.mineurs, t))),
-    mult: (s) => Math.pow(1.15, J.bat(s, 'galerie')) * Math.pow(1.25, J.arb(s, 'veine')) * J.multProd(s) * (J.bonus && J.bonus(s, 'mine') || 1),
+    mult: (s) => Math.pow(1.15, J.bat(s, 'galerie')) * Math.pow(1.25, J.arb(s, 'veine')) * (J.bonus && J.bonus(s, 'mine') || 1),
     debit: (s, t) => J.lire(s.mineurs, t) * R.mineurs.debit * M.mult(s),
     embaucher: (s, t, n) => {
       if (!M.ouverte(s)) return non('ferme'); if (t > s.chasse.zoneMax) return non('zone'); let k = 0, or = 0;
@@ -25,7 +25,7 @@
     max: (s) => (s.dette.atelier ? 1 + Math.min(3, s.chasse.zoneMax) : 0) + J.arb(s, 'etabli'),
     coutEtabli: (s) => R.etablis.cout[0] * Math.pow(R.etablis.cout[1], s.etablis.length),
     cout: (s, i) => Math.round(R.etablis.cout[0] * Math.pow(R.etablis.cout[1], i) * Math.pow(R.etablis.cout[2], s.etablis[i].niv)),
-    vitesse: (s, b) => (1 + R.etablis.vitesse * (b.niv - 1)) * Math.pow(1.25, J.arb(s, 'cadence')) * J.multProd(s) * (J.bonus && J.bonus(s, 'atelier') || 1),
+    vitesse: (s, b) => (1 + R.etablis.vitesse * (b.niv - 1)) * Math.pow(1.25, J.arb(s, 'cadence')) * (J.bonus && J.bonus(s, 'atelier') || 1),
     duree: (s, b, p) => (R.etablis.duree[0] * D.emplacements[p.slot].minerai * Math.pow(R.etablis.duree[1], p.t)) / A.vitesse(s, b),
     prix: (s, p) => J.prixPlan(s, p.slot, p.famille, p.t) * J.multVente(s) * qMoy(s, p.t) * (s.vogue > 0 ? R.commandes.vogueMult : 1),
     plansConnus: (s) => { const l = []; for (let t = 0; t <= s.chasse.zoneMax; t++) for (const k of D.ordre) if (s.plans[k + t]) for (const f of k === 'arme' ? D.ordreFamilles.filter((x) => s.familles[x]) : [undefined]) l.push({ slot: k, famille: f, t }); return l; },
@@ -66,7 +66,7 @@
       const la = O.presents(s).filter((id) => !s.commandes.some((c) => c.client === id)); if (!la.length) return null;
       const id = J.parmi(la), cl = D.clients[id], c = s.clients[id] || (s.clients[id] = { n: 0, arme: null, armure: null }), tMax = O.metalMax(s); let slot, t;
       if (J.h() < 0.22 && s.plans.casque0) slot = J.h() < 0.5 ? 'casque' : 'anneau'; else { const va = (k) => (c[k] ? c[k].t * 6 + c[k].q : -1); slot = va('arme') <= va('armure') ? 'arme' : 'armure'; }
-      t = tMax; while (t > 0 && !(s.plans[slot + t] && (slot !== 'arme' || s.familles[cl.famille] || true))) t--; if (!s.plans[slot + t]) return null;
+      t = tMax; while (t > 0 && !(s.plans[slot + t] )) t--; if (!s.plans[slot + t]) return null;
       const famille = slot === 'arme' ? (s.familles[cl.famille] ? cl.famille : 'lame') : undefined; const porte = c[slot]; let q = s.classe ? J.tirage([0, 0.45, 0.4, 0.15]) : J.h() < 0.5 ? 0 : 1; if (porte && porte.t === t) q = Math.min(4, Math.max(q, porte.q + 1));
       const rune = s.classe && J.h() < 0.3 ? J.parmi(F.catalyseursPour(slot).filter((x) => x.zone < s.chasse.zoneMax)) : null;
       return { id: s.prochain++, client: id, slot, famille, t, q, rune: rune ? rune.rune : null };
@@ -144,7 +144,7 @@
       if (!L.ouverte(s)) return non('ferme'); if (C.serieux(s)) return non('combat'); const g = L.gains(s), n = J.nouvelle(s.cree), garde = ['v', 'cree', 'vu', 'joue', 'eclats', 'braises', 'braisesTotal', 'plans', 'familles', 'maitrise', 'xp', 'forges', 'parQualite', 'dernierPlan', 'guigne', 'coups', 'classe', 'dette', 'livraisons', 'renom', 'rang', 'avantPostes', 'arbre', 'oeuvre', 'histoire', 'titres', 'livre', 'options', 'compteurs', 'ardents', 'ardentT', 'visite']; for (const k of garde) n[k] = s[k];
       n.prochain = s.prochain; n.vie = s.vie + 1; n.braises += g.braises; n.braisesTotal += g.braises; n.or = R.lignee.or; for (const id in s.clients) n.clients[id] = { n: s.clients[id].n, arme: null, armure: null }; n.equipe = s.equipe.slice();
       if (g.objet) { n.oeuvre.verse.push({ nom: J.nomObjet(g.objet), q: g.objet.q, t: g.objet.t, slot: g.objet.slot, famille: g.objet.famille, v: Math.round(g.oeuvre) }); n.oeuvre.points += g.oeuvre; let up = 0; while (n.oeuvre.points >= J.oeuvreBesoin(n)) { n.oeuvre.points -= J.oeuvreBesoin(n); n.oeuvre.niveau++; up++; } g.niveaux = up; }
-      let z = 0; while (C.tenue(s, z) && z < s.chasse.zoneMax - 1) z++; n.chasse.ouverte = true; n.chasse.zoneMax = n.chasse.zone = n.chasse.depart = z; for (let i = 0; i < z; i++) { n.chasse.boss[i] = 1; n.chasse.sommet[i] = 10; } n.chasse.sommet[z] = 1; n.chasse.record = Math.max(s.chasse.record || 0, s.chasse.zoneMax); n.mineurs[0] = 1; while (n.etablis.length < 1) n.etablis.push({ niv: 1, plan: null, av: 0 });
+      let z = 0; while (C.tenue(s, z) && z < s.chasse.zoneMax - 1) z++; n.chasse.ouverte = true; n.chasse.zoneMax = n.chasse.zone = n.chasse.depart = z; for (let i = 0; i < z; i++) { n.chasse.boss[i] = 1; n.chasse.sommet[i] = 10; J.ajoute(n.composants, i, R.avantPoste.dot[0]); J.ajoute(n.noyaux, i, R.avantPoste.dot[1]); } n.chasse.sommet[z] = 1; n.chasse.record = Math.max(s.chasse.record || 0, s.chasse.zoneMax); n.mineurs[0] = 1; while (n.etablis.length < 1) n.etablis.push({ niv: 1, plan: null, av: 0 });
       if (J.arb(s, 'heritage')) { const o = F.creer(n, { slot: 'arme', famille: J.stats(s).famille, t: z, q: 1 }); n.objets.push(o); n.porte.arme = o.id; }
       for (const k of Object.keys(s)) delete s[k]; Object.assign(s, n); ev(s, 'renaissance', { vie: s.vie, gains: g }); return { ok: true, gains: g };
     },

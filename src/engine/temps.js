@@ -25,7 +25,7 @@
     const av = { or: s.or, minerai: s.minerai.slice(), composants: s.composants.slice(), ardents: s.ardents, commandes: s.commandes.length, exceptions: s.exceptions.length, tues: s.compteurs.tues, maitrise: Object.assign({}, s.maitrise) }; const file = s._ev; s._ev = [];
     const r = { duree: secondes, compte: t, plein: secondes > max, pieces: 0, recettes: [] };
     if (s.chasse.ouverte) {
-      const m = J.combat.mesurer(s), k = R.absence.combat * bonus * t; J.gagne(s, m.or * k, 'orChasse'); J.ajoute(s.composants, m.zone, Math.floor(m.composants * k)); const tues = Math.floor(m.tues * k); s.compteurs.tues += tues;
+      const m = J.combat.mesurer(s), k = bonus * t; J.gagne(s, m.or * k * R.absence.or, 'orChasse'); J.ajoute(s.composants, m.zone, Math.floor(m.composants * k * R.absence.composants)); const tues = Math.floor(m.tues * k * R.absence.or); s.compteurs.tues += tues;
       let n = Math.floor(tues / R.butin.pitie); while (n-- > 0) { const l = J.combat.recettes(s, m.zone); if (!l.length) break; const x = J.parmi(l); J.combat.apprendre(s, x); r.recettes.push(x); }
     }
     for (let x = t; x > 0; x -= 120) { const d = Math.min(120, x); miner(s, d * bonus); if (s.etablis.length) { s._planT = 0; r.pieces += J.atelier.produire(s, d * bonus).pieces; for (let y = 0; y < d; y += 60) J.atelier.exception(s, 60); } }

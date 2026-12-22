@@ -9,7 +9,7 @@
   F.connu = (s, slot, famille, t) => !!s.plans[slot + t] && (slot !== 'arme' || !!s.familles[famille]);
   F.cout = (slot, t) => ({
     minerai: D.emplacements[slot].minerai * (R.cout.minerai[0] + R.cout.minerai[1] * t),
-    composants: t ? R.cout.piece[0] + R.cout.piece[1] * t : 0,
+    composants: t < R.cout.composants.length ? R.cout.composants[t] : R.cout.composants[R.cout.composants.length - 1] + R.cout.composantsPlus * (t - R.cout.composants.length + 1),
     noyaux: t && slot === 'arme' ? 1 + Math.floor(t * R.cout.noyau) : 0,
   });
   F.manque = (s, p) => {
@@ -175,7 +175,7 @@
   J.prixPlan = (s, slot, famille, t) => R.prix[0] * D.emplacements[slot].minerai * Math.pow(R.prix[1], t) * Math.pow(R.maitrisePrix, J.etoiles(s, J.cle(slot, famille, t)));
   J.multVente = (s) => {
     if (s._prix) return s._prix; const st = J.stats(s);
-    return (s._prix = Math.pow(1.1, J.bat(s, 'comptoir')) * Math.pow(1.15, J.arb(s, 'negoce')) * J.multProd(s) * (1 + J.faveur(s, 'or') + (st.run.dor || 0) / 100) * (st.dons.midas ? 1.25 : 1));
+    return (s._prix = Math.pow(1.1, J.bat(s, 'comptoir')) * Math.pow(1.15, J.arb(s, 'negoce')) * (1 + J.faveur(s, 'or') + (st.run.dor || 0) / 100) * (st.dons.midas ? 1.25 : 1));
   };
   J.prix = (s, o) => Math.max(1, Math.round(R.prixMain * J.prixPlan(s, o.slot, o.famille, o.t) * R.qualite[o.q] * (1 + 0.1 * o.plus) * (1 + 0.1 * (o.runes || []).length) * J.multVente(s)));
   J.gagne = (s, n, source) => { s.or += n; s.compteurs.orGagne += n; if (source) s.compteurs[source] += n; };

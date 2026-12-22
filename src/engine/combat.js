@@ -63,21 +63,17 @@
   C.serieux = (s) => !!(s._c && s._c.mode !== 'chasse' && s._c.phase !== 'fini');
   C.abandonner = (s) => { if (C.serieux(s)) defaite(s, s._c, true); return { ok: true }; };
 
-  /* Rapport de force : temps que l'on tient / temps qu'il faut. 1 = à égalité, sans aucune parade du joueur. */
-  C.pret = (s, b, amisCompris) => {
-    const st = J.stats(s), f = D.familles[st.famille], m = st.atk / (st.atk + b.def); let dps = st.dps * m * (1 + (st.run.geant || 0) / 100);
-    if (amisCompris) for (const id of s.equipe) if (s.clients[id]) { const a = C.atkAmi(s, id); dps += ((a * a) / (a + b.def)) * 0.8; }
-    const bon = b.faille && b.faille === st.famille; if (bon) dps *= R.boss.faille[0];
-    const usure = (f.garde / st.periode) * (1 + (st.run.brise || 0) / 100) * (bon ? R.boss.faille[1] : 1) + (st.paradeAuto * R.boss.gardeParade[1]) / R.boss.charge[0];
-    const cycle = b.garde / usure + R.boss.rupture, part = R.boss.rupture / cycle, c = b.carapace || [1, 1];
-    dps *= (1 - part) * c[0] + part * R.boss.ruptureMult * c[1]; if (st.qArme >= 2) dps *= 1.12 + 0.03 * st.qArme;
-    const mult = b.coups.reduce((a, x) => a + x.mult * x.temps.filter((_, i) => (x.genres ? x.genres[i] : x.genre) !== 'feinte').length, 0) / b.coups.length;
-    const brut = b.atk * (1 - part) * (1 + (mult * R.boss.charge[1] * R.boss.periode * (1 - 0.5 * st.paradeAuto)) / R.boss.charge[0]);
-    const subi = (brut * b.atk) / (b.atk + st.def); const pv = st.pv * (1 + (st.run.vampire || 0) / 100 * 2) * (st.dons.phenix ? 1.4 : 1) * (1 + (st.run.souffle || 0) / 100);
-    return pv / subi / (b.pv / dps);
-  };
-  C.pretBoss = (s, z) => { const b = C.statsBoss(s, z); b.pv *= 1 - J.lire(s.chasse.cicatrices, z); return C.pret(s, b, true); };
-  C.pretRival = (s, r) => C.pret(s, C.statsRival(s, r), false);
+  /* « Prêt à X » : on joue vraiment le combat, deux fois, dans une copie et sans aucune parade du joueur.
+     En dessous de 1 : la part de sa vie que le boss perdrait. À partir de 1 : le héros gagne seul, plus ce qu'il lui reste de vie. */
+  function pret(s, cle, lancer) {
+    const st = J.stats(s), eq = s.equipe.join(); if (!s._pret || s._pret.st !== st || s._pret.eq !== eq) s._pret = { st, eq, v: {} }; if (s._pret.v[cle] !== undefined) return s._pret.v[cle];
+    const cop = copie(s), dir = C.direct; let v = 0; C.direct = false; cop.options.techniqueAuto = true;
+    for (const g of [3, 8]) v += J.graine(g, () => { const c = lancer(cop); c.t = 0; for (let n = 0; n < 1800 && c.phase !== 'fini'; n++) { pas(cop, c, 0.1); if (c.issue) break; } const e = c.e[0]; return c.issue === 'victoire' ? 1 + (0.5 * c.h.pv) / c.h.max : J.borne(1 - Math.max(0, e.pv) / e.max, 0, 0.99); }) / 2;
+    C.direct = dir; return (s._pret.v[cle] = v);
+  }
+  const copie = (s) => { const cop = JSON.parse(JSON.stringify(s, (k, v) => (k[0] === '_' ? undefined : v))); cop._muet = true; return cop; };
+  C.pretBoss = (s, z) => pret(s, `b${z}:${J.lire(s.chasse.boss, z) > 0}:${J.lire(s.chasse.cicatrices, z).toFixed(3)}:${s.oeuvre.niveau}`, (cop) => { cop.chasse = JSON.parse(JSON.stringify(s.chasse)); return assaut(cop, C.statsBoss(s, z), 'boss', { zone: z }); });
+  C.pretRival = (s, r) => pret(s, 'r' + r.id, (cop) => assaut(cop, C.statsRival(cop, r), 'duel', { zone: s.chasse.zone, rival: r }));
 
   // ------------------------------------------------------------------ dégâts
   const vivants = (c) => c.e.filter((x) => x.pv > 0);
@@ -271,7 +267,7 @@
   C.PAS = PAS;
   /* Rendement de la chasse : on joue vraiment 80 s de combat dans une copie, puis on extrapole. */
   C.mesurer = (s, duree) => {
-    const T = duree || 80, cop = JSON.parse(JSON.stringify(s, (k, v) => (k[0] === '_' ? undefined : v))), av = { t: cop.compteurs.tues, or: cop.or, c: J.lire(cop.composants, cop.chasse.zone) }; cop.chasse.fixe = true; cop.chasse.recettes = -1e9; const dir = C.direct, pp = C.pas; C.direct = false; C.pas = 0.1; const z = cop.chasse.zone;
+    const T = duree || 80, cop = copie(s), av = { t: cop.compteurs.tues, or: cop.or, c: J.lire(cop.composants, cop.chasse.zone) }; cop.chasse.fixe = true; cop.chasse.recettes = -1e9; const dir = C.direct, pp = C.pas; C.direct = false; C.pas = 0.1; const z = cop.chasse.zone;
     C.chasse(cop); for (let t = 0; t < T; t += 1) C.avancer(cop, 1); C.direct = dir; C.pas = pp; return { zone: z, tues: (cop.compteurs.tues - av.t) / T, or: (cop.or - av.or) / T, composants: (J.lire(cop.composants, z) - av.c) / T, etape: cop.chasse.etape };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

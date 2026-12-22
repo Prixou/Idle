@@ -16,6 +16,7 @@
   let hasard = Math.random;
   J.semer = (g) => { hasard = typeof g === 'function' ? g : g === undefined ? Math.random : J.rng(g); };
   J.h = () => hasard();
+  J.graine = (g, f) => { const av = hasard; hasard = J.rng(g); try { return f(); } finally { hasard = av; } }; // un calcul à part, sans toucher au hasard de la partie
   J.de = (n) => Math.floor(hasard() * n);
   J.parmi = (l) => l[Math.floor(hasard() * l.length)];
   J.tirage = (poids) => { // indice tiré selon des poids
@@ -26,7 +27,7 @@
   };
   J.lire = (l, i) => l[i] || 0;
   J.ajoute = (l, i, n) => { while (l.length <= i) l.push(0); l[i] += n; if (l[i] < 1e-9) l[i] = 0; return l[i]; };
-  J.ev = (s, type, d) => { const e = Object.assign({ type }, d); (s._ev || (s._ev = [])).push(e); if (s._ev.length > 400) s._ev.splice(0, 200); return e; };
+  J.ev = (s, type, d) => { if (s._muet) return null; const e = Object.assign({ type }, d); (s._ev || (s._ev = [])).push(e); if (s._ev.length > 400) s._ev.splice(0, 200); return e; };
   J.evenements = (s) => { const l = s._ev || []; s._ev = []; return l; };
   J.touche = (s) => { s._st = null; s._prix = null; }; // à appeler quand l'équipement ou un bonus change
 
@@ -85,8 +86,7 @@
   J.talent = (s) => Math.floor((J.niveau(s) - 1) * R.talentNiveau + J.bat(s, 'fourneau') * 4 + (s.classe ? R.talentClasse : 0) + J.arb(s, 'oeil') * 6 + J.nbTitres(s) + Object.keys(s.livre).length * 0.25);
   J.oeuvreMult = (s) => { let m = 1, n = 0, besoin = R.lignee.palier[0]; for (; n < s.oeuvre.niveau; n++) { m *= 1 + besoin * R.lignee.oeuvreParPoint; besoin *= R.lignee.palier[1]; } return m * (1 + s.oeuvre.points * R.lignee.oeuvreParPoint); };
   J.oeuvreBesoin = (s) => R.lignee.palier[0] * Math.pow(R.lignee.palier[1], s.oeuvre.niveau);
-  J.multStats = (s) => Math.pow(1.06, J.bat(s, 'garnison')) * (s.classe ? R.heros.classe : 1) * Math.pow(1.1, J.arb(s, 'poigne')) * J.oeuvreMult(s) * (1 + R.lignee.braiseStat * s.braisesTotal) * (1 + 0.005 * J.nbTitres(s));
-  J.multProd = (s) => 1 + R.lignee.braiseProd * s.braisesTotal;
+  J.multStats = (s) => Math.pow(1.06, J.bat(s, 'garnison')) * (s.classe ? R.heros.classe : 1) * Math.pow(1.1, J.arb(s, 'poigne')) * J.oeuvreMult(s) * (1 + 0.005 * J.nbTitres(s));
 
   // ------------------------------------------------------------------ statistiques du héros
   J.runeValeur = (r) => D.runes[r.id].v[r.rang - 1];
@@ -123,9 +123,9 @@
 
   // ------------------------------------------------------------------ monstres : la force d'une zone
   J.force = (z, e) => {
-    const n = R.ennemis, l = n.table, d = l.length - 1, k = Math.max(0, z - d), x = (J.borne(e, 1, 9) - 1) / 8, a = l[Math.min(z, d)];
-    const entre = (u, v) => u * Math.pow(v / u, x);
-    return { pv: entre(a[0], a[1]) * Math.pow(n.puits[0], k), atk: entre(a[2], a[3]) * Math.pow(n.puits[1], k) };
+    const n = R.ennemis, l = n.table, d = l.length - 1, k = z - d, x = (J.borne(e, 1, 9) - 1) / 8, a = l[Math.min(z, d)], P = n.puits;
+    const entre = (u, v, g) => (k <= 0 ? u * Math.pow(v / u, x) : v * Math.pow(g, k - 1) * P[2] * Math.pow(g / P[2], x));
+    return { pv: entre(a[0], a[1], P[0]), atk: entre(a[2], a[3], P[1]) };
   };
 
   // ------------------------------------------------------------------ comparaison

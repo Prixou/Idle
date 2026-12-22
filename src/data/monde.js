@@ -112,20 +112,20 @@
     R('navet', 'Navet', 110, 'masse', 0, A('fort', 0, 'court', 'blond', 'haillons', 'vert'), { g: 'm' }),
     R('pioche', 'Pioche', 210, 'masse', 0, A('normal', 2, 'queue', 'chatain', 'cuir', 'or'), { g: 'f' }),
     R('ombre', 'xX_Ombre_Xx', 380, 'jumelles', 1, A('mince', 0, 'capuche', 'noir', 'cape', 'noir'), { g: 'm' }),
-    R('grosbill', 'Grosbill', 700, 'masse', 1, A('fort', 1, 'crete', 'roux', 'garde', 'rouge'), { g: 'm' }),
-    R('selene', 'Sélène', 1400, 'lance', 2, A('mince', 0, 'long', 'bleu', 'robe', 'bleu'), { g: 'f' }),
-    R('tankpapy', 'TankPapy', 2800, 'lame', 2, A('fort', 1, 'rase', 'blanc', 'garde', 'vert', { barbe: 'longue', age: 'vieux' }), { g: 'm' }),
-    R('mimosa', 'Mimosa', 5600, 'jumelles', 3, A('mince', 1, 'boucles', 'rose', 'cuir', 'rose'), { g: 'f' }),
-    R('braskor', 'Braskor', 11500, 'masse', 3, A('fort', 3, 'tresse', 'noir', 'cuir', 'rouge', { barbe: 'courte' }), { g: 'm' }),
-    R('corbeau', 'Sœur Corbeau', 24000, 'lance', 4, A('mince', 0, 'voile', 'noir', 'robe', 'noir'), { g: 'f' }),
-    R('kaiser', 'Kaiser77', 50000, 'lame', 4, A('normal', 1, 'court', 'blond', 'noble', 'or', { accessoire: 'cape' }), { g: 'm' }),
-    R('lune', 'Lune-de-Fer', 110000, 'jumelles', 5, A('normal', 3, 'queue', 'argent', 'garde', 'violet'), { g: 'f' }),
-    R('azrel', 'Azrel', 260000, 'lame', 5, A('normal', 0, 'long', 'blanc', 'cape', 'rouge'), { g: 'm' }),
+    R('grosbill', 'Grosbill', 900, 'masse', 1, A('fort', 1, 'crete', 'roux', 'garde', 'rouge'), { g: 'm' }),
+    R('selene', 'Sélène', 2200, 'lance', 2, A('mince', 0, 'long', 'bleu', 'robe', 'bleu'), { g: 'f' }),
+    R('tankpapy', 'TankPapy', 4600, 'lame', 2, A('fort', 1, 'rase', 'blanc', 'garde', 'vert', { barbe: 'longue', age: 'vieux' }), { g: 'm' }),
+    R('mimosa', 'Mimosa', 11000, 'jumelles', 3, A('mince', 1, 'boucles', 'rose', 'cuir', 'rose'), { g: 'f' }),
+    R('braskor', 'Braskor', 25000, 'masse', 3, A('fort', 3, 'tresse', 'noir', 'cuir', 'rouge', { barbe: 'courte' }), { g: 'm' }),
+    R('corbeau', 'Sœur Corbeau', 60000, 'lance', 4, A('mince', 0, 'voile', 'noir', 'robe', 'noir'), { g: 'f' }),
+    R('kaiser', 'Kaiser77', 140000, 'lame', 4, A('normal', 1, 'court', 'blond', 'noble', 'or', { accessoire: 'cape' }), { g: 'm' }),
+    R('lune', 'Lune-de-Fer', 380000, 'jumelles', 5, A('normal', 3, 'queue', 'argent', 'garde', 'violet'), { g: 'f' }),
+    R('azrel', 'Azrel', 1000000, 'lame', 5, A('normal', 0, 'long', 'blanc', 'cape', 'rouge'), { g: 'm' }),
   ];
   // Au-delà de Azrel : la Ligue impériale, des noms tirés au sort et une force qui monte sans fin.
   DATA.ligue = { croissance: 1.55, taille: 8,
     debuts: ['Sire', 'Dame', 'Maître', 'Baron', 'Capitaine', 'Docteur', 'Frère', 'Vieille'],
-    noms: ['Ortie', 'Cobalt', 'Tonnerre', 'Vipère', 'Granit', 'Orage', 'Épine', 'Corail', 'Rasoir', 'Mistral', 'Charbon', 'Lynx', 'Safran', 'Givre', 'Cendre', 'Obus', 'Belladone', 'Gueule-d’Ange', 'Sans-Souci', 'Tournesol'] },
+    noms: ['Ortie', 'Cobalt', 'Tonnerre', 'Vipère', 'Granit', 'Orage', 'Épine', 'Corail', 'Rasoir', 'Mistral', 'Charbon', 'Lynx', 'Safran', 'Givre', 'Cendre', 'Obus', 'Belladone', 'Gueule-d’Ange', 'Sans-Souci', 'Tournesol'] };
 
   DATA.batiments = {
     fourneau: { nom: 'Haut fourneau', texte: '+4 de talent de forge', max: 20, cout: [900, 2.15] },

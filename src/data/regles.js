@@ -12,15 +12,15 @@
     sac: 40,                              // places dans le sac
 
     // ---------------------------------------------------------------- forge
-    cout: { minerai: [1, 2], piece: [4, 4], noyau: 0.5 }, // minerai × (1 + 2t) ; composants 4 + 4t ; noyaux 1 + t/2
+    cout: { minerai: [1, 2], composants: [0, 8, 14, 24, 36, 50], composantsPlus: 14, noyau: 0.5 }, // minerai × (1 + 2t) ; noyaux 1 + t/2
     fenetres: { parfait: 60, bien: 140 }, // en millisecondes, de part et d'autre du bon moment
     note: [0, 0.6, 1],                    // valeur d'une frappe ratée, bonne, parfaite
     flammes: 3,                           // coups supplémentaires tentables
-    cran: [0.95, 0.60, 0.42, 0.25, 0.12], // chance de gagner un cran, depuis Normal, Rare, Épique…
+    cran: [0.95, 0.58, 0.29, 0.14, 0.07], // chance de gagner un cran, depuis Normal, Rare, Épique…
     cranBrut: 0.6,                        // avant la classe : une flamme, plafond Rare, rien à perdre
     precision: [0.75, 0.35],              // chance × (0,75 + 0,35 × précision)
     anneau: [-0.20, 0, 0.08],             // effet de la frappe supplémentaire elle-même
-    ardent: { flammes: 1, chance: 0.10 }, // lingot ardent
+    ardent: { flammes: 1, chance: 0.08 }, // lingot ardent
     talentConseille: [4, 20, 40, 70, 100, 130], talentConseilleParMetal: 35,
     talentBornes: [0.6, 1.35],
     serie: { precision: 0.6, max: 2 },    // forge en série : plafonnée à Épique
@@ -35,7 +35,7 @@
     ardents: { max: 3, secondes: 2700 },  // un toutes les 45 min, ici ou ailleurs
 
     // ---------------------------------------------------------------- guigne et coup du sort
-    guigne: { max: 100, rate: 1, normal: 6, forge: 3, renfort: 6, perte: 10, defaite: 12, affront: 10, bonneForge: 4 },
+    guigne: { max: 100, rate: 1, normal: 5, forge: 2, renfort: 4, perte: 8, defaite: 12 },
     coupsMax: 3,
 
     // ---------------------------------------------------------------- renfort (+1 à +10)
@@ -46,7 +46,7 @@
       acharnement: 0.08,                  // par échec d'affilée sur le même objet
       seuilPerte: 3,                      // à partir de +3 un échec coûte un niveau…
       palier: 5,                          // … mais jamais sous +5 une fois atteint
-      or: [12, 5, 1.6],                   // 12 × 5^métal × (niveau visé)^1,6
+      or: [12, 6, 1.8],                   // 12 × 6^métal × (niveau visé)^1,8
       minerai: [2, 1],                    // 2 + niveau actuel
       protection: 8,                      // éclats × (métal + 1) pour ne rien perdre
       transmission: 2,                    // niveaux perdus en passant à un meilleur métal
@@ -59,7 +59,7 @@
     regraver: 6,                          // éclats × (métal + 1) pour regraver une rune
 
     // ---------------------------------------------------------------- atelier des apprentis
-    etablis: { max: 4, cout: [80, 5, 1.35], vitesse: 0.12, duree: [2, 1.35] },
+    etablis: { cout: [80, 5, 1.35], vitesse: 0.12, duree: [2, 1.35] },
 
     // ---------------------------------------------------------------- mine
     mineurs: { debit: 0.25, cout: [40, 5, 1.28], reserve: 14400 }, // réserve : 4 h de production par métal
@@ -75,19 +75,19 @@
       table: [
         [40, 112, 5, 14],
         [97, 360, 12, 36],
-        [324, 1750, 32, 160],
-        [1560, 8800, 139, 820],
-        [7900, 29500, 715, 2750],
-        [26500, 100000, 2400, 9600],
+        [324, 2600, 32, 240],
+        [1950, 11500, 180, 1060],
+        [8600, 72000, 800, 6700],
+        [54000, 700000, 5000, 67000],
       ],
-      puits: [4.3, 3.9],                  // au-delà : × par palier (PV, dégâts)
+      puits: [4.3, 3.9, 0.7],             // au-delà : × par palier (PV, dégâts) ; début d'un palier par rapport à la fin du précédent
       vagues: 3, etapes: 10,
     },
     boss: {
-      pv: 11.5, atk: 0.42,                // par rapport à une vague de l'étape 9
+      pv: 16, atk: 0.5,                // par rapport à une vague de l'étape 9
       periode: 1.6, charge: [6.5, 3.2],   // une charge toutes les 6,5 s, valant 3,2 coups
       garde: 100, gardePlus: 0.2, rupture: 5, ruptureMult: 1.5,
-      coups: [0, 0.6, 1.2], nbCoups: 5,
+      coups: [0, 0.5, 1], nbCoups: 5,
       parade: { parfait: 110, bien: 250 }, // ms
       gardeParade: [0, 15, 30],
       paradeAuto: [0.10, 0.06],           // 10 % + 6 % par cran de qualité de l'armure
@@ -112,16 +112,16 @@
     expeditions: { durees: [3600, 14400, 28800], composants: 60, noyaux: 0.35, places: 1 },
 
     // ---------------------------------------------------------------- avant-postes
-    avantPoste: { pieces: [150, 3], bonus: 0.10 },
+    avantPoste: { pieces: [150, 3], bonus: 0.10, dot: [60, 2] }, // dot : ce que chaque zone tenue envoie au début d'une vie
 
     // ---------------------------------------------------------------- lignée (renaissance)
     lignee: {
-      oeuvreParPoint: 0.006, palier: [220, 1.5], braiseBoss: 3, braiseStat: 0.01, braiseProd: 0.02,
+      oeuvreParPoint: 0.006, palier: [220, 1.5], braiseBoss: 3,
       or: 300,
     },
 
     // ---------------------------------------------------------------- absence
-    absence: { max: 28800, combat: 0.5, minimum: 60 },
+    absence: { max: 28800, or: 0.5, composants: 0.09, minimum: 60 }, // part du rendement de la chasse gardée sans le joueur
 
     dette: { etabli: 100, comptoir: 150, atelier: 250 },
   };
