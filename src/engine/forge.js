@@ -178,11 +178,17 @@
     return { ok: true, transmis, ancien };
   };
   J.prixPlan = (s, slot, famille, t) => R.prix[0] * D.emplacements[slot].minerai * Math.pow(R.prix[1], t) * Math.pow(R.maitrisePrix, J.etoiles(s, J.cle(slot, famille, t)));
+  J.renommee = (s) => Math.min(R.renom[1], Math.floor(s.renom / R.renom[0]) / 100); // ce que le Renom ajoute aux ventes
   J.multVente = (s) => {
     if (s._prix) return s._prix; const st = J.stats(s);
-    return (s._prix = Math.pow(1.1, J.bat(s, 'comptoir')) * Math.pow(1.15, J.arb(s, 'negoce')) * (1 + J.faveur(s, 'or') + (st.run.dor || 0) / 100) * (st.dons.midas ? 1.25 : 1));
+    return (s._prix = (1 + J.renommee(s)) * Math.pow(1.1, J.bat(s, 'comptoir')) * Math.pow(1.15, J.arb(s, 'negoce')) * (1 + J.faveur(s, 'or') + (st.run.dor || 0) / 100) * (st.dons.midas ? 1.25 : 1));
   };
-  J.prix = (s, o) => Math.max(1, Math.round(R.prixMain * J.prixPlan(s, o.slot, o.famille, o.t) * R.qualite[o.q] * (1 + 0.1 * o.plus) * (1 + 0.1 * (o.runes || []).length) * J.multVente(s)));
+  /* une pièce faite à la main : son prix de plan, ou sa cote si elle est belle (une Légendaire vaut toujours quelques minutes d'atelier) */
+  J.prix = (s, o) => {
+    const plan = J.prixPlan(s, o.slot, o.famille, o.t); let p = R.prixMain * plan * R.qualite[o.q] * J.multVente(s);
+    if (R.cote[o.q] && s.etablis.length) p = Math.max(p, J.atelier.revenu(s) * R.cote[o.q] * Math.min(1.5, plan / J.prixPlan(s, 'arme', 'lame', J.commandes.metalMax(s))));
+    return Math.max(1, Math.round(p * (1 + 0.1 * o.plus) * (1 + 0.1 * (o.runes || []).length)));
+  };
   J.gagne = (s, n, source) => { s.or += n; s.compteurs.orGagne += n; if (source) s.compteurs[source] += n; };
   const libre = (s, o) => o && !o.verrou && !D.ordre.some((k) => s.porte[k] === o.id) && !(s.enclume && s.enclume.objet === o.id && s.enclume.phase === 'don');
   J.libre = libre;
@@ -248,8 +254,8 @@
     essayer: (s, id, i) => {
       const o = J.objet(s, id); if (!o || !o.runes[i]) return non('objet'); const c = J.regraver.cout(o); if (s.eclats < c) return non('eclats');
       const l = Object.keys(D.runes).filter((k) => D.runes[k].sur.includes(o.slot) && !o.runes.some((r) => r.id === k)); if (!l.length) return non('rien');
-      s.eclats -= c; const r = { id: J.parmi(l), rang: J.h() < 0.15 ? Math.min(3, o.runes[i].rang + 1) : o.runes[i].rang }; s._grave = { id, i, rune: r }; return { ok: true, rune: r };
+      s.eclats -= c; const r = { id: J.parmi(l), rang: J.h() < 0.15 ? Math.min(3, o.runes[i].rang + 1) : o.runes[i].rang }; s.grave = { id, i, rune: r }; /* gardée avec la partie : les éclats sont déjà payés */ return { ok: true, rune: r };
     },
-    garder: (s, oui) => { const g = s._grave; s._grave = null; if (!g) return non('rien'); const o = J.objet(s, g.id); if (oui && o) { o.runes[g.i] = g.rune; J.touche(s); } return { ok: true }; },
+    garder: (s, oui) => { const g = s.grave; s.grave = null; if (!g) return non('rien'); const o = J.objet(s, g.id); if (oui && o) { o.runes[g.i] = g.rune; J.touche(s); } return { ok: true }; },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -35,7 +35,7 @@ var RIGMOD = (function (root) {
   /* cette tâche d'abord ; doux : seulement la sortir de l'arrière-plan */
   RIG.hurry = (j, doux) => { if (doux && RIG.enFond) return; j.scene = RIG.scene; const f = FOND.indexOf(j); if (f >= 0) { FOND.splice(f, 1); if (doux) Q.push(j); else Q.unshift(j); return; } if (doux) return; const i = Q.indexOf(j); if (i > 0) { Q.splice(i, 1); Q.unshift(j); } };
   /* on change de scène : ce que les autres attendaient encore passe en arrière-plan, ce que celle-ci attendait déjà revient devant (les icônes et les visages de l'interface gardent leur place) */
-  const SCENIQUE = /^(cel|cite|dehors|heros|lieu|lit|mine|trous|zone|frappe)/;
+  const SCENIQUE = /^(cel|cime|cite|dehors|heros|lieu|lit|mine|trous|zone|frappe)/;
   RIG.scene = ''; // pour quel lieu on dessine
   RIG.focaliser = (n) => {
     RIG.scene = n; const L = []; for (let i = Q.length - 1; i >= 0; i--) if (Q[i].scene !== n && SCENIQUE.test(Q[i].fn)) L.unshift(Q.splice(i, 1)[0]);

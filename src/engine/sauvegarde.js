@@ -33,6 +33,7 @@
     s.expeditions = s.expeditions.filter((e) => e && s.clients[e.qui]); s.visite.file = s.visite.file.filter((id) => J.visites.liste[id]); s.histoire.file = s.histoire.file.filter((id) => J.histoire.scenes.some((x) => x.id === id)); s.oeuvre.verse = (Array.isArray(s.oeuvre.verse) ? s.oeuvre.verse : []).filter((x) => x && D.emplacements[x.slot]).map((x) => ({ nom: propre(x.nom), q: J.borne(nb(x.q), 0, 5), t: nb(x.t), slot: x.slot, famille: D.familles[x.famille] ? x.famille : undefined, v: nb(x.v) }));
     for (const id in s.clients) for (const k of ['arme', 'armure']) s.clients[id][k] = piece(s.clients[id][k]);
     const e = s.enclume; if (e && (!D.emplacements[e.slot] || (e.slot === 'arme' && !D.familles[e.famille]) || !['frappe', 'choix', 'trempe', 'don', 'fini'].includes(e.phase) || !Array.isArray(e.notes))) s.enclume = null;
+    const gr = s.grave, go = gr && J.objet(s, gr.id); if (gr && !(go && go.runes[gr.i] && objet(gr.rune) && D.runes[gr.rune.id])) s.grave = null; else if (gr) gr.rune = { id: gr.rune.id, rang: J.borne(Math.floor(nb(gr.rune.rang, 1)), 1, D.runes[gr.rune.id].v.length) };
     return s;
   };
 

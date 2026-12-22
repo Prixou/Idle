@@ -17,7 +17,7 @@
 .ci-refus { position: absolute; right: 6px; top: 4px; z-index: 1; width: 44px; height: 44px; display: grid; place-items: center; opacity: .7; } .ci-refus:active { transform: translateY(2px); }
 .ci-choisir { min-height: 40px; margin: -8px 0 -10px; padding: 0; font-size: var(--t-petit); color: #7a3208; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
 .is-livree { grid-template-columns: 64px minmax(0, 1fr); } .is-livree .k-tampon { position: absolute; right: 18px; bottom: 12px; }
-.ci-recu { grid-column: 1 / -1; display: flex; gap: 12px; min-height: 66px; align-items: center; } .ci-recu li { display: flex; align-items: center; gap: 4px; } .ci-recu b { font: var(--t-titre)/28px var(--f-titre); }
+.ci-recu { grid-column: 1 / -1; display: flex; gap: 12px; min-height: 66px; align-items: center; } .ci-recu li { display: flex; align-items: center; gap: 4px; } .ci-recu b { font: var(--t-titre)/28px var(--f-titre); } @media (max-width: 420px) { .ci-recu { gap: 8px; } .ci-recu b { font: var(--t-nombre)/18px var(--f-titre); } } /* le tampon « Livré » garde sa place à droite */
 .ci-pluie { position: absolute; left: 40px; bottom: 30px; } .ci-pluie .ico { position: absolute; left: 0; bottom: 0; opacity: 0; animation: ci-piece .7s steps(9) calc(var(--n) * 50ms) both; }
 .ci-pluie .ico:nth-child(1) { --n: 0; --x: -20px; } .ci-pluie .ico:nth-child(2) { --n: 1; --x: 24px; } .ci-pluie .ico:nth-child(3) { --n: 2; --x: 64px; } .ci-pluie .ico:nth-child(4) { --n: 3; --x: 4px; } .ci-pluie .ico:nth-child(5) { --n: 4; --x: 96px; } .ci-pluie .ico:nth-child(6) { --n: 5; --x: 44px; } .ci-pluie .ico:nth-child(7) { --n: 6; --x: -8px; } .ci-pluie .ico:nth-child(8) { --n: 7; --x: 78px; } .ci-pluie .ico:nth-child(9) { --n: 8; --x: 30px; }
 @keyframes ci-piece { 0% { opacity: 1; transform: none; } 50% { opacity: 1; transform: translate(calc(var(--x) / 2), -84px); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), 8px); } }
@@ -50,7 +50,7 @@
 .is-loin { opacity: calc(1.06 - var(--loin) * .14); }
 .ci-marche.is-brume { grid-template-columns: 1fr; min-height: 32px; border-image: none; text-align: center; font-size: var(--t-petit); color: var(--encre-2); background: #0b0a10; border: 0; margin: 0 20px; }
 .ci-marche.is-roi { min-height: 72px; border-image: var(--cadre-laiton) 8 / 16px repeat; background: #2a1410; background-clip: padding-box; box-shadow: 0 0 0 2px #07060a; } .ci-marche.is-roi span b { font: var(--t-titre)/28px var(--f-titre); color: var(--or); } .is-roi > .ico:last-child { animation: k-flotte 1s steps(2) infinite alternate; }
-.ci-marche.is-toi { border-image: var(--cadre-laiton) 8 / 16px repeat; background: var(--tex-braises) 0 0 / 128px 16px; background-clip: padding-box; } .is-toi > :is(b, span) { text-shadow: var(--contour); } .is-toi small { color: #fff0d0; }
+.ci-marche.is-toi { min-height: 70px; border-image: var(--cadre-laiton) 8 / 16px repeat; background: var(--tex-braises) 0 0 / 128px 16px; background-clip: padding-box; } .is-toi > :is(b, span) { text-shadow: var(--contour); } .is-toi small { color: #fff0d0; }
 .ci-marche.is-vaincu { min-height: 52px; filter: brightness(.6) saturate(.5); } .is-vaincu span b { text-decoration: line-through; text-decoration-thickness: 2px; }
 
 /* ------------------------------------------------ chantiers */

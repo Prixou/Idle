@@ -102,7 +102,7 @@
   }
 
   /* tenue d'un personnage : { id, allure, famille, arme, armure, casque } ; −1 = rien */
-  const D = () => root.DATA, tenue = (id, o) => { const r = D().rivaux.find((x) => x.id === id); return Object.assign({ id, allure: (r && r.allure) || D().allures[id] || D().allures.ilan, famille: 'lame', arme: -1, armure: -1, casque: -1 }, r ? { famille: r.famille, arme: r.metal } : null, o); };
+  const D = () => root.DATA, tenue = (id, o) => { const r = D().rivaux.find((x) => x.id === id); const q = Object.assign({ id, allure: (r && r.allure) || D().allures[id] || D().allures.ilan, famille: 'lame', arme: -1, armure: -1, casque: -1 }, r ? { famille: r.famille, arme: r.metal } : null, o); for (const k of ['arme', 'armure', 'casque']) q[k] = Math.min(9, q[k]); return q; }; // dix métaux dessinés ; au-delà, dans le Puits, on garde le dernier
   const tenueIlan = (s) => { const o = (k) => (s && s.porte[k] ? s.objets.find((x) => x.id === s.porte[k]) : null), a = o('arme'), b = o('armure'), c = o('casque'); return tenue('ilan', { famille: (a && a.famille) || 'lame', arme: a ? a.t : -1, armure: b ? b.t : -1, casque: c ? c.t : -1 }); };
   const tenueAmi = (s, id) => { const c = s.clients[id] || {}, d = D().clients[id]; return tenue(id, { famille: (c.arme && c.arme.famille) || d.famille, arme: c.arme ? c.arme.t : 0, armure: c.armure ? c.armure.t : -1 }); };
 

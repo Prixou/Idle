@@ -113,7 +113,7 @@ RIGMOD(function (root) {
 
   const KIND = { armure, casque, anneau }; for (const f of ['lame', 'masse', 'jumelles', 'lance']) KIND[f] = (P, t, k) => arme(f, P, t, k);
   /* item('lame'|'masse'|'jumelles'|'lance'|'armure'|'casque'|'anneau', métal, taille) */
-  const item = (kind, t, n = 32) => bake(n, (P, k) => KIND[kind](P, t, k), kind === 'armure' || kind === 'casque' || kind === 'anneau' ? {} : { light: [-.2, -.86, .5] });
+  const item = (kind, t, n = 32) => bake(n, (P, k) => KIND[kind](P, Math.min(9, t), k), kind === 'armure' || kind === 'casque' || kind === 'anneau' ? {} : { light: [-.2, -.86, .5] });
   const nav = (name, n = 24) => bake(n, (P) => NAV[name](P));
   RIG.JOBS.item = item; RIG.JOBS.nav = nav;
   RIG.ITEMS = { item, nav, bake, NAV, KIND };

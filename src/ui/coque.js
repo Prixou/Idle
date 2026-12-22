@@ -13,7 +13,7 @@
   });
 
   /* le jeu ouvert deux fois : le dernier onglet touché tient la plume. Les autres n'écrivent plus rien, même en se fermant. */
-  const PLUME = 'enclume-onglet', MOI = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), aMoi = () => { const q = memoire.lire(PLUME); return !q || q === MOI; }, tenirPlume = () => { memoire.ecrire(PLUME, MOI); };
+  const PLUME = 'enclume-onglet', MOI = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), aMoi = () => { const q = memoire.lire(PLUME); return !q || q === MOI; }, tenirPlume = () => { if (!memoire.ecrire(PLUME, MOI)) memoire.oublier(PLUME); };
 
   // ================================================================== réglages du joueur, à part de la partie
   const lireReglages = () => { try { return JSON.parse(memoire.lire(REGLAGES)) || {}; } catch (e) { return {}; } };
@@ -57,7 +57,7 @@
   }
   function mesurer(muet) { // muet : la vue prendra sa hauteur avec sa prochaine scène, au rendu qui suit
     const H = app.clientHeight || 700, m = E.mode; let h = m ? (m.def.hauteur ? m.def.hauteur(H, m.params) : H * 0.6) : hauteurLieu(ecrans[E.lieu], H); h = Math.round(h / 2) * 2;
-    if (h !== hScene) { hScene = h; Z.scene.style.height = h + 'px'; app.style.setProperty('--scene', h + 'px'); } if (vue && !muet) vue.hauteur(h);
+    if (h !== hScene) { Z.scene.style.transition = h < hScene ? 'none' : ''; hScene = h; Z.scene.style.height = h + 'px'; app.style.setProperty('--scene', h + 'px'); } if (vue && !muet) vue.hauteur(h);
   }
 
   // ================================================================== rendu : du texte HTML, comparé à ce qui est affiché
@@ -114,8 +114,8 @@
   /* suivre le fil rouge : aller au bon endroit et tout préparer, sans agir à la place du joueur */
   UI.suivre = (g) => {
     const ou = g.ou, plan = g.plan; if (ou === 'enclume') return UI.entrer('frappe', { reprise: true });
-    const but = { heros: ['heros', 'equipement'], cuivre: ['forge', 'enclume'], forge: ['forge', 'enclume'], dette: ['forge', 'enclume'], atelier: ['forge', 'atelier'], compagnie: ['cite', 'compagnie'], comptoir: ['cite', 'comptoir'], classement: ['cite', 'classement'], chantiers: ['cite', 'chantiers'], aventure: ['aventure'], mine: ['mine'] }[ou] || ['forge'];
-    UI.aller(but[0], but[1], Object.assign({ guide: g }, plan ? { plan } : {})); if (g.objet && ou === 'heros') UI.ouvrir('fiche', { id: g.objet });
+    const but = { heros: ['heros', 'equipement'], cuivre: ['forge', 'enclume'], forge: ['forge', 'enclume'], dette: ['forge', 'enclume'], atelier: ['forge', 'atelier'], compagnie: ['cite', 'compagnie'], comptoir: ['cite', 'comptoir'], classement: ['cite', 'classement'], chantiers: ['cite', 'chantiers'], aventure: ['aventure'], mine: ['mine'], orvane: ['forge', 'orvane'] }[ou] || ['forge'];
+    UI.aller(but[0], but[1], Object.assign({ guide: g }, plan ? { plan } : {})); if (g.objet && ou === 'heros') UI.ouvrir(g.id === 'renforcer' ? 'renforcer' : 'fiche', { id: g.objet });
   };
 
   // ================================================================== le doigt

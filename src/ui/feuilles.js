@@ -143,9 +143,9 @@
   const face = (r, titre, cls) => `<figure class="fe-face k-plaque k-plaque--tole ${cls}"><small>${titre}</small>${UI.ico('rune-' + r.id, 48)}<b class="q-${r.rang + 1}">${rune(r)}</b><p>${UI.texteRune(r)}</p></figure>`;
   UI.feuille('regraver', {
     titre: 'Regraver',
-    entrer(s, p) { p.i = s._grave && s._grave.id === p.id ? s._grave.i : 0; },
+    entrer(s, p) { p.i = s.grave && s.grave.id === p.id ? s.grave.i : 0; },
     rendre(s, p) {
-      const o = J.objet(s, p.id); if (!o || !o.runes.length) return perdue(); const g = s._grave && s._grave.id === o.id ? s._grave : null; p.i = Math.min(p.i, o.runes.length - 1);
+      const o = J.objet(s, p.id); if (!o || !o.runes.length) return perdue(); const g = s.grave && s.grave.id === o.id ? s.grave : null; p.i = Math.min(p.i, o.runes.length - 1);
       const haut = `<header class="fe-titre"><h2 class="k-titre">${g ? 'Laquelle ?' : 'Regraver'}</h2><p class="k-petit">${UI.nomObjet(o)}</p>${croix()}</header>`;
       if (g) return haut + `<div class="fe-faces" data-k="g${g.rune.id}${g.rune.rang}">${face(o.runes[g.i], 'L’ancienne', '')}<span class="fe-fleche">${KIT.ico('chevron-d')}</span>${face(g.rune, 'La nouvelle', 'is-neuve')}</div><p class="k-petit fe-centre">L’ancienne n’a pas bougé. Prends ton temps.</p>`;
       const l = Object.keys(D.runes).filter((k) => D.runes[k].sur.includes(o.slot) && !o.runes.some((r) => r.id === k));
@@ -153,7 +153,7 @@
         <div class="fe-tirage"><small>Elle peut devenir, au hasard</small><p>${l.map((k) => UI.ico('rune-' + k, 24)).join('')}</p></div>`;
     },
     pied(s, p) {
-      const o = J.objet(s, p.id); if (!o || !o.runes.length) return ''; if (s._grave && s._grave.id === o.id) return `<div class="fe-actions fe-actions--2">${UI.btn('Garder l’ancienne', { act: 'garder' })}${UI.btn('Prendre', { act: 'prendre', cls: 'k-btn--chaud' })}</div>`;
+      const o = J.objet(s, p.id); if (!o || !o.runes.length) return ''; if (s.grave && s.grave.id === o.id) return `<div class="fe-actions fe-actions--2">${UI.btn('Garder l’ancienne', { act: 'garder' })}${UI.btn('Prendre', { act: 'prendre', cls: 'k-btn--chaud' })}</div>`;
       const c = J.regraver.cout(o), non = s.eclats < c; return raison(non ? UI.raison({ raison: 'eclats' }) : '') + `<div class="fe-actions"><span class="k-socle"><small>Prix</small>${UI.prix({ eclats: c })}</span>${UI.btn('Regraver', { act: 'graver', d: { id: o.id }, cls: 'k-btn--chaud k-btn--forge fe-main', off: non })}</div>`;
     },
     actions: {

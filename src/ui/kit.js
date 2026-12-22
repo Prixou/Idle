@@ -1515,7 +1515,7 @@
 
   // ================================================================== comportements
   // Tout est facultatif : les composants sont du HTML et des classes ; ceci leur donne vie.
-  const doc = root.document, calme = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const doc = root.document, calme = () => (KIT.reduit != null ? KIT.reduit : !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches)); // KIT.reduit : le réglage du joueur, posé par la coque
   const cree = (html) => { const m = doc.createElement('template'); m.innerHTML = html.trim(); return m.content.firstElementChild; };
   const hoteDe = (h) => h || doc.querySelector('.k-app') || doc.body;
   KIT.cree = cree;

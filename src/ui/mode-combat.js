@@ -109,7 +109,7 @@
     if (!c || !c.boss) return; const b = c.boss, e = c.e[0], h = c.h, v3 = (x) => Math.max(0, Math.min(1, x)).toFixed(3);
     if (M.phase !== c.phase) { M.phase = c.phase; UI.rendre(); } if (M.sur && t > M.sur) { M.sur = 0; UI.rendre(); } if (M.tot && t > M.tot) { M.tot = 0; UI.rendre(); } if (M.mal && t > M.mal) { M.mal = 0; UI.rendre(); }
     const pb = Math.max(0, e.pv / e.max), ph = h.pv / h.max, glisse = (a, b2) => (a == null || a < b2 ? b2 : a + (b2 - a) * Math.min(1, dt * 2.6)); M.tb = glisse(M.tb, pb); M.th = glisse(M.th, ph); // la vie perdue s'efface en retard
-    met('boss', '--v', v3(pb)); met('boss-trace', '--v', v3(M.tb)); met('boss-n', 'texte', `${UI.n(Math.max(0, Math.ceil(e.pv)))} / ${UI.n(e.max)}`); met('cic', '--c', v3(1 - b.depart / e.max));
+    met('boss', '--v', v3(pb)); met('boss-trace', '--v', v3(M.tb)); met('boss-n', 'texte', `${UI.n(Math.min(Math.round(e.max), Math.max(0, Math.ceil(e.pv))))} / ${UI.n(e.max)}`); met('cic', '--c', v3(1 - b.depart / e.max));
     met('moi', '--v', v3(ph)); met('moi-trace', '--v', v3(M.th)); met('moi-n', 'texte', UI.n(Math.max(0, Math.ceil(h.pv))));
     const n = b.rupture > 0 ? 0 : Math.ceil((b.garde / b.gardeMax) * PLAQUES - 1e-6), g = el('garde');
     if (g && (M.plaques !== n || M.gEl !== g)) { const l = g.querySelectorAll('i:not(.ico)'); for (let i = 0; i < l.length; i++) { const brisee = i >= n; if (brisee !== l[i].classList.contains('is-brisee')) { l[i].classList.toggle('is-brisee', brisee); if (M.gEl === g) joue(l[i], brisee ? [{ transform: 'translateY(-10px) scale(1.4)' }, { transform: 'none' }] : [{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 240, 4); } } M.plaques = n; M.gEl = g; }

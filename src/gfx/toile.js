@@ -8,7 +8,7 @@
     c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(s.px.buffer, s.px.byteOffset, s.px.length * 4), s.w, s.h), 0, 0); return c;
   }
   RIG.calme = null; // réglage du joueur ; null : on suit celui du téléphone
-  const reduced = () => (RIG.calme != null ? RIG.calme : !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches));
+  const DOUX = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null, reduced = () => (RIG.calme != null ? RIG.calme : !!(DOUX && DOUX.matches)); // demandé à chaque image : la question n'est posée qu'une fois
 
   class Stage {
     constructor(el) { this.el = el; this.cv = document.createElement('canvas'); this.cv.setAttribute('aria-hidden', 'true'); this.cv.className = 'px'; el.prepend(this.cv); this.lay = document.createElement('canvas'); }

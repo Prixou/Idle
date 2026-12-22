@@ -49,7 +49,7 @@
     voulue() { const c = (this.p.cite && this.p.cite.section) || this.params.section; return ARRET[c] ? c : this.section || 'comptoir'; }
     /* où regarde la caméra : le milieu de la section ; aux chantiers, elle penche vers le bâtiment choisi */
     /* tout petit écran : la rue descend encore, pour que les visages passent sous le fil rouge ; pas aux chantiers, où l'on regarde les murs */
-    niveau(net) { const b = this.bas + (this.st.H < 80 && this.section !== 'chantiers' ? -14 : 0); this.pente = net || this.calme ? b : this.pente + (b - this.pente) * .16; this.eau = Math.round(this.pente); }
+    niveau(net) { const b = this.bas + (this.st.H < 80 && this.section !== 'chantiers' ? -18 : 0); this.pente = net || this.calme ? b : this.pente + (b - this.pente) * .16; this.eau = Math.round(this.pente); }
     choisi() { const k = this.section === 'chantiers' && this.p.cite ? IDS.indexOf(this.p.cite.batiment) : -1; return k; }
     vise() { const k = this.choisi(), a = ARRET[this.section]; return clamp(Math.round((k < 0 ? a : lerp(a, C.LOT0 + C.PAS * k, .6)) - this.W / 2), 0, C.LONG - this.W); }
     ajoute(a, role) { a.role = role; this.gens.push(a); return a; }

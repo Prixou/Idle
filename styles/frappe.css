@@ -1,5 +1,5 @@
 /* La frappe : ce qu'on lit sous la scène. Préfixe fr-. */
-.fr-corps { position: relative; flex: 1; min-height: 0; margin: 4px 6px 0; display: flex; flex-direction: column; gap: 8px; justify-content: space-between; } .j-mode > .fr-corps:last-child { margin-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+.fr-corps { position: relative; flex: 1; min-height: 0; margin: 4px 6px 0; display: flex; flex-direction: column; gap: 8px; justify-content: space-between; } .j-mode > .fr-corps:last-child { margin-bottom: calc(6px + var(--bas-sur)); }
 .fr-corps.k-plaque--rivets { padding: 6px 8px 8px; }
 .fr-corps--noir { background: var(--tex-bois) center top / 384px 176px; margin: 0; }
 .j-mode:has(> [class*=fr-]) { background: var(--tex-bois) center top / 384px 176px; }
@@ -8,8 +8,8 @@
 .fr-corps p { display: flex; align-items: center; gap: 4px; }
 
 /* posé sur la scène */
-.fr-enseigne { font: var(--t-corps)/28px var(--f-texte) !important; height: 40px !important; top: 8px !important; left: 8px !important; padding: 2px 20px 4px !important; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 64px) !important; }
-.j-sur .fr-partir { position: absolute; right: 4px; top: 4px; }
+.fr-enseigne { font: var(--t-corps)/28px var(--f-texte) !important; height: 40px !important; top: calc(8px + var(--haut-sur)) !important; left: 8px !important; padding: 2px 20px 4px !important; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 64px) !important; }
+.j-sur .fr-partir { position: absolute; right: 4px; top: calc(4px + var(--haut-sur)); }
 .fr-banniere { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; animation: k-frappe .2s steps(4) both; }
 
 /* la planche et ses clous */
@@ -62,7 +62,7 @@
 /* le bilan */
 .fr-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .fr-tete .k-titre { margin: 0; white-space: normal; } .fr-tampon { flex: none; filter: brightness(2) saturate(.8); }
 .fr-corps .fr-gains { flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-petit); color: var(--or); } .fr-gains span { display: inline-flex; align-items: center; gap: 4px; } .fr-corps .fr-recu, .fr-recu { display: flex; align-items: center; gap: 6px; font: var(--t-nombre)/24px var(--f-titre); }
-.fr-pied { flex: none; display: grid; gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); } .fr-pied--serie { padding: 0; }
+.fr-pied { flex: none; display: grid; gap: 6px; padding: 8px 8px calc(8px + var(--bas-sur)); } .fr-pied--serie { padding: 0; }
 .fr-actions { display: flex; gap: 8px; } .fr-actions .fr-chaud { flex: 1; min-height: 56px; } .fr-chaud small { font: var(--t-petit)/16px var(--f-texte); text-shadow: none; } .fr-carre { width: 56px; }
 .fr-cotes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; } .fr-cotes .k-btn--pile { min-height: 56px; }
 .fr-corps small .ico, .fr-pied small .ico { margin-right: 4px; } .fr-manque { display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; }

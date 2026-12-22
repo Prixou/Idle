@@ -96,6 +96,7 @@
     if (!z && s.vie < 2 && J.lire(q.sommet, 0) < 2 && (s.compteurs.etincelles || 0) < 5) return g('regarde', 'aventure'); // le tout premier combat : on y met le doigt
     if (s.exceptions.length) return g('exception', 'forge', { n: s.exceptions.length });
     const retour = s.expeditions.find((e) => e.reste <= 0); if (retour) return g('expedition', 'compagnie', { qui: retour.qui });
+    if (s.vie > 1 && s.braises) { const e = D.ordreArbre.find((k) => J.arb(s, k) < D.arbre[k].max && s.braises >= J.lignee.coutArbre(s, k)); if (e) return g('souffler', 'orvane', { k: e }); }
     let mieux = null, gain = 1.004; for (const o of s.objets) if (s.porte[o.slot] !== o.id) { const r = J.apercu(s, o).puissance[1] / st.puissance; if (r > gain) { gain = r; mieux = o; } } if (mieux) return g('porter', 'heros', { objet: mieux.id });
     for (const k2 of ['etabli', 'comptoir', 'atelier']) if (!s.dette[k2] && s.or >= R.dette[k2]) return g('scelle', 'dette', { k: k2, or: R.dette[k2] });
     const cmd = s.commandes.find((c) => J.commandes.candidats(s, c).length); if (cmd) return g('livrer', 'comptoir', { commande: cmd.id, client: cmd.client });
@@ -106,9 +107,12 @@
     const riv = J.duels.ouvert(s) && J.duels.prochain(s); if (riv && J.duels.peut(s, riv) && C.pretRival(s, riv) >= 0.7) return g('duel', 'classement', { rival: riv.id, nom: riv.nom });
     if (J.expeditions.ouvert(s) && J.expeditions.libres(s).length && s.expeditions.length < J.expeditions.places(s)) return g('envoyer', 'compagnie', {});
     if (s.classe && s.ardents >= J.ardents.max(s) && z >= 0) { for (const slot of D.ordre) { const p = { slot, famille: slot === 'arme' ? st.famille : undefined, t: z, cat: null }; if (F.connu(s, slot, p.famille, z) && !F.manque(s, p).length) return g('ardent', 'forge', { plan: p, n: s.ardents }); } }
+    const mur = J.lignee.ouverte(s) && z > (s.chasse.depart || 0) && C.porteOuverte(s, z) && !vaincu(s, z) && C.pretBoss(s, z) < 0.45; // le gardien est hors d'atteinte : tout rendre au feu fait repartir plus fort
+    if (mur && D.ordre.every((slot) => st.eq[slot] && st.eq[slot].t >= z)) return g('renaitre', 'orvane');
     if (s.dette.atelier && s.etablis.length) { for (let i = 0; i < s.etablis.length; i++) if (J.atelier.cout(s, i) < s.or * 0.5) return g('ameliorer', 'atelier', { i }); for (const b of D.ordreBatiments) if (J.bat(s, b) < D.batiments[b].max && J.batir.cout(s, b) <= s.or) return g('batir', 'chantiers', { k: b }); }
     for (const slot of D.ordre) { const t = z, o = st.eq[slot]; if (o && o.t >= t) continue; const p = { slot, famille: slot === 'arme' ? st.famille : undefined, t, cat: null }; if (!F.connu(s, slot, p.famille, t)) continue; const m = F.manque(s, p)[0]; if (m) return g('manque', m.type !== 'minerai' ? 'aventure' : s.dette.atelier ? 'mine' : 'forge', { plan: p, manque: m }); }
     const scelle = ['etabli', 'comptoir', 'atelier'].find((x) => !s.dette[x]); if (scelle) { const p = { slot: 'arme', famille: st.famille, t: 0, cat: null }, m = F.manque(s, p)[0]; return g('vendre', 'forge', { plan: p, or: Math.ceil(R.dette[scelle] - s.or), k: scelle, manque: m }); } // encore endetté : les dagues se vendent bien
+    if (mur) return g('renaitre', 'orvane');
     if (C.porteOuverte(s, z) && !vaincu(s, z)) return g('preparer', 'aventure', { zone: z, pret: C.pretBoss(s, z) });
     return g('tout-tourne', 'aventure', { zone: q.zone, etape: q.etape });
   };

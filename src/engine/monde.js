@@ -73,7 +73,7 @@
     },
     metalMax: (s) => { let t = Math.min(s.chasse.zoneMax, 99); while (t > 0 && !(s.plans['armure' + t] || s.plans['arme' + t]) ) t--; return t; },
     paie: (s, c, o) => {
-      const q = o ? o.q : c.q, base = Math.max(R.commandes.prix * J.prixPlan(s, c.slot, c.famille, c.t) * J.multVente(s), A.revenu(s) * R.commandes.minimum * 0.5);
+      const q = o ? o.q : c.q, base = Math.max(R.commandes.prix * J.prixPlan(s, c.slot, c.famille, c.t) * J.multVente(s), A.revenu(s) * R.commandes.minimum * 0.5 * Math.min(1, (R.commandes.debuts[0] + s.livraisons) / R.commandes.debuts[1])); /* les premiers clients paient encore prudemment */
       return Math.round(base * Math.max(1, R.qualite[q] / 1.2) * (1 + 0.25 * Math.max(0, q - c.q)) * (c.rune ? (o && !(o.runes || []).some((r) => r.id === c.rune) ? 0.7 : 1.4) : 1));
     },
     convient: (s, c, o) => J.libre(s, o) && o.slot === c.slot && (c.slot !== 'arme' || o.famille === c.famille) && o.t >= c.t && o.q >= c.q,

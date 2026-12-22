@@ -42,7 +42,7 @@
     if (e.phase === 'frappe') passe('frappe'); else if (e.phase === 'choix' || e.phase === 'trempe') choix(); else if (e.phase === 'don') passe('don'); else passe('bilan');
   }
   const part = (H) => { const e = UI.s.enclume; return M && ['trempe', 'systeme'].includes(M.etape) ? 1 : e && ['don', 'fini'].includes(e.phase) ? pied(H, e.q) : H < 620 ? 0.57 : H > 780 ? 0.64 : 0.6; };
-  const pied = (H, q) => (H > 780 ? (q > 3 ? 0.45 : 0.5) : q > 3 ? (H < 620 ? 0.32 : 0.38) : H < 620 ? 0.38 : 0.43);                // une Légendaire a plus à raconter : ses dons et ses runes d'un coup d'œil
+  const pied = (H, q) => (H > 880 ? 0.54 : H > 780 ? (q > 3 ? 0.45 : 0.5) : q > 3 ? (H < 620 ? 0.32 : 0.38) : H < 620 ? 0.38 : 0.43);                // une Légendaire a plus à raconter : ses dons et ses runes d'un coup d'œil
   /* cuire d'avance les fonds des deux autres tailles : la vapeur ne doit pas attendre le mur */
   function chauffer(e) { const C = root.RIG && root.RIG.SCENES && root.RIG.SCENES.frappe, st = UI.vue && UI.vue.st; if (!C || !C.prechauffer || !st || !st.W) return; const H = UI.app.clientHeight; for (const h of [Math.min(TOILE, H), H * pied(H, 2)]) C.prechauffer(st.W, st.mesure(Math.round(h / 2) * 2).H); }
 
@@ -173,7 +173,7 @@
     const encore = (cls) => UI.btn(`Forger encore${B.sansCat ? '<small>sans catalyseur</small>' : B.plan.ardent && s.ardents >= 1 ? '<small>avec un lingot ardent</small>' : ''}`, { act: 'encore', ico: cls === chaud ? 0 : 'marteau', cls });
     const grand = principal === 'livrer' ? livrer(chaud) : principal === 'porter' ? porter(chaud) : principal === 'vendre' ? UI.btn(`Vendre<small>${UI.ico('or', 16)}${UI.n(B.prix)}</small>`, { act: 'vendre', ico: 'vendre', cls: chaud, d: { muet: '' } }) : encor ? encore(chaud) : UI.btn('Continuer', { act: 'garder', cls: chaud });
     const cotes = [], pile = (t, act, ico, sous, d) => UI.btn(`${t}${sous ? `<small>${sous}</small>` : ''}`, { act, ico, icoT: 24, cls: 'k-btn--pile', d });
-    if (!fait && B.la && !B.porte) { if (principal !== 'porter' && B.mieux) cotes.push(pile('Porter', 'porter', 'porter', '', { muet: '' })); if (principal !== 'livrer' && B.livre) cotes.push(pile('Livrer', 'livrer', 'commande', UI.n(B.livre.or), { id: B.livre.id, muet: '' })); if (principal || encor) cotes.push(pile('Garder', 'garder', 'sac')); if (B.libre) { if (principal !== 'vendre') cotes.push(pile('Vendre', 'vendre', 'vendre', UI.n(B.prix), { muet: '' })); if (B.fondre) cotes.push(pile('Fondre', 'fondre', 'fondre', UI.n(B.eclats), { muet: '' })); } }
+    if (!fait && B.la && !B.porte) { if (principal !== 'porter' && B.mieux) cotes.push(pile('Porter', 'porter', 'porter', '', { muet: '' })); if (principal !== 'livrer' && B.livre) cotes.push(pile('Livrer', 'livrer', 'commande', UI.n(B.livre.or), { id: B.livre.id, muet: '' })); if (principal || encor) cotes.push(pile('Garder', 'garder', 'sac')); if (B.libre) { if (principal !== 'vendre') cotes.push(pile('Vendre', 'vendre', 'vendre', UI.n(B.prix), { muet: '' })); if (B.fondre) cotes.push(pile('Fondre', 'fondre', 'fondre', `${UI.ico('eclats', 16)}${UI.n(B.eclats)}`, { muet: '' })); } }
     else { if (encor) cotes.push(pile('Retour', 'garder', 'gauche')); if (fait === 'vendue' || fait === 'fondue') cotes.push(pile('Annuler', 'annuler', 'annuler')); }
     const etat = fait || (B.porte ? 'portée' : ''), gain = M.gain;
     return `<div class="fr-corps k-plaque k-plaque--rivets fr-defile"><header class="fr-tete"><div><h2 class="k-titre r-${o.q}">${B.nom}${o.plus ? ` +${o.plus}` : ''}</h2>${o.nom || M.gains.length ? `<p class="fr-gains">${o.nom && M.gains.length < 2 ? `<span class="t-2">${B.sous}</span>` : ''}${M.gains.map((g) => `<span data-k="${g[0]}">${UI.ico(g[0], 16)}${g[1]}</span>`).join('')}</p>` : `<p class="k-petit">${B.sous}</p>`}</div>${etat ? `<p class="k-tampon fr-tampon is-frappe" data-k="t${etat}">${UI.maj(etat)}</p>` : ''}</header>
@@ -200,7 +200,10 @@
     graver() { if (M.choisi && F.choisirDon(UI.s, M.choisi).ok) { const el = cherche('.fr-don[aria-checked=true]'); if (el) KIT.etincelles(el, { n: 20 }); passe('nom'); } },
     nommer(d, el) { const s = UI.s, e = s.enclume; if (M.nom != null && !UI.tente(F.nommer(s, e.objet, M.nom), el)) return; M.bloque = performance.now() + BLOCAGE; UI.son('frappe', { pitch: 1.3 }); passe('bilan'); },
     porter(d, el) { const s = UI.s; if (!pret()) return; const r = J.porter(s, s.enclume.objet); if (UI.tente(r, el)) { UI.vu('aide-porter'); sorti('portée', r.transmis ? `${UI.ico('renforcer', 24)}Le renfort suit : +${r.transmis}` : ''); } },
-    livrer(d, el) { const s = UI.s; if (!pret()) return; const r = J.commandes.livrer(s, +d.id, s.enclume.objet); if (UI.tente(r, el)) sorti('livrée', `${UI.ico('or', 24)}<b class="t-or">+${UI.n(r.or)}</b>${UI.ico('renom', 24)}<b>+${UI.n(r.renom)}</b>`); },
+    async livrer(d, el) { // livrée, elle ne revient pas : une Légendaire se demande deux fois
+      const s = UI.s, o = J.objet(s, s.enclume.objet), m = M; if (!pret() || !o) return; const c = s.commandes.find((x) => x.id === +d.id);
+      if (o.q >= 4 && c && !(await UI.demander({ titre: `La livrer à ${UI.nomGens(c.client)} ?`, texte: `${UI.nomObjet(o)}, ${UI.txt(UI.genreQ(o))}. Elle ne reviendra pas.`, oui: 'Livrer', non: 'Garder', danger: true }))) return;
+      if (M !== m) return; const r = J.commandes.livrer(s, +d.id, s.enclume.objet); if (UI.tente(r, el)) sorti('livrée', `${UI.ico('or', 24)}<b class="t-or">+${UI.n(r.or)}</b>${UI.ico('renom', 24)}<b>+${UI.n(r.renom)}</b>`); },
     vendre: (d, el) => ceder(J.vendre, 'vendue', (r) => `${UI.ico('or', 24)}<b class="t-or">+${UI.n(r.or)}</b>`, el),
     fondre: (d, el) => ceder(J.fondre, 'fondue', (r) => `${UI.ico('eclats', 24)}<b>+${UI.n(r.eclats)}</b>`, el),
     annuler(d, el) { if (UI.tente(J.annuler(UI.s), el, 'fonte')) { M.sort = null; M.gain = ''; } },
@@ -284,8 +287,9 @@
     return { max, m, c, protege, autre: x && x.plus < R.renfort.max && !(UI.manqueRenfort && UI.manqueRenfort(s, x)) ? x : null, p: max ? 0 : J.renfort.chance(s, o, 0), perd: !max && J.renfort.perd(o), plus: o.plus };
   }
   function rSuite(s) {
-    const S = N.suite, x = S.autre, encore = S.m ? '' : UI.btn(`Encore : +${S.plus + 1}<small>${UI.pct(S.p)} · ${UI.ico('or', 16)}${UI.n(S.c.or)}${S.protege ? ` · ${UI.ico('eclats', 16)}${UI.n(S.c.eclats)}` : ''}</small>`, { act: 'encore', cls: 'k-btn--chaud fr-chaud', d: { muet: '' } });
-    return `<div class="fr-pied" data-k="suite"><div class="fr-actions">${encore || UI.btn('Continuer', { act: 'partir', cls: 'k-btn--chaud fr-chaud' })}${x ? `<button class="k-btn fr-autre" data-act="autre" data-muet data-id="${x.id}" aria-label="Au tour de ${UI.nomObjet(x)}">${UI.icoObjet(x, 32)}<span>+${x.plus + 1}</span></button>` : ''}${encore ? UI.btn('Assez', { act: 'partir' }) : ''}</div></div>`;
+    const S = N.suite, x = S.autre, hasard = S.perd && !S.protege && S.p < 0.7, encore =                      // au-delà de +5, sans protection : le bouton en fusion conseille de s'arrêter
+      S.m ? '' : UI.btn(`Encore : +${S.plus + 1}<small>${UI.pct(S.p)} · ${UI.ico('or', 16)}${UI.n(S.c.or)}${S.protege ? ` · ${UI.ico('eclats', 16)}${UI.n(S.c.eclats)}` : ''}</small>`, { act: 'encore', cls: hasard ? 'fr-chaud' : 'k-btn--chaud fr-chaud', d: { muet: '' } });
+    return `<div class="fr-pied" data-k="suite"><div class="fr-actions">${encore || UI.btn('Continuer', { act: 'partir', cls: 'k-btn--chaud fr-chaud' })}${x ? `<button class="k-btn fr-autre" data-act="autre" data-muet data-id="${x.id}" aria-label="Au tour de ${UI.nomObjet(x)}">${UI.icoObjet(x, 32)}<span>+${x.plus + 1}</span></button>` : ''}${encore ? UI.btn('Assez', { act: 'partir', cls: hasard ? 'k-btn--chaud' : '' }) : ''}</div></div>`;
   }
   const calme = () => performance.now() - N.depuis > 250;                                                      // le doigt qui vient de frapper ne choisit pas la suite
   UI.mode('renfort', {

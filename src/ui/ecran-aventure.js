@@ -146,7 +146,7 @@
       const z = s.chasse.zone, tech = armee(s), ouverte = C.porteOuverte(s, z), prete = tech && pleine(s), st = J.stats(s), t = D.familles[st.famille].technique; if (!tech && !ouverte) return '';
       const rond = (plein) => `<button class="av-tech${prete ? ' is-prete' : ''}${plein ? ' av-tech--large' : ''}" data-k="tech" data-act="technique" data-muet aria-label="${UI.txt(t.nom)}${prete ? ', prête' : ', la ferveur monte'}">${medaillon(s)}${plein ? `<span class="av-tech__t"><b>${UI.txt(t.nom)}</b><small>${prete ? (etat().lance ? 'Au prochain ennemi.' : 'Prête. Touche.') : UI.txt(t.texte)}</small></span>` : ''}</button>`;
       if (!ouverte) return rond(true); const v = etat().memo[z], n = lire(s.chasse.boss, z);
-      return `<div class="av-quai">${tech ? rond(false) : ''}${UI.btn(n ? 'Revanche' : 'Défier', { act: 'defier', cls: 'k-btn--chaud k-btn--forge k-btn--large av-defi', sous: !v ? 'On t’attend' : v.pret >= 1 ? 'Tu es prêt' : `Prêt à ${prets(v.pret)}, ${DEFI[mot(v.pret)[2]]}`, aria: `Défier ${D.boss[J.zone(z).boss].nom}${v ? `, prêt à ${Math.min(100, Math.floor(v.pret * 100))} %` : ''}` })}</div>`;
+      return `<div class="av-quai">${tech ? rond(false) : ''}${UI.btn(n ? 'REVANCHE' : 'DÉFIER', { act: 'defier', cls: 'k-btn--chaud k-btn--forge k-btn--large av-defi', sous: !v ? 'On t’attend' : v.pret >= 1 ? 'Tu es prêt' : `Prêt à ${prets(v.pret)}, ${DEFI[mot(v.pret)[2]]}`, aria: `Défier ${D.boss[J.zone(z).boss].nom}${v ? `, prêt à ${Math.min(100, Math.floor(v.pret * 100))} %` : ''}` })}</div>`;
     },
     actions: {
       zone(d, el) { if (UI.tente(C.aller(UI.s, +d.z, null, false), el)) hautDePage(); },
@@ -184,7 +184,7 @@
   root.setInterval(() => {
     const s = UI.s, a = UI.app; if (!s || !a || UI.etat.lieu !== 'aventure' || UI.etat.mode || doc.hidden) return; const c = s._c; if (!c || c.mode !== 'chasse') return;
     const e = etat(); if (e.lance) { if (c.phase === 'combat' && pleine(s)) { e.lance = 0; C.technique(s); UI.rendre(); } else if (horloge() - e.lance > 5000 || !pleine(s)) e.lance = 0; } // demandée en chemin : elle part dès que l'ennemi est là
-    const pv = a.querySelector('.av-pv'); if (pv) { const x = Math.max(0, c.h.pv), t = `${UI.n(x > 0 ? Math.max(1, x) : 0)} / ${UI.n(c.h.max)}`, b = pv.lastElementChild; met(pv.querySelector('i'), x / c.h.max); if (b.textContent !== t) b.textContent = t; pv.classList.toggle('is-bas', x < 0.3 * c.h.max); }
+    const pv = a.querySelector('.av-pv'); if (pv) { const x = Math.min(c.h.max, Math.max(0, c.h.pv)), t = `${UI.n(x > 0 ? Math.max(1, x) : 0)} / ${UI.n(c.h.max)}`, b = pv.lastElementChild; met(pv.querySelector('i'), x / c.h.max); if (b.textContent !== t) b.textContent = t; pv.classList.toggle('is-bas', x < 0.3 * c.h.max); }
     const f = a.querySelector('.av-chaleur > i'); if (f) met(f, Math.min(1, c.h.ferveur / R.ferveur.max));
     a.querySelectorAll('.av-role').forEach((e) => { const m = c.amis.find((x) => x.id === e.dataset.id); met(e.querySelector('i'), m ? 1 - Math.max(0, Math.min(1, m.role / D.clients[m.id].cadence)) : 0); });
   }, 100);

@@ -55,6 +55,8 @@
     // ---------------------------------------------------------------- vente, fonte
     prix: [2, 3.2],                       // 2 × minerai du plan × 3,2^métal
     prixMain: 1.5,                        // une pièce faite à la main se vend mieux
+    cote: [0, 0, 15, 45, 300, 1800],      // et une belle pièce vaut au moins tant de secondes de l'atelier, par qualité (dernier métal ; moins au-dessous)
+    renom: [100, 0.5],                    // +1 % sur toutes les ventes tous les 100 de Renom, jusqu'à +50 %
     fonteMinerai: 0.4,
     regraver: 6,                          // éclats × (métal + 1) pour regraver une rune
 
@@ -104,7 +106,7 @@
     butin: { composant: 0.55, recette: 0.10, pitie: 12, or: [1.6, 3.2, 1.06], noyaux: 1, composantsBoss: 5 },
 
     // ---------------------------------------------------------------- commandes, clients
-    commandes: { max: 3, secondes: 900, debut: 150, prix: 4, minimum: 1200, vogue: 3600, vogueMult: 1.5 },
+    commandes: { max: 3, secondes: 900, debut: 150, prix: 4, minimum: 1200, debuts: [4, 10], vogue: 3600, vogueMult: 1.5 },
     confiance: [1, 3, 6, 10, 15, 22],     // livraisons pour chaque cran
     equipe: 2, partCompagnon: 0.35,       // part de l'attaque d'un compagnon en combat
     renomLivraison: [2, 3, 5, 9, 16, 30],

@@ -151,6 +151,8 @@
       ameliorer: 'Améliore un établi : ça rapporte',
       batir: 'Lance un chantier : {quoi}',
       manque: '{geste} {quoi} : {a} sur {b}',
+      souffler: 'Souffle tes braises sur une étoile',
+      renaitre: 'Rends tout au feu, repars plus fort',
       preparer: 'Prépare-toi au boss : prêt à {pret} %',
       regarde: 'Touche un monstre pour aider Ilan',
       vendre: 'Forge et vends : {or} or pour un scellé',

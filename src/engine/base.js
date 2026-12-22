@@ -40,7 +40,7 @@
     etablis: [], exceptions: [],
     plans: { arme0: 1, armure0: 1 }, familles: { lame: 1 }, maitrise: {},
     objets: [], prochain: 1, porte: { arme: null, armure: null, casque: null, anneau: null },
-    xp: 0, forges: 0, parQualite: zeros(6), enclume: null, dernierPlan: { slot: 'arme', famille: 'lame', t: 0 },
+    xp: 0, forges: 0, parQualite: zeros(6), enclume: null, grave: null, dernierPlan: { slot: 'arme', famille: 'lame', t: 0 },
     ardents: 0, ardentT: 0, guigne: 0, coups: 0, classe: false,
     dette: { etabli: false, comptoir: false, atelier: false },
     chasse: { zone: 0, etape: 1, zoneMax: 0, sommet: [1], boss: [], cicatrices: [], bloque: null, ouverte: false, recettes: 0 },

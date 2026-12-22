@@ -102,7 +102,7 @@
     return `<article class="k-plaque k-plaque--clous ci-rival ${r.id === 'kaiser' ? 'is-roi' : ''}" data-k="rival-${r.id}"><div class="ci-rival__t">${visage(r.id, p >= 1 ? 'inquiet' : 'fier', 64)}<div><h2 class="k-titre">${UI.txt(r.nom)}</h2><span class="ci-force">${UI.ico(`${r.famille}-${Math.min(9, r.metal)}`, 24)}${UI.txt(D.familles[r.famille].nom)}<i>·</i>${UI.ico('puissance', 16)}${UI.n(r.score)}</span></div><b class="ci-rang"><small>rang</small>${rang - 1}</b></div>
       <q>${dit(r)}</q><div class="ci-pret ci-pret--${cls}">${UI.jauge(p, p >= 0.7 ? 'k-jauge--pv' : p >= 0.45 ? '' : 'k-jauge--sang', `Prêt à ${UI.pct(Math.min(1, p))}`)}<b>${m}</b></div></article>${J.duels.peut(s, r) ? UI.aide('duel') : ''}
       <ol class="ci-echelle" data-k="echelle">${rangs.join('')}<li class="ci-marche is-prochain" data-k="r${r.id}"><b class="ci-marche__n">${rang - 1}</b>${visage(r.id, 'fier', 48)}<span><b>${UI.txt(r.nom)}</b><small>À portée de marteau</small></span>${UI.ico('duel', 24)}</li>
-      <li class="ci-marche is-toi" data-k="toi"><b class="ci-marche__n">${rang}</b>${visage('ilan', 'fier', 48)}<span><b>Toi</b><small>Puissance ${UI.n(moi)}</small><small>Renom ${UI.n(s.renom)} : ${renomme(s)}</small></span></li>
+      <li class="ci-marche is-toi" data-k="toi"><b class="ci-marche__n">${rang}</b>${visage('ilan', 'fier', 48)}<span><b>Toi</b><small>Puissance ${UI.n(moi)}</small><small>Renom ${UI.n(s.renom)} : ${renomme(s)}${J.renommee(s) ? `, ventes +${UI.pct(J.renommee(s))}` : ''}</small></span></li>
       ${vaincus.slice(0, 5).map((x, i) => `<li class="ci-marche is-vaincu" data-k="r${x.id}"><b class="ci-marche__n">${rang + 1 + i}</b>${visage(x.id, 'triste', 48)}<span><b>${UI.txt(x.nom)}</b></span></li>`).join('')}${vaincus.length > 5 ? `<li class="ci-marche is-brume" data-k="bas"><span>Et ${pl(vaincus.length - 5, 'autre')} plus bas</span></li>` : ''}</ol>`;
   }
   function defi(s) {
@@ -170,8 +170,10 @@
     voir(d) { const o = UI.s.clients[d.id][d.slot]; if (o) UI.ouvrir('fiche', { objet: o }); },
     commande(d) { UI.aller('cite', 'comptoir'); montre(`[data-c="${d.c}"]`, true); },
     choisir(d) { UI.ouvrir('cite-choix', { c: +d.c }); },
-    livrer(d, el) {
-      const s = UI.s, id = +d.c, c = s.commandes.find((x) => x.id === id), place = s.commandes.indexOf(c), o = c && choisie(s, c), r = o ? J.commandes.livrer(s, id, o.id) : { ok: false, raison: c ? 'objet' : 'commande' }; if (!UI.tente(r, el)) return;
+    async livrer(d, el) {
+      const s = UI.s, id = +d.c, c = s.commandes.find((x) => x.id === id), place = s.commandes.indexOf(c), o = c && choisie(s, c);
+      if (o && o.q >= 4 && !(await UI.demander({ titre: `La livrer à ${UI.nomGens(c.client)} ?`, texte: `${UI.nomObjet(o)}, ${UI.txt(UI.genreQ(o))}. Elle ne reviendra pas.`, oui: 'Livrer', non: 'Garder', danger: true }))) return;
+      const r = o ? J.commandes.livrer(s, id, o.id) : { ok: false, raison: c ? 'objet' : 'commande' }; if (!UI.tente(r, el)) return;
       etat().livrees.push({ c, or: r.or, renom: r.renom, cran: r.cran, place, fin: heure() + 3200 }); UI.moment(() => new Promise((ok) => setTimeout(ok, 1900))); // le merci d'abord, les dialogues ensuite
     UI.aller('cite', 'comptoir'); const carte = montre(`[data-k="c${id}"]`); if (carte) KIT.etincelles(carte.querySelector('.k-tampon') || carte, { n: 18 }); UI.vibre(20);
     },

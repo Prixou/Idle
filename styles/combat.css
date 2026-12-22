@@ -19,7 +19,7 @@
 .co-entree .k-portrait { animation: co-dit 2.4s steps(6) both; }
 
 /* la plaque de l'adversaire */
-.co-tete { position: absolute; left: 8px; right: 8px; top: calc(6px + env(safe-area-inset-top, 0px)); display: flex; gap: 8px; align-items: flex-start; animation: co-descend .28s steps(5) both; pointer-events: none !important; }
+.co-tete { position: absolute; left: 8px; right: 8px; top: calc(6px + var(--haut-sur)); display: flex; gap: 8px; align-items: flex-start; animation: co-descend .28s steps(5) both; pointer-events: none !important; }
 .co-tete__c { flex: 1; min-width: 0; display: grid; gap: 4px; } .co-tete__c > div { position: relative; }
 .co-nom { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; height: 30px; } .co-nom h2 { flex: 0 1 auto; min-width: 0; text-shadow: inherit; white-space: nowrap; }
 .co-faille { flex: none; display: flex; align-items: center; gap: 4px; height: 26px; font-size: var(--t-petit); color: var(--encre-2); } .co-faille b { font-weight: 400; color: var(--encre); } .co-faille.is-bon b { color: var(--or); }
@@ -33,7 +33,7 @@
 .co-rage { position: absolute; right: 0; top: 0; height: 24px; display: flex; align-items: center; gap: 2px; font: var(--t-nombre)/18px var(--f-titre); color: var(--encre-2); } .co-rage.is-la { color: #ff7a5a; animation: k-flotte .3s steps(2) infinite alternate; } .co-rage b { font-weight: 400; }
 
 /* sous la scène */
-.co-bas, .co-fin { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 6px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+.co-bas, .co-fin { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 6px; padding: 6px 8px calc(6px + var(--bas-sur)); }
 .co-acte { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 52px; padding: 0 10px; } .co-acte > * { position: relative; }
 .co-acte p { flex: 1; font-size: var(--t-corps); line-height: 18px; color: var(--encre-2); } .co-acte h3 { flex: 1; font: var(--t-titre)/28px var(--f-titre); color: #ffe9b8; text-shadow: 0 2px 0 var(--noir); white-space: nowrap; }
 .co-acte[data-etat=charge]::before, .co-acte[data-etat=piege]::before, .co-acte[data-etat=rupture]::before { content: ''; position: absolute; inset: -2px; border: 2px solid transparent; border-image: var(--cadre-laiton) 8 / 16px repeat; animation: co-lueur .24s steps(2) infinite alternate; } .co-acte[data-etat=piege] h3 { color: #ffb09a; } .co-acte[data-etat=rupture] h3 { color: var(--or); }

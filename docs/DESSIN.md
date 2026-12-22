@@ -30,6 +30,7 @@ Deux sortes de fichiers dans `src/gfx/`.
 | `humain.js`, `gestes.js` | les gens, leurs habits, leurs gestes |
 | `betes-<zone>.js` | les monstres et le boss de chaque zone |
 | `decor.js`, `decor-<zone>.js` | les décors |
+| `cimes.js` | ce qu'il y a au-dessus des lieux des récits sur les écrans très hauts : charpente, ciel, plafond de la tanière |
 | `piece.js`, `mine-dessin.js`, `cite-dessin.js`, `frappe-dessin.js` | l'atelier, la mine, la cité, la pièce sur l'enclume en gros plan |
 | `icones-dessin.js`, `portraits-dessin.js` | icônes et visages |
 
