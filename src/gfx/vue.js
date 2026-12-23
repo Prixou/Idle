@@ -28,7 +28,7 @@
       reduire(b) { RIG.calme = b; },
       /* peindre d'avance un lieu pas encore visité, à la hauteur px : une scène fantôme demande ses dessins, qui passent après tous les autres */
       prechauffer(n, params, px) {
-        if (!SCENES[n] || !vue.s || n === nom || !RIG.arriere()) return false; const { W, H } = st.mesure(px), faux = { st: { W, H, ctx: st.ctx, lx: st.lx, lay: st.lay, img: null, px: new Uint32Array(W * H) }, s: vue.s, partage: Object.assign({}, vue.partage), mesures: {} };
+        if (!SCENES[n] || !vue.s || n === nom || !RIG.arriere()) return false; const { W, H } = st.mesure(px), faux = { st: { W, H, F: st.F, ctx: st.ctx, lx: st.lx, lay: st.lay, img: null, redresser() {}, px: new Uint32Array(W * H) }, s: vue.s, partage: Object.assign({}, vue.partage), mesures: {} };
         const ici = RIG.scene; RIG.scene = n; RIG.enFond = true; try { const x = new SCENES[n](faux, params); x.nom = n; x.entrer(); x.sortir(); } catch (e) { return false; } finally { RIG.enFond = false; RIG.scene = ici; } return true;
       },
     };

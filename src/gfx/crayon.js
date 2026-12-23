@@ -96,7 +96,8 @@ RIGMOD(function (root) {
       this.nx = new Float32Array(n); this.ny = new Float32Array(n);
       this.ord = new Uint16Array(n); this.flag = new Uint8Array(n);
       this.S = new Float32Array(n); this.X = new Float32Array(n); this.Y = new Float32Array(n);
-      this.gen = new Uint32Array(n); this.g = 0; this.mark = new Uint32Array(n);
+      this.gen = new Uint32Array(n); this.g = 0; this.U = new Float32Array(n); this.V = new Float32Array(n); this.fin = false; // fin : voir crayon-fin.js
+      this.mark = new Uint32Array(n);
       this.order = 0; this.light(-.45, -.7, .55); this.home(); this.begin();
     }
     clear() { this.mat.fill(0); this.flag.fill(0); this.ord.fill(0); this.order = 0; this.home(); this.begin(); return this; }
@@ -129,7 +130,7 @@ RIGMOD(function (root) {
         const dx = x + .5 - p[0], dy = y + .5 - p[1], u = (dx * c + dy * q) / rx, v = (-dx * q + dy * c) / ry, d = Math.hypot(u, v);
         const sd = (1 - d) * mn; if (sd < -this.k - .01) continue;
         const f = d > 1 ? 1 / d : 1;
-        this._put(y * this.w + x, sd, (u * c - v * q) * f, (u * q + v * c) * f);
+        this._put(y * this.w + x, sd, (u * c - v * q) * f, (u * q + v * c) * f); if (this.fin) { this.U[y * this.w + x] = u * rx / s + cx; this.V[y * this.w + x] = v * ry / s + cy; }
       }
       return this;
     }
@@ -143,7 +144,7 @@ RIGMOD(function (root) {
         const qx = px - dx * t, qy = py - dy * t, d = Math.hypot(qx, qy), R = ra + (rb - ra) * t, sd = R - d;
         if (sd < -this.k - .01) continue;
         const f = (d > R ? 1 / d : 1 / R) * flat;
-        this._put(y * this.w + x, sd, qx * f, qy * f);
+        this._put(y * this.w + x, sd, qx * f, qy * f); if (this.fin) { const L = Math.sqrt(L2); this.U[y * this.w + x] = t * L / s; this.V[y * this.w + x] = (-px * dy + py * dx) / L / s; }
       }
       return this;
     }
@@ -153,6 +154,7 @@ RIGMOD(function (root) {
       for (let i = 0; i < n; i++) { const q = ap(T, pts[i][0], pts[i][1]); P[i * 2] = q[0]; P[i * 2 + 1] = q[1]; ax = Math.min(ax, q[0]); bx = Math.max(bx, q[0]); ay = Math.min(ay, q[1]); by = Math.max(by, q[1]); }
       const bev = (o.bevel == null ? 1.6 : o.bevel) * scaleOf(T), curve = o.curve || 0, cx = (ax + bx) / 2, cy = (ay + by) / 2, rx = (bx - ax) / 2 || 1, ry = (by - ay) / 2 || 1;
       const [x0, y0, x1, y1] = this._box(ax, ay, bx, by), k = this.k, sc = scaleOf(T);
+      const det = T[0] * T[3] - T[1] * T[2] || 1e-6; // repère du dessin, pour le grain
       const fl = o.flat ? [(T[0] * o.flat[0] + T[2] * o.flat[1]) / sc, (T[1] * o.flat[0] + T[3] * o.flat[1]) / sc] : null; // la facette tourne avec l'os
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const px = x + .5, py = y + .5; let ins = false, best = 1e9, ex = 0, ey = 0;
@@ -170,7 +172,7 @@ RIGMOD(function (root) {
           if (curve) { nx += (px - cx) / rx * curve; ny += (py - cy) / ry * curve; }
           const q = Math.hypot(nx, ny); if (q > .985) { nx *= .985 / q; ny *= .985 / q; }
         }
-        this._put(y * this.w + x, ins ? d : -d, nx, ny);
+        this._put(y * this.w + x, ins ? d : -d, nx, ny); if (this.fin) { const X = px - T[4], Y = py - T[5]; this.U[y * this.w + x] = (T[3] * X - T[2] * Y) / det; this.V[y * this.w + x] = (T[0] * Y - T[1] * X) / det; }
       }
       return this;
     }
@@ -193,9 +195,10 @@ RIGMOD(function (root) {
        bias : décalage de ton ; tex(x,y,nx,ny,s) : modulation ; only : ne peint que ces parties */
     commit(name, o = {}) {
       const m = BY[name]; if (!m) throw new Error('matière inconnue : ' + name);
-      const { w, h, g } = this, id = ++this.order, only = o.only, L = this.L, H = this.H;
+      const { w, h, g } = this, gr = this.fin && o.grain !== false && !m.emit ? (o.grain ? RIG.GRAIN[o.grain] : RIG.grainDe(this, name)) : null, id = ++this.order, only = o.only, L = this.L, H = this.H;
       const x0 = Math.max(0, this.x0), y0 = Math.max(0, this.y0), x1 = Math.min(w - 1, this.x1), y1 = Math.min(h - 1, this.y1);
-      const edge = only ? 0 : (o.edge == null ? 2 : o.edge), sh = only ? null : o.shadow, bias = o.bias || 0, tex = o.tex, grad = o.grad, flag = (o.flag || 0) | (m.emit ? EMIT : 0);
+      const edge = only ? 0 : (o.edge == null ? 2 : o.edge), sh = only ? null : o.shadow, bias = o.bias || 0, tex = this.fin && o.tex && o.tex.gros ? null : o.tex, grad = o.grad, flag = (o.flag || 0) | (m.emit ? EMIT : 0);
+      const SX = sh ? (this.fin ? Math.round(sh[0] * scaleOf(this.B) * .6) : sh[0]) : 0, SY = sh ? (this.fin ? Math.round(sh[1] * scaleOf(this.B) * .6) : sh[1]) : 0;
       const at = o.at ? ap(this.T, o.at[0], o.at[1]) : [0, 0];
       if (edge || sh) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const i = y * w + x; if (!this._in(i)) continue;
@@ -206,7 +209,7 @@ RIGMOD(function (root) {
           if (edge === 2) { this.flag[j] |= LINE; } else if (this.mark[j] !== g) { this.mark[j] = g; this.tone[j] -= .17; }
         }
         if (sh) {
-          const xx = x + sh[0], yy = y + sh[1]; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const j = yy * w + xx;
+          const xx = x + SX, yy = y + SY; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const j = yy * w + xx;
           if (this.mat[j] && !this._in(j) && this.mark[j] !== g && !(this.flag[j] & EMIT)) { this.mark[j] = g; this.tone[j] -= sh[2]; }
         }
       }
@@ -222,6 +225,7 @@ RIGMOD(function (root) {
         else t = m.amb + m.dif * Math.max(0, (ndl + m.wrap) / (1 + m.wrap));
         if (m.spec) { const nh = nx * H[0] + ny * H[1] + nz * H[2]; if (nh > 0) t += m.spec * Math.pow(nh, m.pow); }
         t += bias; if (grad) t += grad[0] * (x - at[0]) + grad[1] * (y - at[1]);
+        if (gr) t += gr(this.U[i], this.V[i]) * (o.gk || 1);
         if (tex) t += tex(x + .5 - at[0], y + .5 - at[1], nx, ny, this.S[i]);
         this.mat[i] = m.id; this.tone[i] = t; this.nx[i] = nx; this.ny[i] = ny; if (!only) this.ord[i] = id; this.flag[i] = flag;
       }
@@ -306,7 +310,7 @@ RIGMOD(function (root) {
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (M[y * w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       if (x1 < 0) { x0 = y0 = 0; x1 = y1 = 0; }
       const W = x1 - x0 + 1, H = y1 - y0 + 1, n = W * H;
-      const f = { w: W, h: H, ax: this.ox - x0, ay: this.oy - y0, mat: new Uint8Array(n), tone: new Uint8Array(n), nx: new Int8Array(n), ny: new Int8Array(n), flag: new Uint8Array(n) };
+      const f = { w: W, h: H, ax: this.ox - x0, ay: this.oy - y0, fin: this.fin ? 1 : 0, mat: new Uint8Array(n), tone: new Uint8Array(n), nx: new Int8Array(n), ny: new Int8Array(n), flag: new Uint8Array(n) };
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = (y + y0) * w + x + x0, j = y * W + x; f.mat[j] = M[i]; f.flag[j] = this.flag[i];
         f.tone[j] = clamp(Math.round(this.tone[i] * 200) + 20, 0, 255); f.nx[j] = this.nx[i] * 127; f.ny[j] = this.ny[i] * 127;
@@ -319,7 +323,14 @@ RIGMOD(function (root) {
   /* o : flip, lights:[{x,y,z,r,c:[r,g,b],i}] en coordonnées de scène, amb (décalage de ton), tint:[r,g,b],
      rim:[r,g,b] + rimK, flash (0..1), flashC, dissolve (0..1), dissolveC, clipY, alphaBelow */
   const STEP = 6;
+  /* Une image fine (f.F pixels fins par pixel de scène) va dans la couche fine de la scène (dst.hd, voir toile.js) ; ce qui était déjà
+     peint dessous en gros pixels y passe d'abord, pour garder l'ordre. */
+  function fondre(dst, W, H, x0, y0, x1, y1) { const F = dst.F, hd = dst.hd, L = W * F; x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1); for (let y = y0; y < y1; y++) for (let x = x0, i = y * W + x0; x < x1; x++, i++) { const c = dst[i]; if (!c) continue; dst[i] = 0; for (let b = 0, j = y * F * L + x * F; b < F; b++, j += L) for (let a = 0; a < F; a++) hd[j + a] = c; } }
   function draw(dst, W, H, f, px, py, o = {}) {
+    const F = f.F || 1, S = 1 / F; if (F > 1) {
+      if (!dst.hd) { if (!dst.libre) return; } else { if (dst.F !== F) return; const x = Math.round(px * F) - Math.max(f.ax, f.w - 1 - f.ax), y = Math.round(py * F) - f.ay; fondre(dst, W, H, Math.floor(x * S) - 1, Math.floor(y * S) - 1, Math.ceil((x + f.w * 2) * S) + 1, Math.ceil((y + f.h) * S) + 1); dst = dst.hd; dst.plein = true; }
+      px *= F; py *= F; W *= F; H *= F; if (o.clipY != null) o = Object.assign({}, o, { clipY: o.clipY * F });
+    }
     const flip = !!o.flip, X0 = Math.round(px) - (flip ? f.w - 1 - f.ax : f.ax), Y0 = Math.round(py) - f.ay, lights = o.lights || [], nl = lights.length;
     const PAL = f.pal ? RIG.palette(f.pal) : null; // une recrue apporte ses propres couleurs (recrues.js)
     const amb = o.amb || 0, tint = o.tint, rim = o.rim, rk = o.rimK == null ? .55 : o.rimK, fl = o.flash || 0, fc = o.flashC || [255, 255, 255], ds = o.dissolve || 0, dc = o.dissolveC || [255, 170, 60];
@@ -333,15 +344,15 @@ RIGMOD(function (root) {
         if (nl && !(g & EMIT)) {
           let nx = f.nx[i] / 127; if (flip) nx = -nx; const ny = f.ny[i] / 127, nz = Math.sqrt(Math.max(.02, 1 - nx * nx - ny * ny));
           for (let q = 0; q < nl; q++) {
-            const l = lights[q], dx = l.x - x, dy = l.y - y, dz = l.z, d2 = dx * dx + dy * dy + dz * dz, d = Math.sqrt(d2), nd = (dx * nx + dy * ny + dz * nz) / d;
+            const l = lights[q], dx = l.x - x * S, dy = l.y - y * S, dz = l.z, d2 = dx * dx + dy * dy + dz * dz, d = Math.sqrt(d2), nd = (dx * nx + dy * ny + dz * nz) / d;
             if (nd <= -.15) continue; let k = l.i * (nd + .15) / 1.15 / (1 + d2 / (l.r * l.r)); k = Math.floor(k * STEP + .5) / STEP; if (k <= 0) continue;
             t += k * (l.gain == null ? .42 : l.gain); lr += k * l.c[0]; lg += k * l.c[1]; lb += k * l.c[2];
           }
         }
-        if (g & LINE) { const c = (g & LIT) ? m.lit : m.line; r = c[0]; gg = c[1]; b = c[2]; if (lr + lg + lb > 0) { r += lr * .16; gg += lg * .16; b += lb * .16; } }
+        if (g & LINE) { const c = f.fin ? RIG.trait(m, g & LIT, t) : (g & LIT) ? m.lit : m.line; r = c[0]; gg = c[1]; b = c[2]; if (lr + lg + lb > 0) { r += lr * .16; gg += lg * .16; b += lb * .16; } }
         else {
-          let q = t <= 0 ? 0 : t >= .999 ? m.n - 1 : (t * m.n) | 0; const rm = rim && (g & RIM); if (rm && q < m.n - 1) q++;
-          const c = m.ramp[q]; r = c[0]; gg = c[1]; b = c[2];
+          const R = f.fin ? RIG.rampe(m) : m.ramp, N = R.length; let q = t <= 0 ? 0 : t >= .999 ? N - 1 : (t * N) | 0; const rm = rim && (g & RIM); if (rm && q < N - 1) q++;
+          const c = R[q]; r = c[0]; gg = c[1]; b = c[2];
           if (rm) { r = 255 - (255 - r) * (255 - rim[0] * rk) / 255; gg = 255 - (255 - gg) * (255 - rim[1] * rk) / 255; b = 255 - (255 - b) * (255 - rim[2] * rk) / 255; }
           if (lr + lg + lb > 0) { r = r * (1 + lr / 600) + lr * .13; gg = gg * (1 + (lg - lr * .5) / 500) + lg * .10; b = b * (1 + (lb - lr) / 420) + lb * .08; }
         }
@@ -353,8 +364,8 @@ RIGMOD(function (root) {
     }
   }
   /* version figée d'une image (icônes, planches, décors) → {w,h,px:Uint32Array,ax,ay} */
-  function flatten(f, o) { const px = new Uint32Array(f.w * f.h); draw(px, f.w, f.h, f, f.ax, f.ay, o); return { w: f.w, h: f.h, ax: f.ax, ay: f.ay, px }; }
+  function flatten(f, o) { const px = new Uint32Array(f.w * f.h), F = f.F; f.F = 1; draw(px, f.w, f.h, f, f.ax, f.ay, o); f.F = F; return { w: f.w, h: f.h, ax: f.ax, ay: f.ay, px }; }
 
-  Object.assign(RIG, { clamp, lerp, smooth, rng, noise, fbm, hash2, hex, mat, MATS, BY, METAL, SOFTMETAL, xf, mul, ap, ik, chain, spline, Pen, draw, flatten,
+  Object.assign(RIG, { scaleOf, clamp, lerp, smooth, rng, noise, fbm, hash2, hex, mat, MATS, BY, METAL, SOFTMETAL, xf, mul, ap, ik, chain, spline, Pen, draw, fondre, flatten,
     DETAIL, EMIT, LINE, LIT, RIM, NOLINE });
 });

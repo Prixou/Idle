@@ -43,7 +43,7 @@
     const kind = RC.kind(fiche(id)), g = habits(id, o), cle = kind + '|' + CLIPS.gk(g); a.sol = o.y == null ? 6 : o.y; a.kMax = o.k || 2;
     if (a.cle !== cle) {
       if (a.id !== id) { a.vu = null; a.vide = true; } a.id = id; a.cle = cle; const nu = Object.assign({}, g, { arme: -1, arme2: -1 }), m = (a.mesure = kind + '|' + CLIPS.gk(nu));
-      const pose = () => { if (VIVANTS.get(el) !== a || a.cle !== cle) return; const c = cadre(a, g), avant = a.act && { act: a.act, cle: a.pose }; a.act = new Acteur(kind, 0, 0, Object.assign({}, g, { k: (g.k || 1) * c.k })); a.act.play(a.geste || 'repos', a.geste ? { fin: () => a.act.play('repos') } : {}); a.geste = ''; a.act.prepare(['repos']); a.pose = cle; a.x = Math.round(Math.max(a.W * .3, Math.min(a.W * .66, a.W / 2 + (c.ax - c.w / 2) * c.k))); a.w = Math.round(((a.act.fiche.shadow || [30])[0] * c.k) / 2); if (avant) oublie(avant); };
+      const pose = () => { if (VIVANTS.get(el) !== a || a.cle !== cle) return; const c = cadre(a, g), avant = a.act && { act: a.act, cle: a.pose }; a.act = new Acteur(kind, 0, 0, Object.assign({}, g, { k: (g.k || 1) * c.k, F: 1 })); a.act.play(a.geste || 'repos', a.geste ? { fin: () => a.act.play('repos') } : {}); a.geste = ''; a.act.prepare(['repos']); a.pose = cle; a.x = Math.round(Math.max(a.W * .3, Math.min(a.W * .66, a.W / 2 + (c.ax - c.w / 2) * c.k))); a.w = Math.round(((a.act.fiche.shadow || [30])[0] * c.k) / 2); if (avant) oublie(avant); };
       if (TAILLES.has(m)) pose(); else RIG.ask('tailleRecrue', [kind, nu], (t) => { TAILLES.set(m, t); pose(); }, { front: true });
     }
     peint(a, 0); if (!boucle) { dernier = 0; boucle = requestAnimationFrame(tour); }

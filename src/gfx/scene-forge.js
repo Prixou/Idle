@@ -63,7 +63,7 @@
     }
     /* son ombre court sur les dalles puis grimpe au mur, et danse avec le feu */
     ombre(px, a, dx, dy) {
-      const f = a.frame, { W, H } = this.st, ox = this.ox + dx, oy = this.oy + dy, S = 1.3, Y0 = 113, X0 = a.x - 25 - this.fl * 5, c = c32('#04010c'), T = (this.e.trous || (this.vieux && this.vieux.trous)), w = Math.round(f.w * S), h = Math.round(f.h * S), ax = f.ax * S, ay = f.ay * S;
+      const f = RIG.masque(a.frame), { W, H } = this.st, ox = this.ox + dx, oy = this.oy + dy, S = 1.3, Y0 = 113, X0 = a.x - 25 - this.fl * 5, c = c32('#04010c'), T = (this.e.trous || (this.vieux && this.vieux.trous)), w = Math.round(f.w * S), h = Math.round(f.h * S), ax = f.ax * S, ay = f.ay * S;
       for (let y = 0; y < h; y++) { const Y = Math.round(Y0 - ay + y), sy = (y / S) | 0; if (Y > Y0) break; for (let x = 0; x < w; x++) { if (!f.mat[sy * f.w + ((x / S) | 0)]) continue; const X = Math.round(X0 - ax + x), i = (Y + R.UP) * R.W + X; if (X < 0 || X >= R.W || (T && T[i])) continue; RIG.plot(px, W, H, X + ox, Y + oy, c); } }
       for (let Y = Y0 + 1; Y <= a.y; Y++) { const u = (Y - Y0) / (a.y - Y0), x = lerp(X0, a.x - 1, u), r = lerp(12, 10, u); for (let s = -1; s < 2; s += 2) for (let X = Math.round(x + s * r * .62 - 4.4), n = 0; n < 9; n++) RIG.plot(px, W, H, X + n + ox, Y + oy, c); }
     }

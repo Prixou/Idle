@@ -275,7 +275,7 @@ RIGMOD(function (root) {
   }
   function souffler(p, t) { const b = sin(t * TAU); p.lean -= .02 * b; p.head = [p.head[0], p.head[1] + .4 * b]; p.hR[1] -= .3 * b; p.hL[1] -= .3 * b; p.sway = -1.2; p.scarf.ang -= .35; p.scarf.len = 18; }
 
-  ACTORS.humain = { clips: GESTES, pen: [178, 140, 84, 120], light: [.5, -.7, .55], rim: [-1, -1], draw: (P, p, g) => HUMAIN.humain(P, p, g) };
+  ACTORS.humain = { clips: GESTES, pen: [190, 156, 90, 132], light: [.5, -.7, .55], rim: [-1, -1], draw: (P, p, g) => HUMAIN.humain(P, p, g) };
   /* extrémités de l'arme à l'instant t, [x, y] à 30 % de la lame puis au bout ; seconde : la dague de l'autre main. Sert aux traînées. */
   CLIPS.bladeAt = function (name, t, g, seconde) {
     const C = CLIPS.clipOf('humain', name, g), q = C.pose(t, g), p = HUMAIN.adapte ? HUMAIN.adapte(q, g) : q, a = seconde ? p.wb : p.wa, h = seconde ? p.hL : p.hR, c = cos(a), s = sin(a), o = C.outil;

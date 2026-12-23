@@ -69,7 +69,7 @@
     /* le premier geste qu'il connaît */
     joue(l, o) { for (const g of l) if (this.sait(g)) { this.a.play(g, o); return g; } this.a.play('repos', o); return 'repos'; }
     pense(nom, d = 2.2) { this.emo = nom; this.emoT = d; }
-    get haut() { const f = this.a.frame; if (f.w && this.a.clip === 'repos') this.h = f.meta && f.meta.head ? Math.max(20, 12 - f.meta.head[1]) : f.ay; return this.h || 40; }
+    get haut() { const f = this.a.frame; if (f.w && this.a.clip === 'repos') this.h = f.meta && f.meta.head ? Math.max(20, 12 - f.meta.head[1]) : f.ay / (f.F || 1); return this.h || 40; }
     get bouge() { return this.i < this.chemin.length; }
     va(pts, vite, fin) { this.chemin = pts; this.i = 0; this.vite = vite || 0; this.fin = fin || null; this.somme = false; const g = this.joue(vite ? ['course', 'marche'] : ['marche']); this.v = g === 'course' ? 92 : 24; this.a.t = rnd(); }
     marche(dt) {
@@ -259,7 +259,7 @@
     }
     battants(px, W, H, ox, oy) { const w = PORTES[Math.round(this.porte)], f = objet('battant', this.etape, w); if (!f) return; const O = this.OB || (this.OB = { lights: this.L, amb: -.1, tint: this.O.tint }), j = this.toc > 0 ? Math.round(Math.sin(this.t * 60)) : 0; O.amb = this.O.amb - .1; O.flip = false; RIG.draw(px, W, H, f, PORTE.x - PORTE.w + ox + j, PORTE.y1 + oy, O); O.flip = true; RIG.draw(px, W, H, f, PORTE.x + PORTE.w - 1 + ox + j, PORTE.y1 + oy, O); }
     /* l'ombre du candidat, couchée dans la lumière de la porte */
-    ombre(ctx, a, ox, oy) { const st = this.st, { W, H, px } = st, f = a.frame; if (!f.w) return; st.clear(); const c = c32('#04020c'); for (let y = 0; y < f.h; y++) { const d = f.ay - y; if (d < 0) continue; const Y = Math.round(114 + d * .46) + oy; if (Y >= H) continue; for (let x = 0; x < f.w; x++) if (f.mat[y * f.w + x]) plot(px, W, H, Math.round(a.x + (a.flip ? -1 : 1) * (x - f.ax) * (1 + d * .006) - d * .14) + ox, Y, c); } ctx.globalAlpha = .46; st.flush(); ctx.globalAlpha = 1; }
+    ombre(ctx, a, ox, oy) { const st = this.st, { W, H, px } = st, f = RIG.masque(a.frame); if (!f.w) return; st.clear(); const c = c32('#04020c'); for (let y = 0; y < f.h; y++) { const d = f.ay - y; if (d < 0) continue; const Y = Math.round(114 + d * .46) + oy; if (Y >= H) continue; for (let x = 0; x < f.w; x++) if (f.mat[y * f.w + x]) plot(px, W, H, Math.round(a.x + (a.flip ? -1 : 1) * (x - f.ax) * (1 + d * .006) - d * .14) + ox, Y, c); } ctx.globalAlpha = .46; st.flush(); ctx.globalAlpha = 1; }
     /* la salle se transforme : l'or gagne, bloc après bloc, depuis l'enclume */
     transforme(ctx, m, ox, oy, W, H) {
       const q = this.mue, r = q.t * 300, Y0 = oy - S.UP; ctx.drawImage(q.de, ox, Y0); for (let y = Math.floor(-oy / 8) * 8; y < H - oy; y += 8) for (let x = Math.floor(-ox / 8) * 8; x < W - ox; x += 8) { const d = Math.hypot(x + 4 - NOIRE.x, (y + 4 - 100) * 1.3) + hash2(x, y) * 46; if (d > r || x < 0 || x + 8 > S.W || y + S.UP < 0 || y + 8 > S.H) continue; if (d > r - 16) { ctx.fillStyle = d > r - 6 ? '#fff6c8' : d > r - 11 ? '#ffc83c' : '#c8741c'; ctx.fillRect(x + ox, y + oy, 8, 8); } else ctx.drawImage(m, x, y + S.UP, 8, 8, x + ox, y + oy, 8, 8); } if (rnd() < .6) this.fx.ember(NOIRE.x + rnd(-1, 1) * r * .7, 100 + rnd(-40, 30), { cols: OR, big: true });

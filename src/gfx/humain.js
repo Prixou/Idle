@@ -3,7 +3,7 @@
    allure (docs/DESSIN.md, section 7) suffit à dessiner n'importe qui : corps, peau, coiffure, teinte, barbe, tenue, couleur, accessoire. */
 RIGMOD(function (root) {
   'use strict';
-  const RIG = root.RIG, { mat, xf, mul, ap, ik, chain, spline, clamp, lerp, rng, noise, METALS, ARMES, ARMURES, BY, EMIT, LINE } = RIG, PI = Math.PI;
+  const RIG = root.RIG, { mat, xf, mul, ap, ik, chain, spline, clamp, lerp, rng, noise, scaleOf, METALS, ARMES, ARMURES, BY, EMIT, LINE } = RIG, PI = Math.PI;
 
   /* ================= MATIÈRES ================= */
   const PEAU = { amb: .34, dif: .56, wrap: .35 }, POIL = { amb: .16, dif: .66 }, DRAP = { amb: .2, dif: .62 };
@@ -38,20 +38,21 @@ RIGMOD(function (root) {
   const FEMMES = ['suie', 'maera', 'ysolde', 'nim', 'pioche', 'selene', 'mimosa', 'corbeau', 'lune'];
   // le regard de chacun quand il ne crie pas : Aubin prie, Ysolde s'ennuie, Maëra est fatiguée
   const REGARD = { aubin: 'closed', ysolde: 'las', gaspard: 'las', maera: 'las', suie: 'open', oswin: 'open', mimosa: 'open', navet: 'open', kaiser: 'las' };
-  /* hanche : hauteur du bassin ; l, b : jambes et bras ; sx, sy : torse ; g : épaisseur ; r : portée des mains ; ec : écart des pieds ; av : les mains s'écartent du ventre */
+  /* Des adultes : six têtes et demie de haut, soixante unités du talon au sommet du crâne.
+     hanche : hauteur du bassin ; l, b : jambes et bras ; sx, sy : torse ; g, gj : épaisseur des bras, des jambes ; r : portée des mains ; ec : écart des pieds ; av : les mains s'écartent du ventre */
   const CORPS = {
-    normal: { hanche: 22.4, l: [10.6, 10.2], b: [8.6, 8.4], sx: 1, sy: 1, g: 1, gj: 1, r: 1, ec: 1, av: 0, tete: 1 },
-    mince: { hanche: 23.8, l: [11.2, 10.8], b: [8.8, 8.8], sx: .84, sy: 1.02, g: .82, gj: .84, r: 1, ec: .86, av: 0, tete: .97 },
-    fort: { hanche: 22.6, l: [11, 10.4], b: [9.8, 9.4], sx: 1.38, sy: 1.14, g: 1.34, gj: 1.26, r: 1.12, ec: 1.2, av: 2.8, ay: 2.6, tete: 1.02 },
-    nain: { hanche: 13.6, l: [6.8, 6.4], b: [7.8, 7.4], sx: 1.36, sy: .86, g: 1.24, gj: 1.22, r: .92, ec: 1.04, av: 4, ay: 4, tete: 1.1 },
+    normal: { hanche: 30.4, l: [14.3, 13.4], b: [10.6, 9.8], sx: 1.08, sy: 1.15, g: 1, gj: 1, r: 1.2, ec: 1.2, av: .8, ay: 0, tete: .64 },
+    mince: { hanche: 30.8, l: [14.6, 13.6], b: [10.6, 9.8], sx: .95, sy: 1.13, g: .84, gj: .88, r: 1.19, ec: 1.06, av: .2, ay: 0, tete: .62 },
+    fort: { hanche: 30.8, l: [14.6, 13.6], b: [11.6, 10.6], sx: 1.36, sy: 1.24, g: 1.3, gj: 1.2, r: 1.3, ec: 1.4, av: 2.4, ay: 1.6, tete: .67 },
+    nain: { hanche: 17.4, l: [8.4, 7.8], b: [8.8, 8.2], sx: 1.44, sy: 1, g: 1.26, gj: 1.26, r: 1.04, ec: 1.16, av: 3.6, ay: 3, tete: .84 },
   };
   const FICHES = new Map();
   function fiche(al, id) { // tout ce qui découle d'une allure, calculé une fois
     const cle = id + JSON.stringify(al); let F = FICHES.get(cle); if (F) return F;
     const c = Object.assign({}, CORPS[al.corps] || CORPS.normal), fem = al.g ? al.g === 'f' : FEMMES.includes(id), jeune = al.age === 'jeune', vieux = al.age === 'vieux';
-    if (jeune) { const k = .8; c.hanche *= k; c.l = c.l.map((v) => v * k); c.b = c.b.map((v) => v * .84); c.sy *= .82; c.sx *= .96; c.r *= .86; c.ec *= .86; c.tete *= 1.1; }
+    if (jeune) { const k = .82; c.hanche *= k; c.l = c.l.map((v) => v * k); c.b = c.b.map((v) => v * .84); c.sy *= .84; c.sx *= .9; c.r *= .86; c.ec *= .88; c.tete *= 1.04; }
     if (vieux) { c.hanche *= .96; c.ay = (c.ay || 0) + 2.6; c.av += 1; }
-    if (al.spectre) { c.hanche *= 1.1; c.l = c.l.map((v) => v * 1.1); c.b = c.b.map((v) => v * 1.1); c.sx = 1.5; c.sy = 1.24; c.r = 1.22; c.tete = 1.14; c.ay = 0; }
+    if (al.spectre) { c.hanche *= 1.1; c.l = c.l.map((v) => v * 1.1); c.b = c.b.map((v) => v * 1.1); c.sx = 1.5; c.sy = 1.36; c.r = 1.34; c.tete = .8; c.ay = 0; }
     F = { al, id, c, fem, jeune, vieux, ombre: al.coiffure === 'capuche' && al.tenue === 'cape', fort: al.corps === 'fort', nain: al.corps === 'nain', peau: BY[al.peau] ? al.peau : CARNATION[Math.min(CARNATION.length - 1, al.peau || 0)], poil: CHEVEU[al.teinte] || (BY[al.teinte] ? al.teinte : 'hair'), tissu: TISSU[al.couleur] || (BY[al.couleur] ? al.couleur : 'cloth'), iris: IRIS[al.teinte] || IRIS.chatain,
       grand: fem || jeune || al.coiffure === 'epi' || id === 'navet', ilan: al.coiffure === 'epi' && al.tenue === 'forgeron', regard: REGARD[id], porte: al.accessoire || '' };
     const [i, v] = F.iris; F.oeil = { k: ['ink', .1], b: ['ink', .4], w: ['eyewhite', .9], v: ['eyewhite', .2], i: F.ilan ? ['iris', .4] : [i, v], l: F.ilan ? ['iris', .9] : [i, Math.min(.92, v + .3)], d: F.ilan ? ['iris', .1] : ['ink', .1], e: [F.peau, .34], h: ['hot', .34], H: ['hot', .74], r: ['eyeR', .3], R: ['eyeR', .6] };
@@ -65,19 +66,24 @@ RIGMOD(function (root) {
   function head(P, T, o, gear) {
     if (gear.allure && gear.allure.tete) return RIG.RC.tete(P, T, o, gear, false); // une tête d'animal ou d'objet : recrues-tetes.js
     const F = fiche(gear.allure || ILAN, gear.id), h = gear.casque == null ? -1 : gear.casque, V = ARMURES.couvre(h), w = o.wind || 0, co = F.al.coiffure, M = F.peau, C = F.poil, tout = V.cheveux === 'tout', chauve = co === 'rase' || co === 'crete' || co === 'tresse';
-    P.use(T).begin(1.2);
+    { const k = scaleOf(P.B); T = T.slice(); T[4] = Math.round(T[4] * k) / k; T[5] = Math.round(T[5] * k) / k; } P.use(T).begin(1.2); // la tête se pose au pixel : le visage ne tremble pas
     if (chauve) P.ball(-2, -9, 5.4, 5.8).ball(-2.8, -5.4, 3.4, 3.4).commit(M, { bias: -.08 });
     else {
       P.ball(-2.2, -9, 5.8, 6).ball(-3.4, -5.4, 3.6, 3.6);
       if (F.ilan && tout) P.lock(-5, -7.4, -4.6 - w, 2.4, 4, .8).lock(-4.6, -4.6, -3 - w, 3.4, 3.4, .5);
       P.commit(C, { bias: -.14 });
     }
-    // crâne et mâchoire
-    P.begin(1.4).ball(.8, -8.6, 6, 6); if (F.fort || F.nain) P.ball(2.4, -4, 5, 4.2).ball(-1, -4.4, 4, 3.6); else if (F.fem || F.jeune) P.ball(2.5, -4.9, 3.8, 3.4); else P.ball(2.6, -4.7, 4.1, 3.7); P.commit(M, { edge: 1 });
+    // crâne, front, pommettes, mâchoire
+    const u = P.echelle(), lourdM = F.fort || F.nain, dou = F.fem || F.jeune;
+    P.begin(1.1 * u).ball(.1, -9.5, 6, 5.7).poly(spline(lourdM ? [[4.4, -14], [6.5, -11.4], [6.9, -9.8], [6.2, -8.6], [6.9, -6.6], [6.7, -4], [6.4, -1.6], [5.2, .4], [1.8, .9], [-1.6, -.8], [-3, -4], [-3, -9]] : dou ? [[4.2, -14], [6.2, -11.6], [6.4, -9.8], [5.9, -8.4], [6.3, -6.6], [5.9, -4.2], [5.1, -1.8], [4, .1], [2.2, .3], [-.4, -1.4], [-2.6, -4.6], [-3, -9]] : [[4.4, -14], [6.4, -11.6], [6.7, -9.8], [6, -8.6], [6.5, -6.7], [6.2, -4.2], [5.8, -1.9], [4.7, .3], [2.2, .7], [-.8, -1], [-2.8, -4.4], [-3, -9]], true, 4), { bevel: 3, curve: .55 }).commit(M, { edge: 1 });
+    const cr = [P.order], V2 = (l, n) => P.voile(l, n, cr);
+    V2(spline([[-.4, -9.4], [2, -10], [4, -9.2], [3.6, -7.2], [1, -6.6], [-.4, -7.6]], true, 3), -.13); V2([[4.7, -9.4], [6.6, -9.8], [6.2, -7.4], [4.8, -7.2]], -.11); // les orbites
+    V2(dou ? [[-2.2, -5.4], [1.4, -4.2], [1.6, -1.2], [-.6, -2]] : [[-2.4, -6], [2, -4.7], [2.2, -1.6], [1, .2], [-1.4, -1.8]], dou ? -.06 : -.12); // le creux de la joue
+    P.bosse(1.4, -5.8, 2.4, 1.6, dou ? .1 : .16, cr); if (!dou) V2([[-2, -3.2], [.6, -.6], [2.6, .8], [2, 1.2], [-1.4, -.6]], -.1); // pommette, dessous de la mâchoire
     // nez : le caractère d'un profil
-    const nez = F.vieux || F.nain ? [[6, -8], [9.6, -4.4], [8.6, -3.2], [5.6, -3.4]] : F.id === 'gaspard' ? [[6, -8], [9.8, -4.6], [6, -3.8]] : F.fort ? [[6, -7.4], [8.8, -4.6], [8, -3.4], [5.6, -3.6]] : [[6.2, -7], [7.7, -4.6], [6, -3.8]];
-    P.begin().poly(nez, { bevel: 1 }).commit(M, { edge: 0, bias: .02 }); if (F.nain || F.fort) P.dot(8, -4.2, 'scar', .5);
-    P.begin().ball(-2.4, -5.8, F.vieux ? 2 : 1.6, F.vieux ? 2.5 : 2.1).commit(M, { edge: 1, bias: -.08 }); P.dot(-2.4, -5.8, M, .22); // oreille
+    const nez = F.vieux || F.nain ? [[4.5, -9], [6.2, -8.8], [7.6, -6.8], [8.8, -4.8], [7.8, -3.9], [5, -4]] : F.id === 'gaspard' ? [[4.6, -9], [6.4, -8.8], [8, -6.4], [8.5, -4.4], [7, -4.1], [5, -4.4]] : F.fort ? [[4.4, -8.8], [6.2, -8.6], [7.4, -6.6], [8.2, -4.7], [7.2, -3.9], [4.6, -4]] : dou ? [[4.7, -8.6], [5.9, -8.4], [7.3, -5.2], [6.7, -4.5], [5.1, -4.6]] : [[4.6, -9], [6.1, -8.8], [7.1, -6.8], [7.8, -4.9], [6.9, -4.2], [4.9, -4.3]];
+    P.begin().poly(nez, { bevel: 1.1 }).commit(M, { edge: 0, bias: .05 }); const nz = [P.order]; P.voile([[4.6, -4.9], [7.6, -4.9], [7.2, -3.9], [4.8, -3.8]], -.2, nz); P.voile([[4.3, -8.4], [5, -8.4], [5.7, -5], [4.5, -4.4]], -.12, nz); if (F.nain || F.fort) P.voile([[6.4, -6], [8.4, -5.6], [8.2, -4.6], [6.6, -4.8]], -.08, nz);
+    if (!chauve || co === 'rase') { P.begin().ball(-2.7, -7, F.vieux ? 1.6 : 1.3, F.vieux ? 2.5 : 2.1, -.15).commit(M, { edge: 2, bias: -.02 }); P.sillon([[-3, -8], [-2.2, -7], [-2.7, -5.8]], .5, .24, [P.order]); } // oreille
     const e = regard(o, F); visage(P, o, F, e);
     if (tout) (COIFFES[co] || COIFFES.court)(P, o, F, w); else if (!chauve) meches(P, F, V.cheveux, w);
     if (F.al.barbe && !(V.visage && F.al.barbe !== 'longue')) barbe(P, o, F);
@@ -87,49 +93,50 @@ RIGMOD(function (root) {
   }
 
   /* --- visage : pixels posés à la main ; un second jeu, plus fin, pour le grand format (k = 2) --- */
-  const doubler = (r) => r.flatMap((l) => { const d = l.replace(/./g, '$&$&'); return [d, d]; });
-  const pose = (P, r, x, y, cle) => P.stamp(P.echelle() > 1.6 ? doubler(r) : r, x, y, cle);
-  // [œil proche, décalage x, y, œil lointain, décalage x, y]
+  /* petit format (moins de 2,3 pixels par unité) : des motifs ; au-delà : des formes. Le motif reste droit et ne tremble jamais. */
+  const doubler = (r) => r.flatMap((l) => { const d = l.replace(/./g, '$&$&'); return [d, d]; }), fin = (P) => P.echelle() >= 2.3;
+  const pose = (P, r, x, y, cle) => P.stamp(P.echelle() > 3 ? doubler(r) : r, x, y, cle);
+  // [œil proche, œil lointain] ; k paupière, w blanc, v blanc dans l'ombre, d pupille, i iris, l reflet, e pli de peau
   const YEUX = {
-    grand: [['kkk', 'wdl', 'vii'], -.2, -7.4, ['kk', 'dl', 'ii'], 5, -7.4], etroit: [['kkk', 'wdl'], -.2, -6.9, ['kk', 'dl'], 5, -6.9], las: [['kkk', 'wdi', 'ee.'], -.2, -6.6, ['kk', 'di'], 5, -6.6],
-    blink: [['kkk'], -.2, -5.6, ['kk'], 5, -5.6], hurt: [['kk.', '.kk', 'kk.'], -.2, -7, ['.k', 'k.', '.k'], 5, -7], closed: [['k..k', '.kk.'], -.8, -6.2, ['..k', 'kk.'], 4.8, -6.2],
-    happy: [['.kk.', 'k..k'], -.8, -6.8, ['kk.', '..k'], 4.8, -6.8], wide: [['kkk', 'www', 'wdw', 'www'], -.2, -8.2, ['kk', 'ww', 'dw', 'ww'], 5, -8.2], sad: [['.kk', 'kwd', '.vi'], -.2, -7, ['k.', 'dk', 'i.'], 5, -7],
+    grand: [['.kkk', 'kwdk', '.vie'], ['kk', 'dw', 'ie']], etroit: [['kkkk', 'ewdk', '.ee.'], ['kk', 'dv', 'e.']], las: [['.ee.', 'kkkk', 'evde'], ['ee', 'kk', 'de']],
+    blink: [['....', 'ekkk', '.ee.'], ['..', 'kk', 'e.']], hurt: [['ke..', '.kkk', 'ee..'], ['.k', 'k.', '.e']], closed: [['....', 'k..k', '.kk.'], ['..', '.k', 'k.']],
+    happy: [['....', '.kkk', 'k..e'], ['..', 'kk', 'e.']], wide: [['kkkk', 'wwdw', 'ewwe'], ['kk', 'dw', 'we']], sad: [['..kk', 'kwde', '.ee.'], ['k.', 'dk', 'e.']],
   };
-  const FINS = {
-    grand: [['.kkkk.', 'kkkkkk', '.wddiw', '.wdliw', '.wdiiw', '..iiv.'], -.5, -7.6, ['kkkk', 'kkkk', 'wddi', 'wdli', 'wdii', '.ii.'], 4.8, -7.6], etroit: [['kkkkkk', '.kkkkk', '.wdliw', '.vdiiv'], -.4, -7.1, ['kkkk', 'kkkk', 'wdli', 'vdii'], 4.8, -7.1],
-    las: [['.eeee.', 'kkkkkk', '.kkkkk', '.wdliw', '..iiv.', '.ee...'], -.4, -7.4, ['eee.', 'kkkk', 'kkkk', 'wdli', '.ii.'], 4.8, -7.4], closed: [['k....k', 'kk..kk', '.kkkk.'], -.6, -6.2, ['k..k', 'kkkk', '.kk.'], 4.8, -6.2],
-    happy: [['.kkkk.', 'kk..kk', 'k....k'], -.6, -6.8, ['.kk.', 'kkkk', 'k..k'], 4.8, -6.8], wide: [['.kkkk.', 'kwwwwk', 'wwddww', 'wwdlww', 'wwddww', '.wwww.'], -.6, -8.2, ['kkkk', 'wwww', 'wddw', 'wdlw', 'wddw', '.ww.'], 4.8, -8.2],
-    sad: [['...kkk', '.kkkkk', 'kwwdiw', '.wwdlw', '..vii.'], -.4, -7.2, ['kk..', 'kkkk', 'wddk', 'wdlw', '.ii.'], 4.8, -7.2],
-  };
+  const OUVRE = { grand: 1.15, etroit: .8, las: .55, wide: 1.5, sad: .8 };
+  /* un œil en formes : le globe dans l'ombre de la paupière, l'iris, la pupille, un reflet, des cils */
+  function oeil(P, cx, cy, l, h, F, e, loin) {
+    const u = P.echelle(), M = F.peau, K = F.oeil, px = 1 / u, dx = loin ? .1 : .25; if (e === 'blink' || e === 'closed' || e === 'happy') { const c = e === 'happy' ? -.5 : .35; P.path([[cx - l, cy], [cx, cy + c], [cx + l, cy]], 'ink', .1); P.path([[cx - l * .7, cy + px + .05], [cx, cy + c + px], [cx + l * .7, cy + px + .05]], 'ink', .4); P.path([[cx - l, cy - 1], [cx, cy - 1.2], [cx + l, cy - .9]], M, .22); return; }
+    if (e === 'hurt') { P.path([[cx - l, cy - .7], [cx + l * .6, cy], [cx - l, cy + .7]], 'ink', .1); P.path([[cx - l, cy - .7 + px], [cx + l * .4, cy + px]], 'ink', .3); return; }
+    const pente = e === 'angry' ? .3 : e === 'sad' ? -.35 : 0, a = [[cx - l, cy + .15 - pente * .3], [cx - l * .4, cy - h * .9], [cx + l * .4, cy - h * .8 + pente * .5], [cx + l, cy + .1 + pente * .3], [cx + l * .3, cy + h * .7], [cx - l * .5, cy + h * .65]];
+    P.begin().poly(spline(a, true, 4), { bevel: 0 }).commit('eyewhite', { edge: 0, bias: -.5 }); const id = [P.order], ir = h * .98; P.begin().ball(cx + dx, cy - .08, ir * .92, ir * 1.02).commit(K.i[0], { edge: 0, only: id, bias: K.i[1] - .75 }); P.begin().ball(cx + dx, cy + ir * .5, ir * .6, ir * .34).shade(.26, id); P.begin().ball(cx + dx, cy - .1, max(ir * .42, px * .7), max(ir * .46, px * .7)).commit('ink', { edge: 0, only: id, bias: -.6 }); P.begin().poly([[cx - l, cy - h - .4], [cx + l, cy - h - .4], [cx + l, cy - h * .28], [cx - l, cy - h * .28]], { bevel: 0 }).shade(-.22, id); P.dot(cx + dx + ir * .35, cy - h * .32, 'eyewhite', .95);
+    const hl = [a[0], a[1], a[2], a[3]]; P.path(spline(hl, false, 4), 'ink', .1); if (u > 3) P.path(spline(hl.map(([x, y]) => [x, y - px]), false, 4), 'ink', .1); if (F.fem && !loin) P.line(a[0][0], a[0][1], a[0][0] - .8, a[0][1] - .5, 'ink', .1); P.path([a[5], a[4]], M, .16); P.path(spline([[cx - l * .9, cy - h - .5], [cx, cy - h - .95], [cx + l, cy - h - .35 + pente]], false, 3), M, .2);
+  }
   function regard(o, F) { let e = o.eye || 'open'; if (F.regard && o.mouth !== 'yell' && (e === 'angry' || (e === 'open' && F.regard === 'las'))) e = F.regard; return e; }
+  const { max } = Math;
   function visage(P, o, F, e) {
-    const M = F.peau, fin = P.echelle() > 1.6; let n = YEUX[e] ? e : F.grand ? 'grand' : 'etroit';
+    const M = F.peau, gd = fin(P), n = YEUX[e] ? e : F.grand ? 'grand' : 'etroit';
     if (F.al.spectre) { // des braises au fond des orbites
-      P.begin().ball(1, -6.4, 2.4, 1.9).ball(6, -6.4, 1.5, 1.8).shade(-.4); if (e === 'blink' || e === 'closed') pose(P, ['hhh'], -.2, -6, F.oeil); else { pose(P, e === 'wide' ? ['hHh', 'HHH', 'hHh'] : ['h..', 'hhh', 'hHH'], -.4, -8, F.oeil); pose(P, e === 'wide' ? ['Hh', 'HH'] : ['.h', 'hh', 'HH'], 5, -8, F.oeil); }
-    } else {
-      const Y = fin && FINS[n] ? FINS[n] : YEUX[n], dy = F.ilan ? 0 : F.al.corps === 'nain' ? .4 : 0, f = fin && FINS[n] ? P.stamp.bind(P) : (r, x, y, c) => pose(P, r, x, y, c); f(Y[0], Y[1], Y[2] + dy, F.oeil); f(Y[3], Y[4], Y[5] + dy, F.oeil);
-      if (F.fem && !F.jeune && e !== 'hurt' && e !== 'closed') { const y = Y[2] + dy; pose(P, ['k'], -1.2, y - (e === 'happy' ? -1 : 0), F.oeil); } // cil
-    }
-    P.dot(.2, -3.6, M, .4); P.dot(1.2, -3.6, M, .5); // joue
-    if ((F.ilan || F.id === 'suie') && o.soot !== false) { P.dot(-.8, -2.8, M, .1); P.dot(.2, -2.8, M, .22); if (F.id === 'suie') { P.dot(5.4, -4, 'ink', .4); P.dot(4.4, -4.2, 'ink', .2); P.dot(.8, -3.6, 'ink', .4); } } // traces de suie
-    if (F.vieux && !F.al.spectre) { P.line(-1.4, -4.2, .8, -3.6, M, .26); P.line(-1.8, -7, -1.4, -5.6, M, .3); P.line(2, -11.4, 6, -11.6, M, .4); }
-    if (F.id === 'maera') { P.line(4, -10, 2.4, -4, 'scar', .5); P.dot(2.2, -3.4, 'scar', .3); P.line(-.6, -4.2, 1, -3.8, M, .3); } // la balafre de la porte Nord
-    if (F.id === 'pioche') { P.dot(.8, -4.4, M, .3); P.dot(2.4, -4, M, .3); P.dot(5.6, -4.4, M, .3); }
-    if (F.id === 'braskor' || F.id === 'nim') { const m = F.id === 'nim' ? 'hMousse' : 'scarf'; P.line(-.2, -4, 2.2, -4, m, .75); if (F.id === 'braskor') P.line(-.2, -2.6, 1.6, -2.6, m, .6); }
-    if (F.id === 'mimosa') { P.dot(.4, -3.8, 'hPivoine', .6); P.dot(1.4, -3.8, 'hPivoine', .7); }
-    if (F.id === 'lune') P.dot(3.4, -10.4, 'j4', .8);
+      P.begin().ball(1.8, -7.8, 2, 1.7).ball(5.6, -7.8, 1.2, 1.6).shade(-.4); if (e === 'blink' || e === 'closed') P.path([[.8, -7.6], [2.8, -7.6]], 'hot', .4); else for (const [x, r] of [[1.9, 1.05], [5.5, .75]]) { P.begin().ball(x, -7.8, r, r * (e === 'wide' ? 1.2 : .8)).commit('hot', { edge: 0, glow: .36 }); P.dot(x, -8, 'hot', .8); }
+    } else if (gd) { const h = OUVRE[n] || .9, q = e === 'angry' || e === 'sad' || !YEUX[e] ? e : e; oeil(P, 1.75, -7.7, 1.35, h, F, q, false); oeil(P, 5.45, -7.75, .8, h * .95, F, q, true); }
+    else { const Y = YEUX[n]; P.stamp(Y[0], .7, -8.6, F.oeil); P.stamp(Y[1], 5.1, -8.6, F.oeil); }
+    if ((F.ilan || F.id === 'suie') && o.soot !== false) { P.sillon([[-1.4, -4], [.8, -3.4]], .7, .16); if (F.id === 'suie') P.sillon([[1.6, -3.4], [3, -2.6]], .8, .2); } // traces de suie
+    if (F.vieux && !F.al.spectre) { P.sillon([[2.6, -5], [2.2, -3], [2.8, -2]], .4, .16); P.sillon([[-.8, -7.4], [-1.6, -6.8]], .4, .16); P.sillon([[-.6, -6.6], [-1.4, -5.8]], .4, .14); for (const y of [-11.4, -12.6]) P.sillon([[1.4, y], [5.6, y + .1]], .4, .14); }
+    if (F.id === 'maera') { P.path([[3.6, -11], [2.8, -8.8]], 'scar', .4); P.path([[2.2, -6.4], [1.6, -3.6]], 'scar', .45); P.path([[2.6, -6.4], [2, -3.6]], M, .8); } // la balafre de la porte Nord
+    if (F.id === 'pioche') for (const [x, y] of [[.6, -5.6], [1.8, -5.2], [2.8, -5.7], [6, -5.8]]) P.dot(x, y, M, .3);
+    if (F.id === 'braskor' || F.id === 'nim') { const m = F.id === 'nim' ? 'hMousse' : 'scarf'; P.sillon([[.2, -5.4], [2.8, -5.2]], .5, 0); P.path([[-.2, -5.4], [2.8, -5]], m, .6); if (F.id === 'braskor') P.path([[-.2, -4.2], [2.2, -3.8]], m, .5); }
+    if (F.id === 'lune') P.dot(4, -11.6, 'j4', .8);
   }
   function sourcils(P, F, e) {
-    if ((e === 'blink' && F.ilan) || F.al.spectre) return; const c = F.cil, dy = F.nain ? .4 : 0;
-    if (e === 'angry') { pose(P, ['kk..', '.kkk'], -1.2, -8.4 + dy, c); pose(P, ['..k', 'kk.'], 4.8, -8.4 + dy, c); }
-    else if (e === 'sad' || e === 'hurt') { pose(P, ['..kk', 'kk..'], -1.2, -9.6 + dy, c); pose(P, ['k.', '.k'], 5, -9.6 + dy, c); }
-    else { const y = e === 'wide' ? -10.2 : e === 'las' ? -8.8 : -9.2; if (F.ilan && y === -9.2) return; pose(P, ['kkk'], -.6, y + dy, c); pose(P, ['kk'], 5, y + dy, c); }
-    if (F.nain || F.vieux || F.id === 'braskor') { pose(P, ['kkk'], -1.4, -8.8 + dy, { k: [F.poil, .5] }); pose(P, ['kk'], 5.2, -8.8 + dy, { k: [F.poil, .6] }); } // sourcils broussailleux
+    if (F.al.spectre) return; const m = F.poil, t = F.al.teinte === 'blanc' || F.al.teinte === 'argent' || F.al.teinte === 'blond' ? .3 : .06, gd = fin(P), gros = F.nain || F.vieux || F.fort || F.id === 'braskor', dy = e === 'wide' ? -1 : e === 'las' ? .1 : 0, p = e === 'angry' ? .7 : e === 'sad' || e === 'hurt' ? -.8 : .1;
+    const A = [[-.4, -9.5 + dy - p * .5], [1.4, -10.1 + dy - p * .1], [3.4, -9.6 + dy + p * .7]], B = [[4.9, -9.6 + dy + p * .6], [6.2, -10 + dy - p * .3]]; if (!gd) { P.path(A, m, t); if (gros || !F.fem) P.path(A.slice(1).map(([x, y]) => [x, y + .62]), m, t + .06); P.path(B, m, t); return; }
+    const ep = gros ? .75 : F.fem ? .36 : .55; for (const [L, e2] of [[A, ep], [B, ep * .85]]) { P.begin(); for (let i = 1; i < L.length; i++) P.limb(L[i - 1][0], L[i - 1][1], e2 * (i === 1 ? .55 : 1), L[i][0], L[i][1], e2); P.commit(m, { edge: 0, bias: t < .2 ? -.3 : -.12 }); }
   }
-  const BOUCHES = { yell: [['kkk', 'mtm', '.k.'], 3, -3.4], grin: [['..k', 'kk.'], 3.2, -3.4], sad: [['.kk', 'k..'], 3.2, -2.8], talk: [['kkk', '.m.'], 3.2, -3] };
   function bouche(P, o, F) {
-    const b = BOUCHES[o.mouth], dy = F.al.barbe ? -.4 : 0, L = F.levre; if (!b) return void (F.al.barbe === 'longue' ? 0 : pose(P, ['kk'], 3.6, -2.6 + dy, L));
-    if (o.mouth === 'yell') pose(P, ['nnn', 'mtm', '.n.'], b[1], b[2] + dy, L); else pose(P, b[0], b[1], b[2] + dy, F.al.barbe ? { k: ['maw', .2], m: L.m } : L);
+    const M = F.peau, b = o.mouth, x0 = 3, x1 = 6.1, y = -2.95, gd = fin(P), px = 1 / P.echelle(), fl = F.fem && !F.jeune, L = F.levre.k; if (F.al.barbe === 'longue' && (!b || b === 'sad')) return;
+    if (b === 'yell' || b === 'talk') { const h = b === 'yell' ? 1.7 : .8; P.begin().poly(spline([[x0 + .3, y - .3], [x1 - .3, y - .4], [x1 - .2, y + h * .5], [4.9, y + h], [x0 + .7, y + h * .7]], true, 3), { bevel: 0 }).commit('maw', { edge: 0, bias: -.36 }); if (b === 'yell') { P.path([[x0 + .7, y - .1], [x1 - .5, y - .2]], 'eyewhite', .3); if (gd) P.path([[x0 + .9, y + h - .3], [5, y + h - .2]], 'maw', .8); } P.path([[x0 + .2, y - .4 - px * .3], [x1 - .2, y - .5 - px * .3]], M, .08); P.path([[x0 + 1, y + h + px], [5.2, y + h + px]], M, .26); return; }
+    const c = b === 'grin' ? -.55 : b === 'sad' ? .5 : 0; P.path([[x0, y + c], [4.4, y + (c < 0 ? .25 : 0)], [x1, y + c * .7]], ...(fl ? [L[0], .1] : [M, .06])); if (b === 'grin' && gd) P.path([[x0 + .6, y + .1], [x1 - .6, y + .1]], 'eyewhite', .6);
+    if (gd) { P.path([[3.6, y - px], [4.8, y - px * 1.6], [5.7, y - px]], fl ? L[0] : M, fl ? .35 : .24); P.path([[3.8, y + px], [5.4, y + px]], fl ? L[0] : M, fl ? .7 : .62); } else if (fl) P.path([[3.8, y + px * 1.05], [5.2, y + px * 1.05]], L[0], .62);
+    P.path([[3.8, y + max(1, px * 2)], [5.2, y + max(1, px * 2)]], M, .28); // l'ombre sous la lèvre
   }
 
   /* --- coiffures --- */
@@ -268,30 +275,48 @@ RIGMOD(function (root) {
   }
 
   /* ================= CORPS ================= */
+  const CUISSE = [[0, 3.9, 3.4], [.25, 3.9, 3.7], [.6, 3, 3.2], [.9, 2.35, 2.6], [1, 2.3, 2.5]], MOLLET = [[0, 2.3, 2.45], [.1, 2.5, 2.35], [.32, 3.1, 2.1], [.6, 2.35, 1.8], [.88, 1.5, 1.45], [1, 1.45, 1.45]], TIGE = [[0, 3, 2.4], [.35, 2.9, 2.2], [.7, 2.1, 1.95], [1, 1.95, 1.95]];
+  const BICEPS = [[0, 2.7, 2.5], [.3, 2.5, 2.85], [.7, 1.95, 2.2], [1, 1.9, 1.9]], AVANT = [[0, 1.95, 2], [.22, 2.35, 2.25], [.6, 1.75, 1.7], [1, 1.25, 1.2]], MANCHE = [[0, 3.1, 2.9], [.35, 2.9, 3], [.8, 2.5, 2.6], [1, 2.4, 2.4]], MANCHETTE = [[0, 2.35, 2.35], [.3, 2.55, 2.5], [1, 1.75, 1.7]], CLOCHE = [[0, 2.3, 2.4], [.5, 2.6, 3], [1, 2.9, 4.4]];
+  const long = (P, a, b, t, d = 0) => { const x = b[0] - a[0], y = b[1] - a[1], L = Math.hypot(x, y) || 1; return [a[0] + x * t - y / L * d, a[1] + y * t + x / L * d]; }; // un point le long d'un membre, décalé vers le dos
   function jambe(P, hx, hy, f, bias, t, E, c) {
-    const k = ik(hx, hy, f[0], f[1] - 3, c.l[0], c.l[1], -1), a = Math.atan2(k.y - k.ey, k.x - k.ex), cs = Math.cos(a), s = Math.sin(a), g = c.gj, bo = E.botte || 'boots', h = Math.min(6, c.l[1] * .6);
-    P.use(null).begin(1.4).limb(hx, hy, 3.9 * g, k.x, k.y, 3 * g).limb(k.x, k.y, 3 * g, k.ex, k.ey, 2.4 * g).commit(E.jambe || 'pants', { bias });
-    // botte : tige dans l'axe du tibia, pied plat, revers
-    P.begin(1); if (!E.bas) P.limb(k.ex + cs * h, k.ey + s * h, 2.9 * g, k.ex, k.ey + .4, 2.4 * g);
-    P.use(xf(k.ex, k.ey, f[2] || 0)).poly(spline([[-2.5 * g, -2.4], [2, -2.6], [3.4, -.4], [5.6 * Math.sqrt(g), 1], [6 * Math.sqrt(g), 2.9], [-2.7 * g, 2.9]], true, 3), { bevel: 2 }).commit(bo, { bias }); P.line(-2.4 * g, 2.3, 5.4, 2.3, bo === F_PIED ? 'hFonce' : 'boots', bo === F_PIED ? .3 : .02);
-    if (E.bas === 'boucle') P.dot(3, .2, 'gold', .9); if (E.lacets && t < 0) for (const u of [1.6, 4, 6.4]) P.use(null).line(k.ex + cs * u - s * 2.2 * g, k.ey + s * u + cs * 2.2 * g, k.ex + cs * (u + 1.2) + s * 2.2 * g, k.ey + s * (u + 1.2) - cs * 2.2 * g, bo, .5, { on: true });
-    if (!E.bas) P.use(null).begin().limb(k.ex + cs * (h + 1), k.ey + s * (h + 1), 3.2 * g, k.ex + cs * (h - .2), k.ey + s * (h - .2), 3.2 * g).commit(bo, { bias: bias + .22, edge: 1 });
-    P.use(null); if (t >= 0) ARMURES.jambiere(P, t, k, a, f, bias); return k;
+    const k = ik(hx, hy, f[0], f[1] - 3, c.l[0], c.l[1], -1), a = Math.atan2(k.y - k.ey, k.x - k.ex), cs = Math.cos(a), s = Math.sin(a), g = c.gj, bo = E.botte || 'boots', u = P.echelle(), H = [hx, hy], G = [k.x, k.y], C = [k.ex, k.ey], nu = E.jambe === E.peau, m = E.jambe || 'pants', ch = nu ? 1 : 1.08;
+    P.use(null).begin(.9 * u).membre(...H, ...G, CUISSE, g * ch).membre(...G, ...C, MOLLET, g * ch).commit(m, { bias }); const id = [P.order];
+    if (nu) { P.bosse(...long(P, H, G, .98, -.5 * g), 1.9 * g, 1.7 * g, .2, id); P.sillon([long(P, H, G, .5, -.6 * g), long(P, H, G, .86, -.4 * g)], .6, .1, id); P.pli([long(P, G, C, .14, -.6 * g), long(P, G, C, .8, -.6 * g)], 1.1, .16, id); }
+    else { P.pli([long(P, H, G, .1, 3 * g), long(P, H, G, .3, -2.4 * g)], 1.7, .24, id); P.pli([long(P, H, G, .82, 2.2 * g), long(P, H, G, .92, -2 * g)], 1.3, .22, id); P.pli([long(P, H, G, 1, 2.4 * g), long(P, G, C, .12, -1.6 * g)], 1.3, .2, id); P.pli([long(P, G, C, .3, 2.8 * g), long(P, G, C, .24, -1.6 * g)], 1, .14, id); P.pli([long(P, H, G, .34, -.4 * g), long(P, H, G, .76, .4 * g)], 1.6, .14, id); }
+    const h = E.bas ? 0 : E.tige || .62, haut = [k.ex + cs * c.l[1] * h, k.ey + s * c.l[1] * h], n3 = 3; // la botte : une tige ajustée, un cou-de-pied, une semelle et son talon
+    const PT = xf(k.ex, k.ey, f[2] || 0, Math.sqrt(g)), sem = E.bas ? .5 : .75;
+    if (E.lacets && !E.bottes) { // sandales : le pied nu, des lanières jusqu'au mollet
+      P.use(PT).begin(.4 * u).poly(spline([[-2, -1.4], [.8, -1.6], [2.6, .2], [5.2, 1.3], [6.4, 1.9], [6.4, 2.6], [-2, 2.6]], true, 4), { bevel: 1.4 }).commit(E.peau, { bias }); P.begin().poly([[-2.5, 2.2], [6.8, 2.2], [6.6, n3], [-2.5, n3]], { bevel: .5 }).commit(bo, { bias }); for (const x of [-1, 1.4, 3.6]) P.path([[x, 2.4], [x + .4, x < 0 ? -1.4 : .2 + x * .24]], bo, .5); P.use(null);
+      if (t < 0) for (const v of [.1, .24, .38, .52]) { P.path([long(P, C, G, v, -1.7 * g), long(P, C, G, v + .09, 1.9 * g)], bo, .55); P.path([long(P, C, G, v, 1.7 * g), long(P, C, G, v + .09, -1.9 * g)], bo, .3); }
+    } else {
+      P.begin(.7 * u); if (h) P.membre(...haut, k.ex, k.ey + .6, TIGE, g); P.use(PT).poly(spline([[-2.3, -2.2], [1.7, -2.4], [2.6, -.6], [4.8, .7], [6.6, 1.5], [6.8, n3 - sem], [-2.4, n3 - sem]], true, 4), { bevel: 1.7, curve: .2 }).commit(bo, { bias }); const ib = [P.order];
+      P.begin().poly([[-2.7, n3 - sem - .1], [6.9, n3 - sem - .1], [6.7, n3], [1.4, n3], [1, n3 - .3], [-.4, n3 - .3], [-.7, n3], [-2.6, n3]], { bevel: 0 }).commit(bo === F_PIED ? 'hFonce' : 'dark', { bias: bias - .1, edge: 0, grain: false });
+      P.pli([[-1.8, -1.2], [2.2, -1.6]], .8, .26, ib); P.pli([[-1.6, .1], [2.6, -.6]], .7, .2, ib); P.sillon([[3.4, .4], [2.6, 2]], .4, .14, ib); if (E.bas === 'boucle') { P.begin().poly([[2, -1], [3.6, -.6], [3.6, .8], [2, .4]], { bevel: .4 }).commit('gold', { edge: 1 }); } P.use(null);
+      if (h) { P.pli([long(P, haut, C, .5, 2 * g), long(P, haut, C, .6, -1.8 * g)], .9, .16, ib); const q = long(P, haut, C, .02), w = long(P, haut, C, .16); P.begin().membre(...q, ...w, [[0, 3.25, 2.75], [1, 3.05, 2.5]], g).commit(bo, { bias: bias + .1, edge: 1 }); P.path([long(P, haut, C, .16, 2.9 * g), long(P, haut, C, .19, -2.4 * g)], bo, .1); if (!nu && t < 0) { P.path([long(P, haut, C, .74, 2 * g), long(P, haut, C, .74, -1.8 * g)], bo, .12); P.begin().ball(...long(P, haut, C, .74, -1), .75).commit('gold', { edge: 1, bias: -.12 }); } }
+    }
+    P.use(null); if (t >= 0) ARMURES.jambiere(P, t, k, a, f, bias, { H, G, C, g }); return k;
   }
   const F_PIED = 'hChausse'; // pied bandé des pauvres et des moines : semelle de corde
   function bras(P, sx, sy, h, bend, bias, t, E, c) {
-    const k = ik(sx, sy, h[0], h[1], c.b[0], c.b[1], bend), fa = Math.atan2(k.ey - k.y, k.ex - k.x), sl = E.manche || 'shirt', mb = bias + (E.bias || 0), tex = E.tex || null, g = c.g, co = Math.cos(fa), si = Math.sin(fa);
-    P.use(null).begin().limb(k.x, k.y, 2.4 * g, k.ex, k.ey, 2 * g).commit(E.long ? sl : E.peau || 'skin', { bias: E.long ? mb : bias, shadow: [1, 1, .16], tex: E.long ? tex : null });
-    P.begin(1).limb(sx, sy, 3.2 * g * (E.bouffe || 1), k.x, k.y, 2.9 * g).commit(E.nu ? E.peau : sl, { bias: mb, shadow: [1, 1, .18], tex });
-    if (E.nu) { P.begin().ball(lerp(sx, k.x, .5), lerp(sy, k.y, .5), 2.7 * g, 3 * g).commit(E.peau, { edge: 0, bias: bias + .05 }); if (E.brassiere) P.begin().limb(lerp(sx, k.x, .62), lerp(sy, k.y, .62), 2.9 * g, lerp(sx, k.x, .74), lerp(sy, k.y, .74), 2.9 * g).commit(E.brassiere, { edge: 1, bias }); }
-    else if (E.ample) P.begin(1).limb(k.x, k.y, 2.6 * g, k.ex - co * 3.4, k.ey - si * 3.4 + 1.6, 4.2 * g).commit(sl, { bias: mb + .04, edge: 1 });
-    else if (!E.long) { const u = .86; P.begin().limb(lerp(sx, k.x, u), lerp(sy, k.y, u), 3.3 * g, k.x + co * .8, k.y + si * .8, 3 * g).commit(sl, { bias: mb + .1, edge: 1, tex }); } // revers de manche
-    const T = xf(k.ex, k.ey, fa, g); if ((t < 0 || !ARMURES.brassard(P, t, T, bias)) && E.poignet !== '') P.use(T).begin().poly([[-4.4, -2.8], [-.6, -2.4], [-.6, 2.4], [-4.4, 2.8]], { bevel: 1.4 }).commit(E.poignet || 'glove', { bias: bias + .05 });
+    const k = ik(sx, sy, h[0], h[1], c.b[0], c.b[1], bend), fa = Math.atan2(k.ey - k.y, k.ex - k.x), sl = E.manche || 'shirt', mb = bias + (E.bias || 0), g = c.g, u = P.echelle(), S = [sx, sy], K = [k.x, k.y], M = [k.ex, k.ey], gr = E.tex ? 'maille' : undefined, peau = E.peau || 'skin', s = bend < 0 ? -1 : 1;
+    const lg = E.long, vers = (o) => Object.assign({ bias: mb, grain: gr }, o); P.use(null);
+    if (E.nu || !lg) { P.begin(.6 * u).membre(...K, ...M, AVANT, g).commit(peau, { bias }); const q = [P.order]; P.pli([long(P, K, M, .08, .3), long(P, K, M, .7, .2)], 1.2, .16, q); }
+    if (lg) { P.begin(.5 * u).membre(...K, ...(E.ample ? long(P, K, M, .86) : M), E.ample ? CLOCHE : MANCHETTE, g).commit(sl, vers()); const q = [P.order]; if (E.ample) { P.pli([long(P, K, M, .1, 0), long(P, K, M, .84, -2.6 * g)], 1.5, .26, q); P.pli([long(P, K, M, .2, 1), long(P, K, M, .84, .2)], 1.1, .18, q); P.path([long(P, K, M, .86, 2.7 * g), long(P, K, M, .88, -4.1 * g)], E.lisere || sl, E.lisere ? .7 : .75); } else if (!gr) { P.pli([long(P, K, M, .3, 2), long(P, K, M, .42, -2)], .9, .2, q); P.pli([long(P, K, M, .62, 1.7), long(P, K, M, .72, -1.7)], .8, .16, q); } }
+    if (E.nu) { P.begin(.8 * u).membre(...S, ...K, BICEPS, g * 1.06).ball(sx, sy + .3, 3.1 * g, 3 * g).commit(peau, { bias }); const q = [P.order]; P.bosse(...long(P, S, K, .1), 3 * g, 3 * g, .2, q); P.sillon([long(P, S, K, .3, 2 * g), long(P, S, K, .36, 0), long(P, S, K, .3, -2 * g)], .6, .14, q); P.bosse(...long(P, S, K, .56, -.8 * g), 2 * g, 2.8 * g, .2, q); P.sillon([long(P, S, K, .4, .9 * g), long(P, S, K, .9, .5 * g)], .5, .12, q); if (E.brassiere) P.begin().membre(...long(P, S, K, .6), ...long(P, S, K, .74), [[0, 2.5, 2.7], [1, 2.4, 2.5]], g).commit(E.brassiere, { edge: 1, bias }); }
+    else {
+      const b = E.bouffe || 1; P.begin(.8 * u).membre(...S, ...(lg ? K : long(P, S, K, .9)), MANCHE, g * b).ball(sx, sy + .2, 3.2 * g * b, 3 * g * b).commit(sl, vers()); const q = [P.order];
+      if (!gr) { P.pli([long(P, S, K, .02, 2.4 * g), long(P, S, K, .4, -2.2 * g)], 1.4, .24, q); P.pli([long(P, S, K, .3, 2.6 * g), long(P, S, K, .62, -2 * g)], 1.2, .2, q); P.pli([long(P, S, K, .74, 2.4 * g), long(P, S, K, .9, -2.2 * g)], 1, .22, q); }
+      if (!lg) P.begin().membre(...long(P, S, K, .84), ...long(P, S, K, .98), [[0, 2.8, 2.9], [1, 2.7, 2.7]], g).commit(sl, { bias: mb + .08, edge: 1, grain: gr }); // revers de manche
+    }
+    const T = xf(k.ex, k.ey, fa, g); if ((t < 0 || !ARMURES.brassard(P, t, T, bias, { K, M, g, long: Math.hypot(k.ex - k.x, k.ey - k.y) / g })) && E.poignet !== '') { P.use(T).begin().poly([[-4.6, -2.2], [-.9, -1.7], [-.9, 1.7], [-4.6, 2.2]], { bevel: 1.2, curve: .4 }).commit(E.poignet || 'glove', { bias: bias + .02 }); for (const x of [-3.7, -1.9]) P.line(x, -2, x, 1.9, E.poignet || 'glove', .14); }
     P.use(null); return { k, fa };
   }
+  /* la main serrée sur un manche : le dos de la main, quatre doigts repliés, le pouce par-dessus */
   function poing(P, x, y, a, bias, t, E, c) {
-    P.use(xf(x, y, a)).begin(.8).ball(0, 0, 2.7 * Math.sqrt(c.g), 2.5 * Math.sqrt(c.g)).commit((t >= 0 && ARMURES.gantelet(t)) || E.main || 'glove', { bias, shadow: [0, 1, .15] });
-    P.line(.8, -1.4, .8, 1.4, null, -.24); P.line(-1.2, -1.4, -1.2, 1.4, null, -.18); P.use(null);
+    const m = (t >= 0 && ARMURES.gantelet(t)) || E.main || 'glove', q = Math.sqrt(c.g) * .98, u = P.echelle();
+    P.use(xf(x, y, a, q)).begin(.4 * u).poly(spline([[-2.4, -1.9], [.4, -2.3], [2.2, -1.6], [2.3, 1.2], [1.2, 2.2], [-1.8, 2.1], [-2.7, .6]], true, 4), { bevel: 1.6, curve: .5 }).commit(m, { bias }); const id = [P.order];
+    for (const [X, d] of [[-1.35, 0], [-.15, .1], [1, 0]]) P.sillon([[X, .1 + d], [X + .1, 2.1]], .3, .24, id); P.sillon([[-2, -.1], [2, -.3]], .35, .12, id);
+    P.begin(.3 * u).limb(-1.2, -1.3, .9, 1.4, -.9, .72).commit(m, { bias: bias + .05, edge: 1 }); if (u > 3.5 && m === E.peau) P.dot(1.7, -1, m, .92); P.use(null);
   }
 
   /* ruban souple : écharpe, bannières, cheveux… w : { ang, bend, amp, ph, k, len, w } ; bout en queue d'aronde, ou en pointe (ruban) */
@@ -441,7 +466,7 @@ RIGMOD(function (root) {
   /* Les gestes donnent mains et pieds pour le corps normal. Tout se rapporte au milieu de la poitrine : les deux mains restent
      sur le manche, le geste garde son ampleur, et rien ne change pour Ilan. */
   function adapte(p, F) {
-    const c = F.c; if (c === undefined || (F.al.corps === 'normal' && !F.al.age && !F.al.spectre)) return p;
+    const c = F.c; if (c === undefined) return p;
     const q = Object.assign({}, p), j = c.hanche / 22.4, plus = F.vieux ? .16 : 0, sx = Math.sin(p.lean), cx = Math.cos(p.lean), X0 = p.x + sx * 13, Y0 = -22.4 + p.y - cx * 13, l = p.lean + plus;
     const X1 = p.x + Math.sin(l) * 13 * c.sy + c.av, Y1 = -c.hanche + p.y * j - Math.cos(l) * 13 * c.sy, ay = c.ay || 0, m = (h) => h && [X1 + (h[0] - X0) * c.r, Y1 + (h[1] - Y0) * c.r + ay * clamp(-h[1] / 16 - .6, 0, 1)], f = (v) => [v[0] * c.ec, v[1] * j, v[2]];
     q.y = p.y * j; q.lean = l; q.hR = m(p.hR); q.hL = m(p.hL); q.fR = f(p.fR); q.fL = f(p.fL); if (plus) { q.head = [p.head[0] + 1.6, p.head[1] + 1.4]; q.tilt = p.tilt - .02; }
