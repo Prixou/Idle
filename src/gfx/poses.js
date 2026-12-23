@@ -25,7 +25,9 @@ RIGMOD(function (root) {
     P.finish({ rim: A.rim }); return P.frame(g && g.pal ? { meta, pal: g.pal } : { meta });
   }
   RIG.JOBS.cel = cel;
-  function strip(kind, name, g) { const k = name + '|' + tagOf(kind, g); let s = STORE.get(k); if (!s) { s = { fr: new Array(clipOf(kind, name, g).n), ask: [], n: 0 }; STORE.set(k, s); } return s; }
+  /* quatre cents personnages ne tiennent pas tous en mémoire : au-delà de PLEIN bandes, on oublie celles qu'on n'a pas regardées depuis longtemps (jamais une bande en cours de dessin) */
+  const PLEIN = 420; let tour = 0; function menage() { const l = [...STORE.entries()].filter((x) => tour - x[1].u > 4000 && !x[1].ask.some(Boolean)).sort((a, b) => a[1].u - b[1].u); for (let i = 0; i < l.length && STORE.size > PLEIN * .75; i++) STORE.delete(l[i][0]); }
+  function strip(kind, name, g) { const k = name + '|' + tagOf(kind, g); let s = STORE.get(k); if (s) s.u = ++tour; else { if (STORE.size > PLEIN && tour % 50 === 0) menage(); tour++; s = { fr: new Array(clipOf(kind, name, g).n), ask: [], n: 0, u: tour }; STORE.set(k, s); } return s; }
   function want(kind, name, g, i, front) { const s = strip(kind, name, g); if (s.fr[i]) return; if (s.ask[i]) { RIG.hurry(s.ask[i], !front); return; } s.ask[i] = 1; s.ask[i] = RIG.ask('cel', [kind, name, g, i], (f) => { if (!s.fr[i]) s.n++; s.fr[i] = f; s.ask[i] = 0; }, { front, tag: tagOf(kind, g), off: () => { s.ask[i] = 0; } }) || 0; }
   function plan(kind, names, g) { for (const n of names) for (let i = 0; i < clipOf(kind, n, g).n; i++) want(kind, n, g, i); }
   const bake = (kind, name, g, i) => { const s = strip(kind, name, g); if (!s.fr[i]) { s.fr[i] = cel(kind, name, g, i); s.n++; } return s.fr[i]; };

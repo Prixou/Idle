@@ -2,7 +2,7 @@
    node tests/test-page.js [partie ou fil] [taille]     sans argument : tout (deux navigateurs en parallèle, une minute environ) */
 'use strict';
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), RAC = path.join(__dirname, '..'), PAGE = 'file://' + path.join(RAC, 'index.html');
-const [, , P0, T0] = process.argv, TAILLES = T0 ? [T0] : ['390x664', '360x560', '430x932'], source = fs.readFileSync(path.join(RAC, 'outils/parties.js'), 'utf8') + ';window.PARTIES = PARTIES;', noms = P0 === 'fil' ? [] : P0 ? [P0] : Object.keys(require('../outils/parties.js'));
+const [, , P0, T0] = process.argv, TAILLES = T0 ? [T0] : ['390x664', '360x560', '430x932', '1366x700', '1920x950'], source = fs.readFileSync(path.join(RAC, 'outils/parties.js'), 'utf8') + ';window.PARTIES = PARTIES;', noms = P0 === 'fil' ? [] : P0 ? [P0] : Object.keys(require('../outils/parties.js'));
 let bons = 0; const rates = [], dit = (ok, quoi) => { if (ok) bons++; else { rates.push(quoi); console.log('  RATÉ ' + quoi); } };
 async function ouvrir(nav, taille, init) {
   const [w, h] = taille.split('x').map(Number), ctx = await nav.newContext({ viewport: { width: w, height: h }, hasTouch: true, reducedMotion: 'reduce' }), page = await ctx.newPage(); page.err = [];

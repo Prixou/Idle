@@ -560,7 +560,7 @@
       { qui: 'ilan', t: 'Rien, en attendant.' },
       { qui: 'suie', hum: 'inquiet', t: 'Ah non ! Moi, on avait mis « Suie » en attendant.' },
     ] },
-    'premiere-recrue': { fond: 'forge', longue: true, lignes: [
+    'premiere-recrue': { fond: 'salle', longue: true, lignes: [
       { qui: 'recit', t: 'La recrue s’arrête sur le seuil. La Salle est une grange. Il y a une enclume et deux chaises.' },
       { qui: 'recit', t: 'Elle demande où sont les autres.' },
       { qui: 'ilan', hum: 'inquiet', t: 'C’est toi, les autres.' },
@@ -583,7 +583,7 @@
       { qui: 'recit', t: 'Elle s’assoit. Elle reprend depuis le début, lentement.' },
       { qui: 'maera', hum: 'sourire', t: 'Elle est bien, cette chèvre.' },
     ] },
-    'premiere-etoile': { fond: 'forge', lignes: [
+    'premiere-etoile': { fond: 'salle', lignes: [
       { qui: 'recit', t: 'Quelqu’un a enfin la pièce dont il rêvait. Il n’a rien dit. Il est allé dormir avec.' },
       { qui: 'suie', hum: 'fier', t: 'J’ai gravé une étoile sur l’enclume, à côté de son nom.' },
       { qui: 'ilan', t: 'C’est une étoile, ça ?' },
@@ -616,7 +616,7 @@
       { qui: 'maera', t: 'On dort.' },
       { qui: 'recit', t: 'Personne ne dort. Tout le monde raconte. À minuit, le Titan a deux têtes de plus.' },
     ] },
-    'registre-50': { fond: 'forge', lignes: [
+    'registre-50': { fond: 'salle', lignes: [
       { qui: 'recit', t: 'Cinquante à table. La table, c’est quatre portes et un volet.' },
       { qui: 'suie', hum: 'sourire', t: 'La soupe est prête ! Quelqu’un a vu la louche ?' },
       { qui: 'dorn', t: 'LA BOUCHE ? ELLE A FAIM.' },
@@ -626,7 +626,7 @@
       { qui: 'ilan', hum: 'surprise', t: 'Tu as ri ?' },
       { qui: 'orvane', hum: 'colere', t: 'C’est le métal qui travaille.' },
     ] },
-    'registre-100': { fond: 'forge', longue: true, lignes: [
+    'registre-100': { fond: 'salle', longue: true, lignes: [
       { qui: 'recit', t: 'Gaspard compte les noms sur l’enclume. Il s’arrête. Il recompte.' },
       { qui: 'gaspard', hum: 'sourire', t: 'Cent. Tout rond.' },
       { qui: 'suie', hum: 'surprise', t: 'Il sourit ! Venez voir, il sourit !' },
@@ -649,7 +649,7 @@
       { qui: 'recit', t: 'Ilan s’assoit par terre, le dos contre l’enclume.' },
       { qui: 'ilan', t: 'Reprends au début.' },
     ] },
-    'registre-300': { fond: 'forge', lignes: [
+    'registre-300': { fond: 'salle', lignes: [
       { qui: 'recit', t: 'Il n’y a plus de place sur l’enclume noire. Suie frotte un coin, pour en gagner.' },
       { qui: 'suie', hum: 'surprise', t: 'Maître ! Elle n’est pas noire. Elle est sale !' },
       { qui: 'recit', t: 'Dessous, le métal est clair. Et couvert de noms, très droits, très serrés.' },

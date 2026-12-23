@@ -12,7 +12,7 @@
       const g = (mesure = mesure || root.document.createElement('canvas').getContext('2d')), L = (UI.app.clientWidth - 16) / z - 48; g.font = "18px 'Jersey 15'"; n = 2;
       for (const l of p.lignes) { let k = 1, x = 0; for (const m of UI.fr(l.t).split(' ')) { const w = g.measureText(m + ' ').width; if (x + w > L) { k++; x = 0; } x += w; } n = Math.max(n, k); }
     }
-    return pair(H - Math.min(H * 0.5, boiteDe(Math.min(6, n), z)));
+    const h = pair(H - Math.min(H * 0.5, boiteDe(Math.min(6, n), z))); return p && p.fond === 'salle' ? Math.min(h, 520) : h;
   };
 
   // ================================================================== une réplique : la boîte, le portrait, la machine à écrire
@@ -39,7 +39,7 @@
   const presse = (p, apres) => { if (p.ecrit && p.tape) { p.tape.tout(); return; } if (performance.now() - (p.fait || 0) > 140) apres(); };
 
   // ================================================================== dialogues
-  const LIEU = { forge: 'forge', 'forge-nuit': 'forge', comptoir: 'forge', cite: 'cite', galeries: 'mine', route: 'route', taniere: 'route', ruines: 'route', forteresse: 'route', nid: 'route' }, SOLENNEL = ['intro', 'lignee', 'oeuvre', 'fin', 'renaissance', 'eveil'];
+  const LIEU = { forge: 'forge', 'forge-nuit': 'forge', salle: 'cite', comptoir: 'forge', cite: 'cite', galeries: 'mine', route: 'route', taniere: 'route', ruines: 'route', forteresse: 'route', nid: 'route' }, SOLENNEL = ['intro', 'lignee', 'oeuvre', 'fin', 'renaissance', 'eveil'];
   let enRoute = false;                                                                              // Ilan part pour la première fois : on part avec lui
   function clore(p, vu) {                                                                          // fin d'une scène, lue ou passée
     if (p.clos) return; p.clos = true; if (p.tape) p.tape.tout(); if (!p.relire) { J.histoire.lire(UI.s, p.id); if (p.id === 'depart') enRoute = true; } if (!p.suite) UI.sortir(); p.fini(vu);
@@ -126,7 +126,7 @@
     hauteur: (H) => pair(H), musique: 'titre', scene: () => ({ nom: 'frappe', params: { mode: 'braise' } }), rendre: () => '',
     entrer: (s, p) => { p.t = 0; p.note = null; p.avant = !vuTitre; vuTitre = true; }, sortir: () => { delete UI.partage.frappe; },
     sur: (s, p) => `<div class="mo-titre ${p.note ? 'is-frappe' : ''}">${p.avant ? `<div class="mo-avant ${p.pret ? 'is-parti' : ''}" data-k="avant"></div>` : ''}<div class="mo-ciel"></div><div class="k-braises" data-n="18" data-h="420" data-fige></div><h1 class="k-logo mo-logo ${p.avant ? 'is-pose' : ''}"><span>L’Héritier<br>de l’Enclume</span></h1>
-      <button class="mo-touche" data-act="cogner" data-muet aria-label="Toucher l’enclume"><span>Toucher l’enclume</span></button><p class="mo-pied">${UI.nouveau ? 'Une dette, un marteau, aucune chance.' : `Forge ${J.niveau(s)}${s.vie > 1 ? ` · ${s.vie}e vie` : ''}${s.classe ? ' · Héritier d’Orvane' : ''}`} · v2</p>${p.note ? '<div class="mo-voile mo-voile--titre" data-k="noir"></div>' : ''}</div>`,
+      <button class="mo-touche" data-act="cogner" data-muet aria-label="Toucher l’enclume"><span>Toucher l’enclume</span></button><p class="mo-pied">${UI.nouveau ? 'Une dette, un marteau, aucune chance.' : `Forge ${J.niveau(s)}${s.vie > 1 ? ` · ${s.vie}e vie` : ''}${s.classe ? ' · Héritier d’Orvane' : ''}`} · v3</p>${p.note ? '<div class="mo-voile mo-voile--titre" data-k="noir"></div>' : ''}</div>`,
     image: (dt, t, s, p) => { p.t += dt * 1000; const b = UI.app.querySelector('.mo-titre .k-braises:empty'); if (b) KIT.braises(b.parentElement); const tour = 1900, a = (Math.floor(p.t / tour) + 1) * tour - 300; UI.partage.frappe = { t: p.t, anneaux: [{ a: p.note ? 0 : a, vole: 1300, x: 0.5, note: p.note }] }; const V = UI.vue && UI.vue.courante; if (p.avant && !p.pret && V && V.pret) { p.pret = true; UI.rendre(); } if (p.note && !p.juste && V && V.fx && V.fx.n) V.fx.n.length = 0; },
     pointe: (ev, s, p) => frapperTitre(p), actions: { cogner: () => frapperTitre(E.mode.params) },
   });

@@ -13,7 +13,7 @@
   /* la lampe de l'Éveil : pendue à la poutre, elle éclaire toute la pièce, hoquette, puis meurt */
   const LAMPE = { x: 116, y: 47, haut: 18, dit: [[0, 1], [.55, .7], [.63, 1], [1.05, .55], [1.14, .94], [1.45, .4], [1.55, .8], [1.78, .25], [1.88, .5], [2.05, 0]], pic: ['...k...', '..kkk..', '.kmmmk.', '.kfffk.', '.kfffk.', '.kfffk.', '.kmmmk.', '..kkk..'] }, LANTERNE = [{ k: '#14101a', m: '#8a5a2a', f: '#ffe9a0' }, { k: '#0a0a14', m: '#1c1c30', f: '#12142a' }].map((c) => spriteLettres(LAMPE.pic, c));
   /* fonds : atelier (la pièce vivante), lieu sculpté, ou décor d'une zone */
-  const FONDS = { forge: { at: 1 }, 'forge-nuit': { at: 1, nuit: 1 }, comptoir: { lieu: 'comptoir' }, taniere: { lieu: 'taniere' }, cite: { lieu: 'rue' }, route: { zone: 'carriere' }, galeries: { zone: 'galeries' }, ruines: { zone: 'ruines' }, forteresse: { zone: 'forteresse' }, nid: { zone: 'nid' }, bois: { zone: 'bois' }, noir: { noir: 1 } };
+  const FONDS = { forge: { at: 1 }, 'forge-nuit': { at: 1, nuit: 1 }, comptoir: { lieu: 'comptoir' }, taniere: { lieu: 'taniere' }, cite: { lieu: 'rue' }, route: { zone: 'carriere' }, galeries: { zone: 'galeries' }, ruines: { zone: 'ruines' }, forteresse: { zone: 'forteresse' }, nid: { zone: 'nid' }, bois: { zone: 'bois' }, salle: { salle: 1 }, noir: { noir: 1 } };
   /* mises en scène. entre / sort : ligne où quelqu'un arrive, repart ; sans : voix qu'on ne voit pas ; bete : un monstre au fond */
   const GELE = { hat: 0, gal: 0, ban: 0, app: 0, four: 0, gel: 2 }, MISE = {
     intro: { c: GELE, heure: 'jour', feu: .05, assis: { gaspard: 7 }, scelles: 'tous' }, saisie: { heure: 'jour', c: Object.assign({}, GELE, { gel: 1 }), feu: .3, scelles: 'tous', sort: { gaspard: 7 }, dague: 5 }, 'scelle-etabli': { bris: 'etabli' }, 'scelle-comptoir': { entre: { maera: 1 }, sort: { gaspard: 2 } }, 'scelle-atelier': { entre: { suie: 1 }, sort: { suie: 7 }, bris: 'atelier', chute: 'suie' }, dette: { papier: 4 },
@@ -26,7 +26,7 @@
     entrer() { this.gens = {}; this.id = null; this.n = -1; this.lt = 0; this.fond = FONDS[this.params.fond] || FONDS.noir; this.file = []; this.blanc = 0; this.reveil = 0; this.sys = 0; this.niveau = 0; this.o = { lights: [{ x: 0, y: 0, z: 20, r: 60, c: [255, 180, 110], i: .5, gain: .3 }], amb: 0, rim: [255, 200, 150], rimK: .4 }; this.debut(); this.taille(); }
     get r() { return this.p.recit || {}; }
     taille() {
-      const f = this.fond, { W, H } = this; if (this.at) { this.at.cadre(this.M && this.M.eveil ? 98 : 122); } if (f.lieu) { RIG.LIEUX = RIG.LIEUX || {}; const L = RIG.LIEUX; if (!L[f.lieu]) { L[f.lieu] = {}; RIG.ask('lieu', [f.lieu], (s) => { L[f.lieu].c = toCanvas(s); }); } this.lieu = L[f.lieu]; } if (f.zone) { const z = RIG.ZONES[f.zone] ? f.zone : 'bois', k = W + ',' + H; this.zk = k; RIG.monde(W, H, z, 'calme', (m) => { if (this.zk === k) { this.monde = m; this.o.rim = m.M.light; } }); }
+      const f = this.fond, { W, H } = this; if (this.at) { this.at.cadre(this.M && this.M.eveil ? 98 : 122); } if (f.lieu) { RIG.LIEUX = RIG.LIEUX || {}; const L = RIG.LIEUX; if (!L[f.lieu]) { L[f.lieu] = {}; RIG.ask('lieu', [f.lieu], (s) => { L[f.lieu].c = toCanvas(s); }); } this.lieu = L[f.lieu]; } if (f.salle && !this.lieu) { this.lieu = {}; RIG.fondSalle(this.s, RIG.Atelier.heure(this.p), (c, e) => { this.lieu.c = c; this.lieu.e = e; }); } if (f.zone) { const z = RIG.ZONES[f.zone] ? f.zone : 'bois', k = W + ',' + H; this.zk = k; RIG.monde(W, H, z, 'calme', (m) => { if (this.zk === k) { this.monde = m; this.o.rim = m.M.light; } }); }
       this.haute();
       this.vig = toCanvas(RIG.DECOR.vignette(W, H, '#05030c', .8)); for (const id in this.gens) { const q = this.gens[id]; this.place(q); q.y = q.y0; if (!q.part) q.x = q.va; }
     }
@@ -36,7 +36,7 @@
       if (CIMES.has(n)) { this.cime = CIMES.get(n); return; } this.kc = n; RIG.ask('cime', k, (s) => { const c = toCanvas(s); CIMES.set(n, c); if (CIMES.size > 4) CIMES.delete(CIMES.keys().next().value); if (this.kc === n) this.cime = c; });
     }
     get pret() { return this.fond.noir || ((this.cime || !this.kc) && (this.at ? this.at.pret : this.lieu ? !!this.lieu.c : !!this.monde)); }
-    get ox() { return this.at ? this.at.ox : Math.round((this.W - R.W) / 2); }
+    get ox() { if (this.fond.salle) { const S = RIG.SALLE; return Math.round(clamp(this.W / 2 - S.NOIRE.x + 14, this.W - S.W, 0)); } return this.at ? this.at.ox : Math.round((this.W - R.W) / 2); }
     get oy() { return this.at ? this.at.oy : this.H - R.H; }
     get sol() { return this.oy + R.GY; }
 
@@ -60,7 +60,7 @@
         if (M.eveil) { if (q.id === 'ilan') { x = X(NOIRE.x + 33); y = sol + 6; f = true; } else if (q.id === 'orvane') { x = X(NOIRE.x - 18); y = sol; } else { x = X(168); y = sol + 6; f = true; } }
         else if (q.id === 'ilan') { x = X(M.oeuvre ? 122 : n ? 132 : 120); y = sol + 2; f = true; if (M.frappe != null && this.n >= M.frappe) { x = X(R.HERO_X); y = sol; f = false; } } else if (q.id === 'orvane') { x = X(NOIRE.x - (M.oeuvre ? 24 : 8)); y = sol + 1; } else if (q.id === 'gaspard') { const as = M.assis && this.n >= M.assis.gaspard; x = X(M.oeuvre ? 166 : as ? NOIRE.x - 1 : 58); y = sol + (M.oeuvre || !as ? 7 : 11); f = !!M.oeuvre; } else { x = X(q.id === 'suie' ? (M.frappe ? 192 : 172) : [62, 172, 194][A.filter((g) => g !== 'gaspard' && g !== 'suie').indexOf(q.id) + (A.includes('gaspard') || this.qui.includes('orvane') ? 1 : 0)] || 194); y = sol + 7; f = x > X(130); }
       } else if (this.fond.lieu === 'comptoir') { if (q.id === 'ilan') { x = X(168); f = true; } else { x = X([90, 62, 206][Math.max(0, i)] || 90); y = sol + (i & 1 ? 5 : 2); f = i === 2; } }
-      else { const b = !!M.bete, L = n > 2 ? [.47, .67, .87] : n > 1 ? [.6, .82] : [.66]; if (q.id === 'ilan') x = W * (n > 2 ? .22 : b ? .32 : n ? .34 : .4); else if (q.id === 'orvane') { x = W * (n || b ? .12 : M.oeuvre ? .8 : .7); f = !(n || b); } else { x = W * (L[i] || .8); y += (i & 1) * 4; f = true; } if (M.noire && q.id === 'ilan') x = X(NOIRE.x + 14); }
+      else { const b = !!M.bete || !!this.fond.salle, L = n > 2 ? [.47, .67, .87] : n > 1 ? [.6, .82] : [.66]; if (q.id === 'ilan') x = W * (n > 2 ? .22 : b ? .32 : n ? .34 : .4); else if (q.id === 'orvane') { x = W * (n || b ? .12 : M.oeuvre ? .8 : .7); f = !(n || b); } else { x = W * (L[i] || .8); y += (i & 1) * 4 + (this.fond.salle ? 9 : 0); f = true; } if (M.noire && q.id === 'ilan') x = X(NOIRE.x + 14); }
       q.va = Math.round(x); q.y0 = Math.round(y); q.f0 = f; return q;
     }
     ajoute(id, tout) {
@@ -114,7 +114,7 @@
     }
     get lieuOeuvre() { return this.at ? [NOIRE.x + this.ox, NOIRE.top + 6 + this.oy] : [this.W * (this.fond.zone === 'nid' ? .56 : .58), this.sol - 2]; }
 
-    avancer(dt) {
+    avancer(dt) { if (this.fond.salle && this.lieu.e != null) { const F = RIG.SALLE.FEU; if (Math.random() < dt * 60) this.fx.flamme(F.x + rnd(-16, 16) + this.ox, F.y + 14 - rnd(5) + this.oy, { big: 1 }); }
       const r = this.r; if (r.id !== this.id) this.debut(); else if ((r.ligne || 0) !== this.n) this.ligne(r.ligne || 0); this.lt += dt; if (r.coup > (this.frappes || 0)) this.cogne(r.coup); this.frappes = r.coup || 0; while (this.file.length && this.file[0][0] <= this.lt) this.file.shift()[1]();
       const a = this.at, M = this.M, t = this.t; if (M.eveil && this.pret) { const u = this.lampe || 0; this.lampe = u + dt; if (!this.n && u < 2.05 && this.lampe >= 2.05) this.fx.dust(LAMPE.x + this.ox, LAMPE.y + 1 + this.oy, 5, ['#54546c', '#2a2a3e'], { w: 2, s: .4, r: .8 }); } if (a) { a.avancer(dt); if (M.eveil) { const f = this.n > 11 ? 1 : 0; a.feu += (f - a.feu) * Math.min(1, dt * 1.4); if (this.n < 12) a.noir = this.niveau; } } this.blanc = Math.max(0, this.blanc - dt * .5); this.sys = Math.max(0, this.sys - (this.parle === 'systeme' ? 0 : dt * 2));
       if (M.eveil) this.reveil = clamp(this.reveil + (this.n > 2 ? dt * .9 : -dt * 3), 0, 1); if (this.parle === 'systeme' && Math.random() < dt * 14) this.fx.add({ k: 'ember', x: rnd(this.W), y: rnd(this.H * .5), vx: 0, vy: rnd(4, 14), life: rnd(.5, 1.2), s: rnd(TAU), cols: ['#ffffff', '#bfeaff', '#4fb4ff', '#123a7a'] });
@@ -131,12 +131,13 @@
     dessiner() {
       const st = this.st, { ctx, W, H, px } = st, dx = this.dx, dy = this.dy, a = this.at, M = this.M, t = this.t, ox = this.ox + dx, oy = this.oy + dy, sol = this.sol, G = this.gens; let O = this.o;
       if (a) { O = a.o; a.eclairage(dx, dy); if (M.eveil && this.n < 12) { a.L[2].i = .2 + this.niveau * .16 + a.flash * .8 + this.reveil * .5; a.L[1].i = 0; } a.ciel(dx, dy); if (M.eveil && this.n < 12) { ctx.globalAlpha = .84 - this.niveau * .1; ctx.fillStyle = '#04030a'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; O.amb = -.58 + this.niveau * .07 + Math.min(.4, a.flash * .3); } st.clear(); this.pose(px, objet('porte', 18), R.PORTE.x0 + ox, R.PORTE.y1 + oy, O); st.flush(); a.murs(dx, dy); this.toit(ctx, ox, oy); if (a.noir < 0) a.rais(dx, dy); }
-      else if (this.lieu) { ctx.drawImage(this.lieu.c, ox, oy - R.UP); this.toit(ctx, ox, oy); } else if (this.monde) this.monde.fond(st, 0, t, dy); else { ctx.fillStyle = '#05040b'; ctx.fillRect(0, 0, W, H); }
+      else if (this.fond.salle) { ctx.fillStyle = '#07050e'; ctx.fillRect(0, 0, W, H); ctx.drawImage(this.lieu.c, ox, oy - RIG.SALLE.UP); } else if (this.lieu) { ctx.drawImage(this.lieu.c, ox, oy - R.UP); this.toit(ctx, ox, oy); } else if (this.monde) this.monde.fond(st, 0, t, dy); else { ctx.fillStyle = '#05040b'; ctx.fillRect(0, 0, W, H); }
       if (M.eteint) { ctx.globalAlpha = clamp(.12 + this.n * .03, 0, .42); ctx.fillStyle = '#080418'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; } if (M.sombre) { ctx.globalAlpha = M.sombre; ctx.fillStyle = '#080418'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
       if (M.bete) this.monstre(px, st, O, dx, dy); if (M.tresor) this.tresor(ctx, st, ox, oy);
       // objets du lieu, puis les gens, du fond vers le devant
       const L = this.ordre || (this.ordre = []); L.length = 0; for (const id in G) L.push(G[id]); L.sort((p, q) => p.y - q.y); for (const q of L) if (q.id !== 'orvane') this.piedA(ctx, q.x + dx, q.y0 + dy, q.kind === 'humain' ? 34 : clamp(Math.round(RIG.large(q)), 18, 80));
       st.clear(); if (a) { a.flammes(px, dx, dy); if (M.scelles) { this.pose(px, objet('sceau', 13, 14), 83 + ox, 80 + oy, O); this.pose(px, objet('sceau', 13, 10), 146 + ox, 85 + oy, O); this.pose(px, objet('sceau', 7, 13), 106 + ox, 70 + oy, O); } if (a.lame) a.metal(px, dx, dy); if (M.eveil && this.n > 11) this.pose(px, objet('lingot'), 176 + ox, 120 + oy, O); }
+      if (this.fond.salle) { const S = RIG.SALLE, e = RIG.enclumeSalle(this.lieu.e || 0); if (e) this.pose(px, e, S.NOIRE.x + ox, S.NOIRE.y + oy, O); }
       if (M.noire) this.pose(px, objet('noire', 0), NOIRE.x + 46 + ox, NOIRE.y + oy, O); if (M.chapeaux) for (let i = 0; i < 3; i++) this.pose(px, objet('chapeau'), W * .56 + i * 17 + dx, sol + 3 + dy, O);
       const noire = a && (M.eveil || G.orvane || M.oeuvre), dessus = () => { if (noire) this.pose(px, objet('noire', M.eveil ? (this.niveau > 4 ? 1 : 0) : 1), NOIRE.x + ox, NOIRE.y + oy, O); else if (a && !(G.gaspard && G.gaspard.assis)) this.pose(px, objet('caisse'), NOIRE.x + ox, NOIRE.y + oy, O); };
       if (a) { if (M.eveil && !this.reveil && this.niveau > 0) { dessus(); Atelier.felure(px, W, H, NOIRE.x + ox, NOIRE.y + oy, this.niveau * 20, 0); } else if (M.eveil) dessus(); }

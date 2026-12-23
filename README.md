@@ -1,6 +1,6 @@
 # L'Héritier de l'Enclume
 
-Un jeu de forge et d'aventure en pixel art, en français, pour téléphone et ordinateur.
+Un jeu de forge et d'aventure en pixel art, en français, pour ordinateur d'abord ; il marche aussi sur téléphone.
 Ilan hérite d'une forge en ruine, d'une dette et d'une malchance officielle. Il forge, son équipement se bat pour lui, et un jour le Système finit par se tromper de personne.
 
 Univers, personnages, textes, dessins et musiques originaux, dans l'esprit des manhwas de forgeron légendaire.
@@ -11,12 +11,15 @@ Ouvrir `index.html` dans un navigateur. Aucune installation, aucune connexion n�
 Publié sur une adresse `https`, le jeu s'installe sur l'écran d'accueil et marche hors ligne.
 La partie est gardée dans le navigateur ; un code de sauvegarde (Réglages) permet de la déplacer. Une partie commencée dans la première version du jeu se convertit toute seule.
 
+Au clavier : 1 à 6 pour changer de lieu, ← → pour les sections, Espace pour frapper, parer ou appuyer sur le bouton principal, T pour la technique, Échap pour fermer.
+
 ## Ce qu'on y fait
 
 - **Forger** : frapper le métal en rythme, puis choisir : tremper la pièce, ou tenter un coup de plus vers la qualité supérieure, de Normal à Mythique. La chance est toujours écrite. Une pièce ne casse jamais.
 - **Se battre** : Ilan avance seul, avec ce qu'il porte vraiment sur lui. On l'aide d'une étincelle, on lâche sa technique. Six boss, chacun avec ses charges à parer et sa garde à briser, puis un puits sans fond.
 - **Équiper** : 7 sortes de pièces, 10 métaux, 20 runes, 12 dons, renforts jusqu'à +10, un livre à compléter.
-- **Vivre** : une dette à rembourser, six clients qui deviennent des compagnons, des expéditions, des apprentis, un classement de rivaux à remonter, des visiteurs à la porte.
+- **Mener une guilde** : 414 personnages à recruter, rarement humains, dont 148 qui ne viennent que si l'on remplit leur condition. On les équipe avec ce qu'on forge, on les envoie en expédition, on lit leurs rapports, on assiège des forteresses et on affronte un Titan par semaine.
+- **Vivre** : une dette à rembourser, six clients qui deviennent des compagnons, des apprentis, un classement de rivaux à remonter, des visiteurs à la porte.
 - **Recommencer** : rendre au feu sa plus belle pièce pour nourrir l'Œuvre, et repartir plus fort.
 
 ## Les dossiers

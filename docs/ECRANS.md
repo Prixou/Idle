@@ -2,6 +2,21 @@
 
 Ce document décrit ce que le joueur voit et fait. Les noms de fonctions sont ceux de `docs/CONTRATS.md`. Le style vient du kit d'interface (`src/ui/kit.js`, `styles/kit.css`).
 
+## 0. D'abord l'ordinateur
+
+Le jeu se joue d'abord sur **PC** ; le téléphone garde la mise en page en colonne décrite plus bas.
+
+Grand écran = au moins 900 × 480 (`UI.large()`, classe `j-large` sur `.j-app`, styles à la fin de `styles/jeu.css`) :
+
+- barre du haut sur toute la largeur ; les **lieux** en colonne à gauche (104 px, numérotés 1 à 6) ; la **scène** au milieu, sur toute la hauteur ; à droite une **colonne** (`--col`, 420 à 620 px) avec sections, panneau et quai ;
+- un pixel de scène vaut 2 px sur téléphone et plus sur grand écran (`Stage.mesure`, `st.u`) : la scène montre toujours 150 à 240 pixels de large. Tout calcul de position passe par `UI.vue.st.u` et la largeur de `.k-scene`, jamais par « × 2 » ni par la largeur de l'app ;
+- modes : commandes dans la colonne, scène sur tout le reste ; un mode sans commandes (`j-plein`) prend tout l'écran ; un récit met les paroles sous l'image ;
+- une feuille s'ouvre sur la colonne de droite, une fenêtre au milieu.
+
+**Clavier** : 1 à 6 les lieux, ← → les sections, Espace le bouton chaud (et la frappe, la parade), T la technique en combat, Échap ferme la feuille. **Souris** : un bouton sans texte dit son nom au survol, et les consignes parlent de clic et d'Espace (`parler` dans `src/ui/outils.js`).
+
+Vérifier chaque écran en 1366×700, 1920×950 et 390×664 (`tests/test-page.js` le fait).
+
 ## 1. La coque
 
 ```

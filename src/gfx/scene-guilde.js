@@ -77,6 +77,15 @@
     }
   }
 
+  /* la Salle en fond de scène, pour les récits : le mur à mi-feu, et ce qui se voit dehors. cb(image, étape) quand c'est peint */
+  const FOND = new Map();
+  RIG.fondSalle = (s, heure, cb) => {
+    const f = fondee(s), e = f ? etape(s) : 0, c = f ? { e, t: titans(s), r: ratelier(s) } : { e: 0, n: 1 }, k = S.cle(c) + heure, deja = FOND.get(k); objet('enclume', e); if (deja) return cb(deja, e); let mur = null, ciel = null;
+    const fini = () => { if (!mur || !ciel) return; const x = root.document.createElement('canvas'); x.width = mur.width; x.height = mur.height; const g = x.getContext('2d'); g.drawImage(ciel, 0, 0); g.drawImage(mur, 0, 0); if (FOND.size > 1) FOND.clear(); FOND.set(k, x); cb(x, e); };
+    RIG.ask('lieu-salle', [c, heure, f ? 2 : 0], (x) => { mur = toCanvas(x); fini(); }, { front: true }); RIG.ask('lieu-dehors', [heure], (x) => { ciel = toCanvas(x); fini(); }, { front: true });
+  };
+  RIG.enclumeSalle = (e) => objet('enclume', e);
+
   SCENES.guilde = class extends Scene {
     entrer() {
       const s = this.s; this.gens = []; this.cand = null; this.cand2 = null; this.ilan = null; this.porte = 0; this.fl = .5; this.feu = .8; this.flash = 0; this.tinte = -1; this.neuf = 0; this.lu = { a: 0, v: 0 }; this.chaise = 0; this.vent = 0; this.poule = { x: 150, y: 141, t: 3, etat: 'la', flip: false }; this.souris = { t: rnd(6, 14), x: 0, u: 0 }; this.goutte = 0; this.rond = 0; this.mue = null; this.pas = 0; this.halte = rnd(7, 11); this.escale = 0; this.arrivee = 0; this.fete = 0; this.motes = Array.from({ length: 22 }, () => ({ u: rnd(), v: rnd(), s: rnd(99) })); this.ordre = []; this.rep = {}; this.toucheT = 0;
