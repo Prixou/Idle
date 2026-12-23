@@ -90,7 +90,7 @@
     get metal() { return Math.max(0, this.heros.tenue.arme); }
     get cols() { return TRAIL[this.metal]; }
     get now() { return root.Jeu.combat.instant(this.s); }
-    get HX() { return this.c && this.c.mode === 'duel' ? Math.round(this.W * .27) : Math.round(this.big ? clamp((this.recul || 0) + 6, this.W * .19, this.W * .23) : clamp((this.recul || 0) + 14, this.W * .235 + this.amis.length * 6, this.W * .36)); }
+    get HX() { return this.c && this.c.mode === 'duel' ? Math.round(this.W * .27) : Math.round(this.big ? clamp((this.recul || 0) + 6, this.W * .19, this.W * .23) : clamp((this.recul || 0) + 16, this.W * .235 + this.amis.length * 6, this.W * .42)); }
     genre(k, boss) { return ACTORS[k] ? k : boss ? 'balafre' : 'loup'; } // un monstre pas encore dessiné est remplacé
 
     /* ---------- le lieu ---------- */
@@ -120,7 +120,7 @@
     placeAmi(i) { return this.HX - (this.rangs[i] || 0); }
     /* derrière Ilan, l'un après l'autre : le plus petit devant, tout près de lui, le plus gros au fond ; un corps large prend sa place */
     ranger() {
-      const large = (a) => Math.max(13, a.f.shadow[0] * a.k * .42), l = this.amis.map((a, i) => ({ a, v: large(a), i })).sort((p, q) => (Math.abs(p.v - q.v) > 2 ? p.v - q.v : p.i - q.i)), n = l.length > 2 ? .6 : .68; let d = 6;
+      const large = (a) => Math.max(13, a.f.shadow[0] * a.k * .42), l = this.amis.map((a, i) => ({ a, v: large(a), i })).sort((p, q) => (Math.abs(p.v - q.v) > 2 ? p.v - q.v : p.i - q.i)), n = l.length > 2 ? .72 : .86; let d = 7;
       l.forEach((e, i) => { d += i ? (l[i - 1].v + e.v) * n : e.v; this.rangs[i] = d * (this.big ? .82 : 1); e.a.i = i; e.a.fond = [0, 5, 9][i]; e.a.y = this.GY - e.a.fond; }); this.recul = l.length ? this.rangs[l.length - 1] : 0; this.amis = l.map((e) => e.a).reverse(); // du fond vers l'avant : l'ordre du dessin
     }
     /* ceux qui se battent avec Ilan, chacun avec son corps à lui ; en cours de combat, un nouveau venu arrive en courant, celui qui part laisse un nuage */
@@ -135,7 +135,7 @@
       for (const a of this.ennemis) if (!a.hidden && a.mortT >= 0) this.morts.push(a); this.cE = c.e; if (this.big) { this.boss.m = c.e[0]; this.boss.i = 0; return; }
       const n = c.e.length; this.ennemis = c.e.map((m, i) => { const g = this.genre(m.k), a = new Combattant(g, this.W + 40 + i * 34, this.GY, m.elite ? { k: 1.25 } : null); a.m = m; a.i = i; a.fond = n > 1 && i % 2 ? 5 : 0; a.y -= a.fond; a.vu = a.retard = m.pv / m.max; a.sort = c.phase === 'marche' && !m.elite && (i + c.vague) % 2 === 1 && a.a('apparait'); if (a.sort) { a.hidden = true; a.prepare(['apparait']); } else if (c.phase === 'marche') a.play('course'); else { a.x = this.poste(i, n, a); a.play('repos'); } a.t = rnd(.9); a.prepare(['course', 'repos', 'attaque', 'touche', 'mort']); return a; });
     }
-    poste(r, n, a) { const W = this.W, x = n === 1 ? .735 : n === 2 ? [.655, .88][r] : [.62, .79, .955][Math.min(2, r)]; return Math.max(Math.round(W * x), this.HX + 34 + a.f.front * a.k) + (a.m.elite ? 6 : 0); }
+    poste(r, n, a) { const W = this.W, x = n === 1 ? .735 : n === 2 ? [.655, .88][r] : [.62, .79, .955][Math.min(2, r)]; return Math.max(Math.round(W * x), this.HX + 38 + a.f.front * a.k) + (a.m.elite ? 6 : 0); }
     get duree() { return this.c.t - Math.max(0, this.now - this.c.horloge); } // ce qui reste de la phase, au plus fin
 
     /* ---------- le temps ---------- */

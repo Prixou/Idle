@@ -60,7 +60,7 @@
       { x: 213, y: 121, f: 0, g: 'joute' }, { x: 299, y: 137, f: 0, g: 'cause', duo: 9 }, { x: 325, y: 136, f: 1, g: 'cause', duo: 8 }, { x: 250, y: 137, f: 0, g: 'porte' }, { x: 98, y: 119, f: 0, g: 'fenetre' },
     ];
   }
-  const MANNEQUIN = { x: 240, y: 121 }, ORDRE = [5, 7, 2, 4, 3, 10, 8, 9, 6, 11], PORTES = [18, 13, 8, 3];
+  const MANNEQUIN = { x: 240, y: 121 }, ORDRE = [5, 7, 2, 10, 8, 11, 4, 3, 9, 6], PORTES = [18, 13, 8, 3];
 
   /* ---------- quelqu'un ---------- */
   class Gens {
@@ -111,7 +111,7 @@
     enRoute() { const v = new Set(), g = G(this.s); for (const x of (g && g.encours) || RIEN) for (const id of x.qui || RIEN) v.add(id); return v; }
     peupler() {
       const s = this.s, g = G(s); if (!this.fondee) { const I = (this.ilan = new Acteur('humain', NOIRE.x - 45, 138, Object.assign(RIG.tenueIlan(s), { arme: -1, casque: -1 }))); I.prepare(['repos', 'reflechit', 'regard']); return; }
-      const M = g.membres, route = this.enRoute(), l = Object.keys(M).filter((id) => connu(id) && !route.has(id)); this.nb = Object.keys(M).length; const choisi = this.choisi(), pris = [], met = (id) => { if (id && l.includes(id) && !pris.includes(id) && pris.length < 7) pris.push(id); };
+      const M = g.membres, route = this.enRoute(), l = Object.keys(M).filter((id) => connu(id) && !route.has(id)); this.nb = Object.keys(M).length; const choisi = this.choisi(), pris = [], met = (id) => { if (id && l.includes(id) && !pris.includes(id) && pris.length < 5) pris.push(id); };
       met(choisi); l.filter((id) => M[id].rep > 0).slice(0, 2).forEach(met); l.slice().sort((a, b) => M[b].d - M[a].d).slice(0, 2).forEach(met); (s.equipe || RIEN).forEach(met); const d = new Date(), h = d.getDate() * 24 + d.getHours() + (this.params.graine || 0); l.map((id, i) => [hash2(i * 7 + 3, h) + (fiche(id).r || 0) * .1, id]).sort((a, b) => b[0] - a[0]).forEach((x) => met(x[1])); // les plus rares se montrent un peu plus
       const libres = ORDRE.slice(); let lit = 0; for (const id of pris) { const m = new Gens(this, id, 0, 0), dort = M[id].rep > 0 && lit < 2; let k = dort ? lit++ : -1; if (k < 0) k = libres.shift(); const P = this.places[k]; m.a.x = P.x; m.a.y = P.y; this.pose(m, k); m.t = rnd(.5, 5); this.gens.push(m); } this.candidat(true);
     }

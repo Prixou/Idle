@@ -21,11 +21,11 @@ RIGMOD(function (root) {
   /* ================= MONSIEUR TOULEMONDE : trois souris dans un manteau =================
      Trois étages qui oscillent chacun à son heure ; celui du bas regarde de l'autre côté. A : le manteau ; B, C, D : les pelages, de haut en bas.
      À l'effort, le manteau s'ouvre et l'on voit tout. La nuit, celle du bas monte la garde. */
-  const REGARD = { open: ['wk', 'kk'], blink: ['..', 'kk'], closed: ['..', 'kk'], happy: ['.k.', 'k.k'], angry: ['kk', 'wk'], hurt: ['k.', '.k', 'k.'], wide: ['ww', 'wk', 'kk'], sad: ['.k', 'wk'] };
+  const REGARD = { open: ['kk', 'rk'], blink: ['..', 'kk'], closed: ['..', 'kk'], happy: ['kk', 'kr'], angry: ['kk', 'rr'], hurt: ['k.', '.k', 'k.'], wide: ['kk', 'rr', 'kk'], sad: ['.k', 'rk'] }, BRAISE = Object.assign({}, RC.ENCRE, { r: ['hot', .78, { emit: 1 }] });
   /* un museau de souris dans une ouverture : x, y au centre, s : le côté où elle regarde */
   function minois(P, x, y, r, m, s, etat, parle) {
     bo(P, x - s * r * .8, y - r * 1.02, r * .6, r * .64, m, { bias: -.14 }); P.begin(1).ball(x, y, r, r * .92).limb(x + s * r * .4, y + r * .34, r * .56, x + s * r * 1.3, y + r * .5, r * .28).commit(m, { shadow: [0, 1, .2] }); bo(P, x - s * r * .06, y - r * 1.04, r * .62, r * .66, m, {}); bo(P, x - s * r * .06, y - r * .98, r * .3, r * .36, 'scar', { edge: 0 });
-    RC.poser(P, REGARD[etat] || REGARD.open, x + (s > 0 ? r * .16 : -r * .16 - 2), y - r * .36); P.dot(x + s * r * 1.5, y + r * .4, 'scar', .5); P.dot(x + s * r * 1.5 - s, y + r * .4, 'scar', .3); if (parle) RC.poser(P, ['mm'], x + s * r * .62 - 1, y + r * .84);
+    RC.poser(P, REGARD[etat] || REGARD.open, x + (s > 0 ? r * .16 : -r * .16 - 2), y - r * .36, BRAISE); P.dot(x + s * r * 1.5, y + r * .4, 'scar', .5); P.dot(x + s * r * 1.5 - s, y + r * .4, 'scar', .3); if (parle) RC.poser(P, ['mm'], x + s * r * .62 - 1, y + r * .84);
   }
   RC.espece('trois-souris', {
     pen: [180, 156, 76, 132], allure: 'pas', haut: 7, fight: { front: 11, hit: [2, 28], reach: 26, shadow: [28, 6, 0], chips: ['#eedcaa', '#82604a'] },
@@ -202,8 +202,8 @@ RIGMOD(function (root) {
      Une fenêtre du Système qui a pris des jambes pour comprendre les gens. Son visage est fait de carrés, posés un peu trop bien. Quand elle réfléchit,
      une barre se remplit ; quand elle parle, du texte défile ; quand on la frappe, des copies s'ouvrent derrière. A : le cadre ; C : les bottes ; D : le pansement ; G : la lumière. */
   const VISAGES = { // œil gauche, œil droit, bouche ; une lettre = un carré de deux pixels
-    open: [['##', '##'], ['##', '##'], ['#...#', '.###.']], blink: [['##'], ['##'], ['#...#', '.###.']], happy: [['.#.', '#.#'], ['.#.', '#.#'], ['#####', '#...#', '.###.']], angry: [['#..', '###', '.##'], ['..#', '###', '##.'], ['.###.', '#...#']],
-    hurt: [['#.', '.#', '#.'], ['.#', '#.', '.#'], ['#.#.#', '.#.#.']], wide: [['###', '#.#', '###'], ['###', '#.#', '###'], ['##', '##']], sad: [['..#', '##.', '##.'], ['#..', '.##', '.##'], ['.###.', '#...#']], closed: [['###'], ['###'], ['##']],
+    open: [['#..', '###'], ['..#', '###'], ['.####.']], blink: [['###'], ['###'], ['.####.']], happy: [['###', '.##'], ['###', '##.'], ['#....#', '######', '.#.#.#']], angry: [['#..', '###', '.##'], ['..#', '###', '##.'], ['.###.', '#...#']],
+    hurt: [['#.', '.#', '#.'], ['.#', '#.', '.#'], ['#.#.#', '.#.#.']], wide: [['###', '#.#', '###'], ['###', '#.#', '###'], ['####', '#..#', '####']], sad: [['..#', '##.', '##.'], ['#..', '.##', '.##'], ['.###.', '#...#']], closed: [['###'], ['###'], ['##']],
   };
   RC.espece('fenetre', {
     pen: [186, 150, 78, 126], allure: 'pas', haut: 8, fight: { front: 14, hit: [2, 26], reach: 26, shadow: [34, 6, 0], chips: ['#88dcff', '#2c70ec'] },
@@ -250,7 +250,7 @@ RIGMOD(function (root) {
   /* ================= SA VACANCE, LE TRÔNE =================
      De la pierre, du velours, personne dessus. Les boutons du capiton sont ses yeux, le coussin sa mâchoire, et ses accoudoirs finissent en pattes de lion :
      l'une tient l'arme, l'autre tapote le coussin. Un casque forgé s'assoit à la place du roi. A : le velours ; B : la pierre ; C : la dorure ; D : la doublure. */
-  const CLOUS = { open: ['.ooo.', 'okkwo', 'okkko', 'okkko', '.ooo.'], blink: ['.....', 'aaaaa', 'aaaaa', 'kkkkk', '.....'], closed: ['.....', 'aaaaa', 'aaaaa', 'k...k', '.kkk.'], happy: ['.....', '.kkk.', 'kaaak', 'aaaaa', '.....'], angry: ['.....', 'ooooo', 'okkwo', 'okkko', '.ooo.'], hurt: ['kk...', '.kkk.', '...kk', '.kkk.', 'kk...'], wide: ['ooooo', 'okkwo', 'okkko', 'okkko', 'ooooo'], sad: ['.....', '.ooo.', 'okkwo', 'okkko', 'aaaaa'] };
+  const CLOUS = { open: ['.....', 'ooooo', 'okkko', 'okwko', '.ooo.'], blink: ['.....', 'aaaaa', 'aaaaa', 'kkkkk', '.....'], closed: ['.....', 'aaaaa', 'aaaaa', 'k...k', '.kkk.'], happy: ['.....', '.kkk.', 'kaaak', 'aaaaa', '.....'], angry: ['.....', 'ooooo', 'okwwo', 'okkko', '.ooo.'], hurt: ['kk...', '.kkk.', '...kk', '.kkk.', 'kk...'], wide: ['ooooo', 'okkko', 'okwko', 'okkko', 'ooooo'], sad: ['.....', '.ooo.', 'okkko', 'okwko', 'aaaaa'] };
   RC.espece('trone', {
     pen: [204, 176, 90, 150], allure: 'pas', haut: 6, fight: { front: 18, hit: [2, 30], reach: 26, shadow: [44, 8, 0], chips: ['#c22a28', '#e0a22e'] },
     clips: {
@@ -273,7 +273,7 @@ RIGMOD(function (root) {
       // une couronne sculptée tout en haut, avec un creux à la place du joyau
       P.begin().poly([[-6, -36], [-7.4, -43.6], [-3.4, -40.4], [0, -46], [3.4, -40.4], [7.4, -43.6], [6, -36], [0, -38.6]], { bevel: 1.6, curve: .4 }).commit('Cm', { shadow: [0, 1, .24] }); bo(P, 0, -40.4, 1.7, 1.9, 'ink', { edge: 1 }); for (const [x, y] of [[-7.4, -44], [0, -46.6], [7.4, -44]]) bo(P, x, y, 1.3, 1.3, 'Cm', { edge: 1, bias: .14 }); for (const x of [-16, 16]) { bo(P, x, -33.4, 3, 3, 'Cm', { shadow: [0, 1, .2] }); P.dot(x - .8, -34.4, 'Cm', 1); }
       // le visage : deux clous de capiton, deux sourcils dorés
-      const f = p.oeil, cl = CLOUS[f] || CLOUS.open, M = { o: ['Cm', .84], k: ['ink', .1], w: ['eyewhite', .95], a: ['A', .62] }, rg = p.invite > .3 ? 1 : 0; for (const [x, i] of [[-5.6, 0], [6, 1]]) { RC.poser(P, i && (f === 'hurt') ? cl.map((r) => r.split('').reverse().join('')) : cl, x - 2.5 + rg * .4, -22.6 + rg * 1.4, M); }
+      const f = p.oeil, cl = CLOUS[f] || CLOUS.open, M = { o: ['Cm', .7], k: ['ink', .1], w: ['hot', .85, { emit: 1 }], a: ['A', .5] }, rg = p.invite > .3 ? 1 : 0; for (const [x, i] of [[-5.6, 0], [6, 1]]) { RC.poser(P, i && (f === 'hurt') ? cl.map((r) => r.split('').reverse().join('')) : cl, x - 2.5 + rg * .4, -22.6 + rg * 1.4, M); }
       const inc = { angry: .42, sad: -.42, hurt: .3, wide: -.1, happy: -.16 }[f] || 0, mont = { wide: -2.4, happy: -1.4, sad: -1, angry: 1.4 }[f] || 0; for (const s of [-1, 1]) RC.dans(P, xf(s * 5.8 + .2, -25 + mont, s * -(inc - .1)), () => { co(P, [[-s * 3, .9], [0, -1.7], [s * 3.4, -1], [s * 4.6, .6], [s * 2.6, .7], [0, .5]], 'Cm', 1, { shadow: [0, 1, .2], bias: .06 }); });
       RC.acc(P, g, p, 'visage', 0, -20, 0, 1.2); P.use(null);
       if (g.armure >= 0) { const m = RC.metal(g); P.use(dos); for (const s of [-1, 1]) { P.begin().poly(spline([[s * 11.6, -31], [s * 19, -33], [s * 20.4, -25], [s * 18, -14], [s * 13.6, -16], [s * 14.4, -25]], true, 3), { bevel: 2.4, curve: .5 }).commit(m, { shadow: [0, 1, .22], bias: s > 0 ? -.06 : 0 }); P.path([[s * 14, -28], [s * 17, -25], [s * 16, -17]], RC.rang(g) >= 3 ? GLOWS[g.armure] : m, RC.rang(g) >= 3 ? .55 : .12); } RC.ornement(P, g, -17, -31, -.6, 1.15); P.use(null); }
@@ -347,7 +347,7 @@ RIGMOD(function (root) {
      Un parchemin de deux mètres, sur de petites jambes. Ses bras sont des rubans, ses poings des sceaux de cire ; le troisième sceau lui sert de cœur. Quand elle a peur, elle se
      réenroule ; quand elle est contente, sa traîne se déroule comme une langue de fête. A : le papier ; D : son envers ; B : la cire ; C : les rubans. */
   const TACHES = { open: ['.kk..', 'kkkk.', 'kwkkk', 'kkkkk', '.kkk.', '..k..', '..k..'], blink: ['.....', '.....', '.....', 'kkkkk', '.....'], closed: ['.....', '.....', 'k...k', '.kkk.', '.....'], happy: ['.....', '.kkk.', 'kk.kk', 'k...k', '.....'], angry: ['kk...', '.kkk.', 'kwkkk', 'kkkkk', '.kkk.'], hurt: ['kk...', '..kk.', '...kk', '..kk.', 'kk...'], wide: ['.kkk.', 'kkkkk', 'kwwkk', 'kwwkk', 'kkkkk', '.kkk.'], sad: ['...kk', '.kkk.', 'kkkkk', 'kwkkk', '.kkk.', '..k..'] };
-  const PLUME = { '': ['k....k....', '.k..k.k..k', '..kk...kk.'], talk1: ['.k..k..k..', 'k.kk.kk.k.', '.........k'], talk2: ['..kkk.....', '.k...k..k.', '......kk..'], grin: ['k........k', '.kk....kk.', '...kkkk...'], sad: ['...kkk....', '.kk...kk..', 'k.......k.'], yell: ['..kkkk..', '.kkkkkk.', '.kkBBkk.', '..kkkk..'] };
+  const PLUME = { '': ['.kk.kkk...', 'k..k...kkk'], talk1: ['.k..k..k..', 'k.kk.kk.k.', '.........k'], talk2: ['..kkk.....', '.k...k..k.', '......kk..'], grin: ['k........k', 'kkkkkkkkkk', '.k.k.k.kk.'], sad: ['...kkk....', '.kk...kk..', 'k.......k.'], yell: ['..kkkk..', '.kkkkkk.', '.kkBBkk.', '..kkkk..'] };
   RC.espece('dette', {
     pen: [210, 158, 104, 134], allure: 'pas', haut: 8, fight: { front: 12, hit: [2, 26], reach: 26, shadow: [38, 6, -6], chips: ['#f2dfae', '#c22a28'] },
     clips: (() => { const G = RC.gestes('pas', { haut: 8 }), avec = (n, f) => Object.assign({}, G[n], { pose: (t, g) => Object.assign(G[n].pose(t, g), f(t)) }); return {
@@ -357,7 +357,7 @@ RIGMOD(function (root) {
       technique: avec('technique', (t) => ({ roule: K(t, [[0, 0], [.18, .3, 'o'], [.4, 1, 'o'], [.52, 1], [.6, -.24, 'i2'], [1, 0]]), fete: K(t, [[0, 0], [.52, 0], [.62, 1, 'o'], [1, 0]]) })),
     }; })(),
     dessin(P, p, g) {
-      const w = p.ph * TAU, dort = p.dort, encre = (r, x, y) => RC.poser(P, r, x - r[0].length / 2, y, { k: ['ink', .12], w: ['fang', .97], B: ['B', .6] });
+      const w = p.ph * TAU, dort = p.dort, encre = (r, x, y) => RC.poser(P, r, x - r[0].length / 2, y, { k: ['ink', .12], w: ['hot', .8, { emit: 1 }], B: ['B', .6] });
       const sceau = (x, y, r, b = 0, m = 'cercle') => { P.begin(.6).ball(x, y, r, r * .94).ball(x + r * .6, y + r * .5, r * .5, r * .5).ball(x - r * .7, y + r * .3, r * .46, r * .42).commit('B', { bias: b, shadow: [1, 1, .2] }); if (m === 'coeur') RC.poser(P, ['.hh.hh.', 'hlhhhhh', 'hhhhhhh', '.hhhhh.', '..hhh..', '...h...'], x - 3.5, y - 2.8, { h: ['B', .16], l: ['B', .95] }); else { P.path([[x - r * .5, y - r * .1], [x - r * .1, y - r * .5], [x + r * .4, y - r * .2]], 'B', .2 + b); P.path([[x - r * .4, y + r * .4], [x + r * .1, y + r * .5], [x + r * .5, y + r * .2]], 'B', .95 + b); } };
       const volute = (x, y, r, b = 0) => { P.begin().ball(x, y, r * .92, r).commit('D', { bias: .06 + b, shadow: [1, 1, .14] }); const l = []; for (let i = 0; i < 13; i++) { const a = i * .72 + .4, k = r * (.78 - i * .056); l.push([x + cos(a) * k * .92, y + sin(a) * k]); } P.path(l, 'D', .22 + b); };
       if (dort) { // roulée, ficelée, les souliers qui dépassent
@@ -489,8 +489,8 @@ RIGMOD(function (root) {
       // reflets mouillés, lumière qui a traversé
       if (!dort) P.begin().poly(spline([m(.9, .3), m(.92, .52), m(.72, .74), m(.7, .56), m(.78, .36)], true, 3), { bevel: 0 }).commit('gelee', { only: [id], bias: .62 }); P.begin().poly([m(-.84, .56), m(-.74, .76), m(-.52, .9), m(-.6, .76), m(-.72, .56)], { bevel: 0 }).commit('gelee', { only: [id], bias: .97 }); P.dot(...m(-.86, .46), 'gelee', .97); for (let i = 0; i < 3; i++) { const u = (p.ph + i * .37) % 1; P.stamp(i & 1 ? ['.a.', 'a.a', '.a.'] : ['a'], m(-.3 + i * .36, 0)[0], m(0, .1 + u * .6)[1], { a: ['gelee', .66] }, { on: true }); }
       // le regard, vexé de naissance ; deux dents, et elle en est fière
-      const f = p.oeil, ey = MOUES[f] || MOUES.open, M = { k: ['ink', .08], w: ['eyewhite', .95] }, inv = (r) => r.map((l) => l.split('').reverse().join('')), chute = p.chute || 0, vE = dort ? .5 : .58, e1 = m(dort ? .3 : .02, vE), e2 = m(dort ? .7 : .62, vE - .03), sym = f === 'angry' || f === 'hurt' || f === 'sad'; RC.poser(P, ey, e1[0] - 3.5, e1[1] - 3, M); RC.poser(P, sym ? inv(ey) : ey, e2[0] - 3.5, e2[1] - 3, M);
-      { const q = m(dort ? .5 : .34, dort ? .16 : .25), b = p.bouche; const R = b === 'yell' ? ['.kkkkkk.', 'kkwwkwwk', 'kmmmmmmk', 'kmmmmmmk', '.kttttk.', '..kkkk..'] : b === 'talk' ? ['kkkkkk', 'kwwkwk', '.kkkk.'] : b === 'grin' || f === 'happy' ? ['k......k', 'kkkkkkkk', '.wwk.ww.', '..kkkk..'] : f === 'sad' ? ['.kkkk.', 'k.ww.k'] : dort ? ['.kk.', 'k..k'] : ['.kkkkk.', 'k.wwkww', '..ww.ww']; RC.poser(P, R, q[0] - R[0].length / 2, q[1] - 1, Object.assign({ m: ['maw', .4], t: ['maw', .9] }, M)); }
+      const f = p.oeil, ey = MOUES[f] || MOUES.open, M = { k: ['ink', .08], w: ['eyewhite', .95] }, inv = (r) => r.map((l) => l.split('').reverse().join('')), chute = p.chute || 0, vE = dort ? .5 : .58, e1 = m(dort ? .3 : .02, vE), e2 = m(dort ? .7 : .62, vE - .03), sym = f === 'angry' || f === 'hurt' || f === 'sad'; if (/open|angry|sad|wide/.test(f || 'open')) RIG.oeilNoir(P, 'grand', (e1[0] + e2[0]) / 2 - 3.4, e1[1], { etat: f === 'open' ? '' : f, e: 7.4, c: ['hot', .8] }); else { RC.poser(P, ey, e1[0] - 3.5, e1[1] - 3, M); RC.poser(P, sym ? inv(ey) : ey, e2[0] - 3.5, e2[1] - 3, M); }
+      { const q = m(dort ? .5 : .34, dort ? .16 : .25), b = p.bouche; const R = b === 'yell' ? ['.kkkkkk.', 'kkwwkwwk', 'kmmmmmmk', 'kmmmmmmk', '.kttttk.', '..kkkk..'] : b === 'talk' ? ['kkkkkk', 'kwwkwk', '.kkkk.'] : b === 'grin' || f === 'happy' ? ['k......k', 'kkkkkkkk', '.wwk.ww.', '..kkkk..'] : f === 'sad' ? ['.kkkk.', 'k.ww.k'] : dort ? ['.kk.', 'k..k'] : ['.kkkkk.', 'k.w.k.w']; RC.poser(P, R, q[0] - R[0].length / 2, q[1] - 1, Object.assign({ m: ['maw', .4], t: ['maw', .9] }, M)); }
       RC.acc(P, g, p, 'visage', ...m(.4, .56), 0, .9); RC.acc(P, g, p, 'cou', ...m(.3, .16), 0, 1); if (dort) { const r = 1.6 + 1.6 * (.5 + .5 * sin(w)), q = m(.92, .3); P.begin().ball(q[0] + r, q[1] - r * .4, r, r).commit('gelee', { tex: (a, b, nx, ny, s) => (s < 1.1 ? .9 : .66) }); P.dot(q[0] + r * .6, q[1] - r * .8, 'eyewhite', 1); }
       // la couronne de sa mère : quatre tailles de trop
       const vol = max(0, -p.y) * .24 + (choc ? 6 : 0) + (f === 'wide' ? 1.4 : 0), c = m(dort ? -.24 : -.12, dort ? .94 : .97), T = xf(c[0] - (choc ? 3 : 0), c[1] + (dort ? 0 : 1.4 + max(-7, chute)) - vol, -.17 + inc + .05 * sin(w * 2) - (choc ? .3 : 0) - p.v * .06 + (dort ? .08 : 0));

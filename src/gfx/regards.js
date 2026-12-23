@@ -17,7 +17,7 @@ RIGMOD(function (root) {
 
   /* ================= LE REGARD, À L'ÉCHELLE DU JEU =================
      Pas de blanc de l'œil, pas d'œil rond : une orbite creuse, noire, et au fond une lueur. o : { etat, e: écart de l'œil lointain (0 : un seul œil), c: couleur [matière, ton], k: encre } */
-  const LUEURS = { leather: ['hot', .5], ink: ['fang', .62], iris: ['iris', .95], scarf: ['eyeR', .6], gold: ['gold', .8] };
+  const LUEURS = { leather: ['hot', .5], ink: ['fang', .62], iris: ['hot', .74], scarf: ['eyeR', .6], gold: ['gold', .8] };
   const NOIRS = {
     creux: [['kkkk', 'kihk', '.kk.'], ['kk', 'ih', 'k.']], point: [['kk', 'hk'], ['k', 'h']], las: [['kkkk', '.ihk'], ['kk', 'ih']], fente: [['kkkk', 'kikh', '.kk.'], ['kk', 'ih', 'k.']], grand: [['.kkkk.', 'kkkkkk', 'kkihkk', 'kkiikk', 'kkkkkk', '.kkkk.'], ['.k.', 'kkk', 'kih', 'kii', 'kkk', '.k.']],
     cyclope: [['..kkkk..', '.kkkkkk.', 'kkkiikkk', 'kkihhikk', 'kkihhikk', 'kkkiikkk', '.kkkkkk.', '..kkkk..'], null], bouton: [['.kk.', 'khkk', 'kkhk', '.kk.'], ['kk', 'hk', 'kh', 'kk']],

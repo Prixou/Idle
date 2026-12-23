@@ -32,7 +32,7 @@ RIGMOD(function (root) {
   /* gerbe de gouttes : partie en t0, retombée en t1 ; portée dx, hauteur h */
   const gerbe = (t, t0, t1, x, y, liste) => (t <= t0 || t >= t1 ? [] : liste.map(([dx, h, r], i) => { const u = (t - t0) / (t1 - t0) * (1 + .06 * (i % 3)); return u > 1 ? null : [x + dx * u, min(-1, y * (1 - u) - h * 4 * u * (1 - u)), r]; }).filter(Boolean));
   const clip = (B, n, fps, o, pose) => Object.assign({ n, fps, pose: (t) => Object.assign({}, B, pose(t)) }, o);
-  const OEIL = { k: ['ink', .1], p: ['ink', .1], w: ['fang', .92], v: ['fang', .45], a: ['gelee', .74], b: ['gelee', .55] };
+  const OEIL = { k: ['ink', .1], p: ['ink', .1], w: ['fang', .92], v: ['fang', .45], a: ['gelee', .74], b: ['gelee', .55] }, REGARD = Object.assign({}, OEIL, { w: ['ink', .3], v: ['ink', .2], p: ['hot', .82, { emit: 1 }] });
 
   /* ==================== GELÉE DE SUIE ==================== */
   /* la botte, semelle au ciel : origine à la cheville, là où elle s'enfonce. dans : numéro du corps, pour la part vue au travers */
@@ -80,7 +80,7 @@ RIGMOD(function (root) {
       const c = m(-.66, .28), rx = w * (.24 + .12 * O), ry = h * .1 + h * .17 * O; P.begin().ball(c[0], c[1], rx + 1.4, ry + 1.4).commit('gelee', { only: [id], bias: .74 }); P.begin().ball(c[0], c[1], rx, ry).commit('gelee', { only: [id], bias: .03 });
       P.begin().ball(c[0] + 1, c[1] + ry * .7, rx * .7, ry * .42).commit('maw', { only: [id], bias: -.08 }); P.stamp(['ww', 'wv', 'wv'], c[0] - 3, c[1] - ry + .6, OEIL); if (O > .6) P.stamp(['w', 'v'], c[0] + 3, c[1] - ry + 1.4, OEIL);
     } else if (h > 12) P.stamp(p.oeil === 'las' ? ['.kk.kk.', 'k..k..k'] : ['..kkkk..', '.k....k.', 'k......k', '..aaaa..'], b[0] - 4, b[1] - 1, OEIL);
-    if (p.oeil) { const e1 = m(-.3, .56), e2 = m(-.8, .55), y = YEUX[p.oeil]; P.stamp(y[0], e1[0] - 4, e1[1] - 5, OEIL); P.stamp(y[1], e2[0] - 2, e2[1] - 4, OEIL); }
+    if (p.oeil) { const e1 = m(-.3, .56), e2 = m(-.8, .55), y = YEUX[p.oeil]; P.stamp(y[0], e1[0] - 4, e1[1] - 5, REGARD); P.stamp(y[1], e2[0] - 2, e2[1] - 4, REGARD); }
     if (p.botte) botte(P, T);
     return { eye: m(-.7, .58), mouth: m(-.9, .32), nose: m(-1, .4), chest: m(0, .5) };
   }
@@ -284,7 +284,7 @@ RIGMOD(function (root) {
     for (let i = 0; i < 6; i++) { const u = ((a / TAU + i * .37) % 1 + 1) % 1, q = m(19 - (i % 3), 12 - (i % 4), u); if (haut > .5) P.stamp(i & 1 ? ['.a.', 'a.a', '.a.'] : ['a'], q[0] - 20 + i * 4, q[1], { a: ['gelee', .66] }, { on: true }); }
     noyau(P, flot(OBJ.noyau), p);
     gueule(P, p, F, id, a);
-    if (p.oeil) { const y = GRANDS[p.oeil], ex = F[iY] + 1.2 * sin(a + .4) * p.flot, ey = F[iY + 1] + sin(a) * p.flot, r = F[iY + 2]; P.stamp(y[0], ex + 1, ey - 6 + r * 14, OEIL); P.stamp(y[1], ex - 17, ey - 5 - r * 14, OEIL, { on: p.oeil === 'ferme' }); }
+    if (p.oeil) { const y = GRANDS[p.oeil], ex = F[iY] + 1.2 * sin(a + .4) * p.flot, ey = F[iY + 1] + sin(a) * p.flot, r = F[iY + 2]; P.stamp(y[0], ex + 1, ey - 6 + r * 14, REGARD); P.stamp(y[1], ex - 17, ey - 5 - r * 14, REGARD, { on: p.oeil === 'ferme' }); }
     if (p.rendu) pose(VRAI, (b) => ({ bias: b }));
     if (p.bras) bras(P, p, F);
     return { eye: [F[iY], F[iY + 1]], mouth: [F[iY + 3] + 10, F[iY + 4]], nose: [F[10], F[11]], chest: [N[0], N[1]], light: [N[0], N[1], '#ff9a30', p.nu ? 52 : 40, .35 + .4 * bat] };

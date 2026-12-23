@@ -55,7 +55,7 @@ RIGMOD(function (root) {
       if (g.armure >= 0) { const m = RC.metal(g); if (truffe) { P.path(spline([[-L, -H * .32], [0, -H * .24], [L, -H * .32]], false, 3), m, .96, { on: 1 }); P.path(spline([[-L, -H * .32 - 1], [0, -H * .24 - 1], [L, -H * .32 - 1]], false, 3), 'ink', .2, { on: 1 }); } else if (!bot) { P.path([[-L * .96, -H * .02], [0, H * .04], [L * .96, -H * .02]], 'leather', .4); P.dot(L * .2, H * .03, 'gold', .9); } }
       RC.acc(P, g, p, 'cou', p.tx * .4, truffe ? -H * .26 : -H * .4, 0, L / 7);
       // le visage, à l'ombre du chapeau
-      const ey = truffe ? H * .42 : CH.b[2] + CH.b[1] + (long ? 4 : 3.6), e = o.yeux === 'cyclope' ? 0 : truffe ? 5.4 : 4.6; P.use(A); if (!truffe) { P.begin().ball(1, 3.4, L * .92, 3.4).shade(-.1); for (const x of [-2.4, 7.2]) P.begin().ball(x * L / 8.8, ey + 3, 1.5, 1).commit(o.joues || 'hPivoine', { only: true, bias: .1 }); }
+      const ey = truffe ? H * .42 : CH.b[2] + CH.b[1] + (long ? 4 : 3.6), e = o.yeux === 'cyclope' ? 0 : truffe ? 5.4 : 4.6; P.use(A); if (!truffe) { P.begin().ball(1, 3.4, L * .92, 3.4).shade(-.1); for (const x of [-2.4, 7.2]) P.begin().ball(x * L / 8.8, ey + 3, 1.5, 1).shade(-.15); }
       RC.yeux(P, o.yeux || 'rond', 1, ey, p.oeil, { e, c: o.iris ? [o.iris, .6] : null }); RC.bouche(P, o.bouche || 'trait', 3.6, ey + (truffe ? 5 : 4.2), p.bouche); RC.acc(P, g, p, 'visage', 3, ey, 0, .85);
       // le chapeau : le dessous et ses lamelles, puis le dessus ; il se penche en retard et son bord bat un peu
       if (!truffe) {
