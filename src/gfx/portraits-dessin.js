@@ -78,11 +78,13 @@ RIGMOD(function (root) {
     ombre(c, [[3.6, y + 2], [x, y + 2], [9, y + 4], [5, y + 4]], .12, [f]);
   }
 
+  /* le regard adulte : l'iris passe sous la paupière, l'œil est moins grand ouvert */
+  const FINES = [['.dd.', 'dGpd', 'dppd', 'mppm', 'mmmm', '.ll.'], ['.d.', 'dGd', 'dpd', 'mpm', 'mmm', '.l.'], ['.d.', 'dpd', 'mpm', '.m.'], ['.d.', 'dpd', '.m.']];
   const PRUNELLES = [['.ddd.', 'ddddd', 'dGppd', 'mpppm', 'mmpmm', '.lll.'], ['.dd.', 'dddd', 'dGpd', 'mppm', 'mmmm', '.ll.'], ['.dd.', 'dGpd', 'dppd', '.mm.'], ['.d.', 'dpd', 'dpd', '.m.']];
   /* un œil : w pixels de large, côté s (−1 près, +1 loin) ; tout est posé droit sur la grille */
   function oeil(c, cx, cy, w, s) {
-    const { P, q, h, K } = c, e = q.oeil, p0 = ap(mul(P.B, c.T), cx, cy), X = Math.round(p0[0] - w / 2), Y = Math.round(p0[1]), I = IRIS[q.iris], put = (x, y, m, t) => P._dot(X + x, Y + y, m, t);
-    const ouv = Math.max(1.6, e.o + (h.ouv || 0) * (q.expr || 1)), pente = e.p, G = PRUNELLES[(s < 0 ? 0 : 1) + (h.petit ? 2 : 0)], gw = G[0].length, gx = Math.round((w - gw) / 2 + (s < 0 ? .6 : .1) + (h.gx || 0)), gy = Math.round(-G.length / 2 - ouv * .08 + (h.gy || 0)), lid = (h.lid || 0) + (e.lid || 0), W = q.blanc || ['eyewhite', .2, .9]; let coin = 0;
+    w = Math.max(4, Math.round((w - 1) * c.kp)); const { P, q, h, K } = c, e = q.oeil, p0 = ap(mul(P.B, c.T), cx, cy), X = Math.round(p0[0] - w / 2), Y = Math.round(p0[1]), I = IRIS[q.iris], put = (x, y, m, t) => P._dot(X + x, Y + y, m, t);
+    const ouv = Math.max(1.6, (e.o * .8 + (h.ouv || 0) * (q.expr || 1)) * c.kp), pente = e.p, G = FINES[(s < 0 ? 0 : 1) + (h.petit ? 2 : 0)], gw = G[0].length, gx = Math.round((w - gw) / 2 + (s < 0 ? .6 : .1) + (h.gx || 0)), gy = Math.round(-G.length / 2 - ouv * .08 + (h.gy || 0)), lid = (h.lid || 0) + (e.lid || 0), W = q.blanc || ['eyewhite', .2, .9]; let coin = 0;
     for (let i = 0; i < w; i++) {
       const u = (i + .5) / w * 2 - 1, o = u * s, arc = 1 - Math.pow(Math.abs(u), 2.8), bas = 1 - u * u;
       if (c.clos) { // paupière close : un arc de cils
@@ -102,14 +104,16 @@ RIGMOD(function (root) {
   function sourcil(c, xa, xb, y) {
     const { P, q, h } = c, ex = q.expr || 1, k = P.B[0], A = ap(mul(P.B, c.T), xa, y + (q.bi || 0) + ((h.bi || 0) + (h.by || 0)) * ex), B = ap(mul(P.B, c.T), xb, y - (q.pentes || 0) + ((h.bo || 0) + (h.by || 0)) * ex), n = Math.abs(Math.round(B[0] - A[0])), s = Math.sign(B[0] - A[0]);
     for (let i = 0; i <= n; i++) {
-      const u = i / n, yy = lerp(A[1], B[1], u) - Math.sin(u * Math.PI * .9) * q.arc * k, e = Math.max(1, Math.round(q.sou * (c.fin ? 1 : c.n > 28 ? .46 : .4) * (u < .12 ? .8 : u < .6 ? 1 : 1.25 - u * .9)));
+      const u = i / n, yy = lerp(A[1], B[1], u) - Math.sin(u * Math.PI * .9) * q.arc * k, e = Math.max(1, Math.round(q.sou * (c.fin ? .8 * c.kp : c.n > 28 ? .46 : .4) * (u < .12 ? .8 : u < .6 ? 1 : 1.25 - u * .9)));
       for (let j = 0; j < e; j++) P._dot(Math.round(A[0]) + s * i, Math.round(yy) - j, c.H, (j === e - 1 && e > 1 ? .5 : .12) + (q.souTon || 0));
       if (q.brous && i % 3 === 1) P._dot(Math.round(A[0]) + s * i, Math.round(yy) - e, c.H, .6);
     }
   }
+  const sexeDe = (q) => !q.oeil.cils;
   function regard(c) {
     const { P, q, h, K } = c, L = q.L, y = -21.4 + (q.ye || 0); if (!c.fin) { regardPetit(c); return; }
-    P.use(c.T); if (h.ride || q.vieux) { P.path([[6, -29], [6.4, -26.6]], K, .26); P.path([[8, -29], [7.8, -27]], K, .3); }
+    P.use(c.T); if (c.face && !q.braise) { const f = [c.face]; P.bosse(4.4, -26.6, 5, 2.6, .14, f); P.bosse(-7.4 * L, -17.4, 5, 3, .16, f, .3); P.sillon([[1.6, -25.6], [3.4, -21], [3, -17]], 1.6, .08, f); P.sillon([[2.2, -11.6], [.6, -8.4], [.8, -6]], 1.4, q.vieux ? .16 : .07, f); P.sillon([[-9 * L, -14], [-5, -9.6], [-3.4, -5]], 2.4, sexeDe(q) ? .09 : .05, f); P.bosse(5.8, -9.8, 4.4, 1.6, .08, f); P.sillon([[3.4, -4.2 + q.M * .7], [8.8, -4.2 + q.M * .7]], 1.2, .1, f); }
+    if (h.ride || q.vieux) { P.path([[6, -29], [6.4, -26.6]], K, .26); P.path([[8, -29], [7.8, -27]], K, .3); }
     if (q.vieux) { P.path([[-6, -37], [2, -38], [9, -37]], K, .36); P.path([[-3, -34], [4, -35], [11, -34]], K, .36); P.path([[-10 * L, -20], [-12 * L, -21.6]], K, .3); P.path([[-10 * L, -18], [-12 * L, -17.4]], K, .3); }
     oeil(c, -3.4 * L, y, q.oeil.w, -1); oeil(c, 11.2 * L - .4, y, q.oeil.w - 2, 1);
     const Y = -27.6 + (q.ye || 0) + (q.sy || 0); sourcil(c, 2.6, -9 * L, Y); sourcil(c, 8.4, 15.8 * L, Y);
@@ -118,7 +122,7 @@ RIGMOD(function (root) {
   /* la bouche : une ligne, une ouverture, des lèvres. mc relève les coins, mo ouvre */
   function bouche(c) {
     const { P, q, h, K } = c, ex = q.expr || 1, mo = Math.max((h.mo || 0), c.parle * 2.3 * (q.large || 1)); if (!c.fin) { bouchePetite(c, mo); return; }
-    const w = Math.max(5, Math.round(q.bw + (h.mw || 0) * ex - c.parle * .8)), p = ap(mul(P.B, c.T), 6.8 + (q.mx || 0), -7.4 + (q.my || 0) + q.M * .5), X = Math.round(p[0] - w / 2), Y = Math.round(p[1]), mc = (h.mc || 0) * ex + (q.mc || 0), R = q.levres, put = (x, y, m, t) => P._dot(X + x, Y + y, m, t);
+    const w = Math.max(5, Math.round((q.bw * .92 + (h.mw || 0) * ex - c.parle * .8) * c.kp)), p = ap(mul(P.B, c.T), 6.8 + (q.mx || 0), -7.4 + (q.my || 0) + q.M * .5), X = Math.round(p[0] - w / 2), Y = Math.round(p[1]), mc = (h.mc || 0) * ex + (q.mc || 0), R = q.levres, put = (x, y, m, t) => P._dot(X + x, Y + y, m, t);
     for (let i = 0; i < w; i++) {
       const bord = i === 0 || i === w - 1, u = (i + .5) / w * 2 - 1, y = Math.round(-mc * (u * u - .35) - ((h.mk || 0) + (q.mk || 0)) * Math.max(0, -u) * 1.3 + (h.sueur ? Math.sin(i * 1.5) * .7 : 0)), o = h.serre && !c.parle ? (bord ? 0 : Math.round(mo)) : Math.round(mo * Math.sqrt(1 - u * u));
       if (o < 1) { put(i, y, K, bord ? .2 : .06); if (R && !bord) { put(i, y - 1, R, .45); put(i, y + 1, R, u < .1 ? .75 : .6); if (Math.abs(u) < .55) put(i, y + 2, R, .5); } else if (!bord && Math.abs(u) < .6) { put(i, y + 2, K, .36); put(i, y + 1, K, .64); } continue; }
@@ -358,9 +362,9 @@ RIGMOD(function (root) {
 
   /* ================= ASSEMBLAGE ================= */
   function buste(P, id, hum, allure, o) {
-    const F = FICHES[id] || {}, A = allure || {}, q = Object.assign({}, DEF, F), h = Object.assign({}, HUM[hum] || HUM.neutre, q.hum[hum]), n = o.n || 96, ex = q.expr || 1;
+    const F = FICHES[id] || {}, A = allure || {}, q = Object.assign({}, DEF, F), h = Object.assign({}, HUM[hum] || HUM.neutre, q.hum[hum]), n = o.n || 96, ex = q.expr || 1, sexe = q.oeil.cils ? 0 : 1; if (id !== 'suie' && id !== 'navet') { q.M += sexe ? 1.8 : 1; q.L *= .97; q.taille *= .97; q.creux = (q.creux || 0) + (sexe ? .05 : .02); }
     if (A.corps === 'fort' && !F.L) { q.L = 1.08; q.J = 1.2; q.cou = 1.35; q.carrure = 1.14; } if (A.age === 'vieux') q.vieux = 1;
-    const c = { P, q, h, n, fin: n > 60, parle: o.parle || 0, clos: !!o.clos, souffle: o.souffle || 0, K: q.peau || PEAUX[A.peau] || 'skin', H: q.poil || TEINTES[A.teinte] || 'hair', id, hum };
+    const c = { P, q, h, n, kp: o.kp || 1, fin: n > 60 || !!o.visage, parle: o.parle || 0, clos: !!o.clos, souffle: o.souffle || 0, K: q.peau || PEAUX[A.peau] || 'skin', H: q.poil || TEINTES[A.teinte] || 'hair', id, hum };
     c.Hs = q.meche || c.H; const M = q.tissu || COULEURS[A.couleur] || 'cloth', co = COIFFES[q.coiffe || A.coiffure], capuche = A.coiffure === 'capuche', mc = capuche ? M : A.coiffure === 'voile' ? 'dark' : c.H;
     c.M = M; q.M += Math.max(0, Math.max((h.mo || 0), c.parle * 2) - 1) * .5; const sc = q.taille, y = 71 + (q.y || 0) + (h.dy || 0) * ex - c.souffle; c.T = xf(44 + (q.x || 0) + (h.dx || 0) * ex, y, (h.tilt || 0) * ex + (q.tilt || 0), sc);
     if (q.tout) { q.tout(c); return; }
@@ -373,7 +377,7 @@ RIGMOD(function (root) {
 
   /* la couleur : rampes, puis lumière froide dans le dos et feu de forge devant */
   function eclaire(P, n, o) {
-    const s = { w: n, h: n, px: new Uint32Array(n * n) }, k = n / 96, f = { w: n, h: n, ax: 0, ay: 0, mat: P.mat, flag: P.flag, nx: new Int8Array(n * n), ny: new Int8Array(n * n), tone: new Uint8Array(n * n) };
+    const s = { w: n, h: n, px: new Uint32Array(n * n) }, k = n / 96, f = { w: n, h: n, fin: P.fin ? 1 : 0, ax: 0, ay: 0, mat: P.mat, flag: P.flag, nx: new Int8Array(n * n), ny: new Int8Array(n * n), tone: new Uint8Array(n * n) };
     for (let i = 0; i < n * n; i++) { f.nx[i] = P.nx[i] * 127; f.ny[i] = P.ny[i] * 127; f.tone[i] = clamp(Math.round(P.tone[i] * 200) + 20, 0, 255); }
     RIG.draw(s.px, n, n, f, 0, 0, { lights: o.froid ? [] : [{ x: 122 * k, y: 92 * k, z: 26 * k, r: 44 * k, c: [255, 120, 40], i: .8, gain: .06 }, { x: -20 * k, y: 26 * k, z: 14 * k, r: 40 * k, c: [70, 120, 255], i: .7, gain: .04 }] });
     const px = s.px, src = px.slice(), vide = (x, y) => x >= 0 && x < n && y >= 0 && y < n && !P.mat[y * n + x], larg = n > 60 ? 2 : 1;
@@ -390,8 +394,8 @@ RIGMOD(function (root) {
 
   /* RIG.JOBS.portrait(id, humeur, taille, allure, { parle: 0…2, clos, souffle }) → { w, h, px } */
   function portrait(id, hum, n = 96, allure, o = {}) {
-    const P = new Pen(n, n, 0, 0); P.light(-.5, -.62, .6); const k = n > 60 ? n / 96 : n / (n > 28 ? 59 : 56), base = n > 60 ? xf(0, 0, 0, k) : xf(n / 2 - 47.5 * k, n * .985 - 73 * k, 0, k); // petit : on se rapproche du visage
-    P.base(base); buste(P, id, hum, allure, Object.assign({}, o, { n, base })); P.finish(); return eclaire(P, n, FICHES[id] || {});
+    const P = new Pen(n, n, 0, 0); P.light(-.5, -.62, .6); P.fin = n > 40; P.gs = .5; const v = n > 60 && !!o.visage || (n > 40 && n <= 60), k = v ? n / 59 : n > 60 ? n / 96 : n / (n > 28 ? 59 : 56), base = n > 60 && !v ? xf(0, 0, 0, k) : xf(n / 2 - 47.5 * k, n * .985 - 73 * k, 0, k); // petit : on se rapproche du visage
+    P.base(base); buste(P, id, hum, allure, Object.assign({}, o, { n, base, visage: v, kp: v ? Math.min(1, k) : 1 })); if (P.fin) P.ombres(3, .14); P.finish(); return eclaire(P, n, FICHES[id] || {});
   }
   RIG.JOBS.portrait = portrait;
   RIG.PORTRAITS = { FICHES, HUM, humeurs: Object.keys(HUM) };

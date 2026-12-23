@@ -81,7 +81,8 @@ RIGMOD(function (root) {
   });
   /* le grain d'une matière commune ; les matières A B C D d'une recrue le reçoivent de son espèce (P.grains) */
   const QUOI = { skin: 'peau', hPale: 'peau', hHale: 'peau', hBrun: 'peau', leather: 'cuir', boots: 'cuir', glove: 'cuir', hFonce: 'cuir', hChausse: 'tissu', wood: 'bois', hToile: 'lin', hBure: 'lin', shirt: 'lin', scarf: 'tissu', cloth: 'tissu', pants: 'tissu', dark: 'tissu', hNoir: 'tissu', hOcre: 'tissu', hViolet: 'tissu', hVert: 'tissu', hRose: 'tissu', hBlanc: 'lin', iron: 'metal', chardark: 'tissu', rust: 'metal',
-    chevFer: 'metal', capNoir: 'metal', molFer: 'metal', molCuir: 'cuir', capCape: 'tissu', fortToile: 'lin', ruPierre: 'pierre', ruBronze: 'metal', ruMousse: 'feuillage', ratPoil: 'poil', ratChaud: 'poil', grandePierre: 'pierre', nidRoc: 'pierre', nidCorne: 'bois', stone: 'pierre' };
+    chevFer: 'metal', capNoir: 'metal', molFer: 'metal', molCuir: 'cuir', capCape: 'tissu', fortToile: 'lin', ruPierre: 'pierre', ruBronze: 'metal', ruMousse: 'feuillage', ratPoil: 'poil', ratChaud: 'poil', grandePierre: 'pierre', nidRoc: 'pierre', nidCorne: 'bois', stone: 'pierre',
+    vPale: 'peau', vBrune: 'peau', vNoire: 'peau', vRoux: 'poil', vBlond: 'poil', vRose: 'poil', vMousse: 'poil', vViolet: 'tissu', vBure: 'lin' };
   for (let i = 0; i < 10; i++) QUOI['m' + i] = 'metal'; for (const h of ['hair', 'hJais', 'hRoux', 'hBlond', 'hArgent', 'hAzur', 'hMousse', 'hPivoine', 'ash', 'ashlight', 'ashdark', 'char', 'charlight']) QUOI[h] = 'poil';
   RIG.grainDe = (P, nom) => G[(P.grains && P.grains[nom]) || QUOI[nom]] || null; RIG.QUOI = QUOI;
 

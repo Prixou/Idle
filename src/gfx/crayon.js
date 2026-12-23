@@ -96,7 +96,7 @@ RIGMOD(function (root) {
       this.nx = new Float32Array(n); this.ny = new Float32Array(n);
       this.ord = new Uint16Array(n); this.flag = new Uint8Array(n);
       this.S = new Float32Array(n); this.X = new Float32Array(n); this.Y = new Float32Array(n);
-      this.gen = new Uint32Array(n); this.g = 0; this.U = new Float32Array(n); this.V = new Float32Array(n); this.fin = false; // fin : voir crayon-fin.js
+      this.gen = new Uint32Array(n); this.g = 0; this.U = new Float32Array(n); this.V = new Float32Array(n); this.fin = false; this.gs = 1; // fin, gs (finesse du grain) : voir crayon-fin.js
       this.mark = new Uint32Array(n);
       this.order = 0; this.light(-.45, -.7, .55); this.home(); this.begin();
     }
@@ -225,7 +225,7 @@ RIGMOD(function (root) {
         else t = m.amb + m.dif * Math.max(0, (ndl + m.wrap) / (1 + m.wrap));
         if (m.spec) { const nh = nx * H[0] + ny * H[1] + nz * H[2]; if (nh > 0) t += m.spec * Math.pow(nh, m.pow); }
         t += bias; if (grad) t += grad[0] * (x - at[0]) + grad[1] * (y - at[1]);
-        if (gr) t += gr(this.U[i], this.V[i]) * (o.gk || 1);
+        if (gr) t += gr(this.U[i] * this.gs, this.V[i] * this.gs) * (o.gk || 1);
         if (o.ton != null) t = o.ton; // ton imposé : un aplat
         if (tex) t += tex(x + .5 - at[0], y + .5 - at[1], nx, ny, this.S[i]);
         this.mat[i] = m.id; this.tone[i] = t; this.nx[i] = nx; this.ny[i] = ny; if (!only) this.ord[i] = id; this.flag[i] = flag;

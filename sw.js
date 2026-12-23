@@ -1,6 +1,6 @@
 /* Jeu installable et jouable hors ligne. Fabriqué par outils/livrer.js : ne pas modifier à la main.
    Toute la version est mise de côté d'un coup, puis servie telle quelle : jamais un mélange d'ancien et de nouveau. */
-const CACHE = 'enclume-2-af37c3fed6';
+const CACHE = 'enclume-2-6240ffb565';
 const FILES = [
  "./",
  "index.html",
@@ -60,6 +60,7 @@ const FILES = [
  "src/engine/sauvegarde.js",
  "src/gfx/atelier.js",
  "src/gfx/crayon.js",
+ "src/gfx/crayon-fin.js",
  "src/gfx/matieres.js",
  "src/gfx/surface.js",
  "src/gfx/objets.js",
@@ -68,6 +69,7 @@ const FILES = [
  "src/gfx/armures.js",
  "src/gfx/humain.js",
  "src/gfx/gestes.js",
+ "src/gfx/regards.js",
  "src/gfx/recrues.js",
  "src/gfx/recrues-accessoires.js",
  "src/gfx/recrues-tetes.js",
