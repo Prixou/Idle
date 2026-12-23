@@ -289,8 +289,8 @@ RIGMOD(function (root) {
       P.use(PT).begin(.4 * u).poly(spline([[-2, -1.4], [.8, -1.6], [2.6, .2], [5.2, 1.3], [6.4, 1.9], [6.4, 2.6], [-2, 2.6]], true, 4), { bevel: 1.4 }).commit(E.peau, { bias }); P.begin().poly([[-2.5, 2.2], [6.8, 2.2], [6.6, n3], [-2.5, n3]], { bevel: .5 }).commit(bo, { bias }); for (const x of [-1, 1.4, 3.6]) P.path([[x, 2.4], [x + .4, x < 0 ? -1.4 : .2 + x * .24]], bo, .5); P.use(null);
       if (t < 0) for (const v of [.1, .24, .38, .52]) { P.path([long(P, C, G, v, -1.7 * g), long(P, C, G, v + .09, 1.9 * g)], bo, .55); P.path([long(P, C, G, v, 1.7 * g), long(P, C, G, v + .09, -1.9 * g)], bo, .3); }
     } else {
-      P.begin(.7 * u); if (h) P.membre(...haut, k.ex, k.ey + .6, TIGE, g); P.use(PT).poly(spline([[-2.3, -2.2], [1.7, -2.4], [2.6, -.6], [4.8, .7], [6.6, 1.5], [6.8, n3 - sem], [-2.4, n3 - sem]], true, 4), { bevel: 1.7, curve: .2 }).commit(bo, { bias }); const ib = [P.order];
-      P.begin().poly([[-2.7, n3 - sem - .1], [6.9, n3 - sem - .1], [6.7, n3], [1.4, n3], [1, n3 - .3], [-.4, n3 - .3], [-.7, n3], [-2.6, n3]], { bevel: 0 }).commit(bo === F_PIED ? 'hFonce' : 'dark', { bias: bias - .1, edge: 0, grain: false });
+      P.begin(.7 * u); if (h) P.membre(...haut, k.ex, k.ey + .6, TIGE, g); P.use(PT).poly(spline([[-2.3, -2.2], [1.7, -2.4], [2.5, -.9], [4.3, -.2], [5.7, .5], [6.4, 1.5], [6.3, n3 - sem], [-2.4, n3 - sem]], true, 4), { bevel: 1.7, curve: .2 }).commit(bo, { bias }); const ib = [P.order];
+      P.begin().poly([[-2.7, n3 - sem - .1], [6.5, n3 - sem - .1], [6.3, n3], [1.4, n3], [1, n3 - .3], [-.4, n3 - .3], [-.7, n3], [-2.6, n3]], { bevel: 0 }).commit(bo === F_PIED ? 'hFonce' : 'dark', { bias: bias - .1, edge: 0, grain: false });
       P.pli([[-1.8, -1.2], [2.2, -1.6]], .8, .26, ib); P.pli([[-1.6, .1], [2.6, -.6]], .7, .2, ib); P.sillon([[3.4, .4], [2.6, 2]], .4, .14, ib); if (E.bas === 'boucle') { P.begin().poly([[2, -1], [3.6, -.6], [3.6, .8], [2, .4]], { bevel: .4 }).commit('gold', { edge: 1 }); } P.use(null);
       if (h) { P.pli([long(P, haut, C, .5, 2 * g), long(P, haut, C, .6, -1.8 * g)], .9, .16, ib); const q = long(P, haut, C, .02), w = long(P, haut, C, .16); P.begin().membre(...q, ...w, [[0, 3.25, 2.75], [1, 3.05, 2.5]], g).commit(bo, { bias: bias + .1, edge: 1 }); P.path([long(P, haut, C, .16, 2.9 * g), long(P, haut, C, .19, -2.4 * g)], bo, .1); if (!nu && t < 0) { P.path([long(P, haut, C, .74, 2 * g), long(P, haut, C, .74, -1.8 * g)], bo, .12); P.begin().ball(...long(P, haut, C, .74, -1), .75).commit('gold', { edge: 1, bias: -.12 }); } }
     }
@@ -302,9 +302,9 @@ RIGMOD(function (root) {
     const lg = E.long, vers = (o) => Object.assign({ bias: mb, grain: gr }, o); P.use(null);
     if (E.nu || !lg) { P.begin(.6 * u).membre(...K, ...M, AVANT, g).commit(peau, { bias }); const q = [P.order]; P.pli([long(P, K, M, .08, .3), long(P, K, M, .7, .2)], 1.2, .16, q); }
     if (lg) { P.begin(.5 * u).membre(...K, ...(E.ample ? long(P, K, M, .86) : M), E.ample ? CLOCHE : MANCHETTE, g).commit(sl, vers()); const q = [P.order]; if (E.ample) { P.pli([long(P, K, M, .1, 0), long(P, K, M, .84, -2.6 * g)], 1.5, .26, q); P.pli([long(P, K, M, .2, 1), long(P, K, M, .84, .2)], 1.1, .18, q); P.path([long(P, K, M, .86, 2.7 * g), long(P, K, M, .88, -4.1 * g)], E.lisere || sl, E.lisere ? .7 : .75); } else if (!gr) { P.pli([long(P, K, M, .3, 2), long(P, K, M, .42, -2)], .9, .2, q); P.pli([long(P, K, M, .62, 1.7), long(P, K, M, .72, -1.7)], .8, .16, q); } }
-    if (E.nu) { P.begin(.8 * u).membre(...S, ...K, BICEPS, g * 1.06).ball(sx, sy + .3, 3.1 * g, 3 * g).commit(peau, { bias }); const q = [P.order]; P.bosse(...long(P, S, K, .1), 3 * g, 3 * g, .2, q); P.sillon([long(P, S, K, .3, 2 * g), long(P, S, K, .36, 0), long(P, S, K, .3, -2 * g)], .6, .14, q); P.bosse(...long(P, S, K, .56, -.8 * g), 2 * g, 2.8 * g, .2, q); P.sillon([long(P, S, K, .4, .9 * g), long(P, S, K, .9, .5 * g)], .5, .12, q); if (E.brassiere) P.begin().membre(...long(P, S, K, .6), ...long(P, S, K, .74), [[0, 2.5, 2.7], [1, 2.4, 2.5]], g).commit(E.brassiere, { edge: 1, bias }); }
+    if (E.nu) { P.begin(.8 * u).membre(...S, ...K, BICEPS, g * 1.06).ball(sx, sy + .3, 3.1 * g, 3 * g).commit(peau, { bias }); const q = [P.order]; P.bosse(...long(P, S, K, .1), 3 * g, 3 * g, .2, q); P.sillon([long(P, S, K, .3, 2 * g), long(P, S, K, .36, 0), long(P, S, K, .3, -2 * g)], .6, .14, q); P.bosse(...long(P, S, K, .56, -.8 * g), 2 * g, 2.8 * g, .2, q); P.sillon([long(P, S, K, .4, .9 * g), long(P, S, K, .9, .5 * g)], .5, .12, q); if (E.brassiere) P.begin().membre(...long(P, S, K, .54), ...long(P, S, K, .6), [[0, 2.35, 2.5], [1, 2.2, 2.3]], g * 1.04).commit(E.brassiere, { edge: 1, bias }); }
     else {
-      const b = E.bouffe || 1; P.begin(.8 * u).membre(...S, ...(lg ? K : long(P, S, K, .9)), MANCHE, g * b).ball(sx, sy + .2, 3.2 * g * b, 3 * g * b).commit(sl, vers()); const q = [P.order];
+      const b = E.bouffe || 1; P.begin(.8 * u).membre(...S, ...(lg ? K : long(P, S, K, .9)), MANCHE, g * b).ball(sx + .2, sy + .5, 3.1 * g * b, 3.4 * g * b).commit(sl, vers()); const q = [P.order];
       if (!gr) { P.pli([long(P, S, K, .02, 2.4 * g), long(P, S, K, .4, -2.2 * g)], 1.4, .24, q); P.pli([long(P, S, K, .3, 2.6 * g), long(P, S, K, .62, -2 * g)], 1.2, .2, q); P.pli([long(P, S, K, .74, 2.4 * g), long(P, S, K, .9, -2.2 * g)], 1, .22, q); }
       if (!lg) P.begin().membre(...long(P, S, K, .84), ...long(P, S, K, .98), [[0, 2.8, 2.9], [1, 2.7, 2.7]], g).commit(sl, { bias: mb + .08, edge: 1, grain: gr }); // revers de manche
     }
@@ -351,17 +351,23 @@ RIGMOD(function (root) {
     if (k === 'cape') return Object.assign(E, { manche: 'dark', long: true, poignet: 'hFonce', main: 'dark', jambe: 'dark', botte: 'hNoir' });
     return Object.assign(E, { manche: 'hToile', poignet: 'hBure', main: F.peau, jambe: 'hChausse', botte: 'hBure', bas: 'x' });
   }
-  const TORSE = [[-5.8, -15], [-2.8, -17.8], [3.8, -17.8], [6.9, -14.2], [6.2, -9], [4.8, -3], [4.8, 1.4], [-4.8, 1.4], [-4.6, -4], [-5.9, -9]];
+  const TORSE = [[-6, -14.8], [-3.6, -17.2], [-1.4, -18.2], [2.8, -18.2], [5, -17], [7, -14], [6.7, -10], [5.2, -4.6], [4.8, 1.4], [-4.7, 1.4], [-4.4, -4], [-6, -9.6]];
   const TAILLE = [[-5.4, -15], [-2.8, -17.8], [3.6, -17.8], [6, -15], [7.4, -11.6], [5.4, -7.6], [4, -3.6], [5.2, 1.4], [-5.2, 1.4], [-3.8, -4], [-5, -9]]; // femme
   const V = (P, L, m, t) => { for (const l of L) P.path(l, m, t); };
 
+  /* torse nu : pectoraux, sternum, côtes, ventre dessiné sans excès */
+  function muscles(P, F, id) {
+    const n = F.fort ? 1.2 : F.vieux ? .7 : 1; P.bosse(-.6, -12.6, 3, 2.5, .2 * n, id); P.bosse(4.6, -12.5, 2.4, 2.4, .2 * n, id); P.sillon([[-3.4, -11.2], [-.8, -10], [1.8, -10.7], [4.4, -10.1], [6.4, -11]], .55, .22 * n, id); P.sillon([[1.9, -15.2], [2, -10.6], [1.9, -1]], .5, .18 * n, id);
+    for (const y of [-7.6, -5, -2.4]) P.sillon([[-.4, y], [1.9, y + .4], [4.2, y]], .42, .13 * n, id); P.sillon([[-4.6, -8.6], [-2.8, -7.4]], .45, .13 * n, id); P.sillon([[-4.2, -6.4], [-2.4, -5.4]], .45, .12 * n, id); P.sillon([[-2.6, -16.4], [1.6, -15.6], [5, -16.4]], .5, .14 * n, id); P.sillon([[-2.6, -4], [-1.2, 1]], .5, .12 * n, id);
+  }
   function torse(P, TT, F, E, lourd) {
     const m = F.tissu, k = E.genre, base = { forgeron: E.manche || 'shirt', noble: F.al.couleur === 'or' ? 'shirt' : m, garde: E.tex ? E.manche : 'iron', bure: 'hBure', cuir: E.torseNu ? F.peau : m, robe: m, cape: 'dark', haillons: 'hToile', tunique: E.torseNu ? F.peau : m }[k];
     P.use(TT).begin(F.fort || F.nain ? 2 : 0).poly(spline(F.fem ? TAILLE : TORSE, true, 3), { bevel: 4.8, curve: .75 }); if (!lourd && (F.al.corps === 'fort' && k !== 'cuir' && k !== 'garde' || F.nain)) P.ball(1.6, -4.6, 5.6, 6); // le ventre
-    P.commit(k === 'garde' && lourd ? m : base, { shadow: [0, 2, .2], tex: E.tex || null, bias: E.bias || 0 }); if (lourd) return;
+    P.commit(k === 'garde' && lourd ? m : base, { shadow: [0, 2, .2], grain: E.tex ? 'maille' : undefined, bias: E.bias || 0 }); if (lourd) return; const id = [P.order];
+    if (E.torseNu) muscles(P, F, id); else if (!E.tex) { P.pli([[-4.6, -14], [-2.6, -9], [-3.4, -3]], 1.3, .2, id); P.pli([[5.8, -13], [3.4, -8.6], [4, -3]], 1.3, .2, id); P.pli([[-4.4, -2.4], [0, -3.6], [4.4, -2.2]], 1.1, .18, id); P.pli([[-4.2, .4], [.6, -.8], [4.4, .6]], .9, .16, id); if (F.fem) { P.bosse(3.6, -11.4, 3, 2.7, .2, id); P.sillon([[.6, -9.4], [3, -8.4], [6, -8.9]], .7, .12, id); } else P.bosse(2.4, -12.4, 4.6, 3.2, .12, id); }
     if (k === 'forgeron' && !E.tex) { // bavette du tablier
       P.begin().poly([[-1, -13.4], [5.6, -13.4], [6, -6], [5.2, .5], [-3.8, .5], [-3, -6]], { bevel: 1.6, curve: .6 }).commit('leather', { shadow: [-1, 1, .14] });
-      P.line(-.8, -13.4, -3.2, -17, 'leather', .4); P.line(5.4, -13.4, 4.2, -17, 'leather', .5); P.path([[-.8, -9.4], [5, -9.4]], 'leather', .2); P.dot(0, -12.4, 'gold', .8); P.dot(4.8, -12.4, 'gold', .8); P.path([[-2.4, -5.6], [-3, -1]], 'leather', .74);
+      P.line(-.8, -13.4, -3.2, -17, 'leather', .4); P.line(5.4, -13.4, 4.2, -17, 'leather', .5); const ta = [P.order - 0]; P.sillon([[-.4, -9.6], [2.6, -9], [5.4, -9.6]], .5, .18); P.pli([[-1.4, -7], [1.6, -3.6], [1, .4]], 1.2, .18); P.pli([[4.8, -7.4], [3.4, -3.4], [4, .4]], 1.1, .16); P.path([[-.5, -12.8], [5.1, -12.8]], 'leather', .72); for (const x of [-.2, 4.8]) { P.begin().ball(x, -12, .62).commit('gold', { edge: 1, bias: -.1 }); }
     } else if (k === 'noble' && F.fem) { // corset lacé, décolleté clair
       P.begin().poly(spline([[-1, -17.6], [3.8, -17.8], [6.8, -13.6], [4.4, -12.4], [1, -13.4]], true, 3), { bevel: 1 }).commit(F.peau, { edge: 0 }); P.begin().poly([[1.6, -12.4], [6.4, -12], [4.8, -3], [3.4, .6], [1.6, -3]], { bevel: 1.2 }).commit('hBlanc', { edge: 1, bias: -.08 }); V(P, [[[2, -10], [5.6, -9.6]], [[2, -7.4], [5, -7.2]], [[2.2, -4.8], [4.4, -4.8]]], 'gold', .7); P.path([[-3.6, -16], [1, -12.8], [6.6, -12.4]], 'gold', .75);
     } else if (k === 'noble') { // habit à revers, gilet, jabot
@@ -373,7 +379,7 @@ RIGMOD(function (root) {
     } else if (k === 'bure') { // scapulaire de couleur, corde, chapelet
       P.begin().poly([[-.4, -16.6], [5, -16.4], [7.2, -7], [6, 1.2], [-1.2, 1.2], [-1.4, -7]], { bevel: 1.6, curve: .7 }).commit(m, { edge: 1, shadow: [-1, 1, .14] }); P.path([[-2, -15.4], [-1, -9.6], [2.6, -6.6], [5.4, -9.6], [5.4, -15]], 'hFonce', .5); for (const [x, y] of [[-1.4, -11], [.4, -8], [4.4, -8]]) P.dot(x, y, 'hFonce', .9); P.begin().poly([[2, -6.8], [3.4, -6.8], [3.4, -2.6], [2, -2.6]], { bevel: .4 }).commit('wood', { edge: 1, bias: .2 }); P.line(1, -5.4, 4.2, -5.4, 'wood', .75);
     } else if (k === 'cuir') { // justaucorps lacé
-      if (E.torseNu) { P.begin().poly([[-5.4, -12.6], [6.8, -5.4], [6.4, -1.8], [-5.4, -8.8]], { bevel: 1.2 }).commit('hFonce', { edge: 2 }); P.begin().ball(2, -6.4, 1.8).commit('gold', { edge: 1 }); P.path([[1.6, -13.4], [5.8, -13.2]], F.peau, .24); P.path([[3.6, -14], [3.6, -9.6]], F.peau, .2); }
+      if (E.torseNu) { P.begin().poly([[-5.4, -12.6], [6.8, -5.4], [6.4, -1.8], [-5.4, -8.8]], { bevel: 1.2 }).commit('hFonce', { edge: 2 }); P.begin().ball(2, -6.4, 1.8).commit('gold', { edge: 1 }); }
       else {
         P.begin().poly(spline([[-5, -13], [-2.4, -16.6], [.8, -15], [2.8, -11], [4.6, -15.4], [6.6, -12], [5.8, -7], [4.8, .8], [-4.8, .8], [-4.6, -6]], true, 3), { bevel: 2.4, curve: .6 }).commit('leather', { shadow: [0, 1, .16] }); V(P, [[[2, -10.4], [4, -8.6]], [[2, -8], [4, -6.2]], [[2, -5.6], [4, -3.8]]], 'hToile', .85); P.path([[2.8, -11], [2.9, .4]], 'leather', .1);
         if (F.nain) { for (const [x, y] of [[-3, -9], [-3, -5], [5.4, -8]]) P.dot(x, y, 'gold', .85); } else { P.line(-4.4, -13.6, 5, -4.6, 'hFonce', .4); P.line(-4.4, -12.6, 5, -3.6, 'hFonce', .2); P.dot(.4, -8.8, 'gold', .9); }
@@ -382,8 +388,8 @@ RIGMOD(function (root) {
       P.path([[1.4, -16.6], [2.8, -10], [2.6, .6]], F.al.couleur === 'noir' ? 'hBlanc' : F.vieux ? 'gold' : 'hBlanc', .7); P.path([[2.4, -16.6], [3.8, -10], [3.6, .6]], F.al.couleur === 'noir' ? 'hBlanc' : F.vieux ? 'gold' : 'm2', .5);
       if (F.vieux) { P.begin().poly([[-2.6, -17], [.4, -17], [.8, 1], [-2.4, 1]], { bevel: 1 }).commit('hBlanc', { edge: 1, bias: -.06 }); for (const y of [-12, -8, -4]) P.dot(-1, y, 'gold', .7); } else if (F.id === 'selene') { P.begin().ball(2.4, -11, 1.8).commit('m2', { edge: 1 }); P.dot(3, -11.4, m, .1); P.dot(3, -10.6, m, .1); }
     } else if (k === 'tunique') { // drapé, une fibule à l'épaule
-      const l = F.al.lisere || 'gold'; if (E.torseNu) { P.path([[1.8, -13.2], [5.8, -13]], F.peau, .24); P.path([[3.8, -13.8], [3.8, -8]], F.peau, .22); P.path([[1.6, -9.4], [5.6, -9.2]], F.peau, .26); if (F.al.drape !== false) { P.begin().poly(spline([[-5.6, -15], [-1.4, -17.4], [2.6, -9], [5.6, -2], [4.8, 1], [-1, .6], [-4, -6]], true, 3), { bevel: 2, curve: .5 }).commit(m, { edge: 2, shadow: [1, 0, .16] }); P.path([[-3, -14.6], [0, -8], [3.6, -1]], m, .24); P.path([[-1.4, -17], [2.6, -9], [5.4, -2]], l, .8); } }
-      else { V(P, [[[-3.4, -14], [-2, -8], [-2.6, 0]], [[1.4, -13.6], [2.4, -7], [1.4, 0]]], m, .22); V(P, [[[-1, -13.6], [.2, -7], [-.4, 0]], [[4.4, -13], [4.6, -6]]], m, .84); P.path([[-2.6, -16.8], [1.4, -14.4], [5.4, -16.4]], l, .8); }
+      const l = F.al.lisere || 'gold'; if (E.torseNu) { if (F.al.drape !== false) { P.begin().poly(spline([[-5.6, -15], [-1.4, -17.4], [2.6, -9], [5.6, -2], [4.8, 1], [-1, .6], [-4, -6]], true, 3), { bevel: 2, curve: .5 }).commit(m, { edge: 2, shadow: [1, 0, .16] }); const dr = [P.order]; for (const [a, b] of [[-4.4, -2.4], [-2.8, .6], [-1.2, 3.4]]) P.pli([[a, -14], [(a + b) / 2 - .6, -7], [b, 0]], 1.3, .26, dr); P.path([[-1.4, -17], [2.6, -9], [5.4, -2]], l, .75); } }
+      else { for (const L of [[[-4, -15], [-2.6, -8], [-3, 0]], [[-1.6, -14.6], [.6, -8], [-.4, 0]], [[1.8, -13.8], [2.6, -7], [2, 0]], [[4.8, -14], [4.6, -7], [4.4, 0]]]) P.pli(L, 1.5, .26, id); P.pli([[-3.6, -13], [1.2, -11.4], [5.8, -13.4]], 1.3, .16, id); const u = P.echelle(); P.path([[-3, -17], [1.4, -14.4], [5.2, -16.8]], l, .7); P.path([[-3, -17 + 1 / u], [1.4, -14.4 + 1 / u], [5.2, -16.8 + 1 / u]], l, .4); }
       if (F.al.drape !== false) { P.begin().ball(-2.6, -15.6, 1.4).commit(l, { edge: 1 }); }
     } else if (k === 'cape') { V(P, [[[-3.4, -14], [1.4, -8], [5.4, -12]], [[-3.6, -11], [1.4, -5], [5, -8.4]]], 'm1', .5); P.begin().ball(1.4, -8, 1.3).commit(F.al.couleur === 'noir' ? 'm1' : 'gold', { edge: 1 }); }
     else { // haillons : pièces cousues, accroc
@@ -392,7 +398,7 @@ RIGMOD(function (root) {
   }
   /* sous la ceinture : basques, pans et tabards suivent le mouvement avec retard. lourd : une armure les recouvre en partie */
   function basques(P, TT, F, E, p, lourd) {
-    const m = F.tissu, k = E.genre, s = p.sway || 0, q = (x, y) => [x - s * y * .42, y], w = lourd ? 3 : 0, pan = (L, mt, o) => P.begin().poly(L.map((v) => q(v[0], v[1])), { bevel: 1.8, curve: .5 }).commit(mt, Object.assign({ shadow: [0, 1, .24] }, o)), pli = (L, mt, t) => P.path(L.map((v) => q(v[0], v[1])), mt, t);
+    const m = F.tissu, k = E.genre, s = p.sway || 0, q = (x, y) => [x - s * y * .42, y], w = lourd ? 3 : 0, pan = (L, mt, o) => P.begin().poly(L.map((v) => q(v[0], v[1])), { bevel: 1.8, curve: .5 }).commit(mt, Object.assign({ shadow: [0, 1, .24] }, o)), pli = (L, mt, t) => { const Q = L.map((v) => q(v[0], v[1])); if (P.fin && mt !== 'gold' && mt !== 'hBlanc' && (t < .35 || t > .8)) P.pli(Q, 1.5, t < .35 ? .26 : -.2); else P.path(Q, mt, t); };
     P.use(TT);
     if (k === 'forgeron' || (lourd && E.longue)) {
       const mt = k === 'forgeron' ? 'leather' : k === 'bure' ? 'hOcre' : m; pan([[-5.2 + w, -.4], [5.4 - w * .4, -.4], [6.8 - w * .7, 5.6], [5.6 - w * .6, 9], [1, 9.8], [-5.2 + w, 8.6], [-6 + w, 5]], mt); pli([[1.4, 2], [1.8, 5.6], [1.2, 8.6]], mt, .22);
@@ -412,8 +418,8 @@ RIGMOD(function (root) {
   function longue(P, TT, F, E, p, fR, fL, k1, k2, lourd) {
     const m = E.genre === 'bure' ? 'hBure' : F.tissu, s = p.sway || 0, ph = (p.scarf || 0).ph || 0, a = ap(TT, -5.2, -1.4), b = ap(TT, 5.2, -1.4), cx = (a[0] + b[0]) / 2, bas = Math.min(0, Math.max(fR[1], fL[1])) - E.longue - (1 - E.longue) * 38, ampleur = E.genre === 'noble' ? 3.4 : E.genre === 'bure' ? 1.6 : 2;
     const x0 = Math.max(cx - 19, Math.min(fR[0], fL[0]) - 3.4 - ampleur - Math.max(0, s) * 6), x1 = Math.min(cx + 18, Math.max(fR[0], fL[0]) + 5.4 + ampleur * .6 - s * 2), kx0 = Math.min(k1.x, k2.x, a[0]) - 2.6 - ampleur * .5, kx1 = Math.max(k1.x, k2.x, b[0]) + 2.4, ky = (k1.y + k2.y) / 2, on = (i) => Math.sin(ph + i * 1.7) * .7;
-    P.use(null).begin().poly(spline([a, [kx0, lerp(a[1], ky, .8)], [x0, bas + on(0) - Math.max(0, s) * 2], [lerp(x0, x1, .3), bas + 1 + on(1)], [lerp(x0, x1, .62), bas + .6 + on(2)], [x1, bas + on(3)], [kx1, ky], b], true, 4), { bevel: 4, curve: .7 }).commit(m, { shadow: [0, 1, .2], bias: lourd ? -.12 : 0 });
-    for (const [u, t] of [[.16, -.12], [.3, .1], [.44, -.17], [.6, .08], [.74, -.14], [.88, .08]]) P.path([[lerp(a[0], b[0], u), a[1] + 5], [lerp(kx0, kx1, u), ky], [lerp(x0, x1, u), bas - .4]], null, t, { on: true });
+    P.use(null).begin().poly(spline([a, [kx0, lerp(a[1], ky, .8)], [x0, bas + on(0) - Math.max(0, s) * 2], [lerp(x0, x1, .3), bas + 1 + on(1)], [lerp(x0, x1, .62), bas + .6 + on(2)], [x1, bas + on(3)], [kx1, ky], b], true, 4), { bevel: 4, curve: .7 }).commit(m, { shadow: [0, 1, .2], bias: lourd ? -.12 : 0 }); const jp = P.order;
+    for (const [u, t] of [[.16, -.12], [.3, .1], [.44, -.17], [.6, .08], [.74, -.14], [.88, .08]]) P.pli([[lerp(a[0], b[0], u), a[1] + 3], [lerp(kx0, kx1, u), ky], [lerp(x0, x1, u), bas - .4]], 1.6, t < 0 ? .3 : -.2, [jp], 3);
     const g = E.genre === 'noble' ? ['gold', .7] : F.al.couleur === 'noir' ? ['hBlanc', .5] : F.vieux ? ['gold', .65] : E.genre === 'bure' ? null : ['m2', .7]; if (g) P.path([[x0 + 1.4, bas - 1.6 + on(0)], [lerp(x0, x1, .3), bas - .8 + on(1)], [lerp(x0, x1, .62), bas - 1 + on(2)], [x1 - 1.2, bas - 1.8 + on(3)]], g[0], g[1], { on: true });
     if (lourd) return;
     if (E.genre === 'noble') { P.begin().poly(spline([[lerp(a[0], b[0], .62), a[1]], [lerp(kx0, kx1, .6), ky], [lerp(x0, x1, .56), bas - 2], [lerp(x0, x1, .8), bas - 2.4], [lerp(kx0, kx1, .9), ky], [b[0] - .4, b[1]]], true, 3), { bevel: 1.4 }).commit('hBlanc', { edge: 1, bias: -.1 }); for (const u of [.3, .55, .8]) P.dot(lerp(b[0] - 1, x1 - 4, u), lerp(b[1], bas, u), 'gold', .75); }
@@ -424,16 +430,16 @@ RIGMOD(function (root) {
     const ph = (p.scarf || 0).ph || 0, s = p.sway || 0, N = 6, A = [], B = [], bas = [], wv = (t, k) => Math.sin(ph - t * 3.2 + k) * 2.2 * t, dechire = F.al.tenue === 'cape';
     for (let i = 0; i <= N; i++) { const t = i / N, lift = Math.max(0, s) * t * 9; A.push([a[0] - 2.4 - Math.pow(t, .7) * 13 - s * t * 13 + wv(t, 0), a[1] + t * L - lift]); B.unshift([b[0] - t * 5 - s * t * 9 + wv(t, .6) * .6, b[1] + t * (L + 1) - lift]); }
     const e = A[N], f = B[0], M = 6; for (let i = 1; i < M; i++) { const t = i / M; bas.push([lerp(e[0], f[0], t), lerp(e[1], f[1], t) + (dechire ? (i & 1 ? -3.6 : 2) : Math.sin(ph + i * 1.6) * .8 + .6)]); }
-    P.use(null).begin().poly(A.concat(bas, B), { bevel: 3, curve: .3 }).commit(m, { bias: -.02 });
-    for (const [u, k] of [[.14, .1], [.3, -.16], [.5, .1], [.68, -.18]]) { const l = []; for (let i = 1; i <= N; i++) l.push([lerp(A[i][0], B[N - i][0], u) + .4, lerp(A[i][1], B[N - i][1], u)]); P.path(l, null, k); }
+    P.use(null).begin().poly(A.concat(bas, B), { bevel: 3, curve: .3 }).commit(m, { bias: -.02 }); const cp = [P.order];
+    for (const [u, k] of [[.12, -.2], [.28, .3], [.46, .26], [.64, .3], [.82, .24]]) { const l = []; for (let i = 0; i <= N; i++) l.push([lerp(A[i][0], B[N - i][0], u) + Math.sin(ph * .5 + u * 9 + i * .7) * .5, lerp(A[i][1], B[N - i][1], u)]); P.pli(l, 1, k, cp, 2.8); }
     if (!dechire) P.path([A[N], ...bas, B[0]].map((q) => [q[0] + .4, q[1] - 1.6]), F.al.couleur === 'or' ? 'scarf' : 'hBlanc', .6, { on: true });
   }
   /* le cou : écharpe d'Ilan, jabot, guimpe, capuchon rabattu, col… */
   function col(P, T, F, E, t) {
     const k = E.genre, m = F.tissu, tour = (mt, o, e = 0) => P.begin(1).poly(spline([[-6 - e, .4], [-5 - e, -3], [0, -1.6], [5.6 + e, -2.6], [6.6 + e, .8], [3.6, 3.6 + e], [-2.8, 3.4 + e]], true, 4), { bevel: 2.8, curve: .3 }).commit(mt, Object.assign({ shadow: [0, 1, .22] }, o)); P.use(T);
     if (F.porte === 'echarpe') {
-      P.begin(1).poly(spline([[-6, .2], [-5, -3], [0, -1.6], [5.6, -2.6], [6.6, .8], [3.6, 3.6], [-2.8, 3.4]], true, 4), { bevel: 2.8, curve: .3 }).commit('scarf', { shadow: [0, 1, .22] });
-      P.path([[-5, -.8], [-1, .8], [2, .6], [5.6, -.6]], 'scarf', .14); P.path([[-3.6, 1.6], [.6, 2.4]], 'scarf', .24); P.path([[-4.2, -2], [-1.4, -.9]], 'scarf', .74); P.path([[2, -.9], [4.8, -1.8]], 'scarf', .74);
+      P.begin(1).poly(spline([[-6, .2], [-5, -3], [0, -1.6], [5.6, -2.6], [6.6, .8], [3.6, 3.6], [-2.8, 3.4]], true, 4), { bevel: 2.8, curve: .3 }).commit('scarf', { shadow: [0, 1, .22] }); const e = [P.order];
+      P.pli([[-5.4, -1.6], [-1, .4], [2.4, .2], [6, -1.2]], 1.1, .34, e); P.pli([[-4.8, 1.2], [0, 2.6], [4.8, 1.2]], 1, .3, e); P.sillon([[-5, -.6], [-1, 1], [2.4, .9], [6, -.4]], .5, .24, e); P.sillon([[-2, 1.6], [.8, 3.4]], .45, .18, e);
     } else if (F.porte === 'cape' || k === 'cape') { // col de cape, agrafe
       const h = k === 'cape', f = k === 'noble'; tour(f ? 'hBlanc' : m, { bias: .06 }, F.c.sx > 1 ? 1 : .6); if (h) P.begin().lock(-3, 2.4, -4.4, -8.4, 5, 1).commit(m, { edge: 1, bias: -.06 }); if (f) for (const [x, y] of [[-4, 0], [-1, 1.6], [2.4, .6], [4.8, 1.4], [.6, 3]]) P.dot(x, y, 'ink', .1); else P.path([[-4.6, -.6], [0, 1.4], [5.4, .2]], m, .8); P.begin().ball(4.2, 1.8, 1.6).commit(k === 'garde' ? 'm1' : 'gold', { edge: 1 });
     } else if (k === 'noble' && !F.fem) { P.begin().limb(-3, -.4, 1.5, 4.8, 0, 1.5).commit(F.al.couleur === 'noir' ? 'scarf' : 'hBlanc', { edge: 2, bias: -.06 }); P.begin().poly(spline([[1.6, 1], [5.6, 1], [6.6, 4.6], [4.4, 7], [2, 4.4]], true, 4), { bevel: 1.4 }).commit('hBlanc', { shadow: [0, 1, .2] }); P.path([[2.6, 3.4], [5.8, 3]], 'hBlanc', .3); P.begin().poly([[-5.4, 2.4], [-5, -3.4], [-1.6, -.8], [1.6, 5]], { bevel: 1 }).commit(F.al.couleur === 'or' ? 'gold' : m, { edge: 1, bias: .1 }); }
@@ -447,9 +453,9 @@ RIGMOD(function (root) {
     P.use(null);
   }
   function ceinture(P, TT, F, E, t, lourd) {
-    P.use(TT); if (E.genre === 'bure' || E.genre === 'haillons') { P.begin().limb(-5, -.6, 1.1, 5.6, 0, 1.1).commit('hToile', { shadow: [0, 1, .2] }); for (const x of [-4, -2, 0, 2, 4]) P.dot(x, -.4, 'hToile', .3); P.path([[3, .6], [3.6, 4], [3.2, 7.4]], 'hToile', .8); P.dot(3.2, 8, 'hToile', .5); return P.use(null); }
-    P.begin().poly([[-5.4, -2], [5.4, -1.6], [5.4, 1.2], [-5.4, .9]], { bevel: 1.2, curve: .4 }).commit(E.genre === 'noble' ? (F.al.couleur === 'noir' ? 'hNoir' : 'gold') : E.genre === 'robe' ? (F.vieux ? 'hFonce' : 'm2') : E.genre === 'tunique' ? F.al.ceinture || 'hFonce' : 'boots', { bias: .06, shadow: [0, 1, .16] });
-    if (E.genre !== 'noble' || lourd) { P.begin().poly([[1.4, -2.4], [4.6, -2.2], [4.6, 1.7], [1.4, 1.6]], { bevel: .9 }).commit(lourd ? METALS[t] : 'gold'); P.dot(2.8, -.4, 'ink', .4); }
+    P.use(TT); if (E.genre === 'bure' || E.genre === 'haillons') { P.begin(.4).limb(-4.7, -.8, .8, 0, .2, .85).limb(0, .2, .85, 5, -.4, .8).commit('hToile', { shadow: [0, 1, .2] }); for (const x of [-4, -2, 0, 2, 4]) P.dot(x, -.4, 'hToile', .3); P.path([[3, .6], [3.6, 4], [3.2, 7.4]], 'hToile', .8); P.dot(3.2, 8, 'hToile', .5); return P.use(null); }
+    P.begin().poly(spline([[-4.9, -1.9], [0, -1.2], [5, -1.6], [5.1, .8], [0, 1.3], [-4.9, .6]], true, 3), { bevel: 1, curve: .5 }).commit(E.genre === 'noble' ? (F.al.couleur === 'noir' ? 'hNoir' : 'gold') : E.genre === 'robe' ? (F.vieux ? 'hFonce' : 'm2') : E.genre === 'tunique' ? F.al.ceinture || 'hFonce' : 'boots', { bias: .06, shadow: [0, 1, .16] });
+    if (E.genre !== 'noble' || lourd) { P.begin().poly([[1.6, -1.9], [4.4, -1.9], [4.4, 1.4], [1.6, 1.4]], { bevel: .7 }).commit(lourd ? METALS[t] : 'gold', { edge: 1 }); P.begin().poly([[2.4, -1], [3.7, -1], [3.7, .5], [2.4, .5]], { bevel: 0 }).shade(-.5, [P.order - 1]); P.line(3, -1, 3, .5, 'gold', .8); }
     if (E.genre === 'cuir' && !lourd) { P.begin().poly(spline([[-5.6, .4], [-1.8, .6], [-1.4, 4.6], [-5.8, 4.4]], true, 3), { bevel: 1.4 }).commit('hFonce', { shadow: [0, 1, .2] }); P.path([[-5.2, 1.8], [-2, 2]], 'hFonce', .8); P.dot(-3.6, 2.6, 'gold', .9); } // bourse
     P.use(null);
   }
@@ -480,7 +486,7 @@ RIGMOD(function (root) {
     const HT = xf(neck[0] + p.head[0], neck[1] + p.head[1], p.lean * .3 + p.tilt, c.tete), hN = p.hR, hF = p.hL, W = p.scarf;
 
     if (F.porte === 'cape' || E.genre === 'cape') { const a = at(-3.8, -16), b = at(3, -16); cape(P, a, b, p, F.tissu, Math.max(10, -a[1] - 5), F); } else if (t >= 0) { // la cape d'armure est taillée pour un corps normal : on la raccourcit pour les petits
-      const a = at(-3.4, -15.6), f = Math.min(1, (-a[1] - 3) / 33), B = P.B; P.B = mul(B, [1, 0, 0, f, 0, a[1] * (1 - f)]); ARMURES.cape(P, t, a, at(3, -15.6), p); P.B = B; P.use(null);
+      const a = at(-3.4, -15.6), f = Math.min(1.36, (-a[1] - 4) / 33), B = P.B; P.B = mul(B, [1, 0, 0, f, 0, a[1] * (1 - f)]); ARMURES.cape(P, t, a, at(3, -15.6), p); P.B = B; P.use(null);
     }
     if (W && F.porte === 'echarpe') { const sk = at(-2.4, -17.2); ribbon(P, sk[0], sk[1] + .6, { ang: W.ang - .42, bend: W.bend, amp: W.amp, ph: W.ph + .9, len: W.len * .62, w: 1.9 }, 'scarf', -.22, 5); ribbon(P, sk[0], sk[1], { ang: W.ang, bend: W.bend, amp: W.amp, ph: W.ph, len: W.len, w: 2.1 }, 'scarf', -.06); }
     const RC = tenue.look && RIG.RC, q = RC && RC.poseDe(p), cou = xf(neck[0], neck[1] + 1.4, p.lean * .6, c.g); if (RC) RC.derriere(P, q, tenue, F.al, TT, c);
@@ -511,7 +517,7 @@ RIGMOD(function (root) {
     };
     if (p.behind) pres();
     P.begin().limb(neck[0], neck[1] + 1, 2.6 * Math.sqrt(c.g), HT[4], HT[5] - 2, 2.5 * Math.sqrt(c.g)).commit(F.peau, { bias: -.22, edge: 1 });
-    const NT = xf(neck[0], neck[1] + .8, p.lean * .6, Math.sqrt(c.sx)), dessous = F.al.barbe === 'longue' || E.genre === 'garde' && !F.porte || E.genre === 'bure';
+    const NT = xf(neck[0], neck[1] + .5, p.lean * .6, Math.sqrt(c.sx) * .84), dessous = F.al.barbe === 'longue' || E.genre === 'garde' && !F.porte || E.genre === 'bure';
     if (dessous) col(P, NT, F, E, t); head(P, HT, p, tenue); if (!dessous) col(P, NT, F, E, t); if (RC) RC.acc(P, tenue, q, 'cou', cou[4], cou[5], p.lean * .6, Math.sqrt(c.g));
     if (!p.behind) pres();
     P.use(null);

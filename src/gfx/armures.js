@@ -62,7 +62,7 @@ RIGMOD(function (root) {
     if (tier === 1) { P.path([[-4.4, -13.4], [0, -8.4], [4.6, -2.4]], 'leather', .5); P.path([[-4.4, -12.4], [0, -7.4], [4.6, -1.4]], 'leather', .25); P.begin().ball(.4, -8, 1.5).commit('gold'); return P.use(null); } // baudrier
     for (let i = 1; i >= 0; i--) P.begin().poly([[-4.8 + i * .3, -4.6 + i * 2.2], [5.2 - i * .2, -4.6 + i * 2.2], [5, -1.6 + i * 2.2], [-4.6, -1.6 + i * 2.2]], { bevel: 1.2, curve: .5 }).commit(m, { bias: -.06 });
     P.begin().poly(spline([[-5.2, -13.2], [-1.6, -16.2], [3.6, -16.2], [7.2, -13], [7, -8], [4.8, -3.6], [-4, -3.6], [-5.4, -8.4]], true, 3), { bevel: 4, curve: .7 }).commit(m, { shadow: [0, 1, .24] });
-    P.line(3, -15, 3.2, -4.6, m, .88); P.line(2, -14.8, 2.2, -4.6, m, .16);
+    { const id = [P.order]; P.sillon([[3, -15], [3.3, -9], [3, -4.4]], .5, -.26, id); P.sillon([[2.2, -14.8], [2.4, -9], [2.2, -4.6]], .5, .2, id); P.sillon([[-4.4, -14], [-1.4, -15.6], [3.4, -15.6], [6.4, -13.4]], .5, -.18, id); P.sillon([[-4.6, -4.8], [0, -4.2], [4.8, -4.8]], .5, .24, id); P.bosse(-.6, -11, 3.4, 3.2, .14, id); P.bosse(4.8, -11, 2.4, 3, .12, id); P.line(-3.6, -15.6, -4.6, -12.4, 'leather', .5); }
     if (tier === 2) { P.path([[-4, -12.6], [1, -11.2], [6, -12.2]], 'gold', .7); }
     if (tier === 3) { P.path([[-3.2, -12.4], [.2, -9], [2.8, -10.2], [5.8, -12]], g, .55); P.begin().ball(3, -9.8, 1.6).commit(g); }
     if (tier === 4) { P.begin().poly([[1, -13], [5, -13], [3.2, -6.4]], { bevel: 0 }).commit(g, { glow: .45 }); P.path([[-4.4, -12], [-1.4, -7.4]], m, .78); }
@@ -76,35 +76,38 @@ RIGMOD(function (root) {
       P.begin().poly(S.map((v) => q(...v)), { bevel: 1.8, curve: .3 }).commit(tier === 2 ? 'cloth' : m, { bias: -.03, shadow: [0, 1, .2] });
     P.use(null);
   }
-  /* k : genou et cheville rendus par ik ; a : angle du tibia ; f : [x, y, angle] du pied */
-  function jambiere(P, t, k, a, f, bias) {
-    const tier = FORME[t], m = METALS[t], c = Math.cos(a), s = Math.sin(a);
-    if (tier >= 3) { // soleret par-dessus la botte
-      P.use(xf(k.ex, k.ey, f[2] || 0)).begin(1).poly(spline([[-2.5, -2.4], [2, -2.6], [3.4, -.4], [5.6, 1], [6, 2.9], [-2.7, 2.9]], true, 3), { bevel: 2 }).commit(m, { bias: bias - .1 }); P.line(-2.4, 2.3, 5.4, 2.3, m, .02); P.line(1.2, -1.4, 2.6, 1.6, m, .12);
-      P.use(null).begin().limb(k.ex + c * 7, k.ey + s * 7, 3.2, k.ex + c * 5.8, k.ey + s * 5.8, 3.2).commit(m, { bias: bias + .06, edge: 1 });
+  /* k : genou et cheville rendus par ik ; a : angle du tibia ; f : [x, y, angle] du pied ; m : { H, G, C, g } hanche, genou, cheville, épaisseur */
+  const le = (a, b, t, d = 0) => { const x = b[0] - a[0], y = b[1] - a[1], L = Math.hypot(x, y) || 1; return [a[0] + x * t - y / L * d, a[1] + y * t + x / L * d]; };
+  const GREVE = [[0, 3, 2.9], [.25, 3.5, 2.7], [.55, 2.9, 2.35], [.85, 2.15, 2.05], [1, 2.35, 2.3]], CUISSOT = [[0, 3.9, 3.9], [.5, 3.5, 3.7], [1, 2.9, 3.1]];
+  function jambiere(P, t, k, a, f, bias, m0) {
+    const tier = FORME[t], m = METALS[t], gl = GLOWS[t], { H, G, C, g } = m0; if (tier < 2) return; P.use(null);
+    if (tier >= 3) { P.begin().membre(...le(H, G, .34), ...le(H, G, .92), CUISSOT, g).commit(m, { bias }); const id = [P.order]; P.sillon([le(H, G, .36, 3.4 * g), le(H, G, .4, -3.4 * g)], .5, .22, id); P.sillon([le(H, G, .42, -1.2 * g), le(H, G, .88, -1.4 * g)], .45, -.16, id); } // cuissot
+    if (tier >= 3) { // soleret : quatre lames qui se recouvrent, la pointe émoussée
+      P.use(xf(k.ex, k.ey, f[2] || 0, Math.sqrt(g))).begin().poly(spline([[-2.6, -2.2], [1.9, -2.5], [2.8, -.9], [4.6, -.3], [6.2, .7], [7, 1.9], [6.6, 2.7], [-2.7, 2.7]], true, 4), { bevel: 1.8, curve: .3 }).commit(m, { bias: bias - .04 }); const id = [P.order];
+      for (const [x, y, X, Y] of [[1.4, -2.2, .6, 2.5], [3, -.8, 2.3, 2.5], [4.7, -.2, 4.1, 2.5]]) { P.sillon([[x, y], [X, Y]], .34, .3, id); P.sillon([[x - .5, y], [X - .5, Y]], .3, -.14, id); } P.voile([[-2.8, 2], [7, 2], [7, 3], [-2.8, 3]], -.22, id); P.use(null);
     }
-    if (tier >= 2) { // jambière + genouillère
-      P.use(xf(k.x, k.y, a + PI)); P.begin().poly([[-1, -3.4], [8, -2.8], [8.6, 2], [-1, 3]], { bevel: 2, curve: .5 }).commit(m, { bias }); P.begin().ball(-.4, -.6, 3.2, 2.8).commit(m, { bias: bias + .04 });
-      if (tier === 3 || tier === 5) P.line(2, -.8, 7, -.6, m, .86);
-    }
-    P.use(null);
+    P.begin().membre(...le(G, C, .08), ...le(G, C, .97), GREVE, g).commit(m, { bias }); const id = [P.order]; // grève : une arête, un ourlet à la cheville, une charnière au mollet
+    P.sillon([le(G, C, .12, -.9 * g), le(G, C, .92, -.6 * g)], .45, -.2, id); P.sillon([le(G, C, .1, 1.6 * g), le(G, C, .9, 1.2 * g)], .42, .24, id); P.sillon([le(G, C, .88, 2.6 * g), le(G, C, .88, -2.6 * g)], .4, .26, id); if (tier === 3 || tier === 5) P.path([le(G, C, .24, -1.7 * g), le(G, C, .5, -1.4 * g), le(G, C, .72, -1.3 * g)], gl, .5); if (P.echelle() > 1.8) for (const v of [.26, .68]) P.dot(...le(G, C, v, 1.6 * g), m, .92);
+    const b = Math.atan2(C[1] - H[1], C[0] - H[0]); P.use(xf(G[0], G[1], b, g)); // genouillère : une coque, une aile sur le côté, une lame au-dessus et une au-dessous
+    for (const x of [-2.1, 2.1]) P.begin().poly(spline([[x - 1.4, -3], [x + 1.4, -2.9], [x + 1.5, 2.7], [x - 1.5, 2.8]], true, 3), { bevel: 1.2, curve: .5 }).commit(m, { bias: bias - .08, edge: 1 });
+    P.begin().poly(spline([[-2.7, -1.8], [-1, -3.8], [1, -3.8], [2.7, -1.8], [2.2, 1.4], [0, 2.7], [-2.2, 1.4]], true, 4), { bevel: 2.2, curve: .4 }).commit(m, { bias: bias + .06, shadow: [0, 1, .2] }); P.sillon([[-2.2, -.7], [0, -1.1], [2.2, -.7]], .4, -.2, [P.order]); P.begin().ball(0, 1, .9).commit(m, { edge: 1, bias: .12 }); P.use(null);
   }
   /* repère du poignet : l'avant-bras va vers x négatif. Rend false si la personne garde son gant de cuir */
-  function brassard(P, t, T, bias) {
-    const tier = FORME[t], m = METALS[t], g = GLOWS[t]; if (tier < 1) return false; P.use(T);
-    P.begin().poly([[-6.6, -3], [-.8, -2.5], [-.8, 2.4], [-6.6, 2.9]], { bevel: 1.8, curve: .5 }).commit(tier === 1 ? 'leather' : m, { bias });
-    if (tier === 1) { P.line(-5, -2.4, -5, 2.2, m, .7); P.line(-2.6, -2, -2.6, 2, m, .7); } if (tier >= 3) P.line(-5.4, -.4, -2.4, -.4, g, .4);
-    if (tier === 4) P.begin().poly([[-6, 2], [-9.6, 4.6], [-3, 2.6]], { bevel: 1 }).commit(m, { bias }); P.use(null); return true;
+  function brassard(P, t, T, bias, q) {
+    const tier = FORME[t], m = METALS[t], g = GLOWS[t], L = q && q.long ? -Math.min(8.6, q.long * .88) : -6.6; if (tier < 1) return false; P.use(T);
+    if (tier > 1) { P.begin().membre(-.6, 0, L, 0, [[0, 1.9, 1.9], [.5, 2.4, 2.5], [1, 2.7, 2.9]]).commit(m, { bias }); const id = [P.order]; P.sillon([[-1.8, -2.2], [-1.8, 2.2]], .4, .26, id); P.sillon([[L + 1.2, -2.8], [L + 1.2, 2.9]], .4, .24, id); P.sillon([[-2.4, -.5], [L + 1.8, -.7]], .4, -.18, id); if (tier >= 3) P.path([[-2.8, .7], [L + 2, .8]], g, .4); if (tier === 4) P.begin().poly([[L + 1, 2.2], [L - 2, 4.6], [L + 3.4, 2.6]], { bevel: 1 }).commit(m, { bias }); }
+    else { P.begin().membre(-.6, 0, L + 1, 0, [[0, 1.9, 1.9], [1, 2.6, 2.7]]).commit('leather', { bias }); for (const x of [-2, -4.4]) { P.path([[x, -2.4], [x, 2.4]], 'leather', .14); P.dot(x, 0, m, .9); } }
+    P.use(null); return true;
   }
   const gantelet = (t) => (FORME[t] >= 4 ? METALS[t] : null); // matière du poing ; null : gant de cuir
 
   /* s : point de l'épaule ; a : angle du bras */
   function epauliere(P, t, s, a) {
     const tier = FORME[t], m = METALS[t], g = GLOWS[t];
-    P.use(xf(s[0], s[1], clamp(a, -.7, .7)));
-    const S = { shadow: [1, 1, .2] };
-    if (tier === 0) { P.begin().ball(-.4, -.2, 4.2, 3.8).commit(m, S); P.path([[-3.6, 1.2], [0, 2], [3, 1.2]], m, .12); P.dot(-.4, 1, m, .95); }
-    else if (tier === 1) { P.begin().poly([[-5, .6], [4.2, .8], [4, 3.6], [-.4, 4.6], [-4.8, 3.2]], { bevel: 1.4 }).commit(m, Object.assign({ bias: -.06 }, S)); P.begin().ball(-.4, -.2, 4.8, 3.9).commit(m, S); P.dot(-3, 2.4, m, .95); P.dot(2, 2.6, m, .95); }
+    P.use(xf(s[0], s[1] + .2, clamp(a, -.7, .7), .88));
+    const S = { shadow: [1, 1, .24] };
+    if (tier === 0) { P.begin().ball(-.4, -.2, 4.2, 3.8).commit(m, S); { const id = [P.order]; P.sillon([[-4.2, 1], [-.2, 2], [3.6, 1]], .5, .26, id); P.sillon([[-3.8, .2], [-.2, 1.1], [3.4, .2]], .4, -.18, id); P.sillon([[-1.4, -3.8], [-1.8, 1]], .4, .14, id); } for (const x of [-2.6, .2, 2.6]) P.dot(x, 2 - Math.abs(x) * .12, m, .95); }
+    else if (tier === 1) { P.begin().poly([[-5, .6], [4.2, .8], [4, 3.6], [-.4, 4.6], [-4.8, 3.2]], { bevel: 1.4 }).commit(m, Object.assign({ bias: -.06 }, S)); P.begin().ball(-.4, -.2, 4.8, 3.9).commit(m, S); { const id = [P.order]; P.sillon([[-4.8, .8], [-.4, 1.8], [4, .8]], .5, .28, id); P.sillon([[-4.4, 0], [-.4, .9], [3.8, 0]], .4, -.2, id); P.path([[-3.6, -.6], [-.4, .2], [3, -.6]], 'gold', .6); } P.dot(-3, 2.8, m, .95); P.dot(2, 3, m, .95); }
     else if (tier === 2) for (let i = 2; i >= 0; i--) P.begin().poly(spline([[-6 + i * .5, -.4 + i * 2.2], [-3.6, -4.6 + i * 2.1], [1.8, -4.8 + i * 2.1], [5 - i * .4, -.6 + i * 2.2], [-.2, 1.8 + i * 2]], true, 3), { bevel: 2.4, curve: .5 }).commit(m, S);
     else if (tier === 3) {
       P.begin().lock(-3, -2.6, -7, -4.6, 3.6, -1).commit(m, { bias: .06 });
@@ -125,8 +128,8 @@ RIGMOD(function (root) {
     const w = p.scarf || { ph: 0 }, s = p.sway || 0, N = 6, A = [], B = [], rag = [], wv = (t, k) => Math.sin(w.ph - t * 3.2 + k) * 2.2 * t;
     for (let i = 0; i <= N; i++) { const t = i / N, lift = Math.max(0, s) * t * 9; A.push([a[0] - 1.6 - t * 11 - s * t * 12 + wv(t, 0), a[1] + t * 30 - lift]); B.unshift([b[0] - t * 6 - s * t * 9 + wv(t, .6) * .6, b[1] + t * 32 - lift]); }
     const e = A[N], f = B[0], M = 6; for (let i = 1; i < M; i++) { const t = i / M; rag.push([lerp(e[0], f[0], t), lerp(e[1], f[1], t) + (i & 1 ? -3.4 : 1.6) * (tier === 4 ? 1.3 : .35)]); }
-    const m = tier === 5 ? 'cloth' : 'chardark'; P.use(null).begin().poly(A.concat(rag, B), { bevel: 2.4 }).commit(m, { bias: tier === 5 ? -.12 : .12 });
-    for (const [u, k] of [[.24, -.16], [.5, .14], [.7, -.14]]) { const L = []; for (let i = 1; i <= N; i++) L.push([lerp(A[i][0], B[N - i][0], u) + .4, lerp(A[i][1], B[N - i][1], u)]); P.path(L, null, k); } // plis
+    const m = tier === 5 ? 'cloth' : 'chardark'; P.use(null).begin().poly(A.concat(rag, B), { bevel: 2.4 }).commit(m, { bias: tier === 5 ? -.12 : .12 }); const cp = P.order;
+    for (const [u, k] of [[.24, -.16], [.5, .14], [.7, -.14]]) { const L = []; for (let i = 1; i <= N; i++) L.push([lerp(A[i][0], B[N - i][0], u) + .4, lerp(A[i][1], B[N - i][1], u)]); P.fin ? P.pli(L, 1, k < 0 ? .3 : -.2, [cp], 2.6) : P.path(L, null, k); } // plis
     if (tier === 5) for (const [u, i] of [[.16, 3], [.36, 5], [.12, 5], [.4, 2], [.22, 1], [.56, 4], [.3, 6]]) P.dot(lerp(A[i][0], B[N - i][0], u), lerp(A[i][1], B[N - i][1], u) - 1.5, 'g5', i & 1 ? .95 : .7); // ciel étoilé
     if (tier === 5) P.path(A.slice(1).map((q) => [q[0] + .8, q[1]]), 'gold', .6);
   }

@@ -32,7 +32,7 @@ RIGMOD(function (root) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const px = x + .5 - a[0], py = y + .5 - a[1], q = px * ux + py * uy, t = q / L, d = (-px * uy + py * ux) * im, P = d > 0 ? A : B, R = lit(P, t) * s; let D = abs(d), nx, ny, sd;
       if (t >= 0 && t <= 1) { sd = R - D; if (sd < -this.k - .01) continue; const pente = (lit(P, t + .04) - lit(P, t - .04)) * s / (.08 * L), f = min(1, D / R), g = d > 0 ? im : -im; nx = -uy * f * g - ux * pente * f * .9; ny = ux * f * g - uy * pente * f * .9; }
-      else { const z = t < 0 ? q : q - L; D = hypot(d, z); sd = R - D; if (sd < -this.k - .01) continue; const f = D > R ? 1 / D : 1 / R; nx = (-uy * d * im + ux * z) * f; ny = (ux * d * im + uy * z) * f; }
+      else { const z = t < 0 ? q : q - L; D = hypot(d, z); sd = R - D; if (sd < -this.k - .01) continue; const f = D > R ? 1 / D : 1 / R; nx = (-uy * d * im + ux * z * .45) * f; ny = (ux * d * im + uy * z * .45) * f; }
       const n = hypot(nx, ny); if (n > .985) { nx *= .985 / n; ny *= .985 / n; } const i = y * w + x; this._put(i, sd, nx, ny); if (this.gen[i] === this.g) { this.U[i] = q / s; this.V[i] = d / s; }
     }
     return this;
