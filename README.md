@@ -18,7 +18,7 @@ Au clavier : 1 à 6 pour changer de lieu, ← → pour les sections, Espace pour
 - **Forger** : frapper le métal en rythme, puis choisir : tremper la pièce, ou tenter un coup de plus vers la qualité supérieure, de Normal à Mythique. La chance est toujours écrite. Une pièce ne casse jamais.
 - **Se battre** : Ilan avance seul, avec ce qu'il porte vraiment sur lui. On l'aide d'une étincelle, on lâche sa technique. Six boss, chacun avec ses charges à parer et sa garde à briser, puis un puits sans fond.
 - **Équiper** : 7 sortes de pièces, 10 métaux, 20 runes, 12 dons, renforts jusqu'à +10, un livre à compléter.
-- **Mener une guilde** : 414 personnages à recruter, rarement humains, dont 148 qui ne viennent que si l'on remplit leur condition. On les équipe avec ce qu'on forge, on les envoie en expédition, on lit leurs rapports, on assiège des forteresses et on affronte un Titan par semaine.
+- **Mener une guilde** : 438 personnages à recruter, rarement humains, dont 172 qui ne viennent que si l'on remplit leur condition. On les équipe avec ce qu'on forge, on les envoie en expédition, on lit leurs rapports, on assiège des forteresses et on affronte un Titan par semaine. Parmi eux, vingt-quatre Héros des mythes, de seize mythologies : Héraclès, Mulan, Anansi, Sun Wukong…
 - **Vivre** : une dette à rembourser, six clients qui deviennent des compagnons, des apprentis, un classement de rivaux à remonter, des visiteurs à la porte.
 - **Recommencer** : rendre au feu sa plus belle pièce pour nourrir l'Œuvre, et repartir plus fort.
 

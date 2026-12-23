@@ -91,6 +91,7 @@
       'groupe-pattes': { nom: 'Dresseur, en principe', texte: 'Tous les quatre-pattes recrutés. Aucun n’a répondu à « assis ».' },
       'groupe-etranges': { nom: 'Esprit ouvert', texte: 'Toutes les pattes, tous les yeux. Le formulaire a désormais une case « autre ».' },
       'groupe-betes': { nom: 'Gardien de la ménagerie', texte: 'Poils, plumes et redingotes au complet. Qui garde qui : question en suspens.' },
+      'groupe-mythes': { nom: 'Bien entouré', texte: 'Les vingt-quatre héros des mythes sont là. Aucun ne raconte la même fin.' },
       'groupe-legendes': { nom: 'Légende, par association', texte: 'Toutes les légendes recrutées. L’Histoire demande une copie du registre.' },
     },
 
@@ -600,6 +601,7 @@
       membre: 'Ses pièces font sa force. Ce que tu portais hier lui ira très bien : le sac entier peut servir.',
       missions: 'Une équipe part, le temps passe, elle revient avec du butin et une histoire. Bien équipée, elle rate rarement.',
       registre: 'Une silhouette et un point d’interrogation : quelqu’un attend que tu fasses quelque chose de précis. L’énigme dit quoi, à sa façon.',
+      mythes: 'Les Héros des mythes sont tous Légendaires. Leur énigme raconte leur légende, et chacun a un pouvoir que personne d’autre n’aura.',
       poste: 'Confie un établi à un avant-poste. Une fois équipé, c’est pour toujours : 10 % de composants en plus là-bas.',
       duel: 'En duel, pas de compagnons : pare et brise sa garde. Perdre ne coûte rien.',
       serie: 'Tu connais ce plan par cœur : forge-le en série. C’est rapide, et jamais mieux qu’Épique.',

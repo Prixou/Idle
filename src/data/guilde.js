@@ -17,7 +17,7 @@
     { nom: 'Unique', f: 'Unique', nature: 1.6, niveau: 50, traits: 2 }, { nom: 'Légendaire', f: 'Légendaire', nature: 2, niveau: 60, traits: 3 },
   ];
 
-  // ------------------------------------------------------------------ traits : { nom, texte, effets lus par le moteur }
+  // ------------------------------------------------------------------ traits : { nom, texte, effets lus par le moteur ; signe : le trait d'un seul héros, jamais offert }
   G.traits = {
     costaud: { nom: 'Costaud', texte: '+12 % de force.', force: 0.12 },
     vif: { nom: 'Vif', texte: 'Ses expéditions durent 8 % de moins.', duree: 0.08 },
@@ -61,6 +61,31 @@
     doyen: { nom: 'Doyen', texte: '+1 % de force par dizaine de membres dans la guilde.', guilde: 0.01 },
     brasdroit: { nom: 'Bras droit', texte: '+25 % de dégâts aux côtés d’Ilan.', duo: 0.25 },
     cuisinier: { nom: 'Bon cuisinier', texte: 'Toute l’équipe se repose 25 % plus vite.', reposEquipe: 0.25 },
+    // les traits des Héros des mythes : un par personne, jamais offerts à quelqu'un d'autre (signe)
+    'douze-travaux': { signe: 1, nom: 'Douze travaux', texte: '+20 % de force, et +30 % contre un Titan.', force: 0.2, mission: { titan: 0.3 } },
+    'regard-oblique': { signe: 1, nom: 'Regard oblique', texte: '+30 % de force quand c’est mal parti, et +8 points de chances de grande réussite.', defi: 0.3, grande: 0.08 },
+    foulee: { signe: 1, nom: 'Jamais rattrapée', texte: 'Ses expéditions durent 15 % de moins.', duree: 0.15 },
+    'ecole-des-heros': { signe: 1, nom: 'École des héros', texte: 'Ses compagnons gagnent 60 % d’expérience en plus.', xpEquipe: 0.6 },
+    'table-ronde': { signe: 1, nom: 'Table ronde', texte: '+12 % de force pour toute l’équipe.', equipe: 0.12 },
+    fureur: { signe: 1, nom: 'Fureur guerrière', texte: 'Quand il part seul, +100 % de force.', seul: 1 },
+    'sang-de-dragon': { signe: 1, nom: 'Sang de dragon', texte: '+15 % de force, et +50 % de chances de trouver un noyau.', force: 0.15, noyau: 0.5 },
+    'choix-des-braves': { signe: 1, nom: 'Choisit les braves', texte: '+50 % de force dans les sièges et les sauvetages.', mission: { siege: 0.5, sauvetage: 0.5 } },
+    'main-de-maitre': { signe: 1, nom: 'Main de maître', texte: '+12 % de force par pièce Épique ou mieux. Elles prennent du vécu deux fois plus vite.', belles: 0.12, vecu: 1 },
+    'chant-ancien': { signe: 1, nom: 'Chant ancien', texte: 'Toute l’équipe se repose 45 % plus vite.', reposEquipe: 0.45 },
+    'poupee-sage': { signe: 1, nom: 'La poupée a dit', texte: '+10 points de chances de grande réussite, et un échec rapporte deux fois plus.', grande: 0.1, echec: 1 },
+    'oeil-complet': { signe: 1, nom: 'L’œil complet', texte: '+12 % de force, et +50 % dans les reconnaissances et les fouilles.', force: 0.12, mission: { reconnaissance: 0.5, fouille: 0.5 } },
+    epopee: { signe: 1, nom: 'Épopée', texte: '+50 % de force pour un voyage de huit heures ou plus.', long: 0.5 },
+    'enfant-de-la-steppe': { signe: 1, nom: 'Enfant de la steppe', texte: '+25 % de force par emplacement vide, et +40 % à la récolte.', vide: 0.25, mission: { recolte: 0.4 } },
+    'sept-epreuves': { signe: 1, nom: 'Sept épreuves', texte: '+50 % de force quand c’est mal parti (moins de 60 % de chances).', defi: 0.5 },
+    'main-ouverte': { signe: 1, nom: 'Main ouverte', texte: '+60 % d’or rapporté.', or: 0.6 },
+    'a-la-place-du-pere': { signe: 1, nom: 'À la place du père', texte: '+50 % de force en escorte. Se repose deux fois plus vite.', mission: { escorte: 0.5 }, repos: 0.5 },
+    'soixante-douze-tours': { signe: 1, nom: 'Soixante-douze tours', texte: 'De 0 à +70 % de force, selon le jour.', hasard: [0, 0.7] },
+    'un-gateau-un-ami': { signe: 1, nom: 'Un gâteau, un ami', texte: '+12 % de force par compagnon de route.', nombre: 0.12 },
+    'rend-aux-pauvres': { signe: 1, nom: 'Rend aux pauvres', texte: '+50 % de force en contrebande, et +30 % d’or rapporté.', mission: { contrebande: 0.5 }, or: 0.3 },
+    'se-leve-d-un-coup': { signe: 1, nom: 'Se lève d’un coup', texte: '+70 % de force à l’expédition qui suit un échec, et +10 % toujours.', force: 0.1, revanche: 0.7 },
+    'toutes-les-histoires': { signe: 1, nom: 'Toutes les histoires', texte: '+80 % de chances de rencontrer quelqu’un, et +15 % de composants.', rencontre: 0.8, butin: 0.15 },
+    'journee-sans-fin': { signe: 1, nom: 'Journée sans fin', texte: 'Ses expéditions durent 8 % de moins et rapportent 15 % de composants en plus.', duree: 0.08, butin: 0.15 },
+    'deux-pour-un': { signe: 1, nom: 'Deux pour le prix d’un', texte: '+15 % de force, et +35 % de dégâts aux côtés d’Ilan.', force: 0.15, duo: 0.35 },
   };
 
   // ------------------------------------------------------------------ missions : { nom, durées possibles en secondes, places [min, max] }

@@ -58,7 +58,7 @@
 
   // ------------------------------------------------------------------ traits, équipement, force
   const OFFERTS = {}; // le trait de la deuxième étoile ne dépend que de la personne
-  U.traitOffert = (id) => { const r = rec(id); if (!r) return null; if (!OFFERTS[id]) OFFERTS[id] = J.graine(semence(id + '*'), () => J.parmi(Object.keys(G.traits).filter((k) => !r.t.includes(k) && !M.sansTrait.includes(k)))); return OFFERTS[id]; };
+  U.traitOffert = (id) => { const r = rec(id); if (!r) return null; if (!OFFERTS[id]) OFFERTS[id] = J.graine(semence(id + '*'), () => J.parmi(Object.keys(G.traits).filter((k) => !r.t.includes(k) && !M.sansTrait.includes(k) && !G.traits[k].signe))); return OFFERTS[id]; };
   U.traits = (s, id) => { const r = rec(id), m = s && fiche(s, id); return !r ? [] : m && m.et >= 2 ? r.t.concat(U.traitOffert(id)) : r.t.slice(); };
   U.pieces = (s, id) => { const m = fiche(s, id); return m ? m.e.slice() : places(id).map(() => null); };
   U.sur = (s, id, slot, rang) => { // ce que quelqu'un porte à cet emplacement (rang 1 : la deuxième arme) : la seule réponse valable, membre ou client qui ne l'est pas encore
@@ -315,7 +315,7 @@
   U.verifier = (s) => { // qui a de quoi venir ? Rend le nombre de nouveaux dans la file
     const g = s.guilde; if (!g.fondee) return 0; g._m = {}; const neufs = [], j = J.jour(s);
     for (const r of speciales()) { const id = r.id; if (a(g.membres, id) || g.econduits[id] >= j) continue; let ok = true; for (const x of r.v.si) if (!remplie(s, x)) { ok = false; break; } if (ok && !g.file.includes(id) && !aLaPorte(s, id)) neufs.push(id); }
-    g._m = null; g._pauvre = false; const n = neufs.length; while (neufs.length) g.file.push(neufs.splice(J.de(neufs.length), 1)[0]); return n; // une vieille partie en remplit beaucoup d'un coup : dans le désordre, on croise tout le monde
+    g._m = null; g._pauvre = false; const n = neufs.length; while (neufs.length) { const id = neufs.splice(J.de(neufs.length), 1)[0]; let i = g.file.length; if (rec(id).mythe) while (i > 0 && !(rec(g.file[i - 1]) || {}).mythe) i--; g.file.splice(i, 0, id); } return n; // une vieille partie en remplit beaucoup d'un coup : dans le désordre, on croise tout le monde ; mais les Héros des mythes passent devant
   };
   U.jourVu = (s) => { const d = date(s), n = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); if (s.compteurs.jourVu !== n) { s.compteurs.jourVu = n; s.compteurs.jours = (s.compteurs.jours || 0) + 1; } }; // les jours différents où l'on a joué
   U.prixIndice = (s, id) => G.indices[(rec(id) || { r: 0 }).r];

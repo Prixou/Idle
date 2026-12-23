@@ -56,6 +56,7 @@ La pièce portée, puis les pièces du sac, meilleures d'abord, chacune avec l'�
 
 - En tête : « 87 / 412 », une jauge avec les paliers (25, 50, 100, 200, 300, tous) et la récompense du prochain.
 - Un groupe par ligne : nom, `12 / 34`, jauge, et ce que donne la moitié et le groupe complet. Un seul groupe ouvert à la fois : grille de 5 cases. Membre : en couleurs. Déjà vu : silhouette et nom. Énigme : silhouette et « ? » doré. Inconnu : silhouette grise.
+- **Les Héros des mythes** ouvrent la liste ; leurs cases sont rangées par mythologie, avec son nom au-dessus. « Mythologie grecque » (`UI.mythe(id)`) s'affiche aussi à la porte, à l'arrivée, sur la fiche et sur l'énigme : c'est un premier indice. On peut chercher un membre par sa mythologie.
 - Toucher une énigme ouvre la feuille `registre` { id } : la silhouette en grand, l'énigme en belles lettres, puis `Demander un indice` (prix en éclats) ; ensuite les conditions en clair avec leur avancement (`3 / 10` et jauge), cochées quand elles sont vraies. Toucher un membre ouvre sa fiche.
 
 ## 6. L'arrivée (`UI.arrivee`)

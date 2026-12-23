@@ -57,7 +57,7 @@ RIGMOD(function (root) {
     const [i, v] = F.iris; F.oeil = { k: ['ink', .1], b: ['ink', .4], w: ['eyewhite', .9], v: ['eyewhite', .2], i: F.ilan ? ['iris', .4] : [i, v], l: F.ilan ? ['iris', .9] : [i, Math.min(.92, v + .3)], d: F.ilan ? ['iris', .1] : ['ink', .1], e: [F.peau, .34], h: ['hot', .34], H: ['hot', .74], r: ['eyeR', .3], R: ['eyeR', .6] };
     F.cil = { k: [F.poil, al.teinte === 'blanc' || al.teinte === 'argent' ? .2 : .04] };
     F.levre = { k: fem && !jeune ? (id === 'ysolde' || id === 'corbeau' ? ['scarf', .4] : ['scar', .42]) : [F.peau, .04], m: ['maw', .5], t: ['maw', .9], n: ['maw', .1], w: ['eyewhite', .9] };
-    F.habit = habit(F); FICHES.set(cle, F); return F;
+    F.habit = Object.assign(habit(F), al.habit); FICHES.set(cle, F); return F; // al.habit : ce que cette tenue-là a de particulier (jambe, botte, manche…)
   }
 
   /* ================= TÊTE =================
@@ -274,7 +274,7 @@ RIGMOD(function (root) {
     // botte : tige dans l'axe du tibia, pied plat, revers
     P.begin(1); if (!E.bas) P.limb(k.ex + cs * h, k.ey + s * h, 2.9 * g, k.ex, k.ey + .4, 2.4 * g);
     P.use(xf(k.ex, k.ey, f[2] || 0)).poly(spline([[-2.5 * g, -2.4], [2, -2.6], [3.4, -.4], [5.6 * Math.sqrt(g), 1], [6 * Math.sqrt(g), 2.9], [-2.7 * g, 2.9]], true, 3), { bevel: 2 }).commit(bo, { bias }); P.line(-2.4 * g, 2.3, 5.4, 2.3, bo === F_PIED ? 'hFonce' : 'boots', bo === F_PIED ? .3 : .02);
-    if (E.bas === 'boucle') P.dot(3, .2, 'gold', .9);
+    if (E.bas === 'boucle') P.dot(3, .2, 'gold', .9); if (E.lacets && t < 0) for (const u of [1.6, 4, 6.4]) P.use(null).line(k.ex + cs * u - s * 2.2 * g, k.ey + s * u + cs * 2.2 * g, k.ex + cs * (u + 1.2) + s * 2.2 * g, k.ey + s * (u + 1.2) - cs * 2.2 * g, bo, .5, { on: true });
     if (!E.bas) P.use(null).begin().limb(k.ex + cs * (h + 1), k.ey + s * (h + 1), 3.2 * g, k.ex + cs * (h - .2), k.ey + s * (h - .2), 3.2 * g).commit(bo, { bias: bias + .22, edge: 1 });
     P.use(null); if (t >= 0) ARMURES.jambiere(P, t, k, a, f, bias); return k;
   }
@@ -313,6 +313,7 @@ RIGMOD(function (root) {
 
   /* ================= HABITS =================
      E : manche, long (avant-bras couvert), ample, nu, poignet, main, jambe, botte, bas (chaussure basse) ; torse, jupe, col : ce qui se dessine */
+  const al_nu = (F) => !!F.al.nu;
   function habit(F) {
     const m = F.tissu, k = F.al.tenue, E = { peau: F.peau, main: 'glove', genre: k };
     if (k === 'forgeron') return Object.assign(E, { manche: F.ilan ? 'shirt' : m });
@@ -321,6 +322,7 @@ RIGMOD(function (root) {
     if (k === 'bure') return Object.assign(E, { manche: 'hBure', long: true, ample: true, poignet: '', main: F.peau, jambe: F.peau, botte: F_PIED, bas: 'x', longue: .84 });
     if (k === 'cuir') return Object.assign(E, F.fort ? { manche: 'leather', nu: true, torseNu: !F.fem, brassiere: 'gold', poignet: 'hFonce', main: F.peau, jambe: 'hChausse', botte: 'hFonce' } : { manche: m, poignet: 'hFonce', main: F.nain || F.id === 'pioche' ? F.peau : 'hFonce', long: !F.nain && F.id !== 'pioche', jambe: 'hChausse', botte: 'hFonce' });
     if (k === 'robe') return Object.assign(E, { manche: m, long: true, ample: true, poignet: '', main: F.peau, jambe: m, botte: 'boots', bas: 'x', longue: 1 });
+    if (k === 'tunique') return Object.assign(E, { manche: al_nu(F) ? F.peau : m, nu: al_nu(F), torseNu: F.al.nu === 'torse', poignet: F.al.lisere || 'gold', main: F.peau, jambe: F.peau, botte: 'hFonce', bas: 'x', lacets: 1 }); // l'habit des vieux récits : un drapé, une ceinture, des sandales. nu : 'bras' ou 'torse' ; lisere : sa bordure
     if (k === 'cape') return Object.assign(E, { manche: 'dark', long: true, poignet: 'hFonce', main: 'dark', jambe: 'dark', botte: 'hNoir' });
     return Object.assign(E, { manche: 'hToile', poignet: 'hBure', main: F.peau, jambe: 'hChausse', botte: 'hBure', bas: 'x' });
   }
@@ -329,7 +331,7 @@ RIGMOD(function (root) {
   const V = (P, L, m, t) => { for (const l of L) P.path(l, m, t); };
 
   function torse(P, TT, F, E, lourd) {
-    const m = F.tissu, k = E.genre, base = { forgeron: E.manche || 'shirt', noble: F.al.couleur === 'or' ? 'shirt' : m, garde: E.tex ? E.manche : 'iron', bure: 'hBure', cuir: E.torseNu ? F.peau : m, robe: m, cape: 'dark', haillons: 'hToile' }[k];
+    const m = F.tissu, k = E.genre, base = { forgeron: E.manche || 'shirt', noble: F.al.couleur === 'or' ? 'shirt' : m, garde: E.tex ? E.manche : 'iron', bure: 'hBure', cuir: E.torseNu ? F.peau : m, robe: m, cape: 'dark', haillons: 'hToile', tunique: E.torseNu ? F.peau : m }[k];
     P.use(TT).begin(F.fort || F.nain ? 2 : 0).poly(spline(F.fem ? TAILLE : TORSE, true, 3), { bevel: 4.8, curve: .75 }); if (!lourd && (F.al.corps === 'fort' && k !== 'cuir' && k !== 'garde' || F.nain)) P.ball(1.6, -4.6, 5.6, 6); // le ventre
     P.commit(k === 'garde' && lourd ? m : base, { shadow: [0, 2, .2], tex: E.tex || null, bias: E.bias || 0 }); if (lourd) return;
     if (k === 'forgeron' && !E.tex) { // bavette du tablier
@@ -354,6 +356,10 @@ RIGMOD(function (root) {
     } else if (k === 'robe') { // galon, broderies
       P.path([[1.4, -16.6], [2.8, -10], [2.6, .6]], F.al.couleur === 'noir' ? 'hBlanc' : F.vieux ? 'gold' : 'hBlanc', .7); P.path([[2.4, -16.6], [3.8, -10], [3.6, .6]], F.al.couleur === 'noir' ? 'hBlanc' : F.vieux ? 'gold' : 'm2', .5);
       if (F.vieux) { P.begin().poly([[-2.6, -17], [.4, -17], [.8, 1], [-2.4, 1]], { bevel: 1 }).commit('hBlanc', { edge: 1, bias: -.06 }); for (const y of [-12, -8, -4]) P.dot(-1, y, 'gold', .7); } else if (F.id === 'selene') { P.begin().ball(2.4, -11, 1.8).commit('m2', { edge: 1 }); P.dot(3, -11.4, m, .1); P.dot(3, -10.6, m, .1); }
+    } else if (k === 'tunique') { // drapé, une fibule à l'épaule
+      const l = F.al.lisere || 'gold'; if (E.torseNu) { P.path([[1.8, -13.2], [5.8, -13]], F.peau, .24); P.path([[3.8, -13.8], [3.8, -8]], F.peau, .22); P.path([[1.6, -9.4], [5.6, -9.2]], F.peau, .26); if (F.al.drape !== false) { P.begin().poly(spline([[-5.6, -15], [-1.4, -17.4], [2.6, -9], [5.6, -2], [4.8, 1], [-1, .6], [-4, -6]], true, 3), { bevel: 2, curve: .5 }).commit(m, { edge: 2, shadow: [1, 0, .16] }); P.path([[-3, -14.6], [0, -8], [3.6, -1]], m, .24); P.path([[-1.4, -17], [2.6, -9], [5.4, -2]], l, .8); } }
+      else { V(P, [[[-3.4, -14], [-2, -8], [-2.6, 0]], [[1.4, -13.6], [2.4, -7], [1.4, 0]]], m, .22); V(P, [[[-1, -13.6], [.2, -7], [-.4, 0]], [[4.4, -13], [4.6, -6]]], m, .84); P.path([[-2.6, -16.8], [1.4, -14.4], [5.4, -16.4]], l, .8); }
+      if (F.al.drape !== false) { P.begin().ball(-2.6, -15.6, 1.4).commit(l, { edge: 1 }); }
     } else if (k === 'cape') { V(P, [[[-3.4, -14], [1.4, -8], [5.4, -12]], [[-3.6, -11], [1.4, -5], [5, -8.4]]], 'm1', .5); P.begin().ball(1.4, -8, 1.3).commit(F.al.couleur === 'noir' ? 'm1' : 'gold', { edge: 1 }); }
     else { // haillons : pièces cousues, accroc
       P.begin().poly([[-3.6, -8], [.6, -8.6], [1, -4.4], [-3.4, -4]], { bevel: .6 }).commit(m, { edge: 1 }); for (const [x, y] of [[-4, -7], [-1.6, -9], [1.2, -6.6], [-1.4, -3.8]]) P.dot(x, y, 'hToile', .95); P.begin().poly([[2.4, -17.6], [6, -15.6], [3.6, -10.8]], { bevel: 0 }).commit(F.peau, { edge: 1, bias: -.06 }); P.line(4.6, -8, 5.4, -4, 'hToile', .2); P.line(-4, -14, -3, -10.6, 'hToile', .25);
@@ -370,6 +376,10 @@ RIGMOD(function (root) {
       const mt = F.al.couleur === 'or' ? 'shirt' : m; pan([[-5.4 + w * .6, -.6], [2, -.6], [2.4, 5], [.4, 9.6], [-4.6, 14.6], [-7.6, 13.4], [-6.6, 5]], mt); pli([[-2.6, 2], [-4.4, 12]], mt, .22); pli([[1.4, .6], [1.6, 5], [-.2, 9], [-4.8, 13.8]], 'gold', .7); if (!lourd) pan([[3.6, -.6], [5.6, -.6], [6.6, 4.4], [5, 6]], mt, { bias: -.06 });
     } else if (k === 'garde') { pan([[-5.2 + w, -.4], [5.4 - w * .4, -.4], [6.6 - w * .6, 9], [4, 7.6], [1.2, 10.4], [-1.6, 8], [-5 + w * .8, 9.6], [-5.8 + w, 4]], m); pli([[1.2, 1.6], [1.4, 9]], m, .22); pli([[-3, 2], [-3.4, 7.4]], m, .3); pli([[-4.6 + w, 8.6], [-1.6, 7], [1.2, 9.4], [4, 6.6], [6 - w * .6, 8]], 'hBlanc', .55); }
     else if (k === 'cuir') { const mt = F.fort ? 'leather' : m; pan([[-5.4 + w, -.4], [5.6 - w * .4, -.4], [6.8 - w * .7, 5], [3, 6.4], [-1, 5.4], [-6 + w, 7]], mt); pli([[1.6, 1.6], [2, 5.4]], mt, .24); pli([[-2.6, 2], [-3.2, 5.4]], mt, .26); if (F.fort) { pan([[.6, -.4], [4.4, -.4], [5, 8], [3.4, 11], [1.6, 9.4]], m, { edge: 2 }); pli([[2.6, 1], [3, 9]], m, .24); } }
+    else if (k === 'tunique') { // plissée jusqu'aux genoux, un liseré en bas
+      const l = F.al.lisere || 'gold', h = lourd ? 8.4 : F.al.courte ? 8 : 11; pan([[-5.4 + w, -.4], [5.4 - w * .4, -.4], [7.2 - w * .7, h * .7], [6.4 - w * .6, h - .6], [3, h + .6], [0, h], [-3.4, h + .8], [-6.8 + w, h - .4], [-6.6 + w, h * .5]], m);
+      for (const [a, b, t] of [[-3.6, -4.8, .22], [-1.6, -2, .82], [.6, .8, .2], [2.8, 3.8, .84], [4.4, 5.4, .24]]) if (!lourd || a > -3) pli([[a, 1], [b, h - 1]], m, t); pli([[-6.4 + w, h - 1.4], [-3.4, h - .4], [0, h - 1.2], [3, h - .6], [6.2 - w * .6, h - 1.8]], l, .8); if (F.al.frange) for (let x = -5 + w; x < 6 - w * .6; x += 2) pli([[x, h], [x * 1.04, h + 2.4]], l, x & 2 ? .6 : .9);
+    }
     else if (k === 'cape') { pan([[-5.2 + w, -.4], [5.4 - w * .4, -.4], [6 - w * .6, 6], [3.6, 9.4], [2, 4.4], [-1, 5], [-4.4 + w * .6, 11], [-6 + w, 5]], lourd ? m : 'dark', { bias: .03 }); pli([[-3.4, 2], [-4, 9]], lourd ? m : 'dark', .6); }
     else if (k === 'haillons') { pan([[-5.4 + w, -.4], [5.4 - w * .4, -.4], [6.6 - w * .6, 6], [4.4, 5], [3.6, 9], [1.4, 5.6], [-.8, 8.6], [-3, 5.6], [-5.2 + w * .8, 8.4], [-6.2 + w, 4]], 'hToile'); pli([[1.6, 1.4], [1.6, 5]], 'hToile', .24); pli([[-3, 1.4], [-3.2, 5]], 'hToile', .28); if (!lourd) pan([[2.4, 2.4], [5, 2.6], [5, 5], [2.6, 5]], m, { edge: 1, shadow: null }); }
   }
@@ -413,7 +423,7 @@ RIGMOD(function (root) {
   }
   function ceinture(P, TT, F, E, t, lourd) {
     P.use(TT); if (E.genre === 'bure' || E.genre === 'haillons') { P.begin().limb(-5, -.6, 1.1, 5.6, 0, 1.1).commit('hToile', { shadow: [0, 1, .2] }); for (const x of [-4, -2, 0, 2, 4]) P.dot(x, -.4, 'hToile', .3); P.path([[3, .6], [3.6, 4], [3.2, 7.4]], 'hToile', .8); P.dot(3.2, 8, 'hToile', .5); return P.use(null); }
-    P.begin().poly([[-5.4, -2], [5.4, -1.6], [5.4, 1.2], [-5.4, .9]], { bevel: 1.2, curve: .4 }).commit(E.genre === 'noble' ? (F.al.couleur === 'noir' ? 'hNoir' : 'gold') : E.genre === 'robe' ? (F.vieux ? 'hFonce' : 'm2') : 'boots', { bias: .06, shadow: [0, 1, .16] });
+    P.begin().poly([[-5.4, -2], [5.4, -1.6], [5.4, 1.2], [-5.4, .9]], { bevel: 1.2, curve: .4 }).commit(E.genre === 'noble' ? (F.al.couleur === 'noir' ? 'hNoir' : 'gold') : E.genre === 'robe' ? (F.vieux ? 'hFonce' : 'm2') : E.genre === 'tunique' ? F.al.ceinture || 'hFonce' : 'boots', { bias: .06, shadow: [0, 1, .16] });
     if (E.genre !== 'noble' || lourd) { P.begin().poly([[1.4, -2.4], [4.6, -2.2], [4.6, 1.7], [1.4, 1.6]], { bevel: .9 }).commit(lourd ? METALS[t] : 'gold'); P.dot(2.8, -.4, 'ink', .4); }
     if (E.genre === 'cuir' && !lourd) { P.begin().poly(spline([[-5.6, .4], [-1.8, .6], [-1.4, 4.6], [-5.8, 4.4]], true, 3), { bevel: 1.4 }).commit('hFonce', { shadow: [0, 1, .2] }); P.path([[-5.2, 1.8], [-2, 2]], 'hFonce', .8); P.dot(-3.6, 2.6, 'gold', .9); } // bourse
     P.use(null);

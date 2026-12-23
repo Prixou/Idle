@@ -16,7 +16,7 @@
   UI.nomRecrue = (id) => (rec(id) ? UI.txt(rec(id).nom) : '');
   /* le petit nom, quand la place manque : « Pamphile » pour le Soldat Pamphile, « Anatole » pour Anatole Névé */
   const RANGS_ = /^(le|la|les|dame|maître|capitaine|vieux|vieil|vieille|soldat|frère|sœur|oncle|tante|madame|monsieur|mademoiselle|comtesse|comte|docteur|sire|mère|père|petit|petite|grand|grande|gros|grosse|dom|don|saint|sainte|baron|baronne|duc|duchesse|prince|princesse|reine|roi|sergent|caporal|colonel|général|amiral|juge|notaire|professeur|abbé|du|de|des|m\.|mme)$/i;
-  UI.petitNom = (id) => { const r = rec(id); if (!r) return ''; if (D.clients[id]) return UI.txt(D.clients[id].court); const l = r.nom.split(/\s+/); while (l.length > 1 && RANGS_.test(l[0])) l.shift(); return UI.txt(l[0]); };
+  UI.petitNom = (id) => { const r = rec(id); if (!r) return ''; if (D.clients[id]) return UI.txt(D.clients[id].court); if (r.court) return UI.txt(r.court); const l = r.nom.split(/\s+/); while (l.length > 1 && RANGS_.test(l[0])) l.shift(); return UI.txt(l[0]); };
   /* « Gustave », « Gustave et Navet », « Gustave et 2 autres » */
   UI.nomsRecrues = (ids) => (!ids.length ? '' : ids.length < 3 ? ids.map(UI.nomRecrue).join(' et ') : `${UI.nomRecrue(ids[0])} et ${ids.length - 1} autres`);
   UI.roleRecrue = (id, px = 24) => UI.ico('role-' + rec(id).role, px);
@@ -27,6 +27,7 @@
       ${root.Recrues ? root.Recrues.img(id, px - 8, { s: o.s, arme: px >= 76 }) : ''}${o.niv ? `<b class="gu-niv">${o.niv}</b>` : ''}${o.et ? `<i class="gu-et" aria-hidden="true">${UI.ico('etoile', 16).repeat(o.et)}</i>` : ''}${o.etat ? `<i class="gu-etat">${UI.ico(o.etat, 16)}</i>` : ''}${o.mieux ? `<i class="j-mieux">${UI.ico('hausse', 16)}</i>` : ''}${o.envie ? `<i class="gu-reve">${UI.ico('envie', 16)}</i>` : ''}${o.marque || ''}</${tag}>`;
   };
   UI.caseMembre = (s, id, px, o = {}) => { const st = statut(s, id); return UI.recrue(id, px, Object.assign({ s, niv: G.niveauMembre(s, id), et: s.guilde.membres[id].et, etat: ETATS[st.e][0] }, o)); };
+  UI.mythe = (id) => (rec(id).mythe ? `<span class="gu-mythe">Mythologie ${UI.txt(rec(id).mythe)}</span>` : ''); // les Héros des mythes portent le nom de la leur
   UI.traits = (s, id) => (s && G.est(s, id) ? G.traits(s, id) : rec(id).t || []).map((t) => DG.traits[t] && [t, DG.traits[t]]).filter(Boolean);
   const ligneTraits = (l) => (l.length ? `<ul class="gu-traits">${l.map(([k, t]) => `<li data-k="${k}"><b>${UI.txt(t.nom)}</b><span>${UI.txt(t.texte)}</span></li>`).join('')}</ul>` : '');
   /* le parchemin d'un prix, d'une envie : « une masse de fer, Rare ou mieux » */
@@ -98,7 +99,7 @@
     return `${l.length > 1 ? `<div class="gu-file" data-k="file">${l.map((x) => UI.recrue(x.id, 56, { act: 'choisir', choisi: x.id === c.id, k: 'f' + x.id, marque: x.peut ? `<i class="gu-ok">${UI.ico('coche', 16)}</i>` : '' })).join('')}</div>` : ''}
       <article class="k-papier gu-candidat" data-k="c${c.id}" data-r="${r.r}">${c.via === 'voie' ? '<span class="k-cachet" aria-hidden="true"></span>' : `<button class="gu-refus" data-act="econduire" data-id="${c.id}" aria-label="Pas maintenant">${UI.ico('fermer', 16)}</button>`}
         <span class="gu-candidat__img">${root.Recrues ? root.Recrues.img(c.id, 112) : ''}</span>
-        <div class="gu-candidat__qui"><h3>${UI.txt(r.nom)}</h3><small>${UI.txt(r.titre)}</small><span class="k-banniere gu-rar" data-r="${r.r}">${rarete(c.id)}</span></div>
+        <div class="gu-candidat__qui"><h3>${UI.txt(r.nom)}</h3><small>${UI.txt(r.titre)}</small><span class="k-banniere gu-rar" data-r="${r.r}">${rarete(c.id)}</span>${UI.mythe(c.id)}</div>
         <q>${UI.txt(r.dit)}</q>
         <ul class="gu-signes"><li>${UI.roleRecrue(c.id, 24)}<span>${UI.txt(DG.roles[r.role].nom)}</span></li><li>${UI.ico(`${r.fam}-0`, 24)}<span>${UI.txt(D.familles[r.fam].nom)}</span></li>${tr ? `<li class="gu-signes__t"><b>${UI.txt(tr[1].nom)}</b> ${UI.txt(tr[1].texte)}</li>` : ''}</ul>
         <div class="gu-candidat__bas">${prixHTML(s, c)}<div class="gu-candidat__agir">${agir(s, c)}</div></div></article>`;
@@ -122,7 +123,7 @@
     return garde(cle, 900, () => {
       let l = G.liste(s).map((id, i) => ({ id, i, f: G.force(s, id), n: G.niveauMembre(s, id), st: statut(s, id).e })); const q = simple(e.cherche.trim());
       if (e.filtre === 'libres') l = l.filter((x) => x.st === 'libre' || x.st === 'equipe'); else if (e.filtre === 'equiper') l = l.filter((x) => x.st !== 'voyage' && aMieux(s, x.id)); else if (e.filtre === 'envies') { const v = new Set(envies(s).map((x) => x.id)); l = l.filter((x) => v.has(x.id)); }
-      if (e.role) l = l.filter((x) => rec(x.id).role === e.role); if (q) l = l.filter((x) => simple(rec(x.id).nom + ' ' + rec(x.id).titre + ' ' + ((D.especes[rec(x.id).e] || {}).nom || '')).includes(q));
+      if (e.role) l = l.filter((x) => rec(x.id).role === e.role); if (q) l = l.filter((x) => simple(rec(x.id).nom + ' ' + rec(x.id).titre + ' ' + ((D.especes[rec(x.id).e] || {}).nom || '') + ' ' + (rec(x.id).mythe || '')).includes(q));
       const par = { force: (a, b) => b.f - a.f, niveau: (a, b) => b.n - a.n || b.f - a.f, rarete: (a, b) => rec(b.id).r - rec(a.id).r || b.f - a.f, recent: (a, b) => b.i - a.i }[e.tri]; return l.sort(par);
     });
   }
@@ -165,7 +166,7 @@
       const jours = Math.max(1, Math.round((s.vu - m.d) / 864e5) + 1);
       return `<div class="gu-fiche"><section class="gu-scene" data-r="${r.r}" data-k="s"><div class="gu-vivant" data-fige data-id="${id}" data-k="v${id}" data-act="reagir"></div>${n > 1 ? `<button class="gu-fleche gu-fleche--g" data-act="voisin" data-id="${av}" aria-label="Précédent">${UI.ico('gauche', 24)}</button><button class="gu-fleche gu-fleche--d" data-act="voisin" data-id="${ap}" aria-label="Suivant">${UI.ico('droite', 24)}</button>` : ''}
           <span class="k-banniere gu-rar" data-r="${r.r}">${rarete(id)}</span><span class="gu-etoiles">${UI.rang(m.et, 3)}</span>${UI.croix()}</section>
-        <header class="gu-qui" data-k="q"><h2>${UI.txt(r.nom)}</h2><small>${UI.txt(r.titre)}</small><q>${UI.txt(p.mot || r.dit)}</q></header>
+        <header class="gu-qui" data-k="q"><h2>${UI.txt(r.nom)}</h2><small>${UI.txt(r.titre)}</small>${UI.mythe(id)}<q>${UI.txt(p.mot || r.dit)}</q></header>
         <section class="k-plaque k-plaque--rivets gu-bilan" data-k="b"><div class="gu-force"><small>Force</small><b data-fige>${UI.n(f)}</b></div><div class="gu-bilan__r"><span>${UI.roleRecrue(id, 24)}${UI.txt(DG.roles[r.role].nom)}</span><span>${UI.ico('chez-lui', 24)}${UI.txt(J.zone(r.z).nom)}</span><span class="gu-xp"><b>Niveau ${x.niv}</b>${x.niv >= x.max ? '<small>au plus haut</small>' : UI.jauge((x.xp - x.de) / Math.max(1, x.a - x.de), 'k-jauge--s')}</span></div>${st.e === 'libre' ? '' : `<p class="gu-note gu-note--b">${UI.ico(ETATS[st.e][0], 16)}<span>${ETATS[st.e][1]}${st.reste ? ` · encore ${UI.duree(st.reste)}` : ''}</span></p>`}</section>
         ${places(s, id)}${envieHTML(s, id)}${ligneTraits(UI.traits(s, id))}<p class="gu-note" data-k="depuis">${UI.ico('registre', 16)}<span>Avec nous depuis ${jours > 1 ? pl(jours, 'jour') : 'aujourd’hui'} · ${pl(m.n || 0, 'expédition')}</span></p></div>`;
     },
@@ -195,18 +196,22 @@
   });
 
   // ================================================================== Registre
+  const cases = (l, une) => { // les héros se rangent par mythologie, les autres à la file
+    if (!l.length || !rec(l[0].id).mythe) return `<div class="gu-cases">${l.map(une).join('')}</div>`; const M = new Map(); for (const x of l) { const m = rec(x.id).mythe; if (!M.has(m)) M.set(m, []); M.get(m).push(x); }
+    return `<div class="gu-mythes">${[...M].map(([m, k]) => `<div><small>${UI.txt(m[0].toUpperCase() + m.slice(1))}</small><div>${k.map(une).join('')}</div></div>`).join('')}</div>`;
+  };
   function registre(s) {
-    const e = etat(), l = garde('registre', 1500, () => G.registre(s)), n = G.nb(s), tot = D.recrues.length, rang = G.rang(s), but = rang.suivant ? rang.suivant.n : tot, k = s.guilde.faits.rang || 0, de = k ? DG.rangs[k - 1].n : 0;
-    return `${UI.aide('registre')}<section class="k-plaque k-plaque--rivets gu-total" data-k="total"><b>${UI.n(n)}<small>${NB}/${NB}${UI.n(tot)}</small></b><div>${rang.nom ? `<em>${UI.txt(rang.nom)}</em>` : ''}${UI.jauge((n - de) / Math.max(1, but - de))}<small>${rang.suivant ? `À ${but} noms : ${UI.txt(rang.suivant.nom)}` : 'Tous. Tu les as tous gravés.'}</small></div></section>
+    const e = etat(), l = garde('registre', 1500, () => G.registre(s).sort((a, b) => (b.id === 'mythes') - (a.id === 'mythes'))), n = G.nb(s), tot = D.recrues.length, rang = G.rang(s), but = rang.suivant ? rang.suivant.n : tot, k = s.guilde.faits.rang || 0, de = k ? DG.rangs[k - 1].n : 0;
+    return `${UI.aide('registre') || UI.aide('mythes')}<section class="k-plaque k-plaque--rivets gu-total" data-k="total"><b>${UI.n(n)}<small>${NB}/${NB}${UI.n(tot)}</small></b><div>${rang.nom ? `<em>${UI.txt(rang.nom)}</em>` : ''}${UI.jauge((n - de) / Math.max(1, but - de))}<small>${rang.suivant ? `À ${but} noms : ${UI.txt(rang.suivant.nom)}` : 'Tous. Tu les as tous gravés.'}</small></div></section>
       ${l.map((g) => { const on = e.groupe === g.id, plein = g.membres >= g.total; return `<section class="gu-groupe${on ? ' is-ouvert' : ''}${plein ? ' is-plein' : ''}" data-k="g${g.id}"><button class="gu-groupe__t" data-act="groupe" data-id="${g.id}" aria-expanded="${on}"><b>${UI.txt(g.nom)}</b><span>${g.membres}${NB}/${NB}${g.total}</span>${UI.jauge(g.membres / Math.max(1, g.total), 'k-jauge--s')}<small>${plein ? 'Complet : +8 % de force pour eux' : g.membres * 2 >= g.total ? 'À moitié : +3 % de force pour eux' : `Encore ${Math.ceil(g.total / 2) - g.membres} pour les rendre plus forts`}</small></button>
-        ${on ? `<div class="gu-cases">${g.liste.map(({ id, etat: x }) => (x === 'membre' ? UI.recrue(id, 60, { act: 'membre', k: 'g' + id }) : UI.recrue(id, 60, { act: 'silhouette', d: { etat: x }, k: 'g' + id, ombre: 1, gris: x === 'inconnu', nom: x === 'vu' || x === 'porte', marque: x === 'enigme' ? '<i class="gu-quoi">?</i>' : x === 'porte' ? `<i class="gu-etat">${UI.ico('porte', 16)}</i>` : '' }))).join('')}</div>` : ''}</section>`; }).join('')}`;
+        ${on ? cases(g.liste, ({ id, etat: x }) => (x === 'membre' ? UI.recrue(id, 60, { act: 'membre', k: 'g' + id }) : UI.recrue(id, 60, { act: 'silhouette', d: { etat: x }, k: 'g' + id, ombre: 1, gris: x === 'inconnu', nom: x === 'vu' || x === 'porte', marque: x === 'enigme' ? '<i class="gu-quoi">?</i>' : x === 'porte' ? `<i class="gu-etat">${UI.ico('porte', 16)}</i>` : '' }))) : ''}</section>`; }).join('')}`;
   }
   UI.feuille('enigme', {
     titre: 'Une silhouette', cls: 'gu-feuille',
     rendre(s, p) {
       const r = rec(p.id), l = G.conditions(p.id, s) || [], su = s.guilde.indices[p.id], vu = p.etat === 'vu' || p.etat === 'porte'; animer(p.id, null);
       return `<div class="gu-fiche"><section class="gu-scene${vu ? '' : ' is-ombre'}" data-r="${r.r}" data-k="s"><div class="gu-vivant" data-fige data-id="${p.id}" data-k="v${p.id}"></div><span class="k-banniere gu-rar" data-r="${r.r}">${rarete(p.id)}</span>${UI.croix()}</section>
-        ${vu ? `<header class="gu-qui"><h2>${UI.txt(r.nom)}</h2><small>${UI.txt(r.titre)}</small><q>${UI.txt(r.dit)}</q></header>` : ''}
+        ${vu ? `<header class="gu-qui"><h2>${UI.txt(r.nom)}</h2><small>${UI.txt(r.titre)}</small>${UI.mythe(p.id)}<q>${UI.txt(r.dit)}</q></header>` : r.mythe ? `<header class="gu-qui">${UI.mythe(p.id)}</header>` : ''}
         ${r.v ? `<blockquote class="k-papier gu-enigme">${UI.txt(r.v.enigme)}</blockquote>${su ? `<ul class="gu-conditions">${l.map((c, i) => `<li class="${c.ok ? 'is-ok' : ''}" data-k="${i}">${UI.ico(c.ok ? 'coche' : 'croix', 16)}<span>${UI.txt(c.texte)}</span>${c.but > 1 ? `<b>${UI.n(Math.min(c.n, c.but))}${NB}/${NB}${UI.n(c.but)}</b>${UI.jauge(c.n / c.but, 'k-jauge--s')}` : ''}</li>`).join('')}</ul>` : `<p class="gu-note"><span>${r.f ? 'Elle viendra d’elle-même' : 'Il viendra de lui-même'}, le jour où ce sera vrai.</span></p>`}`
           : `<p class="gu-note">${UI.ico(p.etat === 'porte' ? 'porte' : 'route', 24)}<span>${p.etat === 'porte' ? 'Il attend à ta porte.' : vu ? 'Déjà venu. Il reviendra quand la file sera courte.' : r.z > s.chasse.zoneMax ? `Il vit quelque part vers ${UI.txt(J.zone(r.z).nom)}. Tu n’y es pas encore.` : 'Il passera à la porte un jour, ou te suivra au retour d’une expédition.'}</span></p>`}</div>`;
     },
@@ -219,7 +224,7 @@
   UI.arrivee = (id, via) => new Promise((ok) => {
     const s = UI.s, r = rec(id); if (!r || !UI.app) return ok(); const n = Math.max(1, G.liste(s).indexOf(id) + 1), beau = r.r >= 3, k = UI.calme() ? 0.2 : beau ? 1.55 : 1, mins = []; let fini = false, clos = false;
     const m = UI.cree(`<div class="k-modale gu-arrivee" data-r="${r.r}"><div class="gu-seuil"><i class="gu-jour"></i><i class="gu-battant gu-battant--g"></i><i class="gu-battant gu-battant--d"></i><span class="k-rayons"></span><div class="gu-lui"></div><i class="gu-eclat"></i></div>
-      <div class="gu-nouveau"><span class="k-banniere gu-rar" data-r="${r.r}">${rarete(id)}</span><h2 class="gu-grave"><span>${UI.txt(r.nom)}</span></h2><small>${UI.txt(r.titre)}</small><q>${UI.txt(r.dit)}</q><small class="gu-rang">${POS(n)} nom sur l’enclume noire</small>
+      <div class="gu-nouveau"><span class="k-banniere gu-rar" data-r="${r.r}">${rarete(id)}</span><h2 class="gu-grave"><span>${UI.txt(r.nom)}</span></h2><small>${UI.txt(r.titre)}</small>${UI.mythe(id)}<q>${UI.txt(r.dit)}</q><small class="gu-rang">${POS(n)} nom sur l’enclume noire</small>
       <footer>${aMieux(s, id) ? '<button class="k-btn" data-r="e"><span>L’équiper</span></button>' : ''}<button class="k-btn k-btn--chaud" data-r="b"><span>Bienvenue</span></button></footer></div></div>`);
     UI.app.append(m); const v = root.Recrues && root.Recrues.vivant(m.querySelector('.gu-lui'), id, { s, y: 8 });
     const plan = [[60, () => UI.son('frappe', { pitch: 0.55, vol: 0.5 })], [330, () => UI.son('frappe', { pitch: 0.5, vol: 0.6 })], [680, () => { m.classList.add('a-ouvert'); UI.son('trempe', { vol: 0.25 }); }], [beau ? 1000 : 940, () => m.classList.add('a-avance')], [1500, () => { m.classList.add('a-revele'); UI.son('q' + Math.min(5, r.r + 1)); UI.vibre(beau ? 60 : 25); if (v) v.play('joie'); }], [1900, finir]];

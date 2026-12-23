@@ -32,8 +32,8 @@
   /* ---------- en grand, vivante ---------- */
   let boucle = 0, dernier = 0;
   const oublie = (a) => { if (!a.act) return; const t = '|' + a.act.kind + '|' + CLIPS.gk(a.act.tenue); for (const b of VIVANTS.values()) if (b.act && b.act !== a.act && '|' + b.act.kind + '|' + CLIPS.gk(b.act.tenue) === t) return; for (const k of [...CLIPS.STORE.keys()]) if (k.endsWith(t)) CLIPS.STORE.delete(k); RIG.drop((x) => '|' + x === t); }; // les grands dessins pèsent : on ne garde que ceux que l'on voit
-  /* sa taille : on la demande une fois à l'arrière-plan, puis on choisit le plus grand grossissement qui le montre en entier */
-  const TAILLES = new Map(), cadre = (a, g) => { const [w, h, ax, ay] = TAILLES.get(a.mesure), k0 = g.k || 1, place = a.H - a.sol - 3, k = Math.max(.6, Math.min(a.kMax / k0, place / h, a.W * .96 / w)); return { k: Math.floor(k * 20) / 20, w, h, ax, ay }; };
+  /* sa taille : on la demande une fois à l'arrière-plan, puis on choisit le plus grand grossissement qui le montre en entier, avec un peu d'air au-dessus : il saute de joie */
+  const TAILLES = new Map(), cadre = (a, g) => { const [w, h, ax, ay] = TAILLES.get(a.mesure), k0 = g.k || 1, place = (a.H - a.sol - 3) * .93, k = Math.max(.6, Math.min(a.kMax / k0, place / h, a.W * .96 / w)); return { k: Math.floor(k * 20) / 20, w, h, ax, ay }; };
   function vivant(el, id, o = {}) {
     if (!fiche(id)) return null; let a = VIVANTS.get(el); const W = Math.max(40, Math.round((el.clientWidth || 200) / 2)), H = Math.max(40, Math.round((el.clientHeight || 200) / 2));
     if (!a || a.cv.parentNode !== el) {

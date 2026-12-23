@@ -4,7 +4,7 @@
   'use strict';
   const J = root.Jeu, D = J.D, R = J.R, F = J.forge, C = J.combat, ev = J.ev;
   const vaincu = (s, z) => J.lire(s.chasse.boss, z) > 0, fait = (s, k) => !!s.histoire.faits[k], porte = (s, z) => J.lire(s.chasse.sommet, z) >= 10;
-  const legendaires = (s) => J.lire(s.parQualite, 4) + J.lire(s.parQualite, 5), compte = (s, k) => s.guilde.faits[k] || 0;
+  const legendaires = (s) => J.lire(s.parQualite, 4) + J.lire(s.parQualite, 5), compte = (s, k) => s.guilde.faits[k] || 0, heros = (s) => { for (const id in s.guilde.membres) if ((D.recrue[id] || {}).mythe) return true; return false; };
 
   // ------------------------------------------------------------------ scènes, dans l'ordre de priorité
   const S = [
@@ -39,6 +39,8 @@
     { id: 'azrel', si: (s) => !!s.rang.vaincus.azrel },
     // la guilde : chaque scène vient juste après le fait, une fois l'arrivée, le rapport ou l'étoile vus à l'écran
     { id: 'premiere-recrue', guilde: 1, si: (s) => compte(s, 'recrues') >= 1 },                             // le premier candidat vient de graver son nom
+    { id: 'appel-aux-heros', guilde: 1, si: (s) => J.guilde.fondee(s) && fait(s, 'premiere-recrue') && J.guilde.nb(s) >= 4 && !s.enclume }, // une petite maison, une affiche dehors : le Registre s'ouvre sur les Héros des mythes
+    { id: 'premier-heros', guilde: 1, si: (s) => heros(s) },                                                 // le premier d'entre eux a gravé son nom
     { id: 'premier-rapport', guilde: 1, si: (s) => compte(s, 'rapports') >= 1 },                            // on vient de lire le premier rapport, réussi ou non
     { id: 'premiere-etoile', guilde: 1, si: (s) => compte(s, 'voeux') >= 1 },                               // une première envie exaucée
     { id: 'premier-siege', guilde: 1, si: (s) => s.guilde.sieges.some(Boolean) },                            // un premier siège gagné : la bannière flotte
