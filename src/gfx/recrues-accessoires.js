@@ -9,7 +9,7 @@ RIGMOD(function (root) {
      formes en une ligne ; o : les options de commit, plus b (biseau), c (bombé), k (fusion) ; toutes rendent le numéro de partie */
   const boule = (P, m, x, y, rx, ry = rx, o = {}) => P.begin().ball(x, y, rx, ry, o.r || 0).commit(m, o);
   const bloc = (P, m, pts, o = {}) => P.begin().poly(pts, { bevel: o.b == null ? 1.2 : o.b, curve: o.c || 0, flat: o.flat }).commit(m, o);
-  const galet = (P, m, pts, o = {}) => bloc(P, m, spline(pts, true, 3), Object.assign({ b: 2, c: .5 }, o));
+  const galet = (P, m, pts, o = {}) => bloc(P, m, spline(pts, true, o.n || 3), Object.assign({ b: 2, c: .5 }, o)); // n : finesse de la courbe, 2 pour les grandes formes (le coût suit la surface fois le nombre de points)
   const tige = (P, m, x, y, r, X, Y, R = r, o) => P.begin().limb(x, y, r, X, Y, R).commit(m, o);
   const meche = (P, m, x, y, dx, dy, w, c = 0, o) => P.begin().lock(x, y, dx, dy, w, c).commit(m, o);
   const E1 = { edge: 1 }, PORTE = { shadow: [0, 1, .2] };
@@ -32,6 +32,10 @@ RIGMOD(function (root) {
   const eclat = (P, p, x, y, d = 0) => { const u = part(p.ph + d); if (u < .24) motif(P, u > .06 && u < .18 ? ['.a.', 'aaa', '.a.'] : ['a'], x, y, { a: ['eyewhite', .99] }); };
   /* fumée ou vapeur : n bouffées qui montent de h et s'effacent */
   const vapeur = (P, p, x, y, n, h, m = 'hBlanc') => { for (let i = 0; i < n; i++) { const u = part(p.ph + i / n), r = .5 + 1.7 * sin(u * PI * .94 + .1); P.begin().ball(x + sin(u * 5 + i * 2) * 1.4 - p.v * u * 9, y - u * h, r, r * .9).commit(m, { edge: 0, flag: NOLINE, bias: -.12 }); } };
+  /* la hauteur de l'origine au-dessus du sol, dans ses propres unités : une cape descend aux talons, sur un petit comme sur un grand */
+  const terre = (P) => (P.oy - P.T[5]) / P.echelle();
+  /* deux corps à part : les gens (poings devant la poitrine, museau qui avance) et le Champignon (visage plat, bras croisé sous le menton) */
+  const gens = (g) => !!g.allure, champi = (g) => !!g.look && g.look.e === 'champignon';
   /* une petite fleur, cœur compris : cinq pétales ronds */
   const corolle = (P, x, y, r, m, coeur = 'gold', a0 = -.3) => { for (let i = 0; i < 5; i++) { const a = a0 + i / 5 * TAU; boule(P, m, x + cos(a) * r * .62, y + sin(a) * r * .58, r * .46, r * .46, { edge: 1, bias: i === 2 ? -.1 : 0 }); } boule(P, coeur, x, y, r * .34, r * .34, E1); };
   const FLEUR = ['.p.', 'pcp', '.p.'], fleurette = (P, x, y, m, t = .7, c = 'gold') => motif(P, FLEUR, x, y, { p: [m, t], c: [c, .8] });
@@ -190,63 +194,64 @@ RIGMOD(function (root) {
   V('moustache', (P, p) => { const a = p.bouche ? onde(p, 4) * .5 : onde(p) * .15; P.begin(.8).ball(2.4, 2.8, 1.7, 1.4).lock(2.2, 2.8, -6.4, 2 + a, 4, -1.2).lock(2.6, 2.8, 5, 2 - a, 3.6, 1).commit('hBrun', { shadow: [0, 1, .16] }); });
   V('guidon', (P, p) => { const a = p.bouche ? onde(p, 4) * .4 : onde(p) * .2; for (const [s, l] of [[-1, 7], [1, 6]]) { const c = spline([[2.4, 2.8], [2.4 + s * l * .5, 4 + a], [2.4 + s * l, 2.4 + a], [2.4 + s * l * .94, -.4 + a], [2.4 + s * l * .7, .4 + a]], false, 3); P.begin(.5); for (let i = 1; i < c.length; i++) P.limb(...c[i - 1], max(.6, 1.5 - i * .09), ...c[i], max(.6, 1.42 - i * .09)); P.commit('hNoir', { bias: .06 }); } });
   V('barbe', (P, p) => { // longue, blanche, et plus vieille que lui
-    const a = onde(p) * .5 - p.v * 3; P.begin(1).lock(-5, -.6, .6, 7, 3, 0); for (const [x, dx, l, w] of [[-3.4, -1.6, 7, 4], [-.8, -.8, 11, 5], [2, .2, 9.4, 4.6], [4.4, .6, 6, 3.6]]) P.lock(x, 4.4, dx + a * l * .1, l, w, .4); P.commit('hBlanc', { shadow: [0, 1, .16] }); for (const [x, X, Y] of [[-2.4, -3, 9], [0, -.6, 12], [2.6, 2.4, 10]]) P.line(x, 7, X + a * .8, Y, null, -.2); P.begin(.6).lock(2.4, 3.2, -4.6, 1.8, 2.4, -.8).lock(2.8, 3.2, 3.8, 1.6, 2.2, .8).commit('hBlanc', { bias: .1, edge: 1 });
+    const a = onde(p) * .5 - p.v * 3; P.begin(1).lock(-4.8, 1, .8, 5, 2.4, 0); for (const [x, dx, l, w] of [[-3.4, -1.6, 7, 4], [-.8, -.8, 11, 5], [2, .2, 9.4, 4.6], [4.4, .6, 6, 3.6]]) P.lock(x, 4.4, dx + a * l * .1, l, w, .4); P.commit('hBlanc', { shadow: [0, 1, .16] }); for (const [x, X, Y] of [[-2.4, -3, 9], [0, -.6, 12], [2.6, 2.4, 10]]) P.line(x, 7, X + a * .8, Y, null, -.2); P.begin(.6).lock(2.4, 3.2, -4.6, 1.8, 2.4, -.8).lock(2.8, 3.2, 3.8, 1.6, 2.2, .8).commit('hBlanc', { bias: .1, edge: 1 });
   });
   V('barbe-tressee', (P, p) => { // deux tresses, deux anneaux d'or
     const a = onde(p) * .6 - p.v * 4; galet(P, 'hBlond', [[-5, 1], [-3, 4.4], [1.6, 5.2], [5.4, 4.2], [5, 7], [1.4, 8.2], [-3.6, 7]], { b: 2, edge: 1, shadow: [0, 1, .16] }); P.begin(.6).lock(2.4, 3.4, -5, 1.6, 2.4, -.8).lock(2.8, 3.4, 4, 1.6, 2.2, .8).commit('hBlond', { bias: .1, edge: 1 });
     for (const [x, d] of [[-1.8, 0], [3, 1]]) { P.begin(.4); for (let i = 0; i < 3; i++) P.ball(x + a * i * .24 + (i & 1 ? .5 : -.5), 7.6 + i * 1.9, 1.9 - i * .2, 1.3); P.commit('hBlond', { bias: d * .06 }); boule(P, 'scarf', x + a * .7, 13, 1.5, 1, E1); meche(P, 'hBlond', x + a * .72, 13.4, a * .3, 3, 2.6, 0, E1); }
   });
   V('pipe', (P, p) => { const y = onde(p) * .3; vapeur(P, p, 10.4, .6, 3, 11, 'ashlight'); P.begin(.6).limb(3.4, 4.8, .7, 8.6, 6.6 + y, .9).commit('wood', { bias: -.1 }); bloc(P, 'wood', [[7.6, 2.4 + y], [12.6, 1.8 + y], [12.2, 6 + y], [10.4, 7.8 + y], [8, 7 + y]], { b: 1.6, c: .5 }); boule(P, 'hot', 10.2, 2.2 + y, 1.7, .8, { edge: 0, glow: .4 + .25 * onde(p, 2) }); });
-  V('nez-rouge', (P) => { boule(P, 'cire', 5.8, 1.4, 2.7, 2.6); point(P, 6.4, .2, 'eyewhite', .99); });
-  V('cicatrice', (P) => { const c = { s: ['scar', .02], l: ['scar', .82] }; motif(P, ['ls....', 'sls...', '.sls..', '.lsls.', '...sls'], -3.4, -5, c); motif(P, ['sls...', '.slsl.', '.lsls.', '...sls'], .2, 4.6, c); });
-  V('larme', (P, p) => { for (const [x, d] of [[-3.6, 0], [3.6, .5]]) { const u = part(p.ph + d + .3), y = 2.6 + u * u * 8; motif(P, u < .24 ? ['aab'] : ['.a.', 'aab', 'wbb', '.b.'], x - u * .8 - p.v * u * 3, y, { w: ['g8', .99], a: ['g8', .75], b: ['g8', .2] }); } });
+  V('nez-rouge', (P, p, g) => { const c = champi(g), x = c ? 1.9 : 5.8, y = c ? 2.4 : 1.4, r = (c ? 2.2 : 2.7) * (1 + .05 * onde(p, 2)); boule(P, 'cire', x, y, r, r * .96); point(P, x + .7, y - 1.2, 'eyewhite', .99); });
+  V('cicatrice', (P) => { // du sourcil à la joue, recousue à la maison
+    for (const q of [[[-3.4, -6.4], [-3, -2.8]], [[-2.8, 3], [-2.4, 7.6]]]) { P.path(q.map(([x, y]) => [x + .8, y]), 'scar', .8); P.path(q, 'scar', .04); } for (const [x, y] of [[-3.2, -4.6], [-2.7, 4.2], [-2.5, 6.4]]) P.line(x - 1.5, y + .4, x + 1.5, y - .4, 'scar', .1);
+  });
+  V('larme', (P, p) => { for (const [x, d] of [[-3.6, 0], [3.6, .5]]) { const u = part(p.ph + d + .3), k = min(1, .5 + u * 2.4), y = 3 + u * u * 8, X = x - u * .8 - p.v * u * 3; bloc(P, 'g8', [[0, -2.7], [.7, -1], [1.4, .5], [.9, 1.5], [0, 1.8], [-.9, 1.5], [-1.4, .5], [-.7, -1]].map(([a, b]) => [X + a * k - b * p.v * .3, y + b * k]), { b: .8, glow: .3 }); point(P, X - .5, y + .2, 'g8', .98); } });
   V('pansement', (P) => { tige(P, 'hBlanc', -8, 2, 1.4, -2.8, 5.8, 1.4, { bias: .06 }); tige(P, 'hBlanc', -8, 5.8, 1.4, -2.8, 2, 1.4, { bias: .06 }); motif(P, ['rr', 'rr'], -5.4, 3.9, { r: ['scar', .6] }); });
   V('paille', (P, p) => { const a = onde(p, 2) * .8 - p.v; P.path([[3.4, 4.8], [7.4, 4 + a * .4], [11, 2.2 + a]], 'hBlond', .7); for (const [x, y] of [[11, 1.8], [12.4, 1], [12, 2.4], [13.6, .4]]) boule(P, 'hBlond', x, y + a, .9, .8, { edge: 0, bias: .14 }); });
 
   /* ================= AU COU =================
      origine au milieu du cou ; ce qui pend balance et part vers l'arrière à la course */
   const ARC = [[-6, -1.6], [-3, 1.6], [1.6, 3], [5, 1.6], [6.6, -1.2]], arc = (u) => { const t = u * 4, i = min(3, floor(t)), f = t - i; return [ARC[i][0] + (ARC[i + 1][0] - ARC[i][0]) * f, ARC[i][1] + (ARC[i + 1][1] - ARC[i][1]) * f]; };
-  /* les gens ont les poings devant la poitrine : tout se porte plus haut et plus serré ; le Champignon, le bras en travers du corps : tout passe dessous */
-  const gens = (g) => !!g.allure, K = (nom, f, fixe) => A(nom, 'cou', (P, p, g) => dans(P, gens(g) ? xf(-.2, -.6, 0, .86) : xf(0, !fixe && g.look && g.look.e === 'champignon' ? 3.4 : 0), () => f(P, p, g)));
+  /* les gens ont les poings devant la poitrine : tout se porte plus haut et plus serré ; le Champignon croise le bras juste dessous : ce qui pend reste au-dessus */
+  const K = (nom, f, e = 1) => A(nom, 'cou', (P, p, g) => dans(P, gens(g) ? xf(-.2, -.6, 0, .86) : champi(g) ? xf(0, .8, 0, 1, e) : xf(), () => f(P, p, g)));
   /* un tour de cou plat ; pend(P, p, g, k, f) : f dans un repère qui balance, accroché devant */
   const collier = (P, m, h = 2, o) => galet(P, m, [[-6.6, -2], [-2, .8], [2, 1.6], [6.6, -1.6], [6.6, -1.6 + h], [2.4, 2 + h], [-2, 1.2 + h], [-6.6, -1.8 + h]], Object.assign({ b: 1, c: .3, edge: 1, shadow: [0, 1, .2] }, o));
-  const pend = (P, p, g, k, f) => dans(P, xf(gens(g) ? 3 : 2, gens(g) ? 1 : 2.4, k * (onde(p) * .12 + p.v * .5)), f);
+  const pend = (P, p, g, k, f, a = 0, bas = 0) => { const c = champi(g); dans(P, xf(gens(g) ? 3 : c && a ? .4 : 2, c ? (bas ? terre(P) * bas : -.2) : gens(g) ? 1 : 2.4, k * (onde(p) * .12 + p.v * .5) + (c ? a : 0), c ? .86 : 1), f); };
   K('echarpe', (P, p) => {
-    for (const d of [1, 0]) RIG.HUMAIN.ribbon(P, -4, d - .4, { w: 2.4, ang: PI * (.8 - d * .1) + p.v * (.36 + d * .1), bend: .4, amp: .4, ph: (p.ph + d * .2) * TAU, len: 15 - d * 4, k: 4 }, d ? 'C' : 'D', -.06 - d * .04);
+    for (const d of [1, 0]) RIG.HUMAIN.ribbon(P, -4, d - .4, { w: 2.4, ang: PI * (.8 - d * .1) + p.v * (.36 + d * .1), bend: .4, amp: .4, ph: (p.ph + d * .2) * TAU, len: 15 - d * 4, k: 4 }, d ? 'C' : 'D', -.06 - d * .04, 5);
     galet(P, 'D', [[-7, -2], [0, -.2], [7, -2], [7.2, 1.4], [0, 4], [-7.2, 2]], { b: 2, c: .4, shadow: [0, 1, .2] }); P.path([[-6, .4], [0, 2.2], [6.4, 0]], null, -.16);
-  }, true);
+  });
   K('noeud-papillon', (P, p) => { const a = onde(p, 2) * .2 * (1 + p.v); collier(P, 'fang', 1.2); for (const s of [-1, 1]) { bloc(P, 'D', [[2.4, 2], [2.4 + s * 5.4, -1.2 - a], [2.4 + s * 5.8, 4.8 + a]], { b: 1.6, c: .4, bias: s * .05 }); point(P, 2.4 + s * 4, 1.8, 'fang', .85); } boule(P, 'D', 2.4, 2, 1.6, 1.8, { bias: .12 }); });
   K('cravate', (P, p) => {
-    collier(P, 'fang', 1.4); const a = onde(p) * .06 + p.v * .9; dans(P, xf(2.6, 2, a), () => { bloc(P, 'D', [[-1.4, 0], [1.4, 0], [2.8, 7], [.2, 9.6], [-2.4, 7]], { b: 1.2, c: .3 }); for (const y of [3, 5.6]) P.line(-1.8, y + 1, 2, y - .8, 'C', .75); }); bloc(P, 'D', [[.2, -.2], [5, -.2], [3.9, 3.4], [1.3, 3.4]], { b: 1, bias: .08 });
+    dans(P, xf(2.6, 2, onde(p) * .06 + p.v * .9), () => { bloc(P, 'D', [[-1.4, 0], [1.4, 0], [2.8, 7], [.2, 9.6], [-2.4, 7]], { b: 1.2, c: .3 }); for (const y of [3, 5.6]) P.line(-1.8, y + 1, 2, y - .8, 'C', .75); }); collier(P, 'fang', 1.2); bloc(P, 'D', [[1, .2], [4.4, .2], [3.7, 3.6], [1.7, 3.6]], { b: 1, bias: .08 });
+    for (const s of [-1, 1]) bloc(P, 'fang', [[2.6 + s * .8, -.4], [2.6 + s * 4.4, -1.8], [2.6 + s * 3.2, 2.6]], { b: .8, edge: 1 });
   });
-  K('medaille', (P, p, g) => { pend(P, p, g, .5, () => { for (const s of [-1, 1]) P.begin().limb(s * 3.6, -4.4, 1.1, s * .5, 1.4, 1.1).commit('scarf', { edge: 1, bias: -s * .06 }); boule(P, 'gold', 0, 3.4, 3.4, 3.4); boule(P, 'gold', 0, 3.4, 2, 2, { edge: 1, bias: .1 }); motif(P, ['.a.', 'aaa', 'a.a'], 0, 3.4, { a: ['gold', .16] }); eclat(P, p, 2, 1.6, .2); }); });
-  K('clochette', (P, p, g) => { collier(P, 'scarf', 2.2); pend(P, p, g, 1.6, () => { galet(P, 'gold', [[-1, .2], [1, .2], [2.4, 3], [3.4, 5], [-3.4, 5], [-2.4, 3]], { b: 1.6 }); P.line(-3, 4.8, 3, 4.8, 'gold', .2); boule(P, 'iron', onde(p, 2) * .8, 6, 1.1, 1.1, E1); if (part(p.ph * 2) < .3) leger(P, () => { P.line(-5, 4, -7, 3, 'gold', .9); P.line(5, 4, 7, 3, 'gold', .9); }); }); });
-  K('collier-dents', (P, p) => { P.path(ARC, 'leather', .15); for (let i = 0; i < 7; i++) { const [x, y] = arc(.06 + i * .147), a = (i - 3) * .24, l = i === 3 ? 6 : 4.4; meche(P, 'fang', x, y - .4, sin(a) * l - p.v * 1.4, cos(a) * l + onde(p, 1, i * .1) * .3, 2.6, 0, { edge: 2 }); } });
-  K('perles', (P, p) => { for (let i = 0; i < 8; i++) { const [x, y] = arc(i / 7), g = i === 4; boule(P, g ? 'D' : 'hBlanc', x, y + .4 + onde(p, 1, i * .1) * .2, g ? 2.2 : 1.6, g ? 2.2 : 1.6, { bias: i < 2 ? -.12 : 0 }); } });
-  K('fraise', (P, p) => { const s = 1 + onde(p) * .03; P.begin(1); for (let i = 0; i < 9; i++) { const a = i / 8 * PI; P.ball(.4 + cos(a) * 8 * s, -.4 + sin(a) * 3.4, 2, 2.2); } P.ball(.4, 0, 8, 2.6).commit('hBlanc', { shadow: [0, 1, .24] }); for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * PI; P.line(.4 + cos(a) * 5, -.6 + sin(a) * 1.4, .4 + cos(a) * 9.4 * s, sin(a) * 4.6, null, -.3); } }, true);
-  K('cle-cou', (P, p, g) => { P.path([[-5, -1.6], [2, 2.4], [6.4, -1.4]], 'leather', .2); pend(P, p, g, 1.2, () => { P.begin().limb(0, 3, 1, 0, 8.4, 1).limb(0, 8, .8, 2.4, 8, .8).limb(0, 6, .8, 2, 6, .8).commit('m1'); trou(P.begin().ball(0, 1.6, 2.7, 2.5), 0, 1.6, 1.2).commit('m1', { bias: .06 }); eclat(P, p, 1.4, .4, .1); }); });
+  K('medaille', (P, p, g) => { for (const x of [-6, 6.6]) P.begin().limb(x, -1.8, 1.1, gens(g) ? 3 : 2, 2, 1.1).commit('scarf', { edge: 1, bias: x * .01 }); pend(P, p, g, .5, () => { boule(P, 'gold', 0, 3.6, 3.4, 3.4); boule(P, 'gold', 0, 3.6, 2, 2, { edge: 1, bias: .1 }); motif(P, ['.a.', 'aaa', 'a.a'], 0, 3.6, { a: ['gold', .16] }); eclat(P, p, 2, 1.8, .2); }); });
+  K('clochette', (P, p, g) => { collier(P, 'scarf', 2.2); pend(P, p, g, 1.6, () => { galet(P, 'gold', [[-1, 0], [1, 0], [2.6, 3], [3.6, 5.2], [-3.6, 5.2], [-2.6, 3]], { b: 1.6 }); P.line(-3, 4.8, 3, 4.8, 'gold', .2); boule(P, 'iron', onde(p, 2) * .8, 6.2, 1.1, 1.1, E1); if (part(p.ph * 2) < .3) leger(P, () => { P.line(-5, 4, -7, 3, 'gold', .9); P.line(5, 4, 7, 3, 'gold', .9); }); }); });
+  K('collier-dents', (P, p) => { P.path(ARC, 'leather', .15); for (let i = 0; i < 7; i++) { const [x, y] = arc(.06 + i * .147), a = (i - 3) * .24, l = i === 3 ? 6 : 4.4; meche(P, 'fang', x, y - .4, sin(a) * l - p.v * 1.4, cos(a) * l + onde(p, 1, i * .1) * .3, 2.6, 0, { edge: 2 }); } }, .7);
+  K('perles', (P, p) => { for (let i = 0; i < 8; i++) { const [x, y] = arc(i / 7), g = i === 4; boule(P, g ? 'D' : 'hBlanc', x, y + .4 + onde(p, 1, i * .1) * .2, g ? 2.2 : 1.6, g ? 2.2 : 1.6, { bias: i < 2 ? -.12 : 0 }); } }, .7);
+  K('fraise', (P, p) => { const s = 1 + onde(p) * .03; P.begin(1); for (let i = 0; i < 9; i++) { const a = i / 8 * PI; P.ball(.4 + cos(a) * 8 * s, -.4 + sin(a) * 3.4, 2, 2.2); } P.ball(.4, 0, 8, 2.6).commit('hBlanc', { shadow: [0, 1, .24] }); for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * PI; P.line(.4 + cos(a) * 5, -.6 + sin(a) * 1.4, .4 + cos(a) * 9.4 * s, sin(a) * 4.6, null, -.3); } });
+  K('cle-cou', (P, p, g) => { P.path([[-5, -1.6], [2, 2.4], [6.4, -1.4]], 'leather', .2); pend(P, p, g, 1.2, () => { P.begin().limb(0, 3, 1, 0, 8.4, 1).limb(0, 8, .8, 2.4, 8, .8).limb(0, 6, .8, 2, 6, .8).commit('m1'); trou(P.begin().ball(0, 1.6, 2.7, 2.5), 0, 1.6, 1.2).commit('m1', { bias: .06 }); eclat(P, p, 1.4, .4, .1); }, -1.15); });
   K('guirlande', (P, p) => { // les ampoules s'allument l'une après l'autre
     for (const s of [0, 1]) { const q = ARC.map(([x, y]) => [x * 1.1, y + s * 3.4 * (1 - abs(x) / 9)]); fil(P, q, 'hVert', .3); for (let i = 0; i < 5; i++) { const u = (i + .5 + s * .5) / 5.6, t = min(3, floor(u * 4)), f = u * 4 - t, x = q[t][0] + (q[t + 1][0] - q[t][0]) * f, y = q[t][1] + (q[t + 1][1] - q[t][1]) * f, m = ['g7', 'g5', 'g3', 'g2'][(i + s) & 3], on = part(p.ph * 2 + i * .25 + s * .5) < .5; boule(P, m, x, y + 1.2, 1.2, 1.5, { edge: 1, glow: on ? .6 : .14 }); } }
-  });
+  }, .7);
   K('medaillon', (P, p, g) => { P.path([[-5, -1.6], [2, 2.4], [6.4, -1.4]], 'gold', .3); pend(P, p, g, .8, () => { boule(P, 'gold', 0, 3.6, 3.6, 4); boule(P, 'G', 0, 3.6, 2.2, 2.6, { edge: 1, glow: .42 + .14 * onde(p) }); point(P, .8, 2.4, 'G', .98); boule(P, 'gold', 0, -.6, 1, 1, E1); }); });
   K('foulard', (P, p) => {
     for (const d of [0, 1]) meche(P, 'D', -5.6, 0, -5.6 - p.v * 3, 4 - p.v * 5 + d * 2.6 + onde(p, 1, d * .2), 2.8, 1, { bias: -.1 - d * .06 }); const y = 9.4 - p.v * 1.4 + onde(p) * .4; galet(P, 'D', [[-6.8, -2], [0, -.4], [6.8, -2], [6.6, 1], [4, 5.4], [1.8, y], [-1.6, 5.6], [-5.6, 2]], { b: 2, c: .4, shadow: [0, 1, .2] });
     P.path([[-6, .4], [0, 1.6], [6, .2]], null, -.16); for (const [x, Y] of [[-2.4, 3], [1, 3.4], [4, 2.8], [1.4, 6.4]]) point(P, x, Y, 'fang', .9);
   });
-  K('etiquette', (P, p, g) => { P.path([[-4.6, -1.6], [2, 2.6], [6, -1.4]], 'scarf', .5); pend(P, p, g, 1.6, () => { bloc(P, 'fang', [[1, 0], [3.4, 1.8], [3, 8.6], [-3, 8.4], [-1.6, 1.6]], { b: .8, bias: -.1 }); point(P, .8, 1.8, 'ink', .1); P.line(-1, 4.2, 2, 4.4, 'ink', .4); P.line(-1.4, 6.2, 1.2, 6.4, 'scarf', .4); }); });
+  K('etiquette', (P, p, g) => { P.path([[-4.6, -1.6], [2, 2.6], [6, -1.4]], 'scarf', .5); pend(P, p, g, 1.6, () => { bloc(P, 'fang', [[1, 0], [3.4, 1.8], [3, 8.6], [-3, 8.4], [-1.6, 1.6]], { b: .8, bias: -.1 }); point(P, .8, 1.8, 'ink', .1); P.line(-1, 4.2, 2, 4.4, 'ink', .4); P.line(-1.4, 6.2, 1.2, 6.4, 'scarf', .4); }, 0, .42); });
 
   /* ================= DANS LE DOS =================
      origine entre les épaules ; le corps cache tout ce qui est à droite de x = −3, l'objet part vers x négatif et rebondit un peu à chaque pas */
   const D = (nom, f, k = .5) => A(nom, 'dos', (P, p, g) => dans(P, xf(0, (.3 * onde(p) + abs(onde(p)) * max(0, p.v) * 1.6) * k, -p.v * .06 * k), () => f(P, p, g)));
-  /* la hauteur du dos au-dessus du sol, dans ses propres unités : une cape descend aux talons, sur un petit comme sur un grand */
-  const terre = (P) => (P.oy - P.T[5]) / P.echelle();
   D('sac', (P, p) => { // la couverture roulée dessus, la gamelle dessous
     boule(P, 'D', -8.6, -7.6, 6.4, 3); for (const x of [-12, -5.4]) P.line(x, -10, x, -5, 'leather', .3); galet(P, 'hBure', [[-15, -4], [-9, -6], [-2, -4.4], [-1, 5], [-4, 9], [-11, 9.4], [-15.4, 5.6]], { b: 3, c: .6 }); galet(P, 'leather', [[-15.6, -4], [-9, -6.4], [-2, -5], [-2.4, .6], [-8.6, 2.6], [-15, 1]], { b: 1.6, c: .4, edge: 1, bias: .04 });
     galet(P, 'hBure', [[-14, 3.4], [-9, 4], [-8.6, 8], [-13.4, 8]], { b: 1, bias: .1 }); boule(P, 'gold', -8.6, 2.2, 1.2, 1.2, E1); dans(P, xf(-15, 4, onde(p, 2) * .2 + p.v * .5), () => { boule(P, 'iron', 0, 3.4, 2.8, 2.8); boule(P, 'iron', .2, 3.2, 1.6, 1.6, { edge: 1, bias: -.2 }); });
   });
   D('cape', (P, p) => {
     const L = max(10, min(33, terre(P) - 1)), v = max(0, p.v), q = (u, s) => [(s ? -4 - 8 * u : 4 - 3 * u) - v * L * (s ? .62 : .3) * u ** 1.2 + onde(p, 1, u * .7) * u * (1 + v * 2), -3 + L * u * (1 - (s ? .34 : .12) * v * u) + (s ? onde(p, 1, .3 + u * .5) * v * 2 * u : 0)];
-    const U = [0, .25, .5, .75, 1]; P.begin().poly(spline(U.map((u) => q(u, 1)).concat(U.map((u) => q(1 - u, 0))), true, 3), { bevel: 3, curve: .5 }); const id = P.commit('D'); for (const f of [.28, .55, .8]) P.path(U.slice(1).map((u) => { const a = q(u, 1), b = q(u, 0); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }), null, f === .55 ? .1 : -.16);
+    const U = [0, .25, .5, .75, 1]; P.begin().poly(spline(U.map((u) => q(u, 1)).concat(U.map((u) => q(1 - u, 0))), true, 2), { bevel: 3, curve: .5 }); const id = P.commit('D'); for (const f of [.28, .55, .8]) P.path(U.slice(1).map((u) => { const a = q(u, 1), b = q(u, 0); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }), null, f === .55 ? .1 : -.16);
     P.begin(); for (let i = 0; i < 6; i++) { const a = q(.96, 1), b = q(.96, 0), x = (f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; P.limb(...x(i / 6), 1.1, ...x((i + 1) / 6), 1.1); } P.commit('C', { only: [id] }); galet(P, 'C', [[-6.4, -3], [-2, -5.6], [4, -5], [4, -1.6], [-4, -.6]], { b: 1.4, bias: .06 });
   }, 0);
   D('carquois', (P, p) => {
@@ -255,14 +260,15 @@ RIGMOD(function (root) {
   });
   D('ailes-papillon', (P, p) => {
     const bat = p.v > .3 ? .8 + .2 * onde(p, 2) : .9 + .1 * onde(p); for (const s of [1, 0]) dans(P, xf(s * 1.4 - 1, 0, -.16 - s * .16 + .08 * onde(p), bat * (s ? .88 : 1), 1), () => {
-      const o = { b: 2, c: .4, bias: s ? -.14 : 0 }; galet(P, 'C', [[-1, 1], [-9, 0], [-17, 3], [-20, 9], [-14, 13], [-6, 9]], o); boule(P, 'G', -14.4, 7, 2, 2, { edge: 1, glow: .5 }); galet(P, 'D', [[-1, 2], [-6, -7], [-15, -15], [-24, -16], [-25, -8], [-19, -.4], [-9, 3]], o); boule(P, 'C', -18, -9.4, 3.6, 3.4, { edge: 1 }); boule(P, 'G', -18, -9.4, 1.8, 1.8, { edge: 0, glow: .6 });
-      P.path([[-3, 0], [-9, -7], [-17, -14]], 'D', .14); P.path([[-3, .6], [-10, -2], [-20, -3]], 'D', .14);
+      const o = { b: 2, c: .4, n: 2, bias: s ? -.14 : 0 }; galet(P, 'C', [[-1, 1], [-9, 0], [-17, 3], [-20, 9], [-14, 13], [-6, 9]], o); if (!s) boule(P, 'G', -14.4, 7, 2, 2, { edge: 1, glow: .5 }); galet(P, 'D', [[-1, 2], [-6, -7], [-15, -15], [-24, -16], [-25, -8], [-19, -.4], [-9, 3]], o);
+      if (!s) { boule(P, 'C', -18, -9.4, 3.6, 3.4, E1); boule(P, 'G', -18, -9.4, 1.8, 1.8, { edge: 0, glow: .6 }); for (const q of [[[-3, 0], [-9, -7], [-17, -14]], [[-3, .6], [-10, -2], [-20, -3]]]) P.path(q, 'D', .14); }
     });
   });
   D('ailes-mecaniques', (P, p) => { // des baleines de laiton, de la toile, et un rouage qui tourne vraiment
-    const a = onde(p, p.v > .3 ? 2 : 1) * .2 + .1; for (const s of [1, 0]) dans(P, xf(s * 2 - 1, -s * 1.6, a - s * .2), () => {
-      const o = { bias: s ? -.16 : 0 }, W = [-11, -11], F = [[-26, -13], [-25, -2], [-18, 6], [-9, 9], [-1, 5]]; P.begin(); for (let i = 0; i < 4; i++) { const [x, y] = F[i], [X, Y] = F[i + 1], m = [(x + X) / 2 * .84 + W[0] * .16, (y + Y) / 2 * .84 + W[1] * .16]; bloc(P, i & 1 ? 'C' : 'D', spline([[x, y], m, [X, Y]], false, 3).concat([[-1, 0], W].slice(i === 3 ? 0 : 1)), Object.assign({ b: .6, edge: 1 }, o)); }
-      for (const q of F.slice(0, 4)) P.line(...W, ...q, 'gold', s ? .3 : .55); P.begin(.4).limb(0, 0, 1.5, ...W, 1.5).limb(...W, 1.5, ...F[0], .8).commit('gold', o); boule(P, 'iron', ...W, 1.8, 1.8, E1);
+    const a = onde(p, p.v > .3 ? 2 : 1) * .2 + .1, W = [-11, -11], F = [[-26, -13], [-25, -2], [-18, 6], [-9, 9], [-1, 5]], m = (i) => [0, 1].map((j) => (F[i][j] + F[i + 1][j]) * .42 + W[j] * .16);
+    for (const s of [1, 0]) dans(P, xf(s * 2 - 1, -s * 1.6, a - s * .2), () => {
+      const o = { bias: s ? -.16 : 0, b: .8, edge: 1 }; bloc(P, 'D', [W, F[0], m(0), F[1], m(1), F[2], m(2), F[3], m(3), F[4], [-1, 0]], o); if (!s) for (const i of [1, 3]) bloc(P, 'C', [W, F[i], m(i), F[i + 1]], o);
+      for (const q of F.slice(0, 4)) P.line(...W, ...q, 'gold', s ? .3 : .55); P.begin(.4).limb(0, 0, 1.5, ...W, 1.5).limb(...W, 1.5, ...F[0], .8).commit('gold', { bias: o.bias }); boule(P, 'iron', ...W, 1.8, 1.8, E1);
     }); dans(P, xf(-3.6, .4, p.ph * TAU), () => { P.begin(); for (let i = 0; i < 4; i++) { const b = i * PI / 4; P.limb(cos(b) * 4.6, sin(b) * 4.6, .8, -cos(b) * 4.6, -sin(b) * 4.6, .8); } P.ball(0, 0, 3.2).commit('gold'); }); boule(P, 'iron', -3.6, .4, 1.3, 1.3, E1);
   });
   D('hotte', (P) => { // la récolte du jour
@@ -367,7 +373,7 @@ RIGMOD(function (root) {
       const e = onde(p), q = chain(-7, -8, -2.6 + e * .3, 11, 5, -.8, .3, p.ph * TAU, 3); P.begin(.4); q.slice(1).forEach((c, i) => P.limb(q[i][0], q[i][1], 1.4, c[0], c[1], 1.3)); P.commit(m, { bias: -.06 }); for (const [x, s, b] of [[-5, 1, -.12], [5, -1, -.12], [-6, 1, 0], [4, -1, 0]]) tige(P, m, x, -5, 1.6, x + s * e * -5 + (b ? 1 : 0), -.8, 1.1, { bias: b }); P.begin(1.4).ball(-4, -7, 4.4, 3.4).ball(3, -7.4 - e * .6, 4.2, 3.2).commit(m); raie([[-4, -10, -4, -7], [-1, -10, -1, -7.4], [2, -10, 2, -7.6]]);
       for (const x of [6, 9.6]) bloc(P, m, [[x - 1.4, -11 - e], [x, -15 - e], [x + 1.6, -11 - e]], { b: .6 }); boule(P, m, 8, -10 - e, 3.6, 3); boule(P, 'fang', 9.8, -8.8 - e, 1.8, 1.3, { edge: 0 }); point(P, 8.6, -10.4 - e, 'ink', .05); point(P, 11.4, -9.4 - e, 'scar', .5); return;
     }
-    const r = 1 + .05 * onde(p), t = onde(p, 2, .1) * (p.ph > .5 ? 1.4 : .3); boule(P, m, -.6, -4.4 * r, 8, 4.6 * r); raie([[-4, -8.4 * r, -5, -5.4], [-1, -9 * r, -1.6, -6], [2, -8.8 * r, 1.6, -6]]); P.begin(.6).limb(-7.4, -2.4, 1.6, -2, -.8, 1.6).limb(-2, -.8, 1.6, 2.4, -1.4 - t, 1.3).commit(m, { bias: .04 }); boule(P, 'fang', 2.8, -1.6 - t, 1.3, 1.1, { edge: 0 });
+    const r = 1 + .05 * onde(p), t = onde(p, 2) * (p.ph > .5 ? 1.4 : .3); boule(P, m, -.6, -4.4 * r, 8, 4.6 * r); raie([[-4, -8.4 * r, -5, -5.4], [-1, -9 * r, -1.6, -6], [2, -8.8 * r, 1.6, -6]]); P.begin(.6).limb(-7.4, -2.4, 1.6, -2, -.8, 1.6).limb(-2, -.8, 1.6, 2.4, -1.4 - t, 1.3).commit(m, { bias: .04 }); boule(P, 'fang', 2.8, -1.6 - t, 1.3, 1.1, { edge: 0 });
     for (const x of [3.6, 7.6]) bloc(P, m, [[x - 1.6, -6.6], [x + (p.ph > .8 && p.ph < .9 ? .8 : 0), -10], [x + 1.6, -6.4]], { b: .6 }); boule(P, m, 5.4, -4, 3.9, 3.3); boule(P, 'fang', 6.6, -2.6, 2, 1.4, { edge: 0 }); motif(P, ['k..k', '.kk.'], 5, -4, { k: ['ink', .1] }); point(P, 7.6, -3.4, 'scar', .5);
   });
   S('poule', (P, p) => {
@@ -418,13 +424,13 @@ RIGMOD(function (root) {
   O('bulles', (P, p) => pluie(P, p, 7, 34, (P, u, i) => { if (u > .95) { leger(P, () => { for (const [x, y] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) P.dot(x, y, 'g8', .8); }); return; } const r = 1.2 + (i * 7 % 5) * .55 + u; trou(P.begin().ball(0, 0, r, r), 0, 0, r - 1).commit('g8', { glow: .34, flag: NOLINE, edge: 0 }); point(P, -r * .4, -r * .5, 'g8', .98); }, { v: 12 }));
   const NOTES = [['..aa.', '..a.a', '..a..', 'aaa..', 'aaa..'], ['..aaaa', '..a..a', '..a..a', 'aaa.aa', 'aaa.aa']];
   O('notes', (P, p) => pluie(P, p, 5, 30, (P, u, i) => { if (u > .04 && u < .96) cerne(P, NOTES[i & 1], sin(u * TAU * 1.5 + i) * 2, 0, { a: i % 3 ? ['D', .74] : ['gold', .82] }); }, { v: 14 }));
-  O('etoiles', (P, p) => ronde(P, p, 5, (P, a) => { const t = part(a / TAU * 5 + p.ph); cerne(P, t < .2 ? ['..a..', '..w..', 'awwwa', '..w..', '..a..'] : ['..a..', 'aawaa', '.aaa.', '.a.a.'], 0, 0, { a: ['gold', .85], w: ['eyewhite', .98] }); }, { k: 4, y: -7, ry: 8 }));
+  O('etoiles', (P, p) => ronde(P, p, 5, (P, a) => { const t = part(a / TAU * 2 + .5); cerne(P, t < .2 ? ['..a..', '..w..', 'awwwa', '..w..', '..a..'] : ['..a..', 'aawaa', '.aaa.', '.a.a.'], 0, 0, { a: ['gold', .85], w: ['eyewhite', .98] }); }, { k: 4, y: -7, ry: 8 }));
   O('feuilles', (P, p) => pluie(P, p, 7, -34, (P, u, i) => { const m = ['hRoux', 'hOcre', 'scarf'][i % 3]; dans(P, xf(sin(u * TAU * 1.5) * 5, 0, u * TAU * (i & 1 ? 1 : -1) + i, 1, .55 + .45 * abs(cos(u * TAU + i))), () => { P.line(-6, .6, -3, 0, m, .3); galet(P, m, [[-4, 0], [-1, -2.6], [2, -2], [5, 0], [2, 2.2], [-1, 2.6]], { b: 1, edge: 1 }); P.line(-3, 0, 3, 0, m, .12); }); }, { v: 16 }));
-  O('mouches', (P, p) => { for (let i = 0; i < 6; i++) { const q = i / 6, x = cos(q * TAU) * 15 + onde(p, 2, q * 3) * 6, y = -11 + sin(q * TAU) * 9 + onde(p, 3, q * 2) * 5; cerne(P, (floor(p.ph * 16) + i) & 1 ? ['v.v', 'vkv', '.k.'] : ['...', 'vkv', 'vkv'], x, y, { k: ['hVert', .5], v: ['ashlight', .8] }); } });
+  O('mouches', (P, p) => { for (let i = 0; i < 6; i++) { const q = i / 6, x = cos(q * TAU) * 15 + onde(p, 2, q * 3) * 6, y = -11 + sin(q * TAU) * 9 + onde(p, 3, q * 2) * 5; cerne(P, ((r) => (cos(p.ph * 2 * TAU + q * 3 * TAU) < 0 ? miroir(r) : r))((floor(p.ph * 16) + i) & 1 ? ['v..', '.v.', 'kkr'] : ['...', 'vv.', 'kkr']), x, y, { k: ['hVert', .34], r: ['hVert', .78], v: ['ashlight', .84] }); } });
   O('neige', (P, p) => pluie(P, p, 14, -36, (P, u, i) => leger(P, () => motif(P, i % 3 === 0 ? ['.a.', 'aaa', '.a.'] : i % 3 === 1 ? ['a'] : ['aa', 'aa'], 0, 0, { a: ['hBlanc', i % 3 ? .82 : .95] })), { l: 25 }));
   O('braises', (P, p) => pluie(P, p, 13, 36, (P, u, i) => leger(P, () => motif(P, u < .5 && i % 3 === 0 ? ['.b.', 'bab', '.b.'] : u < .8 ? ['a'] : ['b'], sin(u * 9 + i * 2) * 2, 0, { a: ['hot', .96 - u * .4], b: ['hot', .5 - u * .3] })), { v: 16 }));
-  O('ames', (P, p) => ronde(P, p, 3, (P, a, s) => { const w = onde(p, 2, a) * 1.4; P.begin(.8).ball(0, 0, 3.4, 3.6).lock(-s, .6, -s * 9, 2.4 + w, 6.4, s * 1.6); P.commit('G', { glow: .42, edge: 0 }); boule(P, 'G', s * .4, -.4, 2, 2.2, { edge: 0, glow: .7 }); motif(P, ['k.k', 'k.k'], s, -.4, { k: ['ink', .14] }); }, { k: 5, y: -8, ry: 8 }));
-  O('eclairs', (P, p) => { const n = floor(p.ph * 10) % 10; for (let i = 0; i < 4; i++) { const a = (i + hash2(n, i * 7 + 1)) / 4 * TAU, l = 3 + (hash2(n, i + 9) * 3 | 0), q = []; for (let j = 0; j <= l; j++) { const r = 11 + j * 3.4, d = (j & 1 ? 1 : -1) * (1.4 + hash2(n * 5 + j, i) * 2.4); q.push([cos(a) * r - sin(a) * d, min(7, -7 + sin(a) * r * .9 + cos(a) * d)]); } const f = () => leger(P, () => { P.path(q.map(([u, v]) => [u + 1 / P.echelle(), v]), 'G', .46); P.path(q, 'G', .97); if (gros(P)) P.path(q.map(([u, v]) => [u, v + 1 / P.echelle()]), 'G', .9); }); if (i & 1) derriere(P, f); else f(); } });
+  O('ames', (P, p) => ronde(P, p, 3, (P, a, s) => { const w = onde(p, 2, a / TAU) * 1.4; P.begin(.8).ball(0, 0, 3.4, 3.6).lock(-s, .6, -s * 9, 2.4 + w, 6.4, s * 1.6); P.commit('G', { glow: .42, edge: 0 }); boule(P, 'G', s * .4, -.4, 2, 2.2, { edge: 0, glow: .7 }); motif(P, ['k.k', 'k.k'], s, -.4, { k: ['ink', .14] }); }, { k: 5, y: -8, ry: 8 }));
+  O('eclairs', (P, p) => { const n = floor(p.ph * 10) % 10; for (let i = 0; i < 4; i++) { const a = (i + hash2(n, i * 7 + 1)) / 4 * TAU, l = 3 + (hash2(n, i + 9) * 3 | 0), q = []; for (let j = 0; j <= l; j++) { const r = 11 + j * 3.4, d = (j & 1 ? 1 : -1) * (1.4 + hash2(n * 5 + j, i) * 2.4); q.push([cos(a) * r - sin(a) * d, min(7, -7 + sin(a) * r * .9 + cos(a) * d)]); } const f = () => leger(P, () => { P.path(q.map(([u, v]) => [u + 1 / P.echelle(), v]), 'G', .4); P.path(q, 'G', .9); if (gros(P)) P.path(q.map(([u, v]) => [u, v + 1 / P.echelle()]), 'G', .9); }); if (i & 1) derriere(P, f); else f(); } });
   O('pages', (P, p) => ronde(P, p, 5, (P, a) => { const c = cos(a * 3), l = 1 + 3.4 * abs(c), b = sin(a * 2) * 1.6; bloc(P, 'fang', [[-l, -4 + b], [l, -4 - b], [l, 4 - b], [-l, 4 + b]], { b: .6, bias: c < 0 ? -.2 : -.02 }); if (l > 2.6 && c > 0) for (const y of [-2, 0, 2]) P.line(-l + 1.4, y + b * .5, l - 1.6 - (y > 1 ? 1.4 : 0), y - b * .5, 'leather', .4); }, { k: 6, y: -8 }));
   const ABEILLE = [['..vv...', '.vvvv..', '.okoko.', 'kokokok', '.okoko.'], ['.......', 'vvv....', '.vkoko.', 'kokokok', '.okoko.']];
   O('abeilles', (P, p) => ronde(P, p, 5, (P, a, s) => { const r = ABEILLE[floor(p.ph * 16) & 1]; cerne(P, s < 0 ? miroir(r) : r, 0, onde(p, 3) * 1.6, { v: ['eyewhite', .9], o: ['gold', .72], k: ['ink', .1] }); }, { k: 8, y: -7 }));

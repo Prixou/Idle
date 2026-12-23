@@ -145,9 +145,10 @@
     if (c.boss) return; butin(s, c, e);
   }
   C.orParTete = (s, z, e) => { const o = R.butin.or; return o[0] * Math.pow(o[1], z) * Math.pow(o[2], e - 1) * J.multVente(s); };
+  const banniere = (s, z) => (J.missions && J.missions.banniere ? J.missions.banniere(s, z) : 1); // là où la guilde a gagné un siège, on rapporte un peu plus
   function butin(s, c, e) {
     const st = J.stats(s), z = c.zone, d = { cible: e.i, or: 0, composants: 0 }; d.or = C.orParTete(s, z, c.etape) * (e.elite ? 4 : 1); J.gagne(s, d.or, 'orChasse');
-    const p = R.butin.composant * (1 + (st.run.glane || 0) / 100 + J.faveur(s, 'composants')) * (1 + R.avantPoste.bonus * (C.tenue(s, z) ? 1 : 0)) * (e.elite ? 3.5 : 1); d.composants = Math.floor(p) + (J.h() < p % 1 ? 1 : 0); if (d.composants) J.ajoute(s.composants, z, d.composants);
+    const p = R.butin.composant * (1 + (st.run.glane || 0) / 100 + J.faveur(s, 'composants')) * (1 + R.avantPoste.bonus * (C.tenue(s, z) ? 1 : 0)) * (e.elite ? 3.5 : 1) * banniere(s, z); d.composants = Math.floor(p) + (J.h() < p % 1 ? 1 : 0); if (d.composants) J.ajoute(s.composants, z, d.composants);
     const manque = C.recettes(s, z); if (manque.length) { s.chasse.recettes++; if (J.h() < R.butin.recette || s.chasse.recettes >= R.butin.pitie) { s.chasse.recettes = 0; const r = J.parmi(manque); C.apprendre(s, r); } }
     ev(s, 'butin', d);
   }
@@ -161,7 +162,7 @@
   function victoire(s, c) {
     if (c.mode === 'duel') { c.phase = 'fini'; c.issue = 'victoire'; c.t = 1.6; J.duels.gagne(s, c.rival); ev(s, 'duel:fin', { gagne: true, rival: c.rival, bilan: c.bilan }); return; }
     const q = s.chasse, z = c.zone, prem = !J.lire(q.boss, z); J.ajoute(q.boss, z, 1); while (q.cicatrices.length <= z) q.cicatrices.push(0); q.cicatrices[z] = 0;
-    const g = { or: prem ? Math.max(R.boss.prime[0] * Math.pow(R.boss.prime[1], z), J.atelier.revenu(s) * R.boss.prime[2]) : C.orParTete(s, z, 9) * 12, noyaux: R.butin.noyaux + (prem ? 1 : 0), composants: R.butin.composantsBoss * (prem ? 2 : 1) };
+    const g = { or: prem ? Math.max(R.boss.prime[0] * Math.pow(R.boss.prime[1], z), J.atelier.revenu(s) * R.boss.prime[2]) : C.orParTete(s, z, 9) * 12, noyaux: R.butin.noyaux + (prem ? 1 : 0), composants: R.butin.composantsBoss * (prem ? 2 : 1) }, b = banniere(s, z); if (b > 1) { g.noyaux = Math.floor(g.noyaux * b + J.h()); g.composants = Math.round(g.composants * b); }
     J.gagne(s, g.or, 'orChasse'); J.ajoute(s.noyaux, z, g.noyaux); J.ajoute(s.composants, z, g.composants); C.apprendre(s, { plan: 'arme' + (z + 1), slot: 'arme', t: z + 1 }); if (z === 0) C.apprendre(s, { famille: 'masse' });
     for (const o of J.portes(s)) if (o.q >= 3 && prem) { o.chronique = o.chronique || []; if (o.chronique.length < 6) o.chronique.push({ c: 'boss', z, jour: J.jour(s), vie: s.vie }); }
     if (prem) { q.zoneMax = Math.max(q.zoneMax, z + 1); while (q.sommet.length <= z + 1) q.sommet.push(1); s.renom += 5 * (z + 1); J.touche(s); /* le métal suivant se réveille au dos des compagnons */ }

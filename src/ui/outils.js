@@ -28,20 +28,21 @@
   // noms propres au jeu
   UI.nomPlan = (p) => UI.txt(J.nomPlan(p.slot, p.famille, p.t).complet);
   UI.nomObjet = (o) => UI.txt(J.nomObjet(o));
-  UI.nomGens = (id) => { const c = D.clients[id], r = D.rivaux && (D.rivaux[id] || (D.rivaux.find && D.rivaux.find((x) => x.id === id))); return UI.txt(c ? c.court : r ? r.nom : { ilan: 'Ilan', gaspard: 'Gaspard', suie: 'Suie', orvane: 'Orvane', systeme: 'SYSTÈME', recit: '' }[id] || UI.maj(id)); };
+  UI.nomGens = (id) => { const c = D.clients[id], r = D.rivaux && (D.rivaux[id] || (D.rivaux.find && D.rivaux.find((x) => x.id === id))); return UI.txt(c ? c.court : r ? r.nom : { ilan: 'Ilan', gaspard: 'Gaspard', suie: 'Suie', orvane: 'Orvane', systeme: 'SYSTÈME', recit: '' }[id] || (D.recrue && D.recrue[id] ? D.recrue[id].nom : UI.maj(id))); };
   UI.nomMatiere = (type, i) => { if (type === 'minerai') return J.metal(i).nom; const z = J.zone(i); return z[type === 'noyau' || type === 'noyaux' ? 'noyau' : 'composant'].nom; };
   UI.duMatiere = (type, i) => { if (type === 'minerai') { const m = J.metal(i), n = m.nom.charAt(0).toLowerCase() + m.nom.slice(1); return (/^[aeiouéh]/.test(n) ? 'de l’' : m.id === 'selenite' ? 'de la ' : 'du ') + n; } const x = J.zone(i)[type === 'noyau' || type === 'noyaux' ? 'noyau' : 'composant'].pluriel; return 'des ' + x.charAt(0).toLowerCase() + x.slice(1); }; // « du fer », « des yeux nocturnes »
   UI.icoMatiere = (type, i) => (type === 'minerai' ? 'minerai-' : type === 'noyau' || type === 'noyaux' ? 'noyau-' : 'composant-') + (type === 'minerai' ? Math.min(i, 9) : Math.min(i, 6));
   UI.genreQ = (o) => { const n = J.nomPlan(o.slot, o.famille, o.t); return D.qualites[o.q][n.g === 'f' ? 'f' : 'nom'] + (n.p ? 's' : ''); }; // « Épiques » pour des dagues
   /* la phrase du fil rouge */
+  const court = (id) => (D.clients[id] ? D.clients[id].court : D.recrue && D.recrue[id] ? D.recrue[id].court || D.recrue[id].nom : id);
   UI.phraseGuide = (g) => {
-    const s = UI.s, v = Object.assign({}, g); if (g.or != null) v.or = UI.n(g.or); if (g.qui) v.client = D.clients[g.qui] ? D.clients[g.qui].court : g.qui; if (g.client) v.client = D.clients[g.client].court;
+    const s = UI.s, v = Object.assign({}, g); if (g.or != null) v.or = UI.n(g.or); if (g.qui) v.client = court(g.qui); if (g.client) v.client = D.clients[g.client].court;
     if (g.objet) { const o = s.objets.find((x) => x.id === g.objet); v.objet = o ? J.nomObjet(o) : '…'; } if (g.plan) { const n = J.nomPlan(g.plan.slot, g.plan.famille, g.plan.t); v.un = UI.un(n.g, n.p); v.nom = n.complet.charAt(0).toLowerCase() + n.complet.slice(1); }
     if (g.t != null) v.metal = J.metal(g.t).de; if (g.k && D.batiments[g.k]) v.quoi = D.batiments[g.k].nom; if (g.manque) { v.quoi = UI.duMatiere(g.manque.type, g.manque.i); v.geste = g.manque.type === 'minerai' ? 'Pioche' : 'Rapporte'; v.a = UI.n(g.manque.a); v.b = UI.n(g.manque.besoin); } if (g.pret != null) v.pret = Math.round(Math.min(1, g.pret) * 100);
     return UI.texte('guide.' + g.id, v);
   };
   /* pourquoi c'est refusé, à partir de la réponse du moteur { ok: false, raison, manque } */
-  UI.raison = (r) => UI.texte('raisons.' + (r && r.raison), { manque: r && r.manque != null ? UI.n(Math.ceil(r.manque)) : '' }) || 'Pas maintenant.';
+  UI.raison = (r) => { const v = { manque: r && r.manque != null ? UI.n(Math.ceil(r.manque)) : '', besoin: r && r.besoin != null ? UI.n(r.besoin) : '' }, E = D.guilde && D.guilde.expeditions, l = E && E.raisons && E.raisons[r && r.raison]; return UI.texte('raisons.' + (r && r.raison), v) || (l ? UI.txt(l, v) : 'Pas maintenant.'); };
 
   // ================================================================== morceaux de page
   // Le dessin du jeu fournit les icônes et les visages. Tant qu'il n'est pas là : une case vide de la bonne taille.

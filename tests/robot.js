@@ -2,12 +2,12 @@
 'use strict';
 const J = require('./moteur.js');
 const { D, R, forge: F, combat: C } = J;
-const MULT = R.qualite;
+const MULT = R.qualite, DEBUT = new Date(2026, 0, 5, 8).getTime(); // un lundi matin, à l'heure d'ici : la guilde regarde le calendrier
 
 class Robot {
   constructor(graine, opt) {
     this.o = Object.assign({ parfait: 0.7, bien: 0.27, paradeP: 0.4, paradeB: 0.4, renaissance: true, patience: 3 }, opt);
-    J.semer(graine); this.s = J.nouvelle(0); this.t = 0; this.actif = 0; this.occupe = 0; this.journal = []; this.vus = {}; this.sessions = []; C.direct = true;
+    J.semer(graine); this.s = J.nouvelle(DEBUT); this.t = 0; this.actif = 0; this.occupe = 0; this.journal = []; this.vus = {}; this.sessions = []; C.direct = true;
   }
   note() { const r = J.h(); return r < this.o.parfait ? 2 : r < this.o.parfait + this.o.bien ? 1 : 0; }
   tenue() { const st = J.stats(this.s); return D.ordre.map((k) => (st.eq[k] ? st.eq[k].t + 1 + 'NREULM'[st.eq[k].q] + '+' + st.eq[k].plus : '-')).join(' '); }
@@ -27,7 +27,7 @@ class Robot {
   passe(dt) { // le temps s'écoule, le joueur pare s'il y a un boss
     const s = this.s; let r = dt;
     while (r > 0) {
-      const d = Math.min(r, 0.25); J.avancer(s, d); this.t += d; this.actif += d; r -= d; const c = s._c;
+      const d = Math.min(r, 0.25); J.avancer(s, d); this.t += d; s.vu = DEBUT + this.t * 1000; this.actif += d; r -= d; const c = s._c;
       if (c && c.boss && c.phase === 'combat') {
         if (c.boss.charge) for (const x of c.boss.charge.temps) if (x.note === null && !x.prevu && c.horloge >= x.a - 0.3) { x.prevu = 1; const a = J.h(); const e = a < this.o.paradeP ? 0.05 : a < this.o.paradeP + this.o.paradeB ? 0.18 : 0.4; if (x.genre === 'feinte') { if (J.h() < 0.25) C.parer(s, x.a - c.horloge); } else if (e < 0.4) C.parer(s, x.a - c.horloge - e); }
         if (c.boss && c.boss.rupture > 0 && c.boss.lames) for (const l of c.boss.lames) if (l.note === null && c.horloge >= l.a - 0.2) C.parer(s, l.a - c.horloge + (J.h() < 0.6 ? 0.02 : 0.12));
@@ -49,17 +49,26 @@ class Robot {
   }
   porteMieux() { const s = this.s; for (const o of s.objets) if (J.mieux(s, o)) { J.porter(s, o.id); this.occupe += 2; return true; } return false; }
   trier() { const s = this.s; if (s.objets.length > 18) { const l = J.surplus(s, 5).filter((id) => { const o = J.objet(s, id); return !s.commandes.some((c) => J.commandes.convient(s, c, o)); }); J.vendre(s, l); this.occupe += 3; return true; } return false; }
+  guilde() { // comme une vraie personne : ouvrir ce qui attend, équiper d'un geste, renvoyer tout le monde
+    const s = this.s, U = J.guilde, X = J.missions; if (!U.fondee(s)) { if (this.o.guilde === false || !s.histoire.faits.fondation || !U.fonder(s, 'Les Essais', [1, 2, 3, 4]).ok) return false; this.occupe += 25; this.dit('GUILDE fondée'); return true; }
+    const lu = X.rentres && X.rentres(s)[0]; if (lu) { X.ouvrir(s, lu.id); this.occupe += 8; return true; }
+    const c = U.porte(s).find((x) => x.peut && (x.prix.t !== 'or' || x.prix.n < s.or * 0.5) && !(x.prix.t === 'piece' && J.mieux(s, x.objets[0]))); if (c && U.recruter(s, c.id).ok) { this.occupe += 6; this.recrues = (this.recrues || 0) + 1; return true; }
+    if (this.t - (this.habille || 0) > 45) { this.habille = this.t; if (U.toutAuMieux(s).ok) { this.occupe += 4; return true; } }
+    if (s.equipe.length < J.equipe.max(s) && !C.serieux(s)) { const id = U.plusFort(s); if (id && J.equipe.basculer(s, id).ok) { this.occupe += 3; return true; } }
+    if (X.tableau && X.encours(s).length < X.places(s) && this.t - (this.cherche || 0) > 20 && U.libres(s).length) { // la plus longue que l'on ait de bonnes chances de réussir
+      let b = null; for (const m of X.tableau(s).concat(X.sieges(s).filter((x) => x.etat === 'ouvert').map((x) => x.mission))) { const ids = m && X.conseil(s, m); if (!ids || !ids.length) continue; const k = X.calcul(s, m, ids), v = k.chances * Math.sqrt(m.d) * (m.jour ? 2 : 1); if (k.chances > 0.45 && (!b || v > b.v)) b = { m, ids, v }; }
+      if (b && X.partir(s, b.m, b.ids).ok) { this.occupe += 6; return true; } this.cherche = this.t;
+    } return false;
+  }
   decide() {
-    const s = this.s, z = s.chasse.zoneMax, q = s.chasse; const vend = (o) => { if (o && J.libre(s, o) && !J.mieux(s, o) && !s.commandes.some((c) => J.commandes.convient(s, c, o))) J.vendre(s, [o.id]); };
+    const s = this.s, z = s.chasse.zoneMax, q = s.chasse; const vend = (o) => { if (o && J.libre(s, o) && !J.mieux(s, o) && !s.commandes.some((c) => J.commandes.convient(s, c, o)) && !J.guilde.preneurs(s).length) J.vendre(s, [o.id]); };
     if (s.enclume) return void this.finir(); if (s.visite.file.length) { const id = s.visite.file[0]; let r = J.visites.repondre(s, id, 0, 8); if (!r.ok) r = J.visites.repondre(s, id, 1); if (!r.ok) s.visite.file.shift(); this.occupe += 4; return; }
     if (!q.ouverte) { if (this.porteMieux()) return; if (J.lire(s.minerai, 0) < 6) { J.mine.piocher(s, 0); this.occupe += 0.7; return; } this.forger({ slot: 'arme', famille: 'lame', t: 0 }); return; }
-    if (this.porteMieux() || this.trier()) return;
+    if (this.porteMieux() || this.guilde() || this.trier()) return;
     for (const k of ['etabli', 'comptoir', 'atelier']) if (!s.dette[k] && s.or >= R.dette[k]) { J.dette.payer(s, k); this.occupe += 5; return; }
     if (s.exceptions.length) { F.finition(s, 0); this.finir(); return; }
-    for (const e of s.expeditions) if (e.reste <= 0) { J.expeditions.recolter(s, e.qui); this.occupe += 2; return; }
     for (const c of s.commandes) { const l = J.commandes.candidats(s, c); if (l.length) { J.commandes.livrer(s, c.id, l[0].id); this.occupe += 4; return; } }
-    if (s.equipe.length < 2) for (const id of D.ordreClients) if (J.equipe.peut(s, id) && !s.equipe.includes(id) && !J.expeditions.occupe(s, id)) { J.equipe.basculer(s, id); this.occupe += 2; return; }
-    if (J.expeditions.ouvert(s) && s.expeditions.length < J.expeditions.places(s)) { const l = J.expeditions.libres(s); if (l.length) { J.expeditions.partir(s, l[0], Math.max(0, z - 1), R.expeditions.durees[1]); this.occupe += 3; return; } }
+    if (!J.guilde.fondee(s) && s.equipe.length < 2 && !C.serieux(s)) for (const id of D.ordreClients) if (J.equipe.peut(s, id) && !s.equipe.includes(id)) { J.equipe.basculer(s, id); this.occupe += 2; return; }
     if (C.serieux(s)) { this.occupe += 1; return; }
     if (C.porteOuverte(s, z) && !J.lire(q.boss, z) && C.pretBoss(s, z) > (this.o.audace || 0.65) && J.puissance(s) > (this.echec || 0) * 1.04) { this.echec = 0; C.defier(s, z); this.occupe += 3; return; }
     const r = J.duels.ouvert(s) && J.duels.prochain(s); if (r && J.duels.peut(s, r) && C.pretRival(s, r) > 0.7 && J.puissance(s) > (this.echecDuel || 0) * 1.05) { J.duels.defier(s); this.occupe += 3; return; }
@@ -68,6 +77,7 @@ class Robot {
     let best = null; for (const slot of D.ordre) for (let t = z; t >= Math.max(0, z - 1); t--) { const fam = slot === 'arme' ? st.famille : undefined; if (!F.connu(s, slot, fam, t) || F.manque(s, { slot, t }).length) continue; const c = chance(st.eq[slot], slot, t); if (c > 0.12 && (!best || c > best.c)) best = { c, slot, famille: fam, t }; break; }
     if (best) { vend(this.forger(best)); return; }
     for (const c of s.commandes) if (F.connu(s, c.slot, c.famille, c.t) && !F.manque(s, { slot: c.slot, t: c.t }).length) { this.forger({ slot: c.slot, famille: c.famille, t: c.t }); return; }
+    { const pret = (p) => F.connu(s, p.slot, p.famille, p.t) && !F.manque(s, p).length, x = J.guilde.porte(s).map((c) => c.prix).filter((p) => p.t === 'piece').map((p) => ({ slot: p.slot, famille: p.famille, t: p.m })).find(pret) || (J.guilde.reveur(s, pret) || {}).plan; if (x && s.objets.length < 30 && (this.pour = (this.pour || 0) + 1) % 3) { this.forger({ slot: x.slot, famille: x.famille, t: x.t }); return; } } // pour qui attend à la porte, ou en rêve ; une fois sur trois, on pense d'abord à soi
     if (this.achats()) return;
     if (!s.dette.atelier && !F.manque(s, { slot: 'arme', t: 0 }).length) { vend(this.forger({ slot: 'arme', famille: 'lame', t: 0 })); return; }
     // chercher ce qui manque
@@ -93,7 +103,7 @@ class Robot {
     if (s.chasse.zoneMax > z || s.vie !== vie) this.stagne = 0; else this.stagne = (this.stagne || 0) + 1;
     if (this.o.renaissance && J.lignee.ouverte(s) && this.stagne >= this.o.patience) { const g = J.lignee.gains(s); this.dit(`RENAISSANCE : zone ${s.chasse.zoneMax + 1}, œuvre +${g.oeuvre.toFixed(0)}, braises +${g.braises}`); J.lignee.renaitre(s); this.stagne = 0; this.echec = 0; this.echecDuel = 0; for (;;) { const l = D.ordreArbre.filter((k) => J.arb(s, k) < D.arbre[k].max && J.lignee.coutArbre(s, k) <= s.braises).sort((a, b) => J.lignee.coutArbre(s, a) - J.lignee.coutArbre(s, b)); if (!l.length) break; J.lignee.acheter(s, l[0]); } this.evenements(); }
   }
-  absence(sec) { this.t += sec; const r = J.absence(this.s, sec); this.evenements(); return r; }
+  absence(sec) { this.t += sec; this.s.vu = DEBUT + this.t * 1000; const r = J.absence(this.s, sec); this.evenements(); return r; }
   jouer(jours, premier, min, trous) { trous = trous || [4, 4, 5, 10.7]; for (let d = 0; d < jours; d++) for (let k = 0; k < trous.length; k++) { if (d || k) this.absence(trous[(k + trous.length - 1) % trous.length] * 3600); this.session(d === 0 && k === 0 ? premier : min); } return this; }
 }
 module.exports = { Robot, J };

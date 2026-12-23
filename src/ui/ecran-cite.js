@@ -1,5 +1,5 @@
-/* Interface, la Cité : Comptoir (commandes, clients), Compagnie (équipe, expéditions), Classement (duels), Chantiers.
-   Feuilles : cite-client { id }, cite-choix { c }, cite-expedition { qui }. UI.partage.cite = { section, batiment }. */
+/* Interface, la Cité : Comptoir (commandes, clients), Compagnie (l'équipe, tant que la guilde n'est pas ouverte), Classement (duels), Chantiers.
+   Feuilles : cite-client { id }, cite-choix { c }. UI.partage.cite = { section, batiment }. */
 (function (root) {
   'use strict';
   const UI = root.UI, J = root.Jeu, D = root.DATA, KIT = root.KIT, R = D.regles, NB = '\u00a0';
@@ -9,7 +9,7 @@
   const T = Object.assign({ roles: { bouclier: 'Bouclier', seisme: 'Séisme', embuscade: 'Embuscade', soin: 'Soin', mecenat: 'Mécénat', rune: 'Rune' } }, D.textes.cite), une = (l, n) => l[n % l.length];
 
   // ================================================================== petits calculs, gardés en mémoire
-  const etat = () => UI.etat.cite || (UI.etat.cite = { choix: {}, livrees: [], butins: [], exp: {}, bat: null });
+  const etat = () => UI.etat.cite || (UI.etat.cite = { choix: {}, livrees: [], bat: null });
   let cache = {}, cacheS = null;
   const garde = (cle, ms, f) => { if (cacheS !== UI.s) { cache = {}; cacheS = UI.s; } const c = cache[cle], t = heure(); if (c && t - c.t < ms) return c.v; const v = f(); cache[cle] = { t, v }; return v; };
   const candidats = (s, c) => J.commandes.candidats(s, c);
@@ -25,8 +25,6 @@
   const faveur = (id, k) => UI.txt(D.clients[id].faveur.texte.replace(/\d+/, (n) => n * k));
   const visage = (id, hum, px, cls) => UI.visage(id, hum, px, px >= 64 ? 'k-portrait--s ' + (cls || '') : 'ci-mini ' + (cls || ''));
   const coeurs = (s, id, px = 16) => UI.rang(J.cran(s, id), R.confiance.length, 'coeur', px);
-  const gains = (g, z, env) => [['composant', z, g.composants], ['minerai', z + 1, g.minerai], ['noyau', z, g.noyaux], ['eclats', 0, g.eclats]].filter((x) => x[2] >= 0.1)
-    .map(([type, i, n], k) => `<li data-k="${type}" style="--i:${k}">${UI.ico(type === 'eclats' ? 'eclats' : UI.icoMatiere(type, i), 32)}<b>${n < 1 ? UI.pct(n) : (env ? '~' + NB : '+') + UI.n(n)}</b><small>${type === 'eclats' ? 'Éclats' : UI.txt(UI.nomMatiere(type, i))}</small></li>`).join('');
   const titre = (texte, droite) => `<h2 class="ci-titre"><span>${texte}</span>${droite ? `<small>${droite}</small>` : ''}</h2>`;
 
   // ================================================================== comptoir
@@ -61,32 +59,28 @@
   }
   const porte = (o, slot) => (o ? `<span class="ci-porte q-${o.q}">${UI.icoObjet(o, 32)}</span>` : `<span class="ci-porte is-vide">${UI.ico(slot === 'arme' ? 'atk' : 'def', 16)}</span>`);
   function client(s, id) {
-    const c = s.clients[id], k = J.cran(s, id), n = reste(s, id);
-    return `<button class="ci-client" data-k="cl${id}" data-act="client" data-id="${id}">${visage(id, k > 2 ? 'sourire' : 'neutre', 48)}<div><span class="ci-client__h"><b>${UI.nomGens(id)}</b>${coeurs(s, id)}</span><small>${k ? `<i class="t-vert">${faveur(id, k)}</i>` : `Premier cœur : ${faveur(id, 1)}`}</small><small>${!n ? 'Confiance entière' : k === 1 ? `Encore ${pl(n, 'pièce')}, et ${{ maera: 'elle', nim: 'elle', ysolde: 'elle' }[id] || 'il'} te suit` : k ? `Prochain cœur : ${pl(n, 'livraison')}` : `Encore ${pl(n, 'livraison')}`}</small></div>${porte(c.arme, 'arme')}${porte(c.armure, 'armure')}</button>`;
+    const k = J.cran(s, id), n = reste(s, id);
+    return `<button class="ci-client" data-k="cl${id}" data-act="client" data-id="${id}">${visage(id, k > 2 ? 'sourire' : 'neutre', 48)}<div><span class="ci-client__h"><b>${UI.nomGens(id)}</b>${coeurs(s, id)}</span><small>${k ? `<i class="t-vert">${faveur(id, k)}</i>` : `Premier cœur : ${faveur(id, 1)}`}</small><small>${!n ? 'Confiance entière' : k === 1 ? `Encore ${pl(n, 'pièce')}, et ${{ maera: 'elle', nim: 'elle', ysolde: 'elle' }[id] || 'il'} te suit` : k ? `Prochain cœur : ${pl(n, 'livraison')}` : `Encore ${pl(n, 'livraison')}`}</small></div>${porte(sur(s, id, 'arme'), 'arme')}${porte(sur(s, id, 'armure'), 'armure')}</button>`;
   }
 
   // ================================================================== compagnie
-  const attaque = (s, id) => garde('atk' + id, 900, () => J.combat.atkAmi(s, id));
+  const attaque = (s, id) => garde('atk' + id, 900, () => J.combat.atkAmi(s, id)), sur = (s, id, slot) => J.guilde.sur(s, id, slot); // membre de la guilde ou non, une seule réponse
   /* ce que vaudrait ce compagnon avec une bonne arme de ta main : { plan, q, fois } ; fois = 1 s'il est déjà bien servi */
   const promesse = (s, id) => garde('arme+' + id, 2500, () => {
-    const c = s.clients[id], a = c.arme, plan = { slot: 'arme', famille: D.clients[id].famille, t: J.commandes.metalMax(s) }, q = s.classe ? 2 : 1, av = J.combat.atkAmi(s, id); c.arme = J.forge.essai(s, plan, q).objet; const ap = J.combat.atkAmi(s, id); c.arme = a; return { plan, q, fois: ap / av };
+    const U = J.guilde, plan = { slot: 'arme', famille: D.clients[id].famille, t: J.commandes.metalMax(s) }, q = s.classe ? 2 : 1; if (U.est(s, id)) return { plan, q, fois: 1 }; // un membre a sa fiche, dans la guilde
+    const c = s.clients[id], a = c.arme, av = U.bataille(s, id).atk; c.arme = J.forge.essai(s, plan, q).objet; const ap = U.bataille(s, id).atk; c.arme = a; return { plan, q, fois: ap / av };
   });
   const un = (p) => { const n = J.nomPlan(p.slot, p.famille, p.t); return UI.txt(UI.un(n.g, n.p) + ' ' + n.complet.charAt(0).toLowerCase() + n.complet.slice(1)); };
-  const FEMMES = { maera: 1, ysolde: 1 }, malArme = (id, c) => (c.arme ? 'Mal armé' : 'Sans arme') + (c.arme && FEMMES[id] ? 'e' : '');
+  const FEMMES = { maera: 1, ysolde: 1 }, malArme = (id, arme) => (arme ? 'Mal armé' : 'Sans arme') + (arme && FEMMES[id] ? 'e' : '');
   function poste(s, id, i) {
-    if (!id) return `<div class="ci-poste is-libre" data-k="p-${i}">${UI.ico('duel', 32)}<b>Place libre</b><small>Enrôle quelqu’un</small></div>`; const cl = D.clients[id], c = s.clients[id];
-    return `<button class="k-plaque k-plaque--clous ci-poste" data-k="p-${id}" data-act="client" data-id="${id}">${visage(id, 'fier', 64)}<div><b>${UI.txt(cl.court)}</b><span class="ci-force">${UI.ico('atk', 16)}${UI.n(attaque(s, id))}</span>${promesse(s, id).fois >= 1.3 ? `<small class="t-rouge">${malArme(id, c)}</small>` : `<small>${T.roles[cl.role]}</small>`}</div><span class="ci-role">${UI.ico('role-' + cl.role, 32)}${coeursCourts(s, id)}</span><span class="ci-duo">${porte(c.arme, 'arme')}${porte(c.armure, 'armure')}</span></button>`;
+    if (!id) return `<div class="ci-poste is-libre" data-k="p-${i}">${UI.ico('duel', 32)}<b>Place libre</b><small>Enrôle quelqu’un</small></div>`; const cl = D.clients[id], x = sur(s, id, 'arme');
+    return `<button class="k-plaque k-plaque--clous ci-poste" data-k="p-${id}" data-act="client" data-id="${id}">${visage(id, 'fier', 64)}<div><b>${UI.txt(cl.court)}</b><span class="ci-force">${UI.ico('atk', 16)}${UI.n(attaque(s, id))}</span>${promesse(s, id).fois >= 1.3 ? `<small class="t-rouge">${malArme(id, x)}</small>` : `<small>${T.roles[cl.role]}</small>`}</div><span class="ci-role">${UI.ico('role-' + cl.role, 32)}${coeursCourts(s, id)}</span><span class="ci-duo">${porte(x, 'arme')}${porte(sur(s, id, 'armure'), 'armure')}</span></button>`;
   }
   const coeursCourts = (s, id) => `<span class="ci-force">${UI.ico('coeur', 16)}${J.cran(s, id)}</span>`;
-  const lieu = (z) => UI.txt(J.zone(z).nom);
-  const voyage = (e) => `<article class="k-plaque k-plaque--clous ci-voyage" data-k="v${e.qui}">${visage(e.qui, 'neutre', 64)}<div><h3>${UI.nomGens(e.qui)}</h3><p class="k-petit">${lieu(e.zone)}</p>${UI.jauge(1 - e.reste / e.duree, '', UI.duree(e.reste))}</div></article>`;
-  const retour = (e) => `<article class="k-papier ci-voyage is-retour" data-k="v${e.qui}">${visage(e.qui, 'sourire', 64)}<div><h3>${UI.nomGens(e.qui)} est de retour</h3><p class="k-petit">${lieu(e.zone)}. Le sac a l’air lourd.</p></div><span class="k-brulure">${UI.btn('Accueillir', { act: 'accueillir', d: { id: e.qui, muet: 1 }, cls: 'k-btn--chaud' })}</span></article>`;
-  const deballe = (x) => `<article class="k-papier ci-voyage is-deballe" data-k="v${x.qui}">${visage(x.qui, 'fier', 64, 'ci-saute')}<div><h3>${UI.nomGens(x.qui)} vide son sac</h3><p class="k-petit">${lieu(x.zone)}</p></div><ul class="ci-butin" data-k="butin">${gains(x.gains, x.zone)}</ul></article>`;
-  function compagnie(s, a) {
-    const e = etat(), t = heure(), P = J.expeditions; e.butins = e.butins.filter((x) => t < x.fin); const rentres = s.expeditions.filter((x) => x.reste <= 0), partis = s.expeditions.filter((x) => x.reste > 0), libres = D.ordreClients.filter((id) => J.equipe.peut(s, id) && !P.occupe(s, id) && !s.equipe.includes(id)), futurs = J.commandes.presents(s).filter((id) => s.clients[id] && !J.equipe.peut(s, id)), places = P.places(s);
-    return e.butins.map(deballe).join('') + rentres.map(retour).join('') + `<div class="ci-postes" data-k="postes">${Array.from({ length: J.equipe.max() }, (_, i) => poste(s, s.equipe[i], i)).join('')}</div>` + UI.aide('equipe')
-      + (libres.length ? `<section class="k-plaque k-plaque--clous ci-gens" data-k="libres">${libres.map((id) => `<div class="ci-client ci-client--b" data-k="l${id}"><button class="ci-qui" data-act="client" data-id="${id}" aria-label="${UI.nomGens(id)}">${visage(id, 'neutre', 48)}</button><div><b>${UI.nomGens(id)}</b><small>${T.roles[D.clients[id].role]} · ${UI.ico('atk', 16)}${UI.n(attaque(s, id))}</small>${s.equipe.length >= J.equipe.max() ? `<small>Remplace ${UI.nomGens(s.equipe[0])}</small>` : ''}</div>${UI.btn('Enrôler', { act: 'enroler', d: { id }, cls: 'k-btn--petit' })}</div>`).join('')}</section>` : '')
-      + (a.expeditions ? titre('Expéditions', `${s.expeditions.length}/${places}`) + partis.map(voyage).join('') + (s.expeditions.length >= places ? '' : `<div class="ci-depart" data-k="depart">${UI.ico('expedition', 48)}<p>${libres.length ? 'Une carte, un sac, et personne pour les porter.' : 'Personne de libre. Laisse partir un équipier, ou gagne la confiance d’un autre.'}</p>${UI.btn('Envoyer', { act: 'preparer', cls: rentres.length || !libres.length ? '' : 'k-btn--chaud', off: !libres.length })}</div>`) + (partis.length || !libres.length ? '' : UI.aide('expedition')) : '')
+  function compagnie(s) {
+    const max = J.equipe.max(s), libres = D.ordreClients.filter((id) => J.equipe.peut(s, id) && !s.equipe.includes(id)), futurs = J.commandes.presents(s).filter((id) => s.clients[id] && !J.equipe.peut(s, id)), equipe = s.equipe.filter((id) => D.clients[id]);
+    return `<div class="ci-postes" data-k="postes">${Array.from({ length: max }, (_, i) => poste(s, equipe[i], i)).join('')}</div>` + UI.aide('equipe')
+      + (libres.length ? `<section class="k-plaque k-plaque--clous ci-gens" data-k="libres">${libres.map((id) => `<div class="ci-client ci-client--b" data-k="l${id}"><button class="ci-qui" data-act="client" data-id="${id}" aria-label="${UI.nomGens(id)}">${visage(id, 'neutre', 48)}</button><div><b>${UI.nomGens(id)}</b><small>${T.roles[D.clients[id].role]} · ${UI.ico('atk', 16)}${UI.n(attaque(s, id))}</small>${s.equipe.length >= max ? `<small>Remplace ${UI.nomGens(s.equipe[0])}</small>` : ''}</div>${UI.btn('Enrôler', { act: 'enroler', d: { id }, cls: 'k-btn--petit' })}</div>`).join('')}</section>` : '')
       + (futurs.length ? titre('Pas encore convaincus') + `<div class="ci-futurs" data-k="futurs">${futurs.map((id) => `<button data-k="f${id}" data-act="client" data-id="${id}">${visage(id, 'neutre', 48)}<b>${UI.nomGens(id)}</b><small>Encore ${R.confiance[1] - s.clients[id].n}</small></button>`).join('')}</div>` : '');
   }
 
@@ -112,7 +106,7 @@
 
   // ================================================================== chantiers
   const plus = (k) => (n) => '+' + UI.pct(Math.pow(k, n) - 1);
-  const EFFETS = { fourneau: ['Talent de forge', (n) => '+' + 4 * n], comptoir: ['Prix de vente', plus(1.1)], galerie: ['Minerai', plus(1.15)], garnison: ['Force de l’équipe', plus(1.06)], foyer: ['Lingots ardents', (n) => R.ardents.max + n], auberge: ['Expéditions', (n) => R.expeditions.places + n] };
+  const EFFETS = { fourneau: ['Talent de forge', (n) => '+' + 4 * n], comptoir: ['Prix de vente', plus(1.1)], galerie: ['Minerai', plus(1.15)], garnison: ['Force de l’équipe', plus(1.06)], foyer: ['Lingots ardents', (n) => R.ardents.max + n], auberge: ['Équipes en expédition', (n) => J.guilde.effets(UI.s).voyages + n] };
   function chantiers(s) {
     return D.ordreBatiments.map((k) => { // tenir le doigt enchaîne les niveaux
       const b = D.batiments[k], n = J.bat(s, k), fini = n >= b.max, c = fini ? 0 : J.batir.cout(s, k), peut = !fini && s.or >= c, [quoi, val] = EFFETS[k];
@@ -123,19 +117,18 @@
   // ================================================================== feuilles
   UI.feuille('cite-client', { titre: 'La fiche client',
     rendre(s, p) {
-      const id = p.id, cl = D.clients[id], c = s.clients[id] || { n: 0 }, k = J.cran(s, id), n = reste(s, id), cmd = s.commandes.find((x) => x.client === id), tm = J.commandes.metalMax(s), x = s.clients[id] && J.equipe.peut(s, id) ? promesse(s, id) : { fois: 1 };
+      const id = p.id, cl = D.clients[id], c = s.clients[id] || { n: 0 }, k = J.cran(s, id), n = reste(s, id), cmd = s.commandes.find((x) => x.client === id), tm = J.commandes.metalMax(s), x = s.clients[id] && J.equipe.peut(s, id) ? promesse(s, id) : { fois: 1 }, p1 = J.guilde.personne(s, id);
       const piece = (o, slot) => { const quoi = slot === 'arme' ? D.familles[cl.famille].nom : D.emplacements[slot].nom, vieux = o && o.t < tm; return `<li data-k="${slot}">${o ? `<button class="k-case" data-r="${o.q}" data-act="voir" data-slot="${slot}" data-id="${id}" aria-label="${UI.nomObjet(o)}">${UI.icoObjet(o, 48)}${o.plus ? `<span class="k-case__n">+${o.plus}</span>` : ''}</button>` : `<span class="k-case k-case--vide">${UI.ico(slot === 'arme' ? 'atk' : 'def', 24)}</span>`}<div><b>${o ? UI.nomObjet(o) : quoi}</b><small>${!o ? 'Rien de toi pour l’instant' : vieux ? `Mieux : ${UI.nomPlan({ slot, famille: slot === 'arme' ? cl.famille : undefined, t: tm }).toLowerCase()}` : o.q < 4 ? `Mieux : la même en ${UI.txt(D.qualites[o.q + 1].nom)}` : 'Difficile de faire mieux'}</small></div></li>`; };
       return `<div class="ci-fiche"><div class="ci-fiche__t">${visage(id, k ? 'sourire' : 'neutre', 64)}<div><h2 class="k-titre">${UI.txt(cl.nom)}</h2>${coeurs(s, id, 24)}</div>${UI.croix()}</div>
         <ul class="k-props"><li>${UI.ico('coeur', 32)}<span><b>${k ? faveur(id, k) : 'Pas encore de faveur'}</b><small>${n ? `Encore ${pl(n, 'livraison')} : ${faveur(id, k + 1)}` : 'Six cœurs. Il n’y en a pas sept.'}</small></span></li>
-        <li>${UI.ico('role-' + cl.role, 32)}<span><b>${T.roles[cl.role]}, toutes les ${cl.cadence}${NB}s</b><small>${J.equipe.peut(s, id) ? UI.txt(cl.roleTexte) : `${UI.txt(cl.roleTexte)} Encore ${pl(R.confiance[1] - c.n, 'livraison')} avant de te suivre.`}</small></span></li></ul>
+        <li>${UI.ico('role-' + cl.role, 32)}<span><b>${T.roles[cl.role]}, toutes les ${p1.cadence}${NB}s</b><small>${J.equipe.peut(s, id) ? UI.txt(cl.roleTexte) : `${UI.txt(cl.roleTexte)} Encore ${pl(R.confiance[1] - c.n, 'livraison')} avant de te suivre.`}</small></span></li></ul>
         ${x.fois >= 1.3 ? `<p class="ci-promesse">${UI.ico('atk', 24)}<span>${UI.n(attaque(s, id))}${NB}d’attaque. Avec ${un(x.plan)} ${UI.txt(D.qualites[x.q].nom)} : <b class="t-vert">×${UI.dec(x.fois)}</b></span></p>` : ''}
-        <ul class="ci-pieces">${piece(c.arme, 'arme')}${piece(c.armure, 'armure')}</ul>
+        <ul class="ci-pieces">${piece(sur(s, id, 'arme'), 'arme')}${piece(sur(s, id, 'armure'), 'armure')}</ul>
         ${cmd ? `<button class="ci-rappel" data-act="commande" data-c="${cmd.id}">${UI.ico('commande', 24)}<span>Attend : ${UI.nomPlan(cmd)}</span>${UI.ico('droite', 16)}</button>` : ''}</div>`;
     },
     pied(s, p) {
-      if (!J.equipe.peut(s, p.id)) return ''; const dedans = s.equipe.includes(p.id), e = s.expeditions.find((x) => x.qui === p.id), libre = J.expeditions.libres(s).includes(p.id), peut = libre && J.acces(s).expeditions && s.expeditions.length < J.expeditions.places(s);
-      if (e) return `<p class="ci-raison">${UI.ico('expedition', 24)}${e.reste > 0 ? `De retour dans ${UI.duree(e.reste)}` : 'De retour, et le sac plein'}</p>`;
-      return `<div class="k-ligne">${UI.btn(dedans ? 'Laisser souffler' : s.equipe.length >= J.equipe.max() ? `Remplace ${UI.nomGens(s.equipe[0])}` : 'Enrôler', { act: 'enroler', d: { id: p.id }, cls: 'k-suite ' + (dedans ? '' : 'k-btn--chaud') })}${peut ? UI.btn('Envoyer', { act: 'preparer', d: { id: p.id }, ico: 'expedition' }) : ''}</div>`;
+      const a = J.acces(s); if (J.guilde.est(s, p.id)) return UI.btn('Sa fiche de guilde', { act: 'membre', d: { id: p.id }, ico: 'guilde', cls: 'k-btn--large' }); if (a.guilde || !J.equipe.peut(s, p.id)) return ''; const dedans = s.equipe.includes(p.id); // la guilde ouverte, l'équipe se compose là-bas
+      return `<div class="k-ligne">${UI.btn(dedans ? 'Laisser souffler' : s.equipe.length >= J.equipe.max(s) ? `Remplace ${UI.nomGens(s.equipe[0])}` : 'Enrôler', { act: 'enroler', d: { id: p.id }, cls: 'k-suite ' + (dedans ? '' : 'k-btn--chaud') })}</div>`;
     } });
 
   UI.feuille('cite-choix', { titre: 'Laquelle partira ?',
@@ -146,28 +139,14 @@
     pied: (s, p) => (s.commandes.some((x) => x.id === p.c) ? UI.btn('Livrer', { act: 'livrer', d: { c: p.c, muet: 1 }, cls: 'k-btn--chaud k-btn--large' }) : ''),
     actions: { prendre(d) { etat().choix[d.c] = +d.id; } } });
 
-  /* où envoyer : les six lieux de la carte, puis le palier du Puits le plus profond */
-  const lieux = (s) => { const l = []; for (let z = 0; z < Math.min(s.chasse.zoneMax, D.zones.length); z++) l.push(z); if (s.chasse.zoneMax > D.zones.length) l.push(s.chasse.zoneMax - 1); return l; };
-  const voyageChoisi = (s) => { const x = etat().exp, l = J.expeditions.libres(s), z = lieux(s); return { qui: l.includes(x.qui) ? x.qui : l[0], zone: z.includes(x.zone) ? x.zone : z[z.length - 1], duree: R.expeditions.durees.includes(x.duree) ? x.duree : R.expeditions.durees[0] }; };
-  UI.feuille('cite-expedition', { titre: 'Expédition',
-    rendre(s) {
-      const x = voyageChoisi(s), l = J.expeditions.libres(s); if (!l.length) return UI.croix() + UI.vide('expedition', UI.texte('raisons.occupe')); const r = J.expeditions.ratio(s, x.qui, x.zone);
-      return `${UI.enTete('Expédition')}<div class="ci-exp"><div class="ci-qui-va">${l.map((id) => `<button class="ci-tete" data-k="t${id}" data-act="regler" data-champ="qui" data-v="${id}" aria-pressed="${id === x.qui}">${visage(id, id === x.qui ? 'fier' : 'neutre', 48)}<b>${UI.nomGens(id)}</b></button>`).join('')}</div>
-        <div class="ci-lieux">${lieux(s).map((z) => `<button class="ci-lieu" data-k="z${z}" data-act="regler" data-champ="zone" data-v="${z}" aria-pressed="${z === x.zone}" aria-label="${lieu(z)}">${UI.ico('zone-' + J.zone(z).id, 32)}</button>`).join('')}</div>
-        <p class="ci-exp__l"><b>${lieu(x.zone)}</b><small class="${r >= 1 ? 't-vert' : r < 0.7 ? 't-rouge' : 't-or'}">${r >= 1.3 ? 'Trop bien armé pour l’endroit' : r >= 1 ? 'Bien armé' : r >= 0.7 ? 'Arme un peu juste' : 'Mal armé : maigre butin'}</small></p>
-        <div class="k-puces">${R.expeditions.durees.map((d) => `<button class="k-puce" data-k="d${d}" data-act="regler" data-champ="duree" data-v="${d}" aria-pressed="${d === x.duree}">${UI.duree(d)}</button>`).join('')}</div>
-        <ul class="ci-butin">${gains(J.expeditions.butin(s, x.qui, x.zone, x.duree), x.zone, true)}</ul></div>`;
-    },
-    pied(s) { const x = voyageChoisi(s); if (!x.qui) return ''; const plein = s.expeditions.length >= J.expeditions.places(s); return (plein ? `<p class="ci-raison">${UI.texte('raisons.places')}</p>` : '') + UI.btn(`Envoyer ${UI.nomGens(x.qui)}`, { act: 'partir', d: { muet: 1 }, off: plein, cls: 'k-btn--chaud k-btn--large' }); },
-    actions: { regler(d) { etat().exp[d.champ] = d.champ === 'qui' ? d.v : +d.v; } } });
-
   // ================================================================== l'écran
   const montre = (sel, choc) => { const el = UI.app.querySelector('.k-panneau ' + sel); if (!el) return null; el.scrollIntoView({ block: 'center' }); if (choc && !UI.calme()) KIT.choc(el); return el; };
   const ouvrirClient = (id) => { if (UI.s.clients[id]) UI.ouvrir('cite-client', { id }); };
   // les actions valent aussi dans les feuilles, même ouvertes depuis un autre écran
   const ACTIONS = {
     client: (d) => ouvrirClient(d.id),
-    voir(d) { const o = UI.s.clients[d.id][d.slot]; if (o) UI.ouvrir('fiche', { objet: o }); },
+    voir(d) { const o = J.guilde.sur(UI.s, d.id, d.slot); if (o) UI.ouvrir('fiche', { objet: o }); },
+    membre(d) { UI.fermerTout(); UI.aller('guilde', 'membres'); UI.ouvrir('membre', { id: d.id }); },
     commande(d) { UI.aller('cite', 'comptoir'); montre(`[data-c="${d.c}"]`, true); },
     choisir(d) { UI.ouvrir('cite-choix', { c: +d.c }); },
     async livrer(d, el) {
@@ -181,29 +160,26 @@
     chercher(d) { const s = UI.s, i = +d.i; if (d.type === 'minerai' && J.acces(s).mine) UI.aller('mine', null, { t: i }); else if (d.type === 'minerai') UI.aller('forge', 'enclume'); else UI.aller('aventure', null, { zone: i }); },
     refuser(d, el) { if (UI.tente(J.commandes.refuser(UI.s, +d.c), el)) delete etat().choix[d.c]; },
     enroler(d, el) { const s = UI.s, av = s.equipe.includes(d.id); if (!UI.tente(J.equipe.basculer(s, d.id), el)) return; cache = {}; UI.aller('cite', 'compagnie'); if (!av) { const p = montre(`[data-k="p-${d.id}"]`); if (p) KIT.etincelles(p, { n: 12 }); } },
-    preparer(d) { const s = UI.s; if (d.id) etat().exp.qui = d.id; const x = voyageChoisi(s), z = lieux(s); if (x.qui && etat().exp.zone == null) { let k = z.length - 1; while (k > 0 && J.expeditions.ratio(s, x.qui, z[k]) < 0.9) k--; etat().exp.zone = z[k]; } UI.fermerTout(); UI.ouvrir('cite-expedition'); },
-    partir(d, el) { const s = UI.s, x = voyageChoisi(s); if (!UI.tente(J.expeditions.partir(s, x.qui, x.zone, x.duree), el)) return; cache = {}; UI.fermerTout(); UI.aller('cite', 'compagnie'); montre(`[data-k="v${x.qui}"]`, true); },
-    accueillir(d, el) { const r = J.expeditions.recolter(UI.s, d.id); if (!UI.tente(r, el)) return; cache = {}; etat().butins.push({ qui: d.id, zone: r.zone, gains: r.gains, fin: heure() + 7000 }); UI.moment(() => new Promise((ok) => setTimeout(ok, 2200))); if (el) KIT.etincelles(el.closest('article') || el, { n: 26 }); UI.vibre(30); },
     defier(d, el) { const f = UI.defierRival; if (f) return f(d.id, el); UI.tente(J.duels.defier(UI.s), el); },
     batir(d, el) { const s = UI.s, r = J.batir.faire(s, d.k); if (!r.ok) { if (el) UI.tente(r, el); return; } etat().bat = d.k; const c = UI.app.querySelector(`[data-k="b-${d.k}"] .ci-bat__ico`); if (c) { KIT.choc(c); KIT.etincelles(c, { n: 10 }); } UI.vibre(12); },
   };
-  for (const f of ['cite-client', 'cite-choix', 'cite-expedition']) UI.feuilles[f].actions = Object.assign({}, ACTIONS, UI.feuilles[f].actions);
+  for (const f of ['cite-client', 'cite-choix']) UI.feuilles[f].actions = Object.assign({}, ACTIONS, UI.feuilles[f].actions);
 
   UI.ecran('cite', {
     musique: 'cite',
-    sections(s) { const a = J.acces(s), p = garde('past', 400, () => J.pastilles(s)); return [['comptoir', 'Comptoir', p.comptoir], ['compagnie', 'Compagnie', p.compagnie], ['classement', 'Classement', p.classement], ['chantiers', 'Chantiers']].filter(([id]) => a[id] || (id === 'compagnie' && a.expeditions)); },
+    sections(s) { const a = J.acces(s), p = garde('past', 400, () => J.pastilles(s)); return [['comptoir', 'Comptoir', p.comptoir], ['compagnie', 'Compagnie'], ['classement', 'Classement', p.classement], ['chantiers', 'Chantiers']].filter(([id]) => a[id]); },
     scene(s, section) { const c = UI.partage.cite, b = section === 'chantiers' ? etat().bat : null; if (!c || c.section !== section || c.batiment !== b) UI.partage.cite = { section, batiment: b }; return { nom: 'cite', params: {} }; },
-    rendre(s, section) { return section === 'compagnie' ? compagnie(s, J.acces(s)) : section === 'classement' ? classement(s) : section === 'chantiers' ? chantiers(s) : comptoir(s); },
+    rendre(s, section) { return section === 'compagnie' ? compagnie(s) : section === 'classement' ? classement(s) : section === 'chantiers' ? chantiers(s) : comptoir(s); },
     quai: (s, section) => (section === 'classement' ? defi(s) : ''),
     actions: ACTIONS,
     toucher(id) {
       const s = UI.s, [quoi, qui] = String(id || '').split(':'); if (!id) return;
       if (quoi === 'client') { const c = s.commandes.find((x) => x.client === qui); if (c && UI.section() !== 'comptoir') { UI.aller('cite', 'comptoir'); montre(`[data-c="${c.id}"]`, true); } else ouvrirClient(qui); }
-      else if (quoi === 'ami') ouvrirClient(qui);
+      else if (quoi === 'ami') { if (J.guilde.est(s, qui)) ACTIONS.membre({ id: qui }); else ouvrirClient(qui); }
       else if (quoi === 'rival' && J.acces(s).classement) { UI.aller('cite', 'classement'); montre('.ci-rival', true); }
       else if (quoi === 'batiment' && J.acces(s).chantiers) { etat().bat = qui; UI.aller('cite', 'chantiers'); montre(`[data-b="${qui}"]`, true); }
     },
-    entrer(s, o) { const g = o.guide; if (g && g.k) etat().bat = g.k; if (g && (g.k || g.client || g.qui || g.id === 'envoyer')) setTimeout(() => { if (UI.etat.lieu !== 'cite') return; const c = g.id === 'livrer' && s.commandes.find((x) => candidats(s, x).length); montre(g.k ? `[data-b="${g.k}"]` : g.id === 'envoyer' ? '[data-k="depart"]' : g.id === 'equipe' ? `[data-k="l${g.qui}"]` : c ? `[data-c="${c.id}"]` : `[data-k="v${g.client || g.qui}"]`, true); }, 60); },
-    sortir() { const e = etat(); e.livrees = []; e.butins = []; },
+    entrer(s, o) { const g = o.guide; if (g && g.k) etat().bat = g.k; if (g && (g.k || g.client || g.qui)) setTimeout(() => { if (UI.etat.lieu !== 'cite') return; const c = g.id === 'livrer' && s.commandes.find((x) => candidats(s, x).length); montre(g.k ? `[data-b="${g.k}"]` : g.id === 'equipe' ? `[data-k="l${g.qui}"]` : c ? `[data-c="${c.id}"]` : `[data-k="v${g.client || g.qui}"]`, true); }, 60); },
+    sortir() { etat().livrees = []; },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

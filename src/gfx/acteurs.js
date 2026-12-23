@@ -104,8 +104,14 @@
   /* tenue d'un personnage : { id, allure, famille, arme, armure, casque } ; −1 = rien */
   const D = () => root.DATA, tenue = (id, o) => { const r = D().rivaux.find((x) => x.id === id); const q = Object.assign({ id, allure: (r && r.allure) || D().allures[id] || D().allures.ilan, famille: 'lame', arme: -1, armure: -1, casque: -1 }, r ? { famille: r.famille, arme: r.metal } : null, o); for (const k of ['arme', 'armure', 'casque']) q[k] = Math.min(9, q[k]); return q; }; // dix métaux dessinés ; au-delà, dans le Puits, on garde le dernier
   const tenueIlan = (s) => { const o = (k) => (s && s.porte[k] ? s.objets.find((x) => x.id === s.porte[k]) : null), a = o('arme'), b = o('armure'), c = o('casque'); return tenue('ilan', { famille: (a && a.famille) || 'lame', arme: a ? a.t : -1, armure: b ? b.t : -1, casque: c ? c.t : -1 }); };
-  const tenueAmi = (s, id) => { const c = s.clients[id] || {}, d = D().clients[id]; return tenue(id, { famille: (c.arme && c.arme.famille) || d.famille, arme: c.arme ? c.arme.t : 0, armure: c.armure ? c.armure.t : -1 }); };
+  /* un membre de la guilde, avec ce qu'il porte vraiment (J.guilde.tenue) : new Acteur(RIG.genreMembre(id), x, y, RIG.tenueMembre(s, id, k)). Un corps que personne n'a encore dessiné devient un passant. */
+  const genreMembre = (id) => { const r = D().recrue && D().recrue[id], k = r && RIG.RC ? RIG.RC.kind(r) : 'humain'; return CLIPS.ACTORS[k] ? k : 'humain'; };
+  const tenueMembre = (s, id, k) => {
+    const r = D().recrue && D().recrue[id], g = root.Jeu.guilde.tenue(s, id), e = { famille: g.famille }; for (const c of ['arme', 'armure', 'casque']) e[c] = Math.min(9, g[c]); if (g.arme2 >= 0) { e.arme2 = Math.min(9, g.arme2); e.famille2 = g.famille2; }
+    if (r && RIG.RC && (r.e === 'gens' || genreMembre(id) !== 'humain')) return RIG.RC.tenue(r, e, k); const t = tenue(id, e); if (k) t.k = k; return t;
+  };
+  const tenueAmi = (s, id) => { const U = root.Jeu.guilde; if (!D().clients[id] || U.est(s, id)) return tenueMembre(s, id); const g = U.tenue(s, id); return tenue(id, { famille: g.famille, arme: Math.max(0, g.arme), armure: g.armure }); }; // un client qui n'est pas de la guilde vient au moins avec une arme de cuivre
 
   RIG.SCENES = {};
-  Object.assign(RIG, { Acteur, Monde, monde, Scene, LOOT, spriteLettres: icon, tenue, tenueIlan, tenueAmi });
+  Object.assign(RIG, { Acteur, Monde, monde, Scene, LOOT, spriteLettres: icon, tenue, tenueIlan, tenueAmi, tenueMembre, genreMembre });
 })(window);

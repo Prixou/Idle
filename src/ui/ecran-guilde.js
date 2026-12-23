@@ -14,6 +14,11 @@
   const ETATS = { libre: ['', 'Libre'], equipe: ['duel', 'Avec Ilan'], voyage: ['route', 'En route'], repos: ['repos', 'Se repose'] };
   const statut = (s, id) => { const e = G.etat(s, id); return typeof e === 'string' ? { e, reste: 0 } : { e: e.etat || e.e || 'libre', reste: e.reste || 0 }; };
   UI.nomRecrue = (id) => (rec(id) ? UI.txt(rec(id).nom) : '');
+  /* le petit nom, quand la place manque : « Pamphile » pour le Soldat Pamphile, « Anatole » pour Anatole Névé */
+  const RANGS_ = /^(le|la|les|dame|maître|capitaine|vieux|vieil|vieille|soldat|frère|sœur|oncle|tante|madame|monsieur|mademoiselle|comtesse|comte|docteur|sire|mère|père|petit|petite|grand|grande|gros|grosse|dom|don|saint|sainte|baron|baronne|duc|duchesse|prince|princesse|reine|roi|sergent|caporal|colonel|général|amiral|juge|notaire|professeur|abbé|du|de|des|m\.|mme)$/i;
+  UI.petitNom = (id) => { const r = rec(id); if (!r) return ''; if (D.clients[id]) return UI.txt(D.clients[id].court); const l = r.nom.split(/\s+/); while (l.length > 1 && RANGS_.test(l[0])) l.shift(); return UI.txt(l[0]); };
+  /* « Gustave », « Gustave et Navet », « Gustave et 2 autres » */
+  UI.nomsRecrues = (ids) => (!ids.length ? '' : ids.length < 3 ? ids.map(UI.nomRecrue).join(' et ') : `${UI.nomRecrue(ids[0])} et ${ids.length - 1} autres`);
   UI.roleRecrue = (id, px = 24) => UI.ico('role-' + rec(id).role, px);
   /* une case de recrue. o : s (montre ce qu'il porte), act, d, niv, et, etat, mieux, envie, ombre, choisi, nom, cls, k */
   UI.recrue = (id, px = 64, o = {}) => {
@@ -81,7 +86,7 @@
   }
   function agir(s, c) {
     if (c.peut) return UI.btn('Recruter', { act: 'recruter', d: { id: c.id }, cls: 'k-btn--chaud' }); const p = c.prix || {};
-    if (p.t === 'piece') return versPlan(s, planPrix(p), {}, 'pour ' + UI.txt(rec(c.id).nom).split(' ')[0]);
+    if (p.t === 'piece') return versPlan(s, planPrix(p), {}, 'pour ' + UI.petitNom(c.id));
     if (p.t === 'composants') return UI.btn('Chasser', { act: 'chercher', d: { type: 'composant', i: p.z || 0 } }); return UI.btn('Recruter', { off: true, sous: p.t === 'or' ? 'il manque de l’or' : 'il manque des éclats' });
   }
   function porte(s) {
@@ -106,7 +111,7 @@
     const a = G.avance(s);
     return `<section class="k-plaque k-plaque--rivets gu-maison" data-k="maison">${blason(s.guilde.blason, 64)}<div><h2>${UI.txt(s.guilde.nom)}</h2><p><b>Niveau ${a.niv}</b> · ${pl(G.nb(s), 'membre')}</p>${UI.jauge(a.part, 'k-jauge--s')}${a.gain ? `<small>Au niveau ${a.niv + 1} : ${UI.txt(a.gain)}</small>` : ''}</div><button class="k-btn k-btn--nu" data-act="renommer-guilde" aria-label="Changer le nom et le blason">${UI.ico('renommer', 24)}</button></section>`;
   }
-  const salle = (s) => UI.aide('guilde') + porte(s) + reves(s) + maison(s);
+  const salle = (s) => porte(s) + UI.aide('guilde') + reves(s) + maison(s);
 
   // ================================================================== Membres
   const TRIS = { force: 'Force', niveau: 'Niveau', rarete: 'Rareté', recent: 'Récents' }, ROLES = Object.keys(DG.roles), PAR_PAGE = 24, simple = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -212,7 +217,7 @@
   UI.arrivee = (id, via) => new Promise((ok) => {
     const s = UI.s, r = rec(id); if (!r || !UI.app) return ok(); const n = Math.max(1, G.liste(s).indexOf(id) + 1), beau = r.r >= 3, k = UI.calme() ? 0.2 : beau ? 1.55 : 1, mins = []; let fini = false, clos = false;
     const m = UI.cree(`<div class="k-modale gu-arrivee" data-r="${r.r}"><div class="gu-seuil"><i class="gu-jour"></i><i class="gu-battant gu-battant--g"></i><i class="gu-battant gu-battant--d"></i><span class="k-rayons"></span><div class="gu-lui"></div><i class="gu-eclat"></i></div>
-      <div class="gu-nouveau"><span class="k-banniere gu-rar" data-r="${r.r}">${rarete(id)}</span><h2>${UI.txt(r.nom)}</h2><small>${UI.txt(r.titre)}</small><q>${UI.txt(r.dit)}</q><p class="gu-grave"><span>${UI.txt(r.nom)}</span></p><small class="gu-rang">${POS(n)} nom sur l’enclume noire</small>
+      <div class="gu-nouveau"><span class="k-banniere gu-rar" data-r="${r.r}">${rarete(id)}</span><h2 class="gu-grave"><span>${UI.txt(r.nom)}</span></h2><small>${UI.txt(r.titre)}</small><q>${UI.txt(r.dit)}</q><small class="gu-rang">${POS(n)} nom sur l’enclume noire</small>
       <footer>${aMieux(s, id) ? '<button class="k-btn" data-r="e"><span>L’équiper</span></button>' : ''}<button class="k-btn k-btn--chaud" data-r="b"><span>Bienvenue</span></button></footer></div></div>`);
     UI.app.append(m); const v = root.Recrues && root.Recrues.vivant(m.querySelector('.gu-lui'), id, { s, y: 8 });
     const plan = [[60, () => UI.son('frappe', { pitch: 0.55, vol: 0.5 })], [330, () => UI.son('frappe', { pitch: 0.5, vol: 0.6 })], [680, () => { m.classList.add('a-ouvert'); UI.son('trempe', { vol: 0.25 }); }], [beau ? 1000 : 940, () => m.classList.add('a-avance')], [1500, () => { m.classList.add('a-revele'); UI.son('q' + Math.min(5, r.r + 1)); UI.vibre(beau ? 60 : 25); if (v) v.play('joie'); }], [1900, finir]];
@@ -301,7 +306,7 @@
 
   // ================================================================== les nouvelles de la guilde, où que l'on soit
   UI.ecouter((e, s) => {
-    if (e.type === 'guilde:recrue') UI.moment(() => UI.arrivee(e.id, e.via));
+    if (e.type === 'guilde:recrue') { if (e.id === etat().direct) { etat().direct = null; UI.arrivee(e.id, e.via); } else if (e.via !== 'client') UI.moment(() => UI.arrivee(e.id, e.via)); else UI.noter({ p: 6, msg: 'Un nom de plus.', petit: 'membre', img: root.Recrues ? root.Recrues.img(e.id, 112, { s }) : '', nom: rec(e.id).nom, sous: rec(e.id).dit }); }
     else if (e.type === 'guilde:niveau') UI.noter({ p: 7, msg: 'La guilde grandit.', petit: 'nav-guilde', img: blason(s.guilde.blason, 96), nom: `Niveau ${e.niv}`, sous: DG.niveaux[e.niv - 1].gain, val: `<small>Force</small>+2${NB}%` });
     else if (e.type === 'guilde:etoile') UI.noter({ p: 6, msg: 'Une envie exaucée.', petit: 'etoile', img: root.Recrues ? root.Recrues.img(e.id, 112, { s }) : '', nom: rec(e.id).nom, sous: rec(e.id).merci, val: UI.rang(e.et, 3), lignes: [['etoile', 'Étoiles', UI.rang(e.et, 3)], ['force', 'Force', UI.n(G.force(s, e.id))]].concat(e.trait ? [['membre', 'Nouveau trait', UI.txt(DG.traits[e.trait].nom)]] : []) });
     else if (e.type === 'guilde:groupe') { const g = D.groupes.find((x) => x.id === e.id); if (g) UI.noter({ p: 7, msg: e.palier > 1 ? 'Un groupe au complet.' : 'La moitié d’un groupe.', petit: 'registre', nom: g.nom, sous: e.palier > 1 ? 'Ils sont tous là. Le bruit est considérable.' : 'Ils se connaissaient déjà. Ils ne l’avaient pas dit.', val: `+${Math.round(DG.groupe.force[e.palier] * 100)}${NB}%`, lignes: [['force', 'Leur force', `+${Math.round(DG.groupe.force[e.palier] * 100)}${NB}%`], ['eclats', 'Éclats', '+' + UI.n(DG.groupe.eclats[e.palier])]] }); }

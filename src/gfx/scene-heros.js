@@ -22,7 +22,7 @@
     lire() {
       const s = this.s, p = this.p.heros, essai = (p && p.essai) || null, cle = SLOTS.map((k) => s.porte[k]).join() + '|' + (essai ? [essai.id, essai.slot, essai.famille, essai.t].join() : ''); if (cle !== this.cleTenue) {
         this.cleTenue = cle; this.essai = essai; this.eq = {}; let n = 0, best = 0; for (const k of SLOTS) { const o = (this.eq[k] = this.porte(k)); if (o) { n += POIDS[o.q] + (o.plus >= 7 ? .5 + (o.plus - 7) * .25 : 0); best = Math.max(best, o.q); } } this.force = n; this.best = best; this.sobre = this.tenue(); this.ilan.tenue = essai ? this.tenue(essai) : this.sobre; this.ilan.prepare(['repos', 'regard', 'contemple']); }
-      const a = s.equipe.slice(0, 2).join(); if (a !== this.amis) { this.amis = a; const L = this.L; this.compagnie = a ? a.split(',').map((id, i) => { const t = RIG.tenueAmi(s, id); t.k = 1.35; const c = new Acteur('humain', Math.round(L.cx + (i ? 1 : -1) * Math.min(66, this.W * .33)), L.pied - 9, t); c.flip = !!i; c.t = .4 * i; return c.prepare(['repos']); }) : []; }
+      const a = s.equipe.slice(0, 2).join(); if (a !== this.amis) { this.amis = a; const L = this.L; this.compagnie = a ? a.split(',').map((id, i) => { const t = RIG.tenueAmi(s, id); t.k = 1.35 * (t.k || 1); const c = new Acteur(RIG.genreMembre(id), Math.round(L.cx + (i ? 1 : -1) * Math.min(66, this.W * .33)), L.pied - 9, t); c.flip = !!i; c.t = .4 * i; return c.prepare(['repos']); }) : []; }
     }
     /* où tombe chaque pièce sur lui (pixels de scène) : pour le toucher et les étiquettes de l'interface */
     reperes() {

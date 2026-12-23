@@ -29,9 +29,10 @@ RIGMOD(function (root) {
   }
   /* la dentelle : un filet en losanges, du chapeau jusqu'à terre ; devant, il s'ouvre sur le visage */
   function dentelle(P, p, H, m, ton, devant) {
-    const n = 8, R = 8, w = p.v * 5, X = (i, j) => { const u = i / n * 2 - 1, t = j / R; return [u * (6.6 + 12.4 * sqrt(t)) - w * t * t + sin(p.ph * TAU + j * .8 + i) * .5 * t, (devant ? 1 : 0) + t * H + (1 - u * u) * (devant ? 3 : -2) * t]; };
-    for (let j = 0; j < R; j++) for (let i = j & 1; i <= n; i += 2) for (const d of [-1, 1]) if (i + d >= 0 && i + d <= n && !(devant && j < 5 && i > 1.4 && i < 6.6 && i + d > 1 && i + d < 7)) P.line(...X(i, j), ...X(i + d, j + 1), m, ton - (d < 0 ? .1 : 0));
-    for (let i = 0; i < n; i++) { const a = X(i, R), b = X(i + 1, R), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2.4]; P.path([a, c, b], m, ton + .16); if (devant) P.dot(a[0], a[1], m, 1); }
+    const n = 8, R = 6, w = p.v * 5, X = (i, j) => { const u = i / n * 2 - 1, t = j / R; return [u * (7 + 12.4 * sqrt(t)) - w * t * t + sin(p.ph * TAU + j * .8 + i) * .5 * t, t * H + (1 - u * u) * 3 * t]; };
+    if (!devant) { const l = [], q = []; for (let j = 0; j <= R; j++) { l.push(X(0, j)); q.unshift(X(n, j)); } P.begin().poly(l.concat(q), { bevel: 0 }).commit('hJais', { edge: 0, bias: -.16 + ton, flag: RIG.NOLINE }); return; }
+    for (let j = 0; j < R; j++) for (let i = j & 1; i <= n; i += 2) for (const d of [-1, 1]) if (i + d >= 0 && i + d <= n && !(j < 4 && i > 1.4 && i < 6.6 && i + d > 1 && i + d < 7)) P.line(...X(i, j), ...X(i + d, j + 1), m, ton);
+    for (let i = 0; i < n; i++) { const a = X(i, R), b = X(i + 1, R); P.path([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2.6], b], m, .96); }
   }
   /* la chaussure : une vieille botte gauche */
   function botte(P, p, y) {
@@ -43,7 +44,7 @@ RIGMOD(function (root) {
     dessin(P, p, g, o) {
       const N = o.chapeau || 'rond', CH = CHAPEAUX[N] || CHAPEAUX.rond, truffe = N === 'truffe', bot = o.corps === 'botte', long = o.corps === 'long', saut = bot ? abs(sin(p.m * TAU)) * 5 * p.ma : 0, H = (truffe ? 23 : long ? 28 : bot ? 30 : N === 'touffe' ? 21 : 22) * p.s, L = (truffe ? 12.4 : long ? 7 : 8.8) / sqrt(p.s), pied = bot ? 7 : 8, z = P.echelle(), C = xf(p.x, -pied + p.y - saut, p.lean), T = (x, y) => ap(C, x, y), tete = T(p.tx * .8, -H + p.ty), A = xf(tete[0], tete[1], p.lean * .7 + p.tilt - p.v * .05), M = o.lampe ? 'G' : 'C', luit = .6 + .24 * sin(p.ph * TAU), K = g.armure >= 0 ? RC.metal(g) : null;
       RC.acc(P, g, p, 'dos', ...T(-L, -H * .46), p.lean, .9);
-      if (N === 'voile') { P.use(A); dentelle(P, p, H + 2, M, (o.lampe ? .16 : .3) + luit * .2, 0); P.use(null); }
+      if (N === 'voile') { P.use(A); dentelle(P, p, H + 2, M, .04 + luit * .1, 0); P.use(null); }
       if (!bot) for (const i of [1, 0]) { const [dx, dy] = RC.pas(p, i, 2, 5, 3.4), h = T(i ? L * .42 : -L * .4, 1); RC.jambe(P, 'B', h, [p.x * .5 + (i ? L * .56 : -L * .5) + dx, min(dy, h[1] + 8)], 4, 3.6, 2.3, { pied: [7.4, 3.4], mp: K || 'C', bias: i ? -.14 : 0 }); }
       const eF = T(L * .8, bot ? -H * .56 : -H * .34), h2 = [eF[0] + 7 + p.h2x, eF[1] + (RC.porte(g, 'main') ? 1 : -1) + p.h2y]; RC.bras(P, 'B', eF, h2, 1.5, { bias: -.14, mm: K, main: 2.2 }); RC.acc(P, g, p, 'main', h2[0], h2[1], 0, .9);
       P.use(C); let id;
@@ -69,7 +70,7 @@ RIGMOD(function (root) {
         else if (m === 'rayures') for (const x of [-.72, -.36, 0, .36, .72]) P.path([ici(x * W * .2 + (CH.dx || 0) * .6, CH.haut * .86), ici(x * W * .7, CH.haut * .5), ici(x * W * 1.02, .4)], M, .66);
         if (N === 'cloche') for (const [x, l] of [[-10, 3.4], [-3, 4.4], [5, 3]]) P.begin().lock(x, 4, .2, l * (1 + .16 * sin(p.ph * TAU + x)), 2.4).commit('Al', { bias: -.18, edge: 1 });
         // la morille habitée : une lumière par chambre, on s'endort à tour de rôle
-        if (o.fenetres) { const O = ap(A, 0, 0); P.use(null); for (const [i, k, d] of [[-1, -1, 0], [1, -2, .3], [-1, -3, .8], [0, -3, .55], [1, -4, .1], [-1, -5, .4]]) { const n = p.dort ? d === .55 : (p.ph + d) % 1 > .18; RC.poser(P, n ? d === .55 ? ['hhhh', 'hkkh', 'gkkg', 'gkkg'] : i > 0 ? ['hhkh', 'hhkh', 'kkkk', 'ggkg'] : ['aahh', 'aahh', 'aagg', 'aagg'] : ['kkkk', 'kkkk', 'kkkk', 'kkkk'], O[0] + i * 5.2 - (k & 1) * 2.6 + 1.3, O[1] + k * 5 + 1.2, { h: ['G', .82], g: ['G', .6], k: ['ink', .24], a: ['C', .5] }); } P.use(A); }
+        if (o.fenetres) { const O = ap(A, 0, 0); P.use(null); for (const [i, k, d] of [[1, -1, 0], [-1, -2, .3], [1, -3, .55], [-1, -4, .8], [-1, -1, .1], [1, -4, .4]]) { const n = p.dort ? d === .55 : (p.ph + d) % 1 > .18; RC.poser(P, n ? d === .55 ? ['hhhh', 'hkkh', 'gkkg', 'gkkg'] : i > 0 ? ['hhkh', 'hhkh', 'kkkk', 'ggkg'] : ['aahh', 'aahh', 'aagg', 'aagg'] : ['kkkk', 'kkkk', 'kkkk', 'kkkk'], O[0] + i * 5.2 - (k & 1) * 2.6 + 1.3, O[1] + k * 5 + 1.2, { h: ['G', .82], g: ['G', .6], k: ['ink', .24], a: ['C', .5] }); } P.use(A); }
         if (N === 'touffe') { petit(P, p, -13.6, -9.4, 6.4, -.2, 0); petit(P, p, 13.4, -8, 4.8, .2, 1); }
         // le chapeau du scribe : des mèches blanches, le bord qui fond en encre
         if (N === 'encre') { for (const [x, y] of [[-6, -14], [-1, -18], [5, -16], [-8, -8], [-2, -10], [4, -9], [8, -11]]) { const q = ici(x, y); P.begin().lock(q[0], q[1], sign(x) * 1.4, 5, 3.6).commit('A', { edge: 1, bias: .06 }); } P.begin().poly([[-15, -1], [-10, -4.4], [-7, 0], [-3, -4], [0, -.6], [4, -4.6], [7, -.6], [11, -4], [15, -1], [15, 8], [-15, 8]], { bevel: 0 }).commit('hJais', { only: [c], bias: -.08 }); for (const [x, l, d] of [[-11.4, 9, 0], [-8, 5, .4], [9.4, 5, .7], [12.4, 9, .2]]) { const u = (p.ph + d) % 1; P.begin().lock(x, 3, -p.v * 2, l * (.7 + .4 * u), 3).commit('hJais', { edge: 1, bias: .02 }); if (u > .5) P.begin().ball(x - p.v * 4, 3 + l + (u - .5) * (u - .5) * 90, 1.3, 1.6).commit('hJais', { bias: .1 }); } P.line(6, 1, 9, 0, 'hAzur', .8, { on: 1 }); }

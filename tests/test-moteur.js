@@ -79,6 +79,10 @@ essai('absence : plafonnée, sans perte, plus longue = plus rentable', () => {
 essai('commandes : arrivent, se livrent, le client garde sa pièce', () => {
   J.semer(10); const s = habille(riche(1), 1, 1, 0); for (let i = 0; i < 100; i++) J.commandes.avancer(s, 30); assert(s.commandes.length >= 1); const c = s.commandes[0], o = F.creer(s, { slot: c.slot, famille: c.famille, t: c.t, q: 4, runes: c.rune ? [{ id: c.rune, rang: 1 }] : [] }); s.objets.push(o); const or = s.or, r = J.commandes.livrer(s, c.id, o.id); assert(r.ok && s.or > or && s.livraisons === 1); if (c.slot === 'arme' || c.slot === 'armure') assert.strictEqual(s.clients[c.client][c.slot].id, o.id); assert(!s.objets.includes(o));
 });
+essai('commandes : rien au-dessus de ce que la forge sait faire', () => {
+  J.semer(18); for (const classe of [false, true]) { const s = riche(2); s.classe = classe; s.livraisons = 99; const vues = {}; for (const id of D.ordreClients) s.clients[id] = { n: 3, arme: F.creer(s, { slot: 'arme', famille: D.clients[id].famille, t: 2, q: classe ? 3 : 1 }), armure: F.creer(s, { slot: 'armure', t: 2, q: classe ? 3 : 1 }) }; // tous déjà bien servis : c'est là qu'ils en veulent trop
+    for (let i = 0; i < 600; i++) { const c = J.commandes.creer(s); assert(c && c.q <= F.plafond(s), `qualité ${c && c.q} demandée, plafond ${F.plafond(s)}`); vues[c.q] = 1; } assert(vues[classe ? 4 : 1], 'le plafond n’est jamais atteint'); }
+});
 essai('renaissance : garde la mémoire, rend le reste', () => {
   J.semer(11); const s = habille(riche(5), 5, 4, 8); s.maitrise['lame5'] = 60; s.clients.maera = { n: 5, arme: null, armure: null }; s.avantPostes = [1e6, 1e6]; const g = J.lignee.gains(s); assert(g.oeuvre > 0 && g.braises > 0); const r = J.lignee.renaitre(s); assert(r.ok); assert.strictEqual(s.vie, 2); assert.strictEqual(s.objets.length, 0); assert.strictEqual(s.maitrise['lame5'], 60); assert.strictEqual(s.clients.maera.n, 5); assert.strictEqual(s.chasse.zone, 2); assert(s.composants[0] >= R.avantPoste.dot[0]); assert(J.puissance(s) > 0); J.avancer(s, 5);
 });
@@ -110,7 +114,7 @@ essai('le fil rouge propose toujours quelque chose de possible', () => {
   const vus = {}; for (const g of [21, 22]) { const r = new Robot(g); for (let k = 0; k < 6; k++) { r.session(4); for (let i = 0; i < 6; i++) { r.passe(3); const x = J.guide(r.s); assert(x && x.id && x.ou, 'guide'); vus[x.id] = 1; if (x.id === 'forger') assert(!F.manque(r.s, x.plan).length); } r.absence(3 * 3600); } } assert(Object.keys(vus).length >= 6, Object.keys(vus).join());
 });
 essai('le fil rouge varie : une envie boudée ou deux fois suivie laisse sa place', () => {
-  for (const g of [21, 22, 23]) { const r = new Robot(g); r.session(20); for (let k = 0; k < 5; k++) { r.absence(4 * 3600); r.session(4); } const s = r.s, vus = []; r.absence(4 * 3600); s.exceptions = []; for (const e of s.expeditions.slice()) if (e.reste <= 0) J.expeditions.recolter(s, e.qui); while (r.porteMieux()); for (const c of s.commandes.slice()) if (J.commandes.candidats(s, c).length) J.commandes.livrer(s, c.id);
+  for (const g of [21, 22, 23]) { const r = new Robot(g); r.session(20); for (let k = 0; k < 5; k++) { r.absence(4 * 3600); r.session(4); } const s = r.s, vus = []; r.absence(4 * 3600); s.exceptions = []; if (J.missions.rentres) for (const e of J.missions.rentres(s).slice()) J.missions.ouvrir(s, e.id); while (r.porteMieux()); for (const c of s.commandes.slice()) if (J.commandes.candidats(s, c).length) J.commandes.livrer(s, c.id);
     for (let i = 0; i < 8; i++) { const a = J.guide(s).id; assert.strictEqual(J.guide(s).id, a, 'il hésite'); vus.push(a); s.joue += 91; } assert(new Set(vus).size >= 3 && vus.every((x, i) => !i || x !== vus[i - 1]), `graine ${g} : ${vus.join(' ')}`); }
 });
 essai('rien ne devient infini ou négatif en une semaine', () => {

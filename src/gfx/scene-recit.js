@@ -51,7 +51,7 @@
     la(id, n) { const M = this.M; return n >= ((M.entre || {})[id] || 0) && n < ((M.sort || {})[id] == null ? 1e9 : M.sort[id] + (this.sortie ? 0 : 1)); }
     tenue(id) {
       const s = this.s, M = this.M; if (id === 'ilan') { const t = RIG.tenueIlan(s); t.casque = -1; if (this.at || this.fond.lieu === 'comptoir') t.arme = -1; if (M.c === GELE || this.id === 'saisie') t.armure = -1; return t; } if (id === 'suie') return RIG.tenue('suie', { k: .88 }); if (DATA.clients[id]) { const t = RIG.tenueAmi(s, id); if (this.fond.lieu === 'comptoir' || this.at) t.arme = -1; return t; }
-      if (id === 'gaspard' && this.id === 'saisie') return RIG.tenue(id, { arme: 0, famille: 'lame' }); if (id === 'kaiser' && M.casse) return RIG.tenue(id, { arme: -1 }); return RIG.tenue(id);
+      if (id === 'gaspard' && this.id === 'saisie') return RIG.tenue(id, { arme: 0, famille: 'lame' }); if (id === 'kaiser' && M.casse) return RIG.tenue(id, { arme: -1 }); if (!DATA.allures[id] && !DATA.rivaux.some((r) => r.id === id) && DATA.recrue[id]) return RIG.tenueMembre(s, id); return RIG.tenue(id);
     }
     /* places : Ilan au centre gauche, les autres face à lui ; dans l'atelier, chacun a son coin */
     place(q) {
@@ -64,7 +64,7 @@
       q.va = Math.round(x); q.y0 = Math.round(y); q.f0 = f; return q;
     }
     ajoute(id, tout) {
-      const M = this.M, q = (this.gens[id] = new Acteur('humain', 0, 0, this.tenue(id))); q.id = id; q.u = 0; this.place(q); q.y = q.y0; q.flip = q.f0; const entree = !tout && (M.entre || {})[id] != null; q.x = q.va; if (id === 'orvane') q.u = 0;
+      const M = this.M, q = (this.gens[id] = new Acteur(DATA.allures[id] ? 'humain' : RIG.genreMembre(id), 0, 0, this.tenue(id))); q.id = id; q.u = 0; this.place(q); q.y = q.y0; q.flip = q.f0; const entree = !tout && (M.entre || {})[id] != null; q.x = q.va; if (id === 'orvane') q.u = 0;
       if (entree) { if (M.chute === id) { q.chute = 1; q.x = FIRE.x - 22 + this.ox; q.y = q.y0 - 70; q.v = 0; } else { q.x = this.at ? R.PORTE.x + this.ox : q.va > this.W / 2 && this.fond.lieu !== 'comptoir' ? this.W + 24 : -24; q.flip = q.x > q.va; } } q.play('repos', { t: Math.random() }); return q;
     }
 

@@ -16,7 +16,7 @@
     difficultes: ['Facile', 'Honnête', 'Rude', 'Déraisonnable'],
 
     besoin: { place: 14, diff: [0.7, 1, 1.5, 2.3] },             // force demandée : places × 14 × (arme du coin ÷ arme de cuivre) × difficulté
-    espoir: { facile: 0.75, moins: 0.35, reve: 0.2, neuf: 6 },   // la mission facile laisse 75 % de chances à la meilleure équipe du moment ; aucune ne passe sous 35 %, sauf l'ambitieuse (20 %) ; un membre pas encore équipé est compté comme s'il l'était un peu
+    espoir: { facile: 0.75, moins: 0.35, reve: 0.2, neuf: 6, bonus: 1.15, lance: 0.55 }, // la mission facile laisse 75 % de chances à la meilleure équipe du moment ; aucune ne passe sous 35 %, sauf l'ambitieuse (20 %) ; un membre pas encore équipé est compté comme s'il l'était un peu ; bonus ordinaires d'une équipe bien choisie ; « tout le monde dehors » ne lance rien sous 55 %
     chances: { base: 0.9, pente: 0.9, min: 0.05, max: 0.98 },    // 0,9 × (force ÷ besoin)^0,9
     grande: { base: 0.08, pente: 0.25, min: 0.03, max: 0.5, tout: 0.8 }, // 0,08 + 0,25 × (force ÷ besoin − 1), puis les traits ; jamais plus de 80 %
     bonus: { coin: 0.2, role: 0.08, roles: 0.1, tetu: 0.6 },     // chez soi ; par rôle demandé présent ; et s'ils y sont tous ; en dessous de 60 % de chances, les têtus s'énervent
@@ -26,25 +26,25 @@
 
     usure: 0.93,                                     // chaque heure rapporte un peu moins que la précédente : « heures utiles » = heures × 0,93^heures
     gainDiff: [0.8, 1, 1.35, 1.8], gainPlaces: [0.85, 0.85, 1, 1.15, 1.3, 1.45], auberge: 0.05, jour: 2, // gains selon la difficulté, les places, l'Auberge ; mission du jour
-    tetes: 50,                                       // une escorte paie au moins tant de monstres par heure, même sans atelier
+    tetes: 300,                                      // le revenu de l'atelier compte pour au moins tant de monstres par heure : sans atelier, une escorte paie quand même
     xp: [30, 0.9], recul: [0.15, 0.4],               // expérience d'un membre : 30 × heures^0,9 ; −15 % par zone de retard sur la dernière, 40 % au moins
     banniere: 0.1,                                   // composants et noyaux d'une zone où flotte la bannière
-    ardentTrop: 10, sauveTrop: 15,                   // éclats à la place d'un lingot ardent qui n'a plus de place au foyer (× dernière zone + 1) ; de quelqu'un que l'on n'a plus besoin de sauver (× rareté + 1)
+    sauveTrop: 15,                                   // éclats (× rareté + 1) si celui que l'on ramène est entré par une autre porte entre-temps
     trouvaille: [[0, 1], [0, 3, 1], [0, 1, 3, 1], [0, 0, 3, 2]], // qualité d'une pièce trouvée, par difficulté : poids de Normal, Rare, Épique, Unique
     lus: 10,                                         // rapports déjà lus gardés sous la main (les relire, repartir)
 
     /* Par genre. poids : fréquence ; d : durées possibles (rangs dans « durees ») ; diff : poids des quatre difficultés ; places : au plus.
        Gains, le plus important d'abord. Par heure utile : composants, noyaux, or (part du revenu de l'atelier), eclats (× zone + 1), minerai (× 1 + 2 métaux) et mine (part de ce que la mine donne pour ce métal).
-       En une fois : ardents, objet (chances de trouver un casque ou un anneau), porte (secondes de moins avant le prochain candidat, par heure).
+       En une fois : ardents, objet (chances de trouver un casque ou un anneau : départ, puis par heure utile), porte (secondes de moins avant le prochain candidat, par heure).
        xp : multiplicateur ; rencontre : en plus de l'ordinaire ; plus : ce qu'ajoute une grande réussite ; seule : une au tableau ; encore : 0 si elle ne se rejoue pas. */
     types: {
       recolte: { poids: 24, d: [0, 1, 2, 3, 4, 5], diff: [4, 4, 2, 1], composants: 60, noyaux: 0.05, plus: { noyaux: 1 } },
       filon: { poids: 16, d: [1, 2, 3, 4, 5], diff: [3, 4, 2, 1], minerai: 45, mine: 0.25, composants: 8, noyaux: 0.05, plus: { eclats: 5 } },
       escorte: { poids: 16, d: [1, 2, 3, 4], diff: [3, 4, 2, 1], or: 0.16, composants: 8, noyaux: 0.05, plus: { eclats: 5 } },
       noyaux: { poids: 16, d: [2, 3, 4, 5], diff: [2, 4, 3, 2], noyaux: 1, composants: 15, plus: { noyaux: 1 } },
-      fouille: { poids: 14, d: [1, 2, 3, 4], diff: [3, 4, 2, 1], eclats: 3.5, objet: 0.25, composants: 8, noyaux: 0.05, plus: { objet: 1 } },
+      fouille: { poids: 14, d: [1, 2, 3, 4], diff: [3, 4, 2, 1], eclats: 3.5, objet: [0.12, 0.08], composants: 8, noyaux: 0.05, plus: { objet: 1 } },
       sauvetage: { poids: 9, d: [1, 2, 3, 4], diff: [1, 4, 3, 1], eclats: 1, composants: 10, noyaux: 0.05, plus: { noyaux: 1, eclats: 5 }, seule: 1, encore: 0 },
-      contrebande: { poids: 4, d: [3, 4, 5], diff: [0, 0, 3, 2], ardents: 1, eclats: 1.5, or: 0.05, composants: 5, plus: { eclats: 10 }, seule: 1, encore: 0 },
+      contrebande: { poids: 4, d: [3, 4, 5], diff: [0, 0, 3, 2], ardents: 1, eclats: 2.5, or: 0.05, composants: 5, plus: { eclats: 10 }, seule: 1 },
       reconnaissance: { poids: 11, d: [0, 1], diff: [4, 3, 1, 0], places: 2, porte: 1500, composants: 10, noyaux: 0.05, xp: 1.6, rencontre: 0.1, plus: { rencontre: 1 } },
       siege: { poids: 0, d: [1], diff: [0, 0, 0, 1], noyaux: 0.5, composants: 25, eclats: 6, plus: { eclats: 15 }, encore: 0 },
       titan: { poids: 0, d: [1], diff: [0, 0, 0, 1], xp: 1.4, encore: 0 },
@@ -54,7 +54,7 @@
     sauves: [[6, 4, 1, 0, 0], [3, 5, 2, 1, 0], [1, 4, 4, 2, 0], [0, 2, 5, 4, 1]], // qui l'on sauve, par difficulté : poids des cinq raretés
 
     // ---------------------------------------------------------------- les sièges, zones 0 à 5 (niveaux de guilde : G.sieges ; expérience : G.xp.siege)
-    siege: {
+    siege: { // rôles réclamés : toujours les mêmes, pour pouvoir s'y préparer
       places: [3, 3, 4, 4, 5, 5], durees: [3600, 7200, 14400, 21600, 28800, 36000], entame: [0.1, 0.4], // un échec baisse le besoin de 10 %, jusqu'à 40 %
       roles: [['bouclier', 'seisme'], ['embuscade', 'soin'], ['soin', 'rune'], ['seisme', 'rune', 'bouclier'], ['bouclier', 'embuscade', 'mecenat'], ['bouclier', 'soin', 'rune']],
     },
@@ -75,6 +75,7 @@
     role: 'Avec {trait} : {v}', roles: 'Tous les rôles sont là : {v}', faible: 'Il touche où ça fait mal : {qui}, {v}', faibleElle: 'Elle touche où ça fait mal : {qui}, {v}', entame: 'Siège déjà entamé : {v} à fournir',
     duree: '{trait} : {v} de durée', composants: '{trait} : {v} de composants', or: '{trait} : {v} d’or', noyaux: '{trait} : {v} de noyaux', grande: '{trait} : {v} de grande réussite', rencontre: '{trait} : {v} de rencontre', repos: '{trait} : {v} de repos', echec: '{trait} : un échec rapporte plus', xp: '{trait} : {v} d’expérience', xpEquipe: '{trait} : {v} d’expérience pour les autres',
     craint: 'Il craint {role}.', craintElle: 'Elle craint {role}.', craintCoin: 'Il craint les gens {coin}.', craintCoinElle: 'Elle craint les gens {coin}.',
+    fermeBoss: 'Il faut d’abord battre son gardien.', fermeNiveau: 'La guilde doit atteindre le niveau {n}.', route: 'Une équipe y est.', rapport: 'Une équipe en revient : lis son rapport.', // les sièges que l'on ne peut pas lancer
   };
   E.lieux = ['la Carrière', 'le Bois des Crocs', 'les Galeries noyées', 'les Ruines de Vaur', 'la Forteresse noire', 'le Nid du Ver-Étoile', 'le Puits']; // {lieu}, dans les journaux
   /* Quand c'est non : à verser dans DATA.textes.raisons (les autres raisons rendues par J.missions y sont déjà). */

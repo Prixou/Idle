@@ -103,9 +103,9 @@
   // ================================================================== 5. l'équipe
   const ROLES = { bouclier: 'Bouclier', seisme: 'Séisme', embuscade: 'Embuscade', soin: 'Soin', mecenat: 'Mécénat', rune: 'Rune' };
   function equipe(s) {
-    if (!J.acces(s).compagnie && !s.equipe.length) return ''; const n = J.equipe.max(s), places = Array.from({ length: n }, (_, i) => s.equipe[i]);
+    const a = J.acces(s); if (!a.compagnie && !(a.guilde && J.guilde.nb(s)) && !s.equipe.length) return ''; const n = J.equipe.max(s), places = Array.from({ length: n }, (_, i) => s.equipe[i]);
     return `<div class="av-equipe${n > 2 ? ' is-trois' : ''}">${places.map((id, i) => { if (!id) return `<button class="k-plaque k-plaque--tole av-ami av-ami--vide" data-k="vide${i}" data-act="compagnie"><span class="av-place">${UI.ico('nav-heros', 48)}</span><span><b>Place libre</b><small>Choisir</small></span></button>`; const p = J.guilde.personne(s, id);
-      return `<button class="k-plaque k-plaque--tole av-ami" data-k="${id}" data-act="compagnie" aria-label="${UI.txt(p.nom)}. ${UI.txt(p.texte)}">${J.guilde.est(s, id) ? UI.recrue(id, 64, { s, niv: J.guilde.niveauMembre(s, id) }) : UI.visage(id, 'neutre', 64, 'k-portrait--s')}<span><b>${UI.txt(n > 2 ? p.court.split(' ')[0] : p.court)}</b><small>${UI.ico('role-' + p.role, 24)}${ROLES[p.role] || ''}</small></span><span class="k-jauge k-jauge--s av-role" data-fige data-id="${id}"><span class="k-jauge__plein"><i style="--v:0"></i></span></span></button>`; }).join('')}</div>`;
+      return `<button class="k-plaque k-plaque--tole av-ami" data-k="${id}" data-act="compagnie" aria-label="${UI.txt(p.nom)}. ${UI.txt(p.texte)}">${J.guilde.est(s, id) ? UI.recrue(id, 64, { s, niv: J.guilde.niveauMembre(s, id) }) : UI.visage(id, 'neutre', 64, 'k-portrait--s')}<span><b>${n > 2 && UI.petitNom(id) ? UI.petitNom(id) : UI.txt(p.court)}</b><small>${UI.ico('role-' + p.role, 24)}${ROLES[p.role] || ''}</small></span><span class="k-jauge k-jauge--s av-role" data-fige data-id="${id}"><span class="k-jauge__plein"><i style="--v:0"></i></span></span></button>`; }).join('')}</div>`;
   }
 
   // ================================================================== 6. le butin de la zone

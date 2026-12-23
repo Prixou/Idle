@@ -2,7 +2,7 @@
    Toujours les mêmes repères, au même endroit : le foyer à gauche, la chaise vide sous la fenêtre, l'enclume noire et la
    bannière au milieu, le râtelier et le lustre, la porte à droite. Tout est sculpté (matière + relief), puis éclairé une
    fois par heure et par niveau de feu, comme la forge (piece.js). Les ouvertures sont des trous : la scène peint le dehors.
-   RIG.JOBS['lieu-salle'](c, heure, f)   le mur et le sol ; c : { e: étape, t: trophées de Titan, r: râtelier }
+   RIG.JOBS['lieu-salle'](c, heure, f)   le mur et le sol ; c : { e: étape, n: 1 avant la fondation, t: 'loup.ver' (Titans abattus), r: [[famille, métal], …] (râtelier) }
    RIG.JOBS['lieu-objet'](nom, a, b)     ce qui bouge ou se croise : enclume, chaise, lustre, battant, seau, poule…
    RIG.JOBS['lieu-dehors'](heure)        ce que l'on voit par les trous */
 RIGMOD(function (root) {
@@ -10,8 +10,8 @@ RIGMOD(function (root) {
   const RIG = root.RIG, { Pen, Surf, xf, mul, spline, rng, noise, hash2, lerp, clamp, bayer, c32, hex, ARMES } = RIG, { K } = RIG.CLIPS, PI = Math.PI, TAU = PI * 2, { sin, cos, abs, min, max, round, floor, hypot, sqrt } = Math;
 
   /* ---------- le plan ---------- */
-  const W = 320, H = 150, UP = 110, SOL = 112; // le mur s'arrête à SOL ; on marche de 116 à 142
-  const FEU = { x: 46, y: 92, r: 18, bas: 110 }, FEN = { x: 112, y0: 54, y1: 83 }, CHAISE = { x: 113, y: 122 }, NOIRE = { x: 164, y: 135 }, ARMESX = { x: 214, y: 84 }, LUSTRE = { x: 216, y: 55 }, PORTE = { x: 274, w: 18, y0: 57, y1: 113 }, BAN = { x: 164, y: 24, w: 17, h: 60 };
+  const W = 344, H = 150, UP = 110, SOL = 112; // le mur s'arrête à SOL ; on marche de 116 à 142
+  const FEU = { x: 46, y: 92, r: 18, bas: 110 }, FEN = { x: 112, y0: 54, y1: 83 }, CHAISE = { x: 119, y: 122 }, NOIRE = { x: 164, y: 135 }, ARMESX = { x: 214, y: 84 }, LUSTRE = { x: 216, y: 55 }, PORTE = { x: 274, w: 18, y0: 57, y1: 113 }, BAN = { x: 164, y: 24, w: 17, h: 60 };
   const NF = 5; // niveaux de feu cuits
   const box = (P, x, y, w, h, m, o, b = 1.6) => P.begin().poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], { bevel: b, curve: (o && o.curve) || 0 }).commit(m, o);
   const VEINE = { tex: (a, b) => (noise(a * .09, b * .8) - .5) * .4 }, FIL = { tex: (a, b) => (noise(a * .8, b * .09) - .5) * .4 }, avec = (...l) => Object.assign({}, ...l);
@@ -41,9 +41,9 @@ RIGMOD(function (root) {
 
   function toitPerce(P, r) { // au-dessus de la poutre, pour les écrans hauts : deux pans de toit, leurs chevrons, un trou d'où tombe la pluie
     const F = { x: 160, y: -100, k: .74 }, toit = (x) => F.y + abs(x - F.x) * F.k;
-    for (const s of [-1, 1]) { const bord = s < 0 ? -4 : W + 4; P.begin().poly([[F.x, F.y], [bord, toit(bord)], [bord, -UP - 4], [F.x, -UP - 4]], { bevel: 0, flat: [s * .3, .5] }).commit('wood', { bias: -.42, edge: 0, tex: (x, y) => { const u = (((y - toit(x)) % 8) + 8) % 8; return (u < 1.2 ? -.2 : 0) + (noise(x * .09, y * .5) - .5) * .3; } }); for (const d of [30, 66, 102, 138]) { const x = F.x + s * d; P.begin().poly([[x - 3, toit(x - 3 * s) - 3], [x + 3, toit(x + 3 * s) - 3], [x + 3 + s * 9, -UP - 4], [x - 3 + s * 9, -UP - 4]], { bevel: 1.6 }).commit('wood', { bias: -.26, shadow: [2, 1, .2] }); } }
-    nuit(P, spline([[214, -86], [226, -92], [238, -84], [235, -74], [244, -66], [232, -62], [220, -68], [222, -76]], true, 3), { edge: 2 }); nuit(P, [[86, -72], [94, -76], [98, -66], [90, -62]], { edge: 2 }); poutre(P, 206, -72, 250, -83, 4.4, { bias: .02 }); poutre(P, 78, -64, 104, -71, 4, { bias: .04 }); // mal rebouchés
-    for (const s of [-1, 1]) poutre(P, F.x, F.y + 3, F.x + s * 158, toit(F.x + s * 158) + 3, 9, { bias: -.04, shadow: [-s * 2, 4, .32] }); poutre(P, F.x, F.y, F.x, POUTRE, 8, { bias: -.08, shadow: [3, 1, .24] }); poutre(P, F.x - 74, -44, F.x + 74, -44, 7, { bias: -.06 });
+    for (const s of [-1, 1]) { const bord = s < 0 ? -4 : W + 4; P.begin().poly([[F.x, F.y], [bord, toit(bord)], [bord, -UP - 4], [F.x, -UP - 4]], { bevel: 0, flat: [s * .3, .5] }).commit('wood', { bias: -.42, edge: 0, tex: (x, y) => { const u = (((y - toit(x)) % 8) + 8) % 8; return (u < 1.2 ? -.2 : 0) + (noise(x * .09, y * .5) - .5) * .3; } }); for (const d of [30, 66, 102, 138, 174]) { const x = F.x + s * d; P.begin().poly([[x - 3, toit(x - 3 * s) - 3], [x + 3, toit(x + 3 * s) - 3], [x + 3 + s * 9, -UP - 4], [x - 3 + s * 9, -UP - 4]], { bevel: 1.6 }).commit('wood', { bias: -.26, shadow: [2, 1, .2] }); } }
+    nuit(P, spline([[182, -86], [194, -92], [206, -84], [203, -74], [212, -66], [200, -62], [188, -68], [190, -76]], true, 3), { edge: 2 }); nuit(P, [[86, -72], [94, -76], [98, -66], [90, -62]], { edge: 2 }); poutre(P, 174, -72, 218, -83, 4.4, { bias: .02 }); poutre(P, 78, -64, 104, -71, 4, { bias: .04 }); // mal rebouchés
+    for (const s of [-1, 1]) poutre(P, F.x, F.y + 3, F.x + s * 190, toit(F.x + s * 190) + 3, 9, { bias: -.04, shadow: [-s * 2, 4, .32] }); poutre(P, F.x, F.y, F.x, POUTRE, 8, { bias: -.08, shadow: [3, 1, .24] }); poutre(P, F.x - 74, -44, F.x + 74, -44, 7, { bias: -.06 });
     ballot(P, 292, POUTRE, 34, 18); ballot(P, 262, POUTRE, 30, 17); ballot(P, 280, POUTRE - 17, 32, 16); paille(P, r, 240, POUTRE + 1, 16, 9, 40); // le foin, sur la poutre
   }
   function charpente0(P, r) { // poteaux, grande poutre, contrefiches : de travers, mais ça tient
@@ -71,10 +71,10 @@ RIGMOD(function (root) {
     P.begin(.3); for (let i = 0; i < 9; i++) { const a = -.7 + i / 9 * (PI + 1.4), b = -.7 + (i + 1) / 9 * (PI + 1.4); P.limb(x + cos(a) * 4, y0 - 3 + sin(a) * 4, 1.2, x + cos(b) * 4, y0 - 3 + sin(b) * 4, 1.2); } P.commit('iron', { bias: .14, shadow: [1, 2, .34] }); for (const [a, b] of [[-3, 0], [3, 0], [0, 3]]) P.dot(x + a, y0 - 3 + b, 'ink', .1);
     P.begin().poly([[x - w - 2, y1 - 1], [x + w + 2, y1 - 1], [x + w + 5, y1 + 4], [x - w - 5, y1 + 4]], { flat: [0, -.6] }).commit('wood', { bias: .02, edge: 1, tex: VEINE.tex });
   }
-  const LANTERNES = [[[250, 66]], [[250, 64], [298, 64]], [[86, 60], [140, 60], [188, 60], [246, 60]], []];
-  function lanterne(P, x, y) { P.line(x, y - 9, x, y - 5, 'iron', .6); P.begin().poly([[x - 3, y - 4], [x, y - 7], [x + 3, y - 4]], { bevel: 1 }).commit('iron', { shadow: [1, 2, .3] }); box(P, x - 2.6, y - 4, 5.2, 7, 'hot', { glow: .66 }, 0); P.dot(x - .5, y - 1, 'hot', .96); P.line(x - 3, y - 4, x - 3, y + 3, 'iron', .4); P.line(x + 2, y - 4, x + 2, y + 3, 'iron', .6); box(P, x - 3.4, y + 3, 6.8, 2, 'iron', { edge: 1 }, 1); }
+  const LANTERNES = [[[250, 66]], [[250, 64], [298, 64]], [[140, 68], [188, 68], [246, 68], [304, 68]], [[140, 74], [188, 74], [246, 74], [304, 74]]]; // étapes 2 et 3 : des torchères
+  function lanterne(P, x, y, morte) { P.line(x, y - 9, x, y - 5, 'iron', .6); P.begin().poly([[x - 3, y - 4], [x, y - 7], [x + 3, y - 4]], { bevel: 1 }).commit('iron', { shadow: [1, 2, .3] }); box(P, x - 2.6, y - 4, 5.2, 7, morte ? 'dark' : 'hot', morte ? {} : { glow: .66 }, 0); P.dot(x - .5, y - 1, morte ? 'iron' : 'hot', .96); P.line(x - 3, y - 4, x - 3, y + 3, 'iron', .4); P.line(x + 2, y - 4, x + 2, y + 3, 'iron', .6); box(P, x - 3.4, y + 3, 6.8, 2, 'iron', { edge: 1 }, 1); }
 
-  function foyer0(P, r) { // des pierres du champ, une hotte en tôle, un tuyau tordu et des chaussettes qui sèchent
+  function foyer0(P, r, nu) { // des pierres du champ, une hotte en tôle, un tuyau tordu et des chaussettes qui sèchent
     const { x, bas } = FEU; P.begin().poly(spline([[x - 33, bas + 3], [x - 32, 90], [x - 29, 70], [x - 24, 63], [x + 24, 63], [x + 30, 71], [x + 32, 92], [x + 33, bas + 3]], false, 4), { bevel: 4 }).commit('stone', { bias: -.28, shadow: [3, 1, .3] });
     const pierre = (a, b, p, q, m) => P.begin().ball(a, b, p, q, (r() - .5) * .8).commit(m || (r() < .2 ? 'charlight' : r() < .2 ? 'brick' : 'stone'), { edge: 1, bias: (r() - .5) * .16 + (m ? .1 : 0), tex: (u, v) => (noise(u * .5, v * .5) - .5) * .24 });
     for (const [y, n] of [[66, 7], [74, 6], [82, 6], [90, 6], [98, 6], [106, 6]]) for (let i = 0; i < n; i++) { const a = x - 29 + i * 58 / (n - 1) + (r() - .5) * 3; pierre(a, y + (r() - .5) * 2, 4.6 + r() * 1.6, 3.6 + r()); }
@@ -85,14 +85,18 @@ RIGMOD(function (root) {
     P.begin().poly([[x - 9, 33], [x + 9, 32], [x + 27, 58], [x + 28, 64], [x - 28, 64], [x - 27, 58]], { bevel: 2.4, curve: .5 }).commit('iron', { bias: -.04, shadow: [0, 3, .36], tex: (a, b) => (noise(a * .16, b * .5) - .5) * .3 }); P.path([[x - 3, 33], [x - 8, 63]], null, -.24); P.path([[x + 4, 33], [x + 11, 63]], null, -.24); for (const [a, b] of [[x - 5, 38], [x - 7, 48], [x - 9, 58], [x + 7, 38], [x + 9, 48], [x + 12, 58], [x - 22, 60], [x + 23, 60]]) P.dot(a, b, 'iron', .95);
     P.begin().poly([[x - 24, 49], [x - 13, 44], [x - 11, 54], [x - 22, 57]], { bevel: 1 }).commit('rust', { bias: .04, shadow: [1, 1, .24] }); for (const [a, b] of [[-22, 50], [-14, 46], [-13, 53], [-21, 55]]) P.dot(x + a, b, 'iron', .95); // la pièce d'une autre tôle
     P.begin().poly([[x - 32, 63], [x + 33, 62], [x + 33, 67], [x - 32, 68]], { bevel: 1.6 }).commit('wood', { bias: .14, shadow: [0, 3, .34], tex: VEINE.tex }); // le manteau : une planche
+    if (nu) { for (let i = 0; i < 5; i++) { const a = -.1 + i * .42; P.line(x - 24, 68, x - 24 + cos(a) * 13, 68 + sin(a) * 11, 'fang', .3); } for (const q of [5, 9, 12]) P.path(spline([0, .42, .84, 1.26, 1.6].map((a) => [x - 24 + cos(a) * q, 68 + sin(a) * q * .86]), false, 3), 'fang', .24); return; } // une toile d'araignée
     P.begin().poly([[x - 28, 63], [x - 28, 57], [x - 25.6, 54], [x - 25.6, 51], [x - 23.4, 51], [x - 23.4, 54], [x - 21, 57], [x - 21, 63]], { bevel: 1.4, curve: .3 }).commit('m3', { bias: -.24, shadow: [1, 1, .3] }); box(P, x - 25.4, 47, 2, 4, 'cire', { bias: .3, edge: 1 }, .8); // une bougie dans une bouteille
     P.begin().poly([[x + 19, 57], [x + 25, 57], [x + 24.6, 62], [x + 19.4, 62]], { bevel: 1.2, curve: .4 }).commit('wood', { bias: .2, shadow: [1, 1, .3] }); P.line(x + 26, 58, x + 26, 60, 'wood', .6); P.line(x + 19, 59, x + 25, 59, 'iron', .7);
     P.path([[x + 4, 28], [x + 14, 32], [x + 26, 33], [x + 38, 29]], 'A', .4); chaussette(P, x + 14, 32, 'scarf', 1); chaussette(P, x + 22, 33, 'C', .9); chaussette(P, x + 31, 31.6, 'cloth', 1.15);
-    P.begin().poly([[x - 36, 109], [x + 36, 109], [x + 41, 119], [x - 41, 119]], { flat: [0, -.5] }).commit('stone', { bias: -.06, edge: 1, tex: (a, b) => (noise(a * .2, b * .6) - .5) * .3 }); for (const d of [-27, -9, 8, 25]) P.line(x + d, 110, x + d * 1.14, 118, null, -.22);
-    for (let i = 0; i < 7; i++) { const a = x + 28 + (i % 4) * 4.6 - (i > 3 ? -2 : 0), b = 117 - (i > 3 ? 3.6 : 0); P.begin().ball(a, b, 2.4, 2.2).commit('leather', { bias: .06, edge: 1 }); P.dot(a, b, 'wood', .95); P.dot(a, b - 1, 'wood', .7); } // les bûches, vues par le bout
   }
   function chaussette(P, x, y, m, k) { P.use(xf(x, y, .06, k)); P.begin(.6).limb(0, 1, 1.9, 0, 7, 1.9).limb(0, 8, 2, 3.4, 9.6, 1.8).commit(m, { bias: .04, shadow: [2, 2, .3] }); P.line(-2, 1, 1, 1, m, .95); P.line(-2, 4, 1, 4, m, .2); P.dot(0, -.6, 'wood', .8); P.use(null); }
 
+  function seuil0(P, nu) {
+    const { x } = FEU;
+    P.begin().poly([[x - 36, 109], [x + 36, 109], [x + 41, 118], [x - 41, 118]], { flat: [0, -.5] }).commit('stone', { bias: .04, edge: 1, shadow: [0, 3, .3], tex: (a, b) => (noise(a * .2, b * .6) - .5) * .3 }); for (const d of [-27, -9, 8, 25]) P.line(x + d, 110, x + d * 1.14, 118, null, -.22);
+    if (!nu) for (let i = 0; i < 7; i++) { const a = x - 40 + (i % 4) * 4.6 - (i > 3 ? -2 : 0), b = 120 - (i > 3 ? 3.6 : 0); P.begin().ball(a, b, 2.4, 2.2).commit('leather', { bias: .06, edge: 1 }); P.dot(a, b, 'wood', .95); P.dot(a, b - 1, 'wood', .7); } // les bûches, vues par le bout
+  }
   function terre(P, r) { // terre battue, paille, un chemin de planches jeté sur la boue
     P.begin().poly([[0, SOL], [W, SOL], [W, H], [0, H]], { flat: [0, -.5] }).commit('leather', { bias: -.3, edge: 0, tex: (x, y) => (noise(x * .06, y * .2) - .5) * .42 + (noise(x * .3, y * .8) - .5) * .16 });
     for (let i = 0; i < 46; i++) { const y = SOL + 3 + r() * 36, k = (y - 90) / 40; P.begin().ball(r() * W, y, (3 + r() * 9) * k, (1 + r() * 1.6) * k).shade((r() - .6) * .16); } for (let i = 0; i < 40; i++) { const y = SOL + 4 + r() * 34, x = r() * W; P.dot(x, y, 'stone', .5 + r() * .3); P.dot(x + 1, y, 'stone', .3); }
@@ -105,8 +109,8 @@ RIGMOD(function (root) {
     // ce qui a servi de planches : une porte de buffet avec sa serrure, deux tôles
     P.begin().poly([[206, 34], [224, 33], [224.6, 62], [206.6, 63]], { bevel: 1.4 }).commit('B', { bias: -.14, shadow: [1, 2, .3], tex: (a, b) => (noise(a * .5, b * .16) - .5) * .3 }); P.begin().poly([[209, 37], [221, 36.4], [221.4, 59], [209.4, 59.6]], { bevel: 1.6 }).commit('B', { bias: -.02, edge: 1, tex: (a, b) => (noise(a * .5, b * .16) - .5) * .3 }); P.dot(211, 48, 'gold', .9); P.dot(211, 50, 'ink', .1); for (const [x, y] of [[207, 35], [222, 35], [208, 61], [223, 60]]) clou(P, x, y);
     trouSouris(P, 0); tole(P, 10, 40, 19, 26, -.05); tole(P, 226, 72, 20, 15, .07); nuit(P, [[196, 66], [201, 60], [203, 66], [202, 75], [203, 86], [199, 84], [197, 75]], { edge: 2 }); poutre(P, 192, 80, 211, 69, 4.6, { bias: .1 }); clou(P, 194, 78); clou(P, 208, 70);
-    charpente0(P, r); fenetre0(P); porte0(P); foyer0(P, r); terre(P, r); ratelier(P, 0, c.r || []); for (const [x, y] of LANTERNES[0]) lanterne(P, x, y); reliques(P, 0, c);
-    ballot(P, 306, 119, 34, 18); paille(P, r, 306, 121, 22, 6, 46); poutre(P, 311, 58, 303, 101, 2, { bias: .14 }); for (const d of [-3, 0, 3]) P.line(311 + d, 50, 311 + d * .8, 58, 'iron', .8); P.line(308, 58, 314, 58, 'iron', .7); // un ballot, une fourche plantée dedans
+    charpente0(P, r); fenetre0(P); porte0(P); foyer0(P, r, c.n); terre(P, r); seuil0(P, c.n); if (!c.n) ratelier(P, 0, c.r || []); for (const [x, y] of LANTERNES[0]) lanterne(P, x, y, c.n); reliques(P, 0, c);
+    ballot(P, 330, 119, 36, 18); ballot(P, 336, 101, 26, 15); paille(P, r, 322, 121, 24, 6, 50); poutre(P, 322, 56, 314, 101, 2, { bias: .14 }); for (const d of [-3, 0, 3]) P.line(322 + d, 48, 322 + d * .8, 56, 'iron', .8); P.line(319, 56, 325, 56, 'iron', .7); // un ballot, une fourche plantée dedans
   }
 
   /* ================= COMMUN AUX ÉTAPES BÂTIES ================= */
@@ -176,7 +180,7 @@ RIGMOD(function (root) {
   function foyer1(P, r, c) {
     const { x } = FEU; P.begin().poly([[x - 26, -UP], [x + 26, -UP], [x + 26, POUTRE + 10], [x + 32, 60], [x - 32, 60], [x - 26, POUTRE + 10]], { bevel: 4, curve: .4 }).commit('brick', { bias: -.08, shadow: [3, 1, .3], tex: (a, b) => { const k = floor(b / 4.4), u = (((a + (k & 1) * 5) % 10) + 10) % 10, v = ((b % 4.4) + 4.4) % 4.4; return (u < 1.1 || v < 1.1 ? -.18 : 0) + (hash2(floor((a + (k & 1) * 5) / 10), k) - .5) * .18; } });
     gueuleBatie(P, r, 'stone', 34, 64); box(P, x - 38, 58, 76, 8, 'wood', avec({ bias: .1, shadow: [0, 3, .34] }, VEINE), 2.2); for (const s of [-1, 1]) P.begin().poly([[x + s * 28, 66], [x + s * 36, 66], [x + s * 34, 74], [x + s * 30, 73]], { bevel: 1.6 }).commit('wood', { bias: .02 });
-    bibelots(P, 1); atre(P, 'stone', 41, 0); buches(P, x + 41, 118);
+    bibelots(P, 1);
   }
   /* sur le manteau : la bougie dans sa bouteille, une chope, et ce qui s'est ajouté */
   function bibelots(P, e) {
@@ -194,7 +198,7 @@ RIGMOD(function (root) {
   };
   /* la souris aussi s'agrandit : un trou, une porte, un porche, un palais */
   function trouSouris(P, e) {
-    const x = 130, y = SOL; if (e > 0) { const m = ['', 'wood', 'A', 'gold'][e]; P.begin().poly(arche(x, y - 9 - e, y, 5.2 + (e > 1 ? 1 : 0), 5), { bevel: 1.2 }).commit(m, { bias: .1, edge: 1 }); if (e > 1) { P.begin().poly([[x - 7, y - 9 - e], [x, y - 14 - e], [x + 7, y - 9 - e]], { bevel: 1 }).commit(m, { bias: .16, edge: 1 }); for (const s of [-1, 1]) P.line(x + s * 5, y - 8, x + s * 5, y - 1, m, .9); } }
+    const x = 101, y = SOL; if (e > 0) { const m = ['', 'wood', 'A', 'gold'][e]; P.begin().poly(arche(x, y - 9 - e, y, 5.2 + (e > 1 ? 1 : 0), 5), { bevel: 1.2 }).commit(m, { bias: .1, edge: 1 }); if (e > 1) { P.begin().poly([[x - 7, y - 9 - e], [x, y - 14 - e], [x + 7, y - 9 - e]], { bevel: 1 }).commit(m, { bias: .16, edge: 1 }); for (const s of [-1, 1]) P.line(x + s * 5, y - 8, x + s * 5, y - 1, m, .9); } }
     P.begin().poly(arche(x, y - 6 - (e ? 1 : 0), y, 3.2, 3.2), { bevel: 0 }).commit('ink', { bias: -.3, edge: e ? 0 : 1 }); if (e === 1) { P.begin().poly([[x + 2, y - 6], [x + 5.4, y - 7], [x + 5.4, y], [x + 2, y]], { bevel: .8 }).commit('C', { edge: 1 }); P.dot(x + 3, y - 3, 'gold', .9); } if (e > 1) { P.dot(x, y - 4, 'hot', .5); P.dot(x - 1, y - 2, 'hot', .3); } if (e > 2) for (const s of [-1, 1]) { P.line(x + s * 8, y - 13, x + s * 8, y - 1, 'gold', .6); P.begin().poly([[x + s * 8 - 2, y - 12], [x + s * 8, y - 17], [x + s * 8 + 2, y - 12]], { bevel: .8 }).commit('B', { edge: 1 }); }
   }
 
@@ -240,13 +244,13 @@ RIGMOD(function (root) {
     gueuleBatie(P, r, 'stone', 37, 62); for (const s of [-1, 1]) { P.begin().poly([[x + s * 31 - 3.4, 70], [x + s * 31 + 3.4, 70], [x + s * 31 + 3.8, 106], [x + s * 31 - 3.8, 106]], { bevel: 3, curve: .9 }).commit('A', { bias: .08, shadow: [2, 1, .3] }); box(P, x + s * 31 - 5.4, 104, 10.8, 8, 'A', { bias: .04 }, 1.6); box(P, x + s * 31 - 5.4, 66, 10.8, 5, 'A', { bias: .12, shadow: [0, 2, .3] }, 1.6); }
     box(P, x - 41, 56, 82, 5, 'A', { bias: .16, shadow: [0, 2, .3] }, 1.8); box(P, x - 38, 61, 76, 5, 'A', { bias: .02, shadow: [0, 3, .34] }, 1.6); for (let a = x - 35; a < x + 35; a += 6) box(P, a, 62.4, 3.4, 2.6, 'B', { bias: -.02, edge: 0 }, .8);
     if (!/loup/.test(c.t || '')) for (const s of [-1, 1]) { P.begin().limb(x - s * 9, 50, 1.4, x + s * 6, 34, 1.4).commit('A', { bias: .06, edge: 1 }); P.use(xf(x + s * 7, 33, s * .75)); box(P, -5, -3, 10, 6, 'A', { bias: .12, edge: 1, shadow: [0, 1, .3] }, 1.4); P.use(null); }
-    bibelots(P, 2); atre(P, 'A', 45, 0); buches(P, x + 45, 117);
+    bibelots(P, 2);
   }
   function salle2(P, r, c) {
     etage2(P, r); blocs(P, r, 0, W, 29, SOL, 'stone', { h: 9, w: 14, b: -.04 }); for (const [x, w] of TRAVEES) { P.begin().poly(arche(x, 38, SOL, w - 3, 15), { bevel: 0 }).shade(-.09); anneau(P, r, arche(x, 38, 52, w - 4, 14, 11), arche(x, 33, 52, w + 1, 19, 11), 'A', -.02); }
-    P.begin().poly([[0, 103], [W, 103], [W, SOL], [0, SOL]]).shade(-.08); box(P, 0, 101, W, 3, 'A', { bias: -.02, shadow: [0, 1, .2] }, 1); trouSouris(P, 2); for (const x of POTEAUX) colonne2(P, x, 50); corniche2(P); fenetre2(P, r); porte2(P, r); foyer2(P, r, c); chaussettes(P, FEU.x + 13, 67, 'iron');
-    dalles(P, r, 'stone', 'A', -.16, .02); chemin(P, 'B', 104, W + 2, 122, 141, (x, y) => { P.begin().poly([[x - 6, y], [x, y - 3], [x + 6, y], [x, y + 3]], { flat: [0, -.4] }).commit('gold', { edge: 0, bias: -.14 }); P.begin().poly([[x - 3, y], [x, y - 1.6], [x + 3, y], [x, y + 1.6]], { flat: [0, -.4] }).commit('B', { edge: 0, bias: -.1 }); });
-    ratelier(P, 2, c.r || []); for (const [x, y] of LANTERNES[2]) torchere(P, x, y + 8, 'iron'); reliques(P, 2, c); tonneau(P, 313, 120); etagere(P, 314, 74);
+    P.begin().poly([[0, 103], [W, 103], [W, SOL], [0, SOL]]).shade(-.08); box(P, 0, 101, W, 3, 'A', { bias: -.02, shadow: [0, 1, .2] }, 1); trouSouris(P, 2); for (const x of POTEAUX) colonne2(P, x, 50); corniche2(P); fenetre2(P, r); porte2(P, r); foyer2(P, r, c); chaussettes(P, FEU.x - 26, 66, 'gold');
+    dalles(P, r, 'stone', 'A', -.16, .02); atre(P, 'A', 45, 0); buches(P, FEU.x - 43, 122); chemin(P, 'B', 104, W + 2, 122, 141, (x, y) => { P.begin().poly([[x - 6, y], [x, y - 3], [x + 6, y], [x, y + 3]], { flat: [0, -.4] }).commit('gold', { edge: 0, bias: -.14 }); P.begin().poly([[x - 3, y], [x, y - 1.6], [x + 3, y], [x, y + 1.6]], { flat: [0, -.4] }).commit('B', { edge: 0, bias: -.1 }); });
+    ratelier(P, 2, c.r || []); for (const [x, y] of LANTERNES[2]) torchere(P, x, y, 'iron'); reliques(P, 2, c); etagere(P, 328, 74);
   }
   /* une torchère au mur ; sa flamme est peinte par la scène */
   function torchere(P, x, y, m) { P.begin().limb(x, y + 8, 1.2, x, y + 1, 1.2).commit(m, { shadow: [2, 2, .3] }); P.begin().poly([[x - 3.6, y - 3], [x + 3.6, y - 3], [x + 2, y + 1.6], [x - 2, y + 1.6]], { bevel: 1.2, curve: .4 }).commit(m, { bias: .08, shadow: [2, 2, .3] }); P.begin().ball(x, y - 3, 3, 1).commit('hot', { glow: .4, edge: 0 }); P.begin().ball(x, y + 8.6, 1.4, 1.4).commit(m, { edge: 1 }); }
@@ -262,15 +266,16 @@ RIGMOD(function (root) {
     P.begin().ball(x, y, R + 6, R + 6).commit('A', { bias: .04, shadow: [1, 3, .3] }); P.begin().ball(x, y, R + 2.4, R + 2.4).commit('gold', { bias: -.14, edge: 1 }); P.begin().ball(x, y, R, R).commit('vitrail', verre(0)); for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; for (const [q, w, t] of [[.82, .17, k & 1 ? 2 : 5], [.56, .15, k & 1 ? 3 : 7], [.32, .1, k & 1 ? 4 : 6]]) P.begin().ball(x + cos(a) * R * q, y + sin(a) * R * q, R * w, R * w * .5, a).commit('vitrail', verre(t)); }
     P.begin().ball(x, y, R * .22, R * .22).commit('vitrail', verre(8)); P.begin().limb(x, y - 3, 1, x, y + 5, 1).commit('ink', { edge: 0 }); box(P, x - 4, y - 5, 8, 4, 'ink', { edge: 0 }, 0);
   }
+  const KV = 1.62; // l'acuité des vitraux
   function vitrail3(P, x, y0, y1, w, r, quoi) { // le bord et le haut en verre de couleur ; le milieu reste clair, pour voir l'heure
-    anneau(P, r, ogive(x, y0 - 1, y1, w + 1), ogive(x, y0 - 6, y1, w + 5), 'A', .1); P.begin().poly(ogive(x, y0, y1, w), { bevel: 0 }).commit('vitrail', avec(verre(1), { edge: 2 })); const id = [P.order];
+    anneau(P, r, ogive(x, y0 - 1, y1, w + 1, 9, KV), ogive(x, y0 - 7, y1, w + 5, 9, KV), 'A', .1); P.begin().poly(ogive(x, y0, y1, w, 9, KV), { bevel: 0 }).commit('vitrail', avec(verre(1), { edge: 2 })); const id = [P.order];
     for (let k = 0; k < 9; k++) for (const s of [-1, 1]) { const y = y1 - k * 7; P.begin().poly([[x + s * w, y], [x + s * (w - 4.4), y - 1], [x + s * (w - 4.4), y - 6], [x + s * w, y - 6]], { bevel: 0 }).commit('vitrail', avec(verre([2, 5, 3, 7][(k + (s > 0 ? 1 : 0)) % 4]), { only: id })); }
     quoi(id); for (let y = y0; y < y1; y++) for (const s of [-1, 1]) if ((y - y1) % 7 === 0) for (let d = w - 4; d <= w; d++) if (dansOgive(x + s * d, y, x, y0, y1, w)) P.dot(x + s * d, y, 'ink', .1); for (const s of [-1, 1]) for (let y = y0 + 6; y < y1; y++) if (dansOgive(x + s * (w - 5), y, x, y0, y1, w)) P.dot(x + s * (w - 5), y, 'ink', .1);
   }
-  const dansOgive = (X, Y, x, y0, y1, w) => { if (Y > y1 - 1 || Y < y0 || abs(X - x) > w - 1) return false; const R = w * 1.36, h = sqrt(R * R - (R - w) * (R - w)), c = y0 + h; return Y > c || hypot(abs(X - x) + R - w, Y - c) < R - .6; };
+  const dansOgive = (X, Y, x, y0, y1, w) => { if (Y > y1 - 1 || Y < y0 || abs(X - x) > w - 1) return false; const R = w * KV, h = sqrt(R * R - (R - w) * (R - w)), c = y0 + h; return Y > c || hypot(abs(X - x) + R - w, Y - c) < R - .6; };
   function etage3(P, r) { // la voûte, sa rosace, ses nervures d'or
     blocs(P, r, 0, W, -UP, 40, 'A', { h: 12, w: 18, b: -.3, bevel: 1.4 }); for (const x of POTEAUX) { P.begin().poly([[x - 4, -58], [x + 4, -58], [x + 4, 56], [x - 4, 56]], { bevel: 3.4, curve: .9 }).commit('A', { bias: -.1, shadow: [4, 1, .28] }); box(P, x - 6, -60, 12, 4, 'gold', { bias: -.1, shadow: [0, 2, .3] }, 1.2); }
-    const X = [32, ...POTEAUX.slice(0)]; for (let i = 0; i < 5; i++) { const a = X[i], b = X[i + 1], m = (a + b) / 2, w = (b - a) / 2; for (const [k, t] of [[0, 'A'], [1, 'gold']]) { const p = ogive(m, -100 - k, -58, w - 2 + k, 9, 1.1); for (let q = 2; q < p.length - 1; q++) P.begin().limb(p[q - 1][0], p[q - 1][1], k ? .7 : 2.2, p[q][0], p[q][1], k ? .7 : 2.2).commit(t, { edge: k ? 0 : 1, bias: k ? -.1 : -.04 }); } }
+    const X = [32, ...POTEAUX, 362]; for (let i = 0; i < 6; i++) { const a = X[i], b = X[i + 1], m = (a + b) / 2, w = (b - a) / 2; P.begin().poly(ogive(m, -100, -58, w - 2, 9, 1.1), { bevel: 0 }).commit('C', { bias: -.34, edge: 0 }); for (let q = 0; q < 9; q++) { const x = m + (hash2(q, i) - .5) * w * 1.3, y = -92 + hash2(i, q + 9) * 28; P.dot(x, y, 'gold', .8); if (q % 3 === 0) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) P.dot(x + u, y + v, 'gold', .5); } for (const [k, t] of [[0, 'A'], [1, 'gold']]) { const p = ogive(m, -100 - k, -58, w - 2 + k, 9, 1.1); for (let q = 2; q < p.length - 1; q++) P.begin().limb(p[q - 1][0], p[q - 1][1], k ? .7 : 2.2, p[q][0], p[q][1], k ? .7 : 2.2).commit(t, { edge: k ? 0 : 1, bias: k ? -.1 : -.04 }); } }
     rosace(P, 164, -26, 21, r); for (const x of [113, 217]) vitrail3(P, x, -52, 2, 10, r, (id) => { for (let k = 0; k < 5; k++) P.begin().poly([[x, -44 + k * 9], [x + 5, -39 + k * 9], [x, -34 + k * 9], [x - 5, -39 + k * 9]], { bevel: 0 }).commit('vitrail', avec(verre([8, 3, 7, 4, 6][k]), { only: id })); });
     box(P, -2, 11, W + 4, 4, 'A', { bias: .02, shadow: [0, 3, .3] }, 1.4); P.line(-2, 15, W + 2, 15, 'gold', .55); // un filet d'or tout le long
   }
@@ -290,26 +295,27 @@ RIGMOD(function (root) {
     for (const s of [-1, 1]) { const X = x + s * 32; P.begin().limb(X, 72, 3, X, 110, 3.4).commit('wood', { bias: .06, shadow: [2, 1, .3], tex: FIL.tex }); for (const y of [80, 90, 100]) box(P, X - 3.8, y, 7.6, 2.4, 'gold', { bias: 0, curve: .8 }, 1); P.begin().poly([[X - 9, 62], [X + 9, 62], [X + 10, 65], [X + 10, 70], [X + 9, 74], [X - 9, 74], [X - 10, 70], [X - 10, 65]], { bevel: 2.4 }).commit('iron', { bias: .08, shadow: [1, 3, .34] }); for (const q of [-7, 7]) P.line(X + q, 63, X + q, 72, 'gold', .8); P.begin().ball(X, 68, 2.4, 2.4).commit('gold', { edge: 1 }); box(P, X - 6, 108, 12, 5, 'gold', { bias: -.04 }, 1.4); }
     box(P, x - 43, 54, 86, 5, 'A', { bias: .14, shadow: [0, 2, .3] }, 1.8); box(P, x - 40, 59, 80, 4, 'gold', { bias: -.08, shadow: [0, 3, .34] }, 1.4); for (let a = x - 36; a < x + 36; a += 8) { P.begin().ball(a + 2, 61, 1.2, 1.2).commit('B', { edge: 0, bias: .06 }); }
     if (!/loup/.test(c.t || '')) P.begin().poly([...Array(16)].map((_, k) => { const a = k * PI / 8, d = k & 1 ? 3.4 : k % 4 ? 7 : 12; return [x + cos(a) * d, 36 + sin(a) * d]; }), { bevel: 1.4 }).commit('gold', { bias: -.02, shadow: [1, 2, .3] });
-    bibelots(P, 3); atre(P, 'A', 47, 1); buches(P, x + 47, 117);
+    bibelots(P, 3);
   }
   function salle3(P, r, c) {
-    etage3(P, r); blocs(P, r, 0, W, 16, SOL, 'A', { h: 11, w: 17, b: -.24, bevel: 1.6 }); box(P, 0, 100, W, 12, 'A', { bias: -.2, shadow: null }, 1.4); P.line(0, 100, W, 100, 'gold', .5); for (const [x, w] of TRAVEES) { P.begin().poly(ogive(x, 28, SOL, w - 1), { bevel: 0 }).shade(-.07); anneau(P, r, ogive(x, 28, NAISSANCE, w - 2, 9, 1.24), ogive(x, 22, NAISSANCE, w + 3, 9, 1.24), 'A', -.02); }
-    trouSouris(P, 3); fenetre3(P, r); vitrailArmes(P, r); porte3(P, r); for (const x of POTEAUX) colonne3(P, x, NAISSANCE); foyer3(P, r, c); chaussettes(P, FEU.x + 14, 65, 'gold');
-    dalles(P, r, 'A', 'stone', -.02, -.06, 1); chemin(P, 'B', 104, W + 2, 122, 142, (x, y) => { P.begin().poly([...Array(8)].map((_, k) => { const a = k * PI / 4, d = k & 1 ? .36 : 1; return [x + cos(a) * d * 7, y + sin(a) * d * 3.8]; }), { flat: [0, -.4] }).commit('gold', { edge: 0, bias: -.08 }); });
-    ratelier(P, 3, c.r || []); reliques(P, 3, c); tonneau(P, 314, 120); etagere(P, 315, 74);
+    etage3(P, r); blocs(P, r, 0, W, 16, SOL, 'A', { h: 11, w: 17, b: -.24, bevel: 1.6 }); box(P, 0, 100, W, 12, 'A', { bias: -.2, shadow: null }, 1.4); P.line(0, 100, W, 100, 'gold', .5); for (const [x, w] of TRAVEES) { P.begin().poly(ogive(x, 27, SOL, w - 1, 9, 1.5), { bevel: 0 }).shade(-.07); anneau(P, r, ogive(x, 27, NAISSANCE, w - 2, 9, 1.5), ogive(x, 21, NAISSANCE, w + 3, 9, 1.5), 'A', -.02); P.path(ogive(x, 28.4, NAISSANCE, w - 3, 9, 1.5).slice(1, -1), 'gold', .55); }
+    trouSouris(P, 3); fenetre3(P, r); vitrailArmes(P, r); porte3(P, r); for (const x of POTEAUX) colonne3(P, x, NAISSANCE); foyer3(P, r, c); chaussettes(P, FEU.x - 22, 64, 'gold');
+    dalles(P, r, 'A', 'stone', -.02, -.06, 1); atre(P, 'A', 47, 1); buches(P, FEU.x - 43, 122); chemin(P, 'B', 104, W + 2, 122, 142, (x, y) => { P.begin().poly([...Array(8)].map((_, k) => { const a = k * PI / 4, d = k & 1 ? .36 : 1; return [x + cos(a) * d * 7, y + sin(a) * d * 3.8]; }), { flat: [0, -.4] }).commit('gold', { edge: 0, bias: -.08 }); });
+    ratelier(P, 3, c.r || []); for (const [x, y] of LANTERNES[3]) torchere(P, x, y, 'gold'); reliques(P, 3, c); etagere(P, 328, 74);
   }
 
   function salle1(P, r, c) {
-    torchis(P, r, -UP, 86); etage1(P, r); blocs(P, r, 0, W, 87, SOL, 'stone', { h: 7.4, w: 13, autre: .05 }); charpente1(P); fenetre1(P); porte1(P); foyer1(P, r, c); trouSouris(P, 1); chaussettes(P, FEU.x + 10, 67, 'leather'); parquet(P, r); tapis(P, NOIRE.x, 50, 62, 125, 144, 'B'); ratelier(P, 1, c.r || []); reliques(P, 1, c); for (const [x, y] of LANTERNES[1]) lanterne(P, x, y);
-    tonneau(P, 311, 121); etagere(P, 312, 74);
+    torchis(P, r, -UP, 86); etage1(P, r); blocs(P, r, 0, W, 87, SOL, 'stone', { h: 7.4, w: 13, autre: .05 }); charpente1(P); fenetre1(P); porte1(P); foyer1(P, r, c); trouSouris(P, 1); chaussettes(P, FEU.x + 10, 67, 'leather'); parquet(P, r); atre(P, 'stone', 42, 0); buches(P, FEU.x - 41, 121); tapis(P, NOIRE.x, 50, 62, 125, 144, 'B'); ratelier(P, 1, c.r || []); reliques(P, 1, c); for (const [x, y] of LANTERNES[1]) lanterne(P, x, y);
+    tonneau(P, 334, 122); etagere(P, 328, 76); balai(P, 316, 113);
   }
   function tonneau(P, x, y) { P.begin().poly([[x - 9, y - 24], [x + 9, y - 24], [x + 11, y - 12], [x + 9, y], [x - 9, y], [x - 11, y - 12]], { bevel: 4, curve: .7 }).commit('wood', { bias: .02, tex: (a) => (abs((((a - x) % 5) + 5) % 5) < 1 ? -.18 : 0), shadow: [2, 1, .3] }); P.begin().ball(x, y - 24, 9, 2.2).commit('wood', { bias: .16, edge: 1 }); for (const q of [-19, -6]) P.begin().poly([[x - 11, y + q - 1.6], [x + 11, y + q - 1.6], [x + 11, y + q + 1], [x - 11, y + q + 1]], { bevel: 1, curve: .7 }).commit('iron', { shadow: [0, 1, .2] }); P.begin().limb(x - 4, y - 10, 1, x - 4, y - 7, 1).commit('gold', { edge: 1 }); chope(P, x + 1, y - 24.6); }
   const chope = (P, x, y) => { box(P, x - 3, y - 6, 6, 6, 'wood', { bias: .16, edge: 1 }, 1.2); P.line(x + 4, y - 5, x + 4, y - 2, 'wood', .7); P.line(x - 3, y - 4, x + 2, y - 4, 'iron', .8); P.line(x - 2, y - 7, x + 2, y - 7, 'fang', .95); };
+  function balai(P, x, y) { poutre(P, x - 3, y - 44, x + 1, y - 9, 1.8, { bias: .14 }); P.begin().poly([[x - 2, y - 10], [x + 4, y - 10], [x + 6, y], [x - 4, y]], { bevel: 1.4 }).commit('A', { bias: .1, tex: (a) => (abs(a % 2) < 1 ? -.2 : 0), shadow: [2, 1, .3] }); P.line(x - 2, y - 8, x + 4, y - 8, 'scarf', .6); }
   function etagere(P, x, y) { box(P, x - 9, y, 20, 2.6, 'wood', avec({ bias: .1, shadow: [0, 3, .3] }, VEINE), 1); chope(P, x - 4, y); chope(P, x + 5, y); for (const q of [-5, 2]) { P.line(x + q, y + 3, x + q, y + 5, 'iron', .7); P.begin().ball(x + q, y + 7.6, 2.4, 2.8).commit('m0', { bias: -.06, edge: 1 }); } }
 
   const MURS = [grange, salle1, salle2, salle3];
   const TEINTES = ['miel|petrole|sable|vin|braise', 'sable|vin|petrole|olive|braise', 'granit|rouge|roi|mousse|braise', 'os|violette|roi|rose|braise'];
-  const cle = (c) => [c.e, c.t || '', (c.r || []).join('.')].join('/');
+  const cle = (c) => [c.e, c.n || 0, c.t || '', (c.r || []).join('.')].join('/');
   function salle(c) {
     const P = new Pen(W, H + UP, 0, UP); P.light(-.5, -.62, .6); box(P, 0, -UP, W, H + UP, 'dark', { edge: 0 }, 0); MURS[c.e](P, rng(2030 + c.e), c); P.finish({ outline: false, clean: true }); return P.frame({ pal: TEINTES[c.e] });
   }
@@ -324,7 +330,7 @@ RIGMOD(function (root) {
       const h = SOCLES[e]; if (e === 0) { box(P, -21, -15, 42, 15, 'wood', VEINE, 1.4); for (const y of [-15, -7.6]) box(P, -21, y, 42, 6.8, 'wood', avec({ bias: .04, edge: 1 }, VEINE), 1); for (const x of [-18.4, 18.4]) box(P, x - 2.4, -15.4, 4.8, 15.6, 'wood', { bias: .1, edge: 1 }, 1); P.begin().poly([[-21.6, -16.6], [21.6, -16.6], [21.8, -14.6], [-21.8, -14.6]], { flat: [0, -.8] }).commit('wood', { bias: .14, edge: 1 }); for (const x of [-18, 18]) for (const y of [-12, -3]) P.dot(x, y, 'iron', .9); } // la caisse de l'huissier, retapée
       else if (e === 1) { P.begin().poly([[-25, -13], [25, -13], [26.6, 0], [-26.6, 0]], { bevel: 2.4 }).commit('stone', avec({ bias: .02 }, GRAIN)); P.begin().poly([[-24.6, -14.8], [24.6, -14.8], [25.6, -12.4], [-25.6, -12.4]], { flat: [0, -.8] }).commit('stone', avec({ bias: .14, edge: 1 }, GRAIN)); for (const x of [-19, 19]) { box(P, x - 2, -14.6, 4, 14.6, 'iron', { bias: .02, edge: 1 }, 1); P.dot(x, -11, 'iron', .95); P.dot(x, -3, 'iron', .95); } P.path([[10, -13], [12, -9], [10.6, -6]], null, -.2); }
       else if (e === 2) { marche(P, 34, 0, 6, 'stone', avec({ bias: .02 }, GRAIN)); marche(P, 26, -6, 8, 'stone', avec({ bias: .04 }, GRAIN)); for (const s of [-1, 1]) { P.begin().poly([[s * 26, -14], [s * 21, -14], [s * 26, -8]], { bevel: .8 }).commit('iron', { bias: .1, edge: 1 }); P.begin().poly([[s * 34, -6], [s * 29, -6], [s * 34, -1]], { bevel: .8 }).commit('iron', { bias: .1, edge: 1 }); } }
-      else { ronde(P, 47, 0, 5, 'A', -.12, 1); ronde(P, 38, -5.4, 5, 'A', -.06, 1); ronde(P, 29, -11, 5, 'A', 0, 1); }
+      else { ronde(P, 41, 0, 5, 'A', -.12, 1); ronde(P, 34, -5.4, 5, 'A', -.06, 1); ronde(P, 27, -11, 5, 'A', 0, 1); }
       P.begin().ball(0, -h + .6, 15 * KA, 2.4).shade(-.24); RIG.anvil(P, xf(0, -h, 0, KA), 'chardark', 'g8'); P.path([[-14.6, -h - 27.4], [17, -h - 27.4]], 'charlight', .5); P.path([[-13, -h - 28], [16, -h - 28]], 'charlight', .72); // l'arête polie
     },
     chaise(P, e) { // la chaise vide : on l'a refaite quatre fois, personne ne s'y assoit
@@ -348,9 +354,20 @@ RIGMOD(function (root) {
       P.use(null); return { feux: F };
     },
     battant(P, e, w) { // un vantail, gonds à gauche ; w : ce qu'on en voit (18 fermé, 3 grand ouvert)
-      const h = PORTE.y1 - PORTE.y0, k = w / PORTE.w, X = (v) => v * k, m = e > 2 ? 'wood' : 'wood', b = w > 14 ? 0 : -.12, haut = (v) => (e < 2 ? -h : e === 2 ? -h + 7 * (1 - v / 18) : -h + 12 * pow(1 - v / 18)); P.begin().poly([[0, 0], [0, haut(0)], [X(6), haut(6)], [X(12), haut(12)], [w, haut(18)], [w, 0]], { bevel: 1.2 }).commit(m, { bias: b, tex: (x, y) => (w > 9 && abs(((x / k % 4.5) + 4.5) % 4.5) < 1 ? -.2 : 0) + (noise(x / k * .8, y * .1) - .5) * .3 });
+      const h = PORTE.y1 - PORTE.y0, k = w / PORTE.w, X = (v) => v * k, m = 'wood', b = w > 14 ? 0 : -.12, haut = (v) => (e < 2 ? -h : e === 2 ? -49 - 9 * sqrt(max(0, 1 - ((18 - v) / 18) ** 2)) : -47 - sqrt(max(0, 18.9 * 18.9 - (18.9 - v) ** 2))); P.begin().poly([[0, 0], ...[0, 1.5, 3, 6, 9, 12, 15, 18].map((v) => [X(v), haut(v)]), [w, 0]], { bevel: 1.2 }).commit(m, { bias: b, tex: (x, y) => (w > 9 && abs(((x / k % 4.5) + 4.5) % 4.5) < 1 ? -.2 : 0) + (noise(x / k * .8, y * .1) - .5) * .3 });
       if (e === 0) { for (const y of [-48, -30, -6]) box(P, 0, y, w, 4, 'wood', avec({ bias: b + .12, shadow: [0, 1, .3] }, VEINE), 1); if (w > 6) { poutre(P, X(2), -8, X(16), -28, 3, { bias: b + .08 }); poutre(P, X(2), -32, X(16), -45, 3, { bias: b + .08 }); P.begin().ball(w - 3, -23, 1.4, 1.4).commit('iron', { edge: 1 }); } }
       else { for (const y of [-42, -14]) { P.begin().poly([[0, y], [X(12), y + .6], [X(15), y + 1.8], [X(12), y + 3], [0, y + 3.4]], { bevel: 1 }).commit(e > 2 ? 'gold' : 'iron', { bias: .06 + b, shadow: [0, 1, .3] }); P.dot(X(4), y + 1.6, 'iron', .1); P.dot(X(9), y + 1.6, 'iron', .1); } if (w > 6) { P.begin().ball(w - 3.6, -25, 1.8, 2.2).commit(e > 1 ? 'gold' : 'iron', { edge: 1, bias: .06 }); P.dot(w - 4, -25, 'ink', .1); } if (e > 1) for (let y = -h + 12; y < -2; y += 7) P.dot(w - 2, y, e > 2 ? 'gold' : 'iron', .9); if (e > 2) { box(P, X(2.4), -36, X(12), 19, 'wood', { bias: b - .1, edge: 1 }, 1.4); P.begin().poly([[X(8.4), -34], [X(10), -29], [X(13), -27], [X(10), -25], [X(8.4), -19], [X(6.8), -25], [X(3.8), -27], [X(6.8), -29]], { bevel: 1 }).commit('gold', { bias: b, edge: 1 }); } }
+    },
+    /* de quoi s'asseoir : onze pixels de haut, comme l'attendent les gestes « assis » et « dort » */
+    tabouret(P, e) {
+      if (e === 0) { box(P, -8, -11, 16, 11, 'wood', avec({ bias: -.02 }, VEINE), 1.4); box(P, -8.6, -11.6, 17.2, 2.8, 'wood', avec({ bias: .12, edge: 1 }, VEINE), 1); P.line(-7, -5, 6, -5, null, -.2); clou(P, -6, -7); clou(P, 5, -7); }
+      else if (e === 1) { for (const x of [-6, 0, 6]) P.begin().limb(x * .8, -9, 1.3, x, 0, 1.2).commit('wood', { bias: x ? 0 : -.1 }); P.begin().poly([[-9, -11.6], [9, -11.6], [8, -8], [-8, -8]], { bevel: 1.4, curve: .4 }).commit('wood', avec({ bias: .1 }, VEINE)); }
+      else { P.begin().poly(spline([[-9, -9], [0, -12.4], [9, -9], [9.4, -3], [7, 0], [-7, 0], [-9.4, -3]], true, 4), { bevel: 3, curve: .5 }).commit(e > 2 ? 'B' : 'C', { bias: -.02 }); P.path([[-9, -5], [9, -5]], 'gold', .7); for (const x of [-9, 9]) { P.begin().ball(x, -4, 1.3, 1.3).commit('gold', { edge: 1 }); P.line(x, -3, x, -1, 'gold', .5); } }
+    },
+    /* la meilleure place, devant le feu */
+    couche(P, e) {
+      if (e === 0) { P.begin(1).ball(-8, -2.4, 12, 3.6).ball(8, -2.4, 12, 3.4).commit('A', { bias: -.1, tex: (a, b) => (noise(a * .7, b * .5) - .5) * .5 }); for (let i = 0; i < 26; i++) brin(P, (hash2(i, 2) - .5) * 38, -1 - hash2(i, 3) * 4, hash2(i, 5) * PI * 2, 3 + hash2(i, 7) * 3, .3 + hash2(i, 9) * .6); }
+      else { P.begin().poly(spline([[-20, -3], [-14, -6], [14, -6], [20, -3], [19, 0], [-19, 0]], true, 4), { bevel: 2.4, curve: .3 }).commit(['', 'leather', 'fang', 'B'][e], { bias: e === 2 ? -.16 : -.04, tex: e === 2 ? (a, b) => (noise(a * .9, b * .9) - .5) * .4 : null }); if (e === 1) for (let x = -16; x < 16; x += 7) P.line(x, -5, x + 1, -1, 'gold', .4); if (e === 3) { P.path([[-19, -1], [19, -1]], 'gold', .8); for (const x of [-19, 19]) P.begin().ball(x, -3, 1.6, 1.6).commit('gold', { edge: 1 }); } P.begin().poly(spline([[-20, -5], [-17, -9], [-9, -9], [-7, -5], [-10, -3], [-18, -3]], true, 4), { bevel: 2 }).commit(['', 'cloth', 'scarf', 'cloth'][e], { bias: .06 }); }
     },
     /* le seau de la première nuit : il a sauvé la grange, on ne l'a jamais jeté */
     seau(P, e) {
@@ -361,19 +378,72 @@ RIGMOD(function (root) {
       if (e === 3) { const G = spline([[-9, -19], [-9, -36], [-6, -41], [0, -43], [6, -41], [9, -36], [9, -19]], false, 4); P.path(G.map((p) => p), 'j5', .5); P.line(-6, -36, -6, -26, 'j5', .9); P.line(-5, -38, -4, -39, 'j5', .97); P.dot(-6, -24, 'j5', .8); P.begin().ball(0, -44, 1.6, 1.6).commit('gold', { edge: 1 }); } // sous globe
     },
   };
-  const pow = (v) => v * v * v;
-  const PENS = { enclume: [112, 62, 56, 56], chaise: [40, 58, 20, 54], lustre: [96, 70, 48, 6], battant: [30, 66, 4, 62], seau: [30, 56, 15, 50] };
-  RIG.JOBS['lieu-objet'] = (nom, a, b) => { const P = new Pen(...PENS[nom]); P.light(-.4, -.7, .58); const x = OBJETS[nom](P, a, b) || {}; P.finish({ rim: [-1, -1] }); return P.frame(avec({ pal: TEINTES[a] }, x)); };
+  const PENS = { tabouret: [30, 20, 15, 16], couche: [50, 20, 25, 14], enclume: [112, 62, 56, 56], chaise: [40, 58, 20, 54], lustre: [96, 70, 48, 6], battant: [30, 76, 4, 71], seau: [30, 56, 15, 50] };
+  RIG.JOBS['lieu-objet'] = (nom, a, b) => { const P = new Pen(...PENS[nom]); P.light(-.4, -.7, .58); const x = OBJETS[nom](P, a, b) || {}; P.finish({ rim: [-1, -1] }); const f = P.frame(avec({ pal: TEINTES[a] }, x)); if (nom === 'enclume') f.noms = graver(f, a); return f; };
+  /* où se gravent les noms, dans l'ordre : d'abord l'enclume, face puis socle ; [x, y, longueur] depuis l'origine. Une ligne par nom, sur la matière pleine seulement */
+  function graver(f, e) {
+    const L = [], noir = RIG.BY.chardark.id, libre = (x, y) => { const i = (y + f.ay) * f.w + x + f.ax; return x + f.ax >= 0 && x + f.ax < f.w && y + f.ay >= 0 && y + f.ay < f.h && f.mat[i] && !(f.flag[i] & RIG.LINE) ? f.mat[i] : 0; };
+    const lignes = (y0, y1, pas, test, x0 = -50, x1 = 50) => { for (let y = y0, k = 0; y < y1; y += pas, k++) for (let x = x0; x < x1;) { const l = 3 + floor(hash2(x + 60, y + 90) * 4); let ok = true; for (let i = -1; i <= l && ok; i++) for (const j of [-1, 0, 1]) if (!test(libre(x + i, y + j))) { ok = false; break; } if (ok) { L.push([x, y, l]); x += l + 2; } else x++; } };
+    const h = SOCLES[e]; lignes(-h - 25, -h - 1, 2, (m) => m === noir); const n = L.length; lignes(-h + 2, 0, 2, (m) => m && m !== noir && m !== RIG.BY.gold.id); L.sort((a, b) => 0); return { l: L, n };
+  }
+
+  /* ================= LA BANNIÈRE ================= à plat : la scène la fait onduler, rangée par rangée */
+  /* quoi : −1 la grande, au blason de la guilde ; 0 à 5 : celle d'un siège gagné. b : [forme, motif, couleur 1, couleur 2] ; e : étape */
+  const SIGNES = [ // pioche, sapin, noyau, arche, tour, œuf
+    ['.aaaaa.', 'a..b..a', '...b...', '...b...', '...b...', '...b...', '...b...'], ['...a...', '..aaa..', '..aaa..', '.aaaaa.', '.aaaaa.', 'aaaaaaa', '...b...'], ['...a...', '..aaa..', '.aabaa.', 'aabbbaa', '.aabaa.', '..aaa..', '...a...'],
+    ['.aaaaa.', 'aabbbaa', 'aa...aa', 'aa...aa', 'aa...aa', 'aa...aa', 'aaa.aaa'], ['a.a.a.a', 'aaaaaaa', '.aaaaa.', '.aabaa.', '.aabaa.', '.aaaaa.', 'aaaaaaa'], ['..aaa..', '.aabaa.', '.abaaa.', 'aaaabaa', 'abaaaaa', 'aaabaaa', '.aaaaa.']], FONDS = ['cuir', 'mousse', 'violette', 'ardoise', 'vin', 'ocean'];
+  RIG.JOBS['lieu-banniere'] = (quoi, b, e) => {
+    const C = (RIG.BLASON && RIG.BLASON.couleurs) || [], T = (i, d) => (C[i] && C[i].teinte) || d, G = quoi < 0, w = G ? BAN.w : 6.5, h = G ? BAN.h : 27, P = new Pen(round(w * 2) + 11, h + 10, round(w) + 5, 4); P.light(-.4, -.6, .69);
+    const bas = G ? (e > 1 ? [[w, h - 8], [w * .5, h], [0, h - 6], [-w * .5, h], [-w, h - 8]] : [[w, h], [0, h - 9], [-w, h]]) : [[w, h - 5], [0, h], [-w, h - 5]]; P.begin().poly([[-w, 0], [w, 0], ...bas], { bevel: G ? 1.4 : 1 }).commit('A', { bias: -.2, tex: (x, y) => sin(x * (G ? .5 : .9)) * .04 + (noise(x * .3, y * .12) - .5) * .1 });
+    if (G) { for (const s of [-1, 1]) box(P, s * (w - 2.6) - 1.4, 1, 2.8, h - 11 - (e > 1 ? 2 : 0), 'B', { edge: 0, bias: -.14 }, 1); if (e > 1) { for (const s of [-1, 1]) P.line(s * (w - 5.4), 2, s * (w - 5.4), h - 12, 'gold', .6); for (const [x, y] of [[-w * .5, h], [w * .5, h], [0, h - 6]]) { P.begin().ball(x, y + .6, 1.5, 1.5).commit('gold', { edge: 1 }); P.line(x, y + 2, x, y + 4, 'gold', .6); } }
+      if (e > 2) for (let i = 0; i < 5; i++) { const x = (i - 2) * 5; P.begin().poly([[x, h - 17], [x + 2.4, h - 14], [x, h - 11], [x - 2.4, h - 14]], { bevel: 1 }).commit('gold', { edge: 0 }); } if (e === 0) { P.begin().poly([[5, 40], [12, 39], [12.6, 46], [5.6, 47]], { bevel: .8 }).commit('B', { bias: -.06, edge: 1 }); for (const [x, y] of [[4, 40], [4, 43], [6, 48], [9, 48], [14, 41], [14, 44]]) P.dot(x, y, 'fang', .8); P.line(-9, 44, -5, 49, 'ink', .3); for (let i = 0; i < 3; i++) P.line(-10 + i * 2, 46 + i, -7 + i * 2, 44 + i, 'fang', .8); } // un accroc recousu, une pièce
+    } else { P.line(-w + 1, 2, -w + 1, h - 6, 'gold', .5); P.line(w - 2, 2, w - 2, h - 6, 'gold', .5); P.stamp(SIGNES[quoi], -3, 9, { a: ['gold', .84], b: ['gold', .5] }); }
+    P.finish({ outline: false }); const f = P.frame({ pal: G ? T(b[2], 'vin') + '|' + T(b[3], 'miel') : FONDS[quoi] + '|miel' }), S = RIG.flatten(f, { lights: [], amb: .04 });
+    if (G && RIG.JOBS.blason) { const n = 24, q = RIG.JOBS.blason(b[0], b[1], b[2], b[3], n); for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const v = q.px[y * q.w + x], i = (y + 21 + S.ay) * S.w + x + S.ax - 12; if (v >>> 24 && S.px[i]) S.px[i] = v; } } return S;
+  };
+
+  /* ================= LE DEHORS ================= la même vallée à toutes les étapes : des monts, un bourg qui s'allume, le chemin qui vient à la porte */
+  const PALETTES = {
+    nuit: { ciel: ['#0a0f2c', '#0e1840', '#15275a', '#1f3a78', '#2e5296'], mont: ['#16244e', '#101a3c'], pre: ['#14283c', '#1c3a48', '#0c1a2c'], voie: ['#3a4a78', '#5670a4'], toit: ['#0a0c20', '#1c2648'], feu: '#ffcf6a' }, aube: { ciel: ['#46407e', '#7a4f8e', '#b8648c', '#e89090', '#ffcfa0'], mont: ['#7a5688', '#5a3e70'], pre: ['#4a4464', '#6a5a74', '#34304c'], voie: ['#b0808a', '#e8b8a0'], toit: ['#2e2040', '#6a4460'], feu: '#ffe0a0' },
+    jour: { ciel: ['#3f8ec8', '#56a4d6', '#7cc0e4', '#a8dcee', '#d2f0ee'], mont: ['#6a9cc0', '#4c80a0'], pre: ['#4a8a4c', '#76b054', '#2e6448'], voie: ['#c8a878', '#f0d8a4'], toit: ['#7a3e38', '#c0704c'], feu: '#4a4a68' }, soir: { ciel: ['#3a2a60', '#7a3a6a', '#c8504c', '#f48a3c', '#ffc860'], mont: ['#8a3e58', '#5c2a4c'], pre: ['#4a3448', '#704450', '#2e2038'], voie: ['#a85c50', '#f09858'], toit: ['#24142e', '#6a3240'], feu: '#ffe08a' },
+    pluie: { ciel: ['#2a3448', '#36445c', '#465a74', '#586f88', '#6c8498'], mont: ['#43566c', '#334458'], pre: ['#2c4048', '#3e5658', '#1e2e38'], voie: ['#5a6a74', '#7e909a'], toit: ['#182030', '#3a4658'], feu: '#ffc868' },
+  };
+  RIG.JOBS['lieu-dehors'] = (heure) => {
+    const D = PALETTES[heure] || PALETTES.nuit, s = new Surf(W, H + UP, false), r = rng(77), Y = UP, hor = 88; s.gradient(0, 40 + Y - 34, [D.ciel[0], D.ciel[1]]); s.gradient(40 + Y - 34, hor + Y + 4, D.ciel.slice(1));
+    if (heure === 'nuit') { for (let i = 0; i < 260; i++) { const y = r() * (hor + Y - 20); s.set(r() * W, y, r() < .24 ? '#e8f4ff' : r() < .5 ? '#7a9ad0' : '#46609c'); } s.disc(121, 60 + Y, 7, '#2e4f8c').disc(121, 60 + Y, 5, '#cfe8ee').disc(120, 59 + Y, 3.6, '#fffbe0').set(122, 61 + Y, '#9cc0dc').set(119, 58 + Y, '#e0ecd8'); s.disc(284, 66 + Y, .9, '#ffffff'); }
+    if (heure === 'jour' || heure === 'aube') { const c = heure === 'jour' ? ['#ffffff', '#d8f0f4'] : ['#ffd8c0', '#e8a0a0']; for (const [x, y, w] of [[104, 62, 14], [124, 70, 10], [268, 66, 15], [288, 74, 10], [60, -40, 26], [210, -60, 30], [160, -30, 20]]) for (let i = 0; i < 6; i++) { s.disc(x + (i - 2.5) * w / 5, y + Y + 1.6, 2.4 + (i % 3), c[1]); s.disc(x + (i - 2.5) * w / 5, y + Y - (i % 2), 2.2 + (i % 3), c[0]); } if (heure === 'aube') s.disc(272, 86 + Y, 6, '#fff2c8'); else s.disc(126, 52 + Y, 4, '#fffbe0'); }
+    if (heure === 'soir') { s.disc(268, 82 + Y, 9, '#ffb04c').disc(268, 82 + Y, 7, '#ffe48c').disc(268, 82 + Y, 5, '#fff8d0'); for (const [x, y, w] of [[108, 66, 22], [284, 66, 20], [262, 60, 14], [120, 56, 12]]) { s.rect(x - w / 2, y + Y, w, 1, '#ffb878'); s.rect(x - w / 2 + 3, y + Y + 1, w - 4, 1, '#c85a5c'); } }
+    if (heure === 'pluie') for (let y = 0; y < hor + Y - 8; y++) for (let x = 0; x < W; x++) { const v = noise(x * .045, y * .12 + 9) * .7 + noise(x * .13, y * .3) * .3; if (v > .54) s.set(x, y, v > .62 ? '#33415a' : '#40516a'); }
+    for (const [k, y0, a] of [[0, 78, 15], [1, 86, 9]]) for (let x = 0; x < W; x++) { const y = y0 - Math.abs(noise(x * (.035 + k * .03) + k * 40, 3) - .5) * a * 2 + 6; for (let v = round(y); v < 100; v++) s.set(x, v + Y, k === 0 && v < y + 2.4 && v < 76 ? D.ciel[4] : D.mont[k]); }
+    const sapin = (x, y, h, c) => { for (let j = 0; j < h; j++) { const w = (j % 4) * .7 + j * .3; s.rect(round(x - w), y - h + j + Y, round(w * 2) + 1, 1, c); } }, maison = (x, y, w, h) => { s.rect(x, y - h + Y, w, h, D.toit[0]); for (let j = 0; j < w * .55; j++) s.rect(round(x - 1 + j * .9), y - h - j + Y, max(1, round(w + 2 - j * 1.8)), 1, D.toit[1]); s.rect(x + 2, y - h + 2 + Y, 2, 2, D.feu); if (w > 8) s.rect(x + w - 4, y - h + 2 + Y, 2, 2, D.feu); };
+    for (let y = 92; y < 114; y++) for (let x = 0; x < W; x++) s.set(x, y + Y, D.pre[noise(x * .16, y * .6) > .6 ? 1 : y < 94 ? 2 : 0]); for (const [x, h] of [[98, 9], [104, 12], [128, 10], [124, 7], [257, 13], [262, 9], [291, 15], [287, 10]]) sapin(x, 94, h, D.pre[2]); for (const [x, w, h] of [[266, 7, 5], [275, 9, 7], [282, 6, 4], [110, 8, 5], [117, 6, 4]]) maison(x, 94, w, h); s.rect(279, 80 + Y, 1, 6, D.toit[0]);
+    for (let y = 94; y < 114; y++) { const v = (y - 94) / 19, c = 277 + sin(v * 3.4) * 5 * (1 - v) - 3 * v, w = 1.4 + v * v * 14; for (let x = round(c - w); x <= c + w; x++) s.set(x, y + Y, D.voie[noise(x * .4, y * .9) > .56 || abs(x - c) > w - 1.4 ? 0 : 1]); } for (const [x, y, h] of [[258, 112, 8], [264, 104, 5], [293, 112, 8], [287, 104, 5]]) { s.rect(x, y - h + Y, 2, h, D.toit[0]); s.set(x, y - h + Y, D.toit[1]); } // la clôture
+    return s;
+  };
+
 
   /* ================= LA LUMIÈRE ================= */
   const CHAUD = [255, 132, 44], BOUGIE = [255, 196, 104], { HEURES } = RIG.ROOM, G = new Map();
   function relief(c) { const k = cle(c); let g = G.get(k); if (!g) { g = salle(c); if (G.size > 2) G.delete(G.keys().next().value); G.set(k, g); } return g; }
+  const VERRE = { nuit: [.56, .62, .9], aube: [1.05, .84, .92], jour: [1.14, 1.12, 1.06], soir: [1.2, .86, .6], pluie: [.7, .8, .9] }; // ce que l'heure fait aux vitraux
   function lit(c, heure, f) {
-    const g = relief(c), h = H + UP, px = new Uint32Array(W * h), q = f / (NF - 1), n = RIG.BY.nuit.id, D = HEURES[heure] || HEURES.nuit;
-    const L = [{ x: FEU.x, y: FEU.y - 4, z: 26, r: 26 + q * 48, c: CHAUD, i: q * 1.9, gain: .46 }, { x: FEN.x + 6, y: 70, z: 24, r: 42, c: D.c, i: D.i, gain: .3 }, { x: LUSTRE.x, y: LUSTRE.y - 4, z: 24, r: 44, c: BOUGIE, i: heure === 'jour' ? .35 : .85, gain: .36 }, { x: PORTE.x, y: 84, z: 26, r: 34, c: D.c, i: D.i * .5, gain: .24 }];
-    RIG.draw(px, W, h, g, 0, UP, { lights: L.filter((l) => l.i > .02).map((l) => Object.assign(l, { y: l.y + UP })), amb: D.amb, tint: D.tint }); for (let i = 0; i < px.length; i++) if (g.mat[i] === n) px[i] = 0; return { w: W, h, px };
+    const g = relief(c), h = H + UP, px = new Uint32Array(W * h), q = f / (NF - 1), n = RIG.BY.nuit.id, V = RIG.BY.vitrail, D = HEURES[heure] || HEURES.nuit, jour = heure === 'jour', T = VERRE[heure] || VERRE.nuit;
+    const L = [{ x: FEU.x, y: FEU.y - 4, z: 26, r: 26 + q * 48, c: CHAUD, i: q * 1.9, gain: .46 }, { x: FEN.x + 6, y: 70, z: 24, r: 42 + c.e * 5, c: D.c, i: D.i, gain: .3 }, { x: LUSTRE.x, y: LUSTRE.y - 4, z: 24, r: 44 + c.e * 5, c: BOUGIE, i: q ? (jour ? .35 : .85) : 0, gain: .36 }, { x: PORTE.x, y: 84, z: 26, r: 34, c: D.c, i: D.i * .5, gain: .24 }];
+    if (q) for (const [x, y] of LANTERNES[c.e]) L.push({ x, y: y - 3, z: 13, r: 17 + c.e * 2, c: BOUGIE, i: jour ? .4 : .75, gain: .36 }); if (c.e > 2) L.push({ x: 217, y: 60, z: 26, r: 40, c: D.c, i: D.i * .8, gain: .28 }); if (!q) L.push({ x: 176, y: 66, z: 46, r: 62, c: [150, 190, 255], i: heure === 'nuit' ? .8 : 1.1, gain: .4 }); // avant la guilde : un seul rayon, sur l'enclume
+    RIG.draw(px, W, h, g, 0, UP, { lights: L.filter((l) => l.i > .02).map((l) => Object.assign(l, { y: l.y + UP })), amb: D.amb + c.e * .012 - (q ? 0 : .05), tint: D.tint });
+    for (let i = 0; i < px.length; i++) { const m = g.mat[i]; if (m === n) px[i] = 0; else if (V && m === V.id && !(g.flag[i] & RIG.LINE)) { const k = V.ramp[clamp(floor((g.tone[i] - 20) / 20), 0, V.n - 1)]; px[i] = (0xff000000 | min(255, k[2] * T[2]) << 16 | min(255, k[1] * T[1]) << 8 | min(255, k[0] * T[0])) >>> 0; } }
+    if (c.e > 2) taches(px, h, heure); return { w: W, h, px };
+  }
+  /* la couleur des vitraux coule sur les dalles */
+  function taches(px, h, heure) {
+    const a0 = { nuit: .1, aube: .17, jour: .2, soir: .2, pluie: .08 }[heure] || .1, C = [[70, 130, 240], [255, 190, 90], [210, 70, 60], [255, 200, 110], [60, 190, 220]];
+    for (const [cx, w, d] of [[FEN.x + 10, 15, .5], [217, 16, .5]]) for (let y = SOL + 2; y < H; y++) for (let x = max(0, cx - 40); x < min(W, cx + 60); x++) { const v = (y - SOL) / (H - SOL), u = (x - cx - (y - SOL) * d) / (w + v * 7); if (abs(u) > 1) continue; const k = floor((u + 1) * 2.5), j = floor(v * 4.2 + (k & 1) * .5), q = C[(k + j) % 5], a = a0 * (((x + y) & 1) && abs(u) > .86 ? .3 : 1) * (1 - v * .3), i = (y + UP) * W + x, p = px[i]; px[i] = (0xff000000 | min(255, ((p >> 16) & 255) + q[2] * a) << 16 | min(255, ((p >> 8) & 255) + q[1] * a) << 8 | min(255, (p & 255) + q[0] * a)) >>> 0; }
   }
   RIG.JOBS['lieu-salle'] = lit;
 
-  RIG.SALLE = { W, H, UP, SOL, NF, FEU, FEN, CHAISE, NOIRE, ARMESX, LUSTRE, PORTE, BAN, dansGueule, cle, CHAUD, BOUGIE };
+  /* ================= UN GESTE DE PLUS ================= il dort assis, le menton sur la poitrine, et se rattrape une fois sur deux */
+  if (!RIG.GESTES.dort) RIG.GESTES.dort = { n: 32, fps: 8, loop: true, assise: 11, pose(t, g) {
+    const nu = Object.assign({}, g, { allure: Object.assign({}, g.allure, { accessoire: '' }) }), p = Object.assign({}, RIG.GESTES.assis.pose(.1, nu)), b = sin(t * TAU), pique = K(t, [[0, 0], [.52, .2], [.74, 1, 'i2'], [.8, 1], [.86, -.3, 'o'], [1, 0]]); return Object.assign(p, { lean: .2 + .03 * b + .08 * pique, tilt: .3 + .28 * pique, head: [1 + pique * .8, 1.4 + pique * 1.6 - .4 * b], eye: 'closed', mouth: '' }); } };
+
+  RIG.SALLE = { W, H, UP, SOL, NF, FEU, FEN, CHAISE, NOIRE, ARMESX, LUSTRE, PORTE, BAN, KA, SOCLES, DEMI: [22, 27, 35, 41], TEINTES, TORCHES: [[], [], LANTERNES[2], LANTERNES[3]], LANTERNES, SEAU: [[194, 123], [251, 119], [329, 119], [329, 119]], SIEGES: [[140, 27], [188, 27], [86, 27], [246, 27], [304, 27], [327, 27]], dansGueule, cle, CHAUD, BOUGIE };
 });

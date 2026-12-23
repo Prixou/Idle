@@ -19,19 +19,27 @@
   }
   /* une pièce saine, ou rien */
   function piece(o) {
-    if (!objet(o) || !D.emplacements[o.slot] || !(o.q >= 0 && o.q <= 5) || !(typeof o.t === 'number' && o.t >= 0)) return null; o.t = Math.floor(o.t); o.q = Math.floor(o.q); o.plus = Math.max(0, Math.floor(nb(o.plus)));
+    if (!objet(o) || !D.emplacements[o.slot] || !(o.q >= 0 && o.q <= 5) || !(typeof o.t === 'number' && o.t >= 0)) return null; o.t = Math.floor(o.t); o.q = Math.floor(o.q); o.plus = Math.max(0, Math.floor(nb(o.plus))); o.vecu = J.borne(Math.floor(nb(o.vecu)), 0, D.guilde.membre.vecu); if (!o.vecu) delete o.vecu;
     o.runes = (Array.isArray(o.runes) ? o.runes : []).filter((r) => r && D.runes[r.id]).map((r) => ({ id: r.id, rang: J.borne(Math.floor(nb(r.rang, 1)), 1, D.runes[r.id].v.length) })); if (o.slot === 'arme' && !D.familles[o.famille]) o.famille = 'lame'; if (o.don && !D.dons[o.don]) delete o.don; if (o.nom !== undefined) { o.nom = propre(o.nom); if (!o.nom) delete o.nom; }
     if (o.chronique) o.chronique = (Array.isArray(o.chronique) ? o.chronique : []).filter(objet).map((c) => ({ c: propre(c.c), z: nb(c.z), jour: nb(c.jour, 1), vie: nb(c.vie, 1) })); return o;
   }
+  /* les expéditions d'avant la guilde rentrent d'un coup, avec tout ce qu'elles devaient rapporter */
+  function rentrer(s) {
+    for (const e of Array.isArray(s.expeditions) ? s.expeditions : []) {
+      if (!objet(e) || !objet(s.clients[e.qui])) continue; const z = J.borne(Math.floor(nb(e.zone)), 0, s.chasse.zoneMax), h = J.borne(nb(e.duree), 0, 43200) / 3600, a = s.clients[e.qui].arme, r = J.borne(a ? J.stat(s, a) / (J.base('arme', z) * 1.4) : 0, 0.4, 1.6) * (1 + 0.15 * J.bat(s, 'auberge')) * (1 + 0.05 * J.cran(s, e.qui));
+      J.ajoute(s.composants, z, Math.round(60 * h * r * Math.pow(0.93, h))); J.ajoute(s.minerai, z + 1, Math.round(40 * h * r * (1 + z))); J.ajoute(s.noyaux, z, Math.floor(0.35 * h * r + J.h())); s.eclats += Math.round((z + 1) * h * r * 1.5); s.compteurs.expeditions++;
+    } delete s.expeditions;
+  }
   J.relire = (txt, maintenant) => { // texte -> partie jouable, ou null si illisible
     let b; try { b = typeof txt === 'string' ? JSON.parse(txt) : txt; } catch (e) { return null; } if (!b || typeof b !== 'object') return null;
-    if (b.v === 1) return J.convertirV1(b, maintenant); if (b.v !== 2) return null;
+    if (b.v === 1) return J.convertirV1(b, maintenant); if (b.v !== 2) return null; const avant = !objet(b.guilde); // une partie d'avant la guilde
     const s = complete(b, J.nouvelle(maintenant)); for (const k of ['minerai', 'composants', 'noyaux', 'mineurs']) s[k] = tab(s[k], 6);
     s.objets = s.objets.map(piece).filter(Boolean); s.etablis = s.etablis.filter(objet); for (const e of s.etablis) { e.niv = Math.max(1, Math.floor(nb(e.niv, 1))); e.av = nb(e.av); }
     const q = s.chasse, ent = (x, d, n) => Math.floor(J.borne(nb(x, d), d, n)); q.zoneMax = ent(q.zoneMax, 0, 999); q.zone = ent(q.zone, 0, q.zoneMax); q.sommet = tab(q.sommet, q.zoneMax + 1).map((x) => ent(x, 1, 10)); q.etape = ent(q.etape, 1, 10);
-    for (const k of D.ordre) if (s.porte[k] && !J.objet(s, s.porte[k])) s.porte[k] = null; for (const id in s.clients) if (!D.clients[id]) delete s.clients[id]; else if (!objet(s.clients[id])) s.clients[id] = { n: 0, arme: null, armure: null }; else s.clients[id].n = nb(s.clients[id].n); s.equipe = s.equipe.filter((id) => s.clients[id]); s.commandes = s.commandes.filter((c) => c && D.clients[c.client] && D.emplacements[c.slot] && (!c.rune || D.runes[c.rune]) && (c.slot !== 'arme' || D.familles[c.famille])); for (const c of s.commandes) { c.id = nb(c.id); c.t = nb(c.t); c.q = J.borne(nb(c.q), 0, 5); }
-    s.expeditions = s.expeditions.filter((e) => e && s.clients[e.qui]); s.visite.file = s.visite.file.filter((id) => J.visites.liste[id]); s.histoire.file = s.histoire.file.filter((id) => J.histoire.scenes.some((x) => x.id === id)); s.oeuvre.verse = (Array.isArray(s.oeuvre.verse) ? s.oeuvre.verse : []).filter((x) => x && D.emplacements[x.slot]).map((x) => ({ nom: propre(x.nom), q: J.borne(nb(x.q), 0, 5), t: nb(x.t), slot: x.slot, famille: D.familles[x.famille] ? x.famille : undefined, v: nb(x.v) }));
-    for (const id in s.clients) for (const k of ['arme', 'armure']) s.clients[id][k] = piece(s.clients[id][k]);
+    for (const k of D.ordre) if (s.porte[k] && !J.objet(s, s.porte[k])) s.porte[k] = null; for (const id in s.clients) if (!D.clients[id]) delete s.clients[id]; else if (!objet(s.clients[id])) s.clients[id] = { n: 0, arme: null, armure: null }; else s.clients[id].n = nb(s.clients[id].n); s.commandes = s.commandes.filter((c) => c && D.clients[c.client] && D.emplacements[c.slot] && (!c.rune || D.runes[c.rune]) && (c.slot !== 'arme' || D.familles[c.famille])); for (const c of s.commandes) { c.id = nb(c.id); c.t = nb(c.t); c.q = J.borne(nb(c.q), 0, 5); }
+    s.visite.file = s.visite.file.filter((id) => J.visites.liste[id]); s.histoire.file = s.histoire.file.filter((id) => J.histoire.scenes.some((x) => x.id === id)); s.oeuvre.verse = (Array.isArray(s.oeuvre.verse) ? s.oeuvre.verse : []).filter((x) => x && D.emplacements[x.slot]).map((x) => ({ nom: propre(x.nom), q: J.borne(nb(x.q), 0, 5), t: nb(x.t), slot: x.slot, famille: D.familles[x.famille] ? x.famille : undefined, v: nb(x.v) }));
+    for (const id in s.clients) for (const k of ['arme', 'armure']) s.clients[id][k] = piece(s.clients[id][k]); for (const k in s.compteurs) s.compteurs[k] = nb(s.compteurs[k]);
+    if (s.expeditions) rentrer(s); if (avant) J.guilde.reprendre(s); J.guilde.relire(s, piece);
     const e = s.enclume; if (e && (!D.emplacements[e.slot] || (e.slot === 'arme' && !D.familles[e.famille]) || !['frappe', 'choix', 'trempe', 'don', 'fini'].includes(e.phase) || !Array.isArray(e.notes))) s.enclume = null;
     const gr = s.grave, go = gr && J.objet(s, gr.id); if (gr && !(go && go.runes[gr.i] && objet(gr.rune) && D.runes[gr.rune.id])) s.grave = null; else if (gr) gr.rune = { id: gr.rune.id, rang: J.borne(Math.floor(nb(gr.rune.rang, 1)), 1, D.runes[gr.rune.id].v.length) };
     return s;
@@ -52,8 +60,8 @@
     const lv = s.livraisons, ids = D.ordreClients.filter((id) => lv >= D.arriveeClients[id]); if (a.debtPaid || lv) ids.forEach((id, i) => { s.clients[id] = { n: Math.floor(lv / ids.length) + (i < lv % ids.length ? 1 : 0), arme: null, armure: null }; });
     const q = s.chasse; q.ouverte = !!s.porte.arme || zm > 0 || s.forges > 1; q.zoneMax = zm; q.zone = J.borne(nb(a.zone), 0, zm); for (let z = 0; z <= zm; z++) { q.sommet[z] = bosses[z] ? 10 : J.borne(nb((a.maxStage || [])[z], 1), 1, 10); q.boss[z] = bosses[z] || 0; } if (bosses[5]) { q.zoneMax = 6; q.sommet[6] = 1; s.oeuvre.niveau = 1; } q.etape = J.borne(nb(a.stage, 1), 1, Math.min(9, q.sommet[q.zone])); s.compteurs.tues = q.boss.reduce((x, y) => x + y, 0) * 80;
     if (s.classe) s.ardents = R.ardents.max; if (s.forges || s.objets.length) s.histoire.v1 = true; // l'histoire déjà vécue ne se rejoue pas
-    if (s.histoire.v1) { for (let i = 0; i < 3; i++) for (const x of J.histoire.scenes) if (!s.histoire.faits[x.id] && x.id !== 'lignee' && x.id !== 'sidrael-1' && !(x.client && x.cran > 1) && x.si(s)) s.histoire.faits[x.id] = 1; for (const k of ['intro', 'saisie', 'depart']) if (q.ouverte) s.histoire.faits[k] = 1; if (s.histoire.faits['boss-1']) s.histoire.faits.rang = 1; for (const o of J.histoire.objectifs) { if (o.a(s) >= o.b) s.histoire.faits['but:' + o.id] = 1; else break; } }
-    const ev = s._ev; s._ev = []; J.touche(s); J.titres.verifier(s); s._ev = []; void ev; return s;
+    if (s.histoire.v1) { for (let i = 0; i < 3; i++) for (const x of J.histoire.scenes) if (!s.histoire.faits[x.id] && !x.guilde && x.id !== 'lignee' && x.id !== 'sidrael-1' && !(x.client && x.cran > 1) && x.si(s)) s.histoire.faits[x.id] = 1; for (const k of ['intro', 'saisie', 'depart']) if (q.ouverte) s.histoire.faits[k] = 1; if (s.histoire.faits['boss-1']) s.histoire.faits.rang = 1; for (const o of J.histoire.objectifs) { if (o.a(s) >= o.b) s.histoire.faits['but:' + o.id] = 1; else break; } }
+    J.guilde.reprendre(s); const ev = s._ev; s._ev = []; J.touche(s); J.titres.verifier(s); s._ev = []; void ev; return s;
   };
 
   // ------------------------------------------------------------------ code de sauvegarde : du texte, à coller où l'on veut

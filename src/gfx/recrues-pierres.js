@@ -1,6 +1,11 @@
 /* recrues-pierres.js : Pierres et éléments. Quatre espèces : golem, flamme, nuage, astre.
-   Golem : des blocs que rien ne relie ; chacun suit les autres avec un peu de retard, et l'on voit son cœur.
-   Choix : forme (mousse, brique, glace, volcan, geode, neige, statue, galets, chateau, service, dolmen). */
+   Golem  : des blocs que rien ne relie ; chacun suit les autres avec un peu de retard, et l'on voit son cœur.
+            o.forme : mousse, brique, glace, volcan (o.jours), geode, neige (o.lunettes), statue (o.or), galets, chateau, service, dolmen.
+   Flamme : un feu vivant dans un récipient qui marche ; son humeur fait sa forme.
+            o.foyer : lanterne, brasero, chaudron, bougeoir, allumette, four, phare, bombe.
+   Nuage  : o.ciel : orage, neige, fumee, couchant, brouillard, pluie, tornade.
+   Astre  : o.astre : etoile, croissant, soleil, comete, eclipse, planete, constellation.
+   Un golem est une table de dessins (F) ; flammes, nuages et astres (V, N, Z) partagent le même déroulé (« derouler »). */
 RIGMOD(function (root) {
   'use strict';
   const RIG = root.RIG, { RC, xf, ap, mul, spline, hash2, chain, ik, clamp, lerp } = RIG, { sin, cos, abs, max, min, sqrt, atan2, hypot, PI } = Math, TAU = PI * 2;
@@ -19,7 +24,7 @@ RIGMOD(function (root) {
   function bouffees(P, K, m, x, y, o = {}) { const n = o.n || 3; for (let i = n - 1; i >= 0; i--) { const u = ((K.ph * (o.f || 1) + i / n) % 1 + 1) % 1, r = (o.r || 1.6) * (.5 + 1.5 * u) * (u > .8 ? (1 - u) * 5 : 1); if (r > .7) boule(P, m, x - u * u * (o.dx || 5) - K.v * u * 12 + sin(u * 7 + i) * .8, y - u * (o.h || 14), r * 1.1, r, o.b || 0); } }
 
   /* regards à nous, ajoutés à ceux du socle */
-  Object.assign(RC.OEIL, { piMarbre: [['vwwv', 'wwww', '.vv.'], ['vw', 'ww', '.v']], piZen: [['kkkk', '.kk.'], ['kk', '.k']], piFente: [['.kk.', 'kggk', 'khgk', 'kggk', '.kk.'], ['.k.', 'kgk', 'khk', 'kgk', '.k.']], piCils: [['k..k', '.kkk', '.wik', '.vkk'], ['.k', 'kk', 'ik', 'kk']] });
+  Object.assign(RC.OEIL, { piMarbre: [['vwwv', 'wwww', '.vv.'], ['vw', 'ww', '.v']], piZen: [['kkkk', '.kk.'], ['kk', '.k']], piPoint: [['wk', 'kk'], ['k', 'k']], piFente: [['.kk.', 'kggk', 'khgk', 'kggk', '.kk.'], ['.k.', 'kgk', 'khk', 'kgk', '.k.']], piCils: [['k..k', '.kkk', '.wik', '.vkk'], ['.k', 'kk', 'ik', 'kk']] });
 
   /* ================= GOLEM ================= */
   const F = {}; // H : hauteur du centre du torse ; tete : [x, y, rayon] ; ep, ep2 : épaules ; pl : la plaque d'armure ; le reste : des dessins, chacun dans son repère
@@ -57,7 +62,7 @@ RIGMOD(function (root) {
     crane(P, K) {
       const id = bloc(P, 'A', [[-7, 1.4], [-6, -5], [-1, -7.4], [5, -6.2], [7.6, -1], [6.8, 4], [2, 6.4], [-4, 5.8]], .05, { bv: 2.4 }); face(P, id, 'A', [[-7, 1.4], [-4, 5.8], [2, 6.4], [6.8, 4], [3, 3], [-4, 2.4]], [-.1, .56], .06);
       for (const [x, l, w] of [[-3.4, 5, 3], [0, 6.6, 3.4], [3.4, 5, 3]]) P.begin().lock(x, 3.4, -K.v * 2 + K.w(3, .5), l, w).commit('C', { edge: 1, tex: grain(.2, 1) }); // la barbe
-      K.regard(P, 1.4, -.6, { yeux: 'lourd', e: 5, p: ['C', .5] }); boule(P, 'A', 6.4, 2, 2.6, 2.2, .1); K.levres(P, 'trait', 4, 4.8);
+      K.regard(P, .6, -1, { yeux: 'lourd', e: 6, p: ['C', .5] }); boule(P, 'A', 4.6, 2.2, 2.4, 2, .12); K.levres(P, 'trait', 4, 4.8);
       sur(P, id, 'C', [[-8, -1], [-6, -2.4], [-4, -4.4], [0, -3.4], [3, -5], [8, -3.6], [6, -8], [-2, -9], [-8, -5]], .06, { tex: grain(.24, 1) });
     },
   };
@@ -66,7 +71,7 @@ RIGMOD(function (root) {
   const briques = (P, x0, y0, x1, y1, q = 0) => { for (let y = y0, i = q; y < y1 - 1; y += 3.6, i++) { if (y > y0) P.line(x0 + .8, y, x1 - .8, y, null, -.17); for (let x = x0 + (i & 1 ? 3 : 6); x < x1 - 1; x += 6) P.line(x, y + 1.2, x, y + 2.8, null, -.17); if (i % 3 === 1) P.line(x0 + 4 + (i * 5) % 9, y + 1.6, x0 + 7 + (i * 5) % 9, y + 1.6, null, .13); } };
   const FEN = { open: ['.ccc.|chkhc|cgkgc|ckkkc|cgkgc|ccccc', '.cc.|chkc|cgkc|ckkc|cgkc|cccc'], blink: ['.ccc.|cdkdc|cdkdc|cdkdc|cdkdc|ccccc', '.cc.|cdkc|cdkc|cdkc|cdkc|cccc'], happy: ['.ccc.|ckhkc|chkhc|chkhc|ckkkc|ccccc', '.cc.|chkc|ckhc|ckhc|ckkc|cccc'], angry: ['cc...|cccc.|ckccc|cghcc|cgggc|ccccc', '..cc|.ccc|cckc|chgc|cggc|cccc'], hurt: ['.ccc.|chkhc|ckhkc|chkhc|ckkkc|ccccc', '.cc.|chkc|ckhc|chkc|ckkc|cccc'], sad: ['..ccc|.cckc|cckgc|ckggc|cgggc|ccccc', 'cc..|ccc.|ckcc|cgkc|cggc|cccc'], wide: ['ccccc|chhhc|chkhc|chhhc|cghgc|ccccc', 'cccc|chhc|ckhc|chhc|cggc|cccc'] };
   F.brique = {
-    H: 23, tete: [4, -17, 7], ep: [-12, -5], ep2: [12, -2],
+    H: 23, tete: [4, -17, 7], haut: [0, -3.4], ep: [-12, -5], ep2: [12, -2],
     poing(P, m, b) { bloc(P, m, rect(-5, -4.6, 5.2, 4.8, .6), b, { bv: 1.4, cv: .2 }); P.line(-4.6, 0, 5, 0, null, -.2); for (const [x, y] of [[0, -4], [-2.6, 1], [2.6, 1]]) P.line(x, y, x, y + 3, null, -.2); },
     epaule(P, m, b) { bloc(P, m, rect(-4.4, 0, 5.4, 5, .5), b - .04, { bv: 1.4, cv: .2 }); bloc(P, m, rect(-6, -5.4, 4.6, .2, .5), b + .03, { bv: 1.4, cv: .2 }); P.line(-1, -5, -1, -1, null, -.18); },
     pied(P, K, i, b) { bloc(P, 'A', rect(-5.4, -6.8, 6, -2.6, .5), b, { bv: 1.4, cv: .2 }); P.line(0, -6, 0, -3, null, -.2); bloc(P, 'B', rect(-6.4, -3, 7.4, 0, .5), b, { bv: 1.2, cv: .2 }); },
@@ -87,7 +92,7 @@ RIGMOD(function (root) {
 
   // ------------------------------------------------------------------ la glace : il y a quelqu'un dedans
   F.glace = {
-    H: 24, tete: [4, -14, 6.6], ep: [-12, -7], ep2: [11.4, -1], m: 'Al', sansCoude: 1,
+    H: 24, tete: [4, -14, 6.6], haut: [.4, -1.6], ep: [-12, -7], ep2: [11.4, -1], m: 'Al', sansCoude: 1,
     poing(P, m, b) { const q = bloc(P, m, [[-4.6, -3], [-1.4, -6.4], [2, -4.4], [6.6, -5], [5, -.4], [6.4, 3.4], [1, 5.2], [-4.2, 4]], b - .06, { bv: 2 }); face(P, q, m, [[-4.6, -3], [-1.4, -6.4], [2, -4.4], [6.6, -5], [1, -1]], [.1, -.8], b); face(P, q, m, [[5, -.4], [6.4, 3.4], [1, 5.2], [1, -1]], [.6, .3], b - .04); },
     epaule(P, m, b) { for (const [x, y] of [[-7.4, -8], [-1, -9.6]]) P.begin().poly([[-3, 2], [x, y], [2.4, -2]], { bevel: 1.4 }).commit(m, { bias: b - .1 }); epaule(P, m, b - .02); },
     pied(P, K, i, b) { const q = bloc(P, 'Al', [[-6, 0], [-4.6, -6.6], [2, -7.4], [7.4, -2.4], [8, 0]], b - .08, { bv: 1.8 }); face(P, q, 'Al', [[-4.6, -6.6], [2, -7.4], [7.4, -2.4], [0, -3.4]], [.2, -.8], b); },
@@ -111,7 +116,7 @@ RIGMOD(function (root) {
   const CHIFFRES = ['###|#.#|#.#|#.#|###', '.#.|##.|.#.|.#.|###', '##.|..#|.#.|#..|###', '###|..#|.##|..#|###', '#.#|#.#|###|..#|..#', '###|#..|##.|..#|##.', '.##|#..|###|#.#|###', '###|..#|.#.|.#.|.#.', '###|#.#|###|#.#|###', '###|#.#|###|..#|##.'];
   const lave = (P, K, pts, t = 0) => P.path(pts, 'G', clamp(K.feu * .9 + t, .1, .97));
   F.volcan = {
-    H: 23, tete: [4, -13, 7], ep: [-11, -5], ep2: [11, -2],
+    H: 23, tete: [4, -13, 7], haut: [.4, -1], ep: [-11, -5], ep2: [11, -2],
     poing(P, m, b) { poing(P, m, b); P.path([[-3, -3], [-1, 0], [-3, 3]], 'G', .7 + b); P.dot(0, 0, 'G', .5 + b); }, epaule(P, m, b) { epaule(P, m, b); P.path([[-3, 3], [-1, 0], [2, 1], [3, -2]], 'G', .66 + b); },
     corps(P, K) {
       const id = bloc(P, 'A', [[-13.6, 2], [-12.6, -7], [-6, -12], [6, -12], [12.6, -6], [13.6, 3], [8, 11], [-7, 11]], 0, { bv: 2.4, tex: grain(.08) }); face(P, id, 'A', [[-12.6, -7], [-6, -12], [6, -12], [12.6, -6], [4, -7.6], [-5, -7.6]], [0, -.84]); face(P, id, 'A', [[12.6, -6], [13.6, 3], [8, 11], [6, 5], [7, -6]], [.72, .1]);
@@ -169,8 +174,8 @@ RIGMOD(function (root) {
       RC.dans(P, xf(14.6, y, K.w(3, .06) - K.v * .1), () => { P.begin(1.4).limb(-1, 1, 3, 1.2, -2, 2.6).ball(2, -5.6, 3.8, 3.4).commit('D'); P.begin().poly([[5, -6.6], [9.4, -5], [9, -3.4], [5, -3.4]], { bevel: 1 }).commit('D', { bias: -.24 }); K.dort ? P.line(2, -6.4, 3.6, -6.4, 'ink', .1) : RC.poser(P, ['wk', 'kk'], 2, -7.4); });
     },
     crane(P, K) {
-      boule(P, 'A', 0, 0, 7.8, 7.4, .03); K.oeil = [2, -1.6]; if (K.o.lunettes) { const y = K.p.oeil === 'wide' || K.p.oeil === 'hurt' ? -4.4 : -1.4; P.line(-7, y - 2, 1, y - 1, 'ink', .1); RC.poser(P, ['kkkkkkkkk', 'kbwkkkbwk', 'kkkk.kkkk', '.kk...kk.'], -.6, y - 2, { k: ['ink', .1], b: ['cloth', .4], w: ['cloth', .95] }); if (y < -2) K.regard(P, 2.2, .2, { yeux: 'point', e: 5 }); else if (K.p.oeil === 'angry') RC.poser(P, ['kk.....k', '..kk.kk.'], -.4, y - 4.6); } else K.regard(P, 2, -1.6, { yeux: 'perle', e: 5 });
-      P.begin().poly([[4.4, -.4], [12.6, 1.6 + K.w(2, .4)], [4.4, 3.2]], { bevel: 1.2 }).commit('D', { shadow: [0, 1, .16] }); P.dot(7, 1, 'D', .4); P.dot(9, 1.4, 'D', .4); // la carotte
+      boule(P, 'A', 0, 0, 7.8, 7.4, .03); K.oeil = [2, -1.6]; if (K.o.lunettes) { const y = K.p.oeil === 'wide' || K.p.oeil === 'hurt' ? -4.4 : -.6; P.line(-7, y - 2, 1, y - 1, 'ink', .1); RC.poser(P, ['kkkkkkkkk', 'kbwkkkbwk', 'kkkk.kkkk', '.kk...kk.'], -.6, y - 2, { k: ['ink', .1], b: ['cloth', .4], w: ['cloth', .95] }); if (y < -2) K.regard(P, 2.2, .2, { yeux: 'point', e: 5 }); else if (K.p.oeil === 'angry') RC.poser(P, ['kk.....k', '..kk.kk.'], -.4, y - 4.6); } else K.regard(P, 2, -1.6, { yeux: 'perle', e: 5 });
+      P.begin().poly([[4.4, .4], [12.6, 2.4 + K.w(2, .4)], [4.4, 4]], { bevel: 1.2 }).commit('D', { shadow: [0, 1, .16] }); P.dot(7, 1.8, 'D', .4); P.dot(9, 2.2, 'D', .4); // la carotte
       const b = K.p.bouche; K.bec = [4, 4.6]; if (b === 'yell') K.levres(P, 'sourire', 3, 4.8); else for (const [x, y] of b === 'sad' || K.p.oeil === 'hurt' ? [[-1, 5.4], [1, 4.4], [3, 4.4], [5, 5.4]] : [[-1.6, 3.6], [0, 4.8], [2, 5.4], [4, 5.2], [5.6, 4]]) P.dot(x, y, 'ink', .2);
     },
   };
@@ -207,7 +212,7 @@ RIGMOD(function (root) {
   const galet = (P, m, x, y, rx, ry, a, b, veine) => { P.begin().ball(x, y, rx, ry, a).commit(m, { bias: b, shadow: [0, 1, .2], tex: grain(.07, 1) }); if (veine) { const n = [P.order]; P.begin().poly([[x - rx, y + 1 + a * -rx], [x + rx, y - 1.4 + a * rx], [x + rx, y + .2 + a * rx], [x - rx, y + 2.4 + a * -rx]], { bevel: 0 }).commit('B', { only: n, bias: b + .14 }); } };
   const mainGalet = (P, K, S, H, loin) => { const u = K.w(loin ? 5 : 3, .6); if (K.fer && !loin) { P.use(xf(H[0] - 6, H[1] + 1 + u, .1)); P.begin().poly(spline([[-4, -3], [2, -4.4], [4, 0], [2, 4.4], [-4, 3]], true, 3), { bevel: 2, curve: .5 }).commit(K.fer); P.use(null); } else if (!loin) galet(P, 'D', H[0] - 6.6, H[1] + 1 + u, 2.6, 2.2, .2, -.08); galet(P, loin ? 'A' : 'C', H[0], H[1], 4.4, 3.8, .2, loin ? -.16 : .02); };
   F.galets = {
-    H: 17, tete: [1.6, -15.6, 7.4], ep: [-9, -4], ep2: [10, -2], main: [24.4, 9], bras: mainGalet, froid: 1,
+    H: 17, tete: [1.6, -15.6, 7.4], haut: [0, -2.6], ep: [-9, -4], ep2: [10, -2], main: [24.4, 9], bras: mainGalet, froid: 1,
     jambes(P, K) { for (const i of [1, 0]) { const [dx, dy] = RC.pas(K.p, i, 2, 5, 3); galet(P, i ? 'B' : 'D', (i ? 6.4 : -6) + dx + K.p.x * .5, -3 + dy + min(0, K.p.y) * .4, 5.4, 3.2, 0, i ? -.14 : 0); } },
     corps(P, K) { // chaque pierre glisse un peu plus que celle du dessous, et rien ne tombe
       const q = (i, r) => K.w(i, .5 + i * .3) - K.v * i * r; galet(P, 'A', q(0, 0), 6.4, 13, 5.6, K.w(1, .02), 0, 1); galet(P, 'C', 1 + q(1, .5), -2.6, 10.6, 4.6, K.w(2, .04) - K.v * .06, .02); const y = -9.8, x = -1 + q(2, .7); if (K.g.armure < 0) galet(P, 'D', x, y, 9, 3.6, K.w(3, .05) - K.v * .09, 0);
@@ -266,7 +271,7 @@ RIGMOD(function (root) {
 
   // ------------------------------------------------------------------ le dolmen : une porte qui a perdu son mur
   F.dolmen = {
-    H: 30, tete: [0, 0, 8], ep: [-14, 2], ep2: [17, 4], main: [38, 14], froid: 1,
+    H: 30, tete: [0, 0, 8], haut: [3.6, -3.4], ep: [-14, 2], ep2: [17, 4], main: [38, 14], froid: 1,
     bras(P, K, S, H, loin) { const u = K.w(loin ? 5 : 3, .6); if (K.fer && !loin) { P.use(xf(H[0] - 8, H[1] + u + .6, .1)); P.begin().poly(rect(-3, -4, 3.6, 4.2, 1), { bevel: 2, curve: .5 }).commit(K.fer); } else { P.use(xf(H[0] - (loin ? 6 : 8), H[1] + u + 1, .3 + u * .1)); bloc(P, 'A', [[-2.6, -1.6], [0, -2.6], [2.6, -1], [2, 2], [-2, 2]], loin ? -.2 : -.04, { bv: 1.2 }); } P.use(xf(H[0], H[1], clamp(K.p[loin ? 'wb' : 'wa'] * .3, -.6, .4), loin ? .86 : 1)); poing(P, 'A', loin ? -.16 : .03); P.use(null); },
     jambes(P, K) {
       for (const i of [1, 0]) {
@@ -303,7 +308,7 @@ RIGMOD(function (root) {
       const S2 = T(f.ep2[0], f.ep2[1]), h2 = [S2[0] + 5 + p.h2x, S2[1] + 11 + p.h2y + w(4, .6)], S = T(f.ep[0], f.ep[1]), SB = f.sb ? T(...f.sb) : S, h = [SB[0] + (f.main ? f.main[0] : 24.6) + p.hx, S[1] + (f.main ? f.main[1] : 17) + p.hy + w(3, .5)], bras = f.bras || brasRoc; h[1] = min(h[1], -4.4);
       if (!f.manchot) { P.use(null); bras(P, K, S2, h2, true, f); RC.acc(P, g, p, 'main', h2[0], h2[1], 0, 1); }
       P.use(null); (f.jambes || jambesRoc).call(f, P, K, f); P.use(C); f.corps(P, K); P.use(C); if (f.plaque) f.plaque(P, K); else RC.plaque(P, g, [[-10.6, 4.6], [0, 3.4], [10.6, 4.6], [9, 10.6], [5, 12], [-6, 12], [-9.6, 10]], { bv: 2.4, filet: [[-7, 7], [0, 9], [7, 7]] }); RC.acc(P, g, p, 'cou', f.tete[0] * .6, f.tete[1] + f.tete[2] + 1, 0, 1.1);
-      const t = T(f.tete[0], f.tete[1]), A = xf(t[0] + p.tx - p.v * 1.2, t[1] + p.ty + w(1.6, .6), p.lean * .5 + p.tilt * 1.2 - p.v * .05); P.use(A); f.crane(P, K); P.use(A); RC.acc(P, g, p, 'visage', K.oeil[0] + 1.6, K.oeil[1], 0, 1); RC.coiffe(P, g, p, 0, 0, f.tete[2], 0); P.use(null);
+      const t = T(f.tete[0], f.tete[1]), A = xf(t[0] + p.tx - p.v * 1.2, t[1] + p.ty + w(1.6, .6), p.lean * .5 + p.tilt * 1.2 - p.v * .05); P.use(A); f.crane(P, K); P.use(A); RC.acc(P, g, p, 'visage', K.oeil[0] + 1.6, K.oeil[1], 0, 1); RC.coiffe(P, g, p, ...(g.casque < 0 ? [0, 0] : f.haut || [0, -2.4]), f.tete[2], 0); P.use(null);
       RC.arme(P, g, h[0], h[1], p.wa, { seconde: [h2[0], h2[1], p.wb] }); bras(P, K, SB, h, false, f);
       if (fer) { P.use(xf(S[0], S[1], p.lean)); P.begin().poly(spline([[-7, 1], [-5, -4.6], [1.6, -5.6], [6, -1.6], [5.4, 3], [0, 4.6], [-5, 4]], true, 3), { bevel: 3, curve: .6 }).commit(fer, { shadow: [1, 1, .2] }); RC.ornement(P, g, -1, -2.4, -.4, 1); P.use(null); }
       const r = { hand: h, head: ap(A, 0, -f.tete[2]), eye: ap(A, ...K.oeil), mouth: ap(A, ...K.bec), chest: T(0, 0) }; if (!f.froid) r.light = [...T(0, 1), teinteDe(g, 4), 30, .45 * K.feu]; return r;
@@ -328,7 +333,7 @@ RIGMOD(function (root) {
   const etincelles = (P, K, x, y, n, h = 16, l = 8) => { for (let i = 0; i < n; i++) { const u = (K.ph * (1 + (i & 1)) + i * .37) % 1, X = x + ((i * 5) % 7 - 3) / 3 * l * (.4 + u) - K.v * u * 14, Y = y - u * h; if (u < .82) { P.dot(X, Y, 'G', .9 - u * .5); if (u < .4) P.dot(X, Y - 1, 'G', .6); } } };
   /* un bras de feu : il se tord un peu et tient l'arme à pleine flamme */
   function brasFeu(P, K, S, H, loin, l = 10) {
-    const k = ik(S[0], S[1], H[0], H[1], loin ? 6 : l, loin ? 6 : l, loin ? -1 : 1), b = loin ? -.2 : 0, w = K.w(3, .8); for (const [r, t] of [[1, .26], [.58, .5]]) P.begin(1).limb(S[0], S[1], 2.5 * r, k.x + w * .4, k.y + w, 2.4 * r).limb(k.x + w * .4, k.y + w, 2.4 * r, H[0], H[1], 2.3 * r).commit('G', { edge: r === 1 ? 2 : 0, glow: t + b });
+    const k = ik(S[0], S[1], H[0], H[1], loin ? 6 : l, loin ? 6 : l, loin ? (K.gauche ? 1 : -1) : 1), b = loin ? (K.gauche ? -.08 : -.2) : 0, w = K.w(3, .8); for (const [r, t] of [[1, .26], [.58, .5]]) P.begin(1).limb(S[0], S[1], 2.5 * r, k.x + w * .4, k.y + w, 2.4 * r).limb(k.x + w * .4, k.y + w, 2.4 * r, H[0], H[1], 2.3 * r).commit('G', { edge: r === 1 ? 2 : 0, glow: t + b });
     P.begin(.8).ball(H[0], H[1], 3.4, 3.2).lock(H[0] - 1.4, H[1] - 1, -2 - K.v * 2 + w * .5, -5 - w, 3.4).commit('G', { glow: .4 + b }); P.begin().ball(H[0] + .2, H[1] + .3, 2.1, 1.9).commit('G', { edge: 0, glow: .76 + b }); P.dot(H[0], H[1], 'G', .95 + b);
   }
   const jambesDe = (P, K, m, x, y, r, o = {}) => { for (const i of [1, 0]) { const [dx, dy] = RC.pas(K.p, i, 2, 5, 3.6); RC.jambe(P, m, K.T(i ? x : -x, y), [K.p.x * .5 + (i ? x + .6 : -x) + dx, dy + min(0, K.p.y) * .8], o.l || 4, o.l || 4, r, Object.assign({ pied: [7, 3.2], bias: i ? -.15 : 0 }, o)); } };
@@ -336,12 +341,12 @@ RIGMOD(function (root) {
   const V = {}; // ep, ep2 : d'où partent les bras ; main : la place de l'arme ; tete : [x, y, rayon] pour le casque
 
   V.lanterne = {
-    ep: [7.4, -8.4], ep2: [8, -13], main: [11.4, -1], main2: [8, -2], l: 7, tete: [0, -30, 7.6],
+    ep: [7.4, -8.4], ep2: [8, -13], main: [11.4, -1], main2: [8, -2], l: 7, gauche: [-8, -9, -8, -4], tete: [0, -28.4, 7.8],
     pieds(P, K) { jambesDe(P, K, 'Cm', 4.4, -7, 1.7); },
     corps(P, K) {
       P.begin().poly(rect(-8.6, -28, 8.6, -7, 1), { bevel: 0 }).commit('ink', { bias: -.3 }); feu(P, K, 0, -13.4, 6.6, 11.6); K.regard(P, 1, -14, { e: 5 }); K.levres(P, 'sourire', 3.2, -10.2);
       P.line(-6, -11, -4.4, -17, 'eyewhite', .9); P.line(-6, -16, -5, -20, 'eyewhite', .6); P.line(6.4, -18, 6.4, -23, 'eyewhite', .5);
-      for (const x of [-8.8, 8.8]) P.begin().poly(rect(x - 1.3, -28, x + 1.3, -7, .2), { bevel: 1 }).commit('Cm', { bias: x < 0 ? .06 : -.04 }); P.begin().poly([[-10, -8.6], [10, -8.6], [11.4, -6.4], [8, -4.4], [-8, -4.4], [-11.4, -6.4]], { bevel: 1.6 }).commit('Cm'); P.line(-9, -7.6, 9, -7.6, 'Cm', .9); P.dot(0, -6, 'gold', .9);
+      for (const x of [-8.8, 8.8]) P.begin().poly(rect(x - 1.3, -28, x + 1.3, -7, .2), { bevel: 1 }).commit('Cm', { bias: x < 0 ? .06 : -.04 }); P.begin().poly([[-10, -8.6], [10, -8.6], [11.4, -6.4], [8, -4.4], [-8, -4.4], [-11.4, -6.4]], { bevel: 1.6 }).commit('Cm'); P.line(-9, -7.6, 9, -7.6, 'Cm', .9); P.dot(0, -6, 'gold', .9); if (!K.nu) P.begin().poly([[-10.4, -27], [-7, -30.6], [7, -30.6], [10.4, -27]], { bevel: 1.6, curve: .5 }).commit('Cm', { shadow: [0, 1, .2] }); // sous un casque, un simple couvercle
     },
     chapeau(P, K) {
       const t = P.begin().poly([[-11.6, -27], [-9, -30], [-5, -31.4], [-3.8, -35], [3.8, -35], [5, -31.4], [9, -30], [11.6, -27], [10, -25.6], [-10, -25.6]], { bevel: 2, curve: .5 }).commit('Cm', { shadow: [0, 1, .2] }); for (const x of [-1.6, .6, 2.6]) P.line(x, -33.6, x, -32.4, 'G', .8); P.line(-9, -27, 9.4, -27, 'Cm', .16);
@@ -351,7 +356,7 @@ RIGMOD(function (root) {
 
   // ------------------------------------------------------------------ le brasero : marrons chauds
   V.brasero = {
-    ep: [8, -21.6], ep2: [9, -24], main: [11.4, 5.4], main2: [9, 0], l: 8, tete: [0, -34, 7],
+    ep: [8, -21.6], ep2: [9, -24], main: [11.4, 5.4], main2: [9, 0], l: 8, gauche: [-9, -22, -8, -4], tete: [0, -34, 7],
     pieds(P, K) { for (const i of [2, 1, 0]) { const [dx, dy] = RC.pas(K.p, i, 3, 5, 3), h = K.T([-7, 8, 1][i], -14), x = [-11, 12, 1.6][i] + dx + K.p.x * .5, y = dy + min(0, K.p.y) * .8, b = [0, -.12, -.24][i]; P.begin(.6).limb(h[0], h[1], 1.5, x * .5 + h[0] * .5 + (i ? 1 : -1), h[1] * .5 + y * .5, 1.3).limb(x * .5 + h[0] * .5 + (i ? 1 : -1), h[1] * .5 + y * .5, 1.3, x, y - 1.4, 1.2).commit('Cm', { bias: b }); P.begin().ball(x, y - 1.2, 2.2, 1.4).commit('Cm', { bias: b }); } },
     corps(P, K) {
       const c = K.g.casque < 0, s = feu(P, K, 0, -26, 8.4, 17, { court: c ? .8 : .7 }); K.haut = s; K.regard(P, 1.4, -27.4, { e: 5.4 }); K.levres(P, 'sourire', 4, -22.8);
@@ -365,7 +370,7 @@ RIGMOD(function (root) {
 
   // ------------------------------------------------------------------ le chaudron : le feu est dedans, la soupe est inquiète
   V.chaudron = {
-    ep: [8, -20.4], ep2: [9, -22], main: [11.6, 6], main2: [8, 2], l: 8, tete: [0, -33, 6.8],
+    ep: [8, -20.4], ep2: [9, -22], main: [11.6, 6], main2: [8, 2], l: 8, gauche: [-9, -21, -8, -3], tete: [0, -33, 6.8],
     pieds(P, K) { for (const i of [2, 1, 0]) { const [dx, dy] = RC.pas(K.p, i, 3, 5, 3), x = [-7, 8, 1][i] + dx + K.p.x * .5, y = dy + min(0, K.p.y) * .8, h = K.T([-6.6, 7, 1][i], -6); P.begin(.6).limb(h[0], h[1], 2.6, x, y - 1.6, 1.8).commit('Cl', { bias: [-.02, -.12, -.2][i] }); } },
     corps(P, K) {
       feu(P, K, 0, -24.6, 7, 14, { court: K.g.casque < 0 ? .86 : .8 }); K.regard(P, 1.2, -25.8, { e: 5 }); K.levres(P, 'sourire', 3.4, -21.8);
@@ -381,13 +386,13 @@ RIGMOD(function (root) {
   // ------------------------------------------------------------------ le bougeoir : trois avis
   const TROIS = { open: ['sad', 'angry', 'happy'], blink: ['blink', 'angry', 'happy'], angry: ['wide', 'angry', 'angry'], happy: ['open', 'happy', 'happy'], hurt: ['hurt', 'hurt', 'wide'], closed: ['closed', 'closed', 'closed'] };
   V.bougeoir = {
-    ep: [-2, -14], ep2: [3, -14], main: [18, 2], tete: [0, -39, 5], saute: 1,
-    bras(P, K, S, H, loin) { RC.bras(P, 'Cm', S, H, 1.5, { sens: loin ? -1 : 1, l: loin ? 7 : 11, main: 2.6, bias: loin ? -.14 : 0 }); },
+    ep: [2.4, -11], ep2: [3, -14], main: [13, 0], gauche: [-2.4, -11, -10, 1], tete: [0, -39, 5], saute: 1,
+    bras(P, K, S, H, loin) { RC.bras(P, 'Cm', S, H, 1.5, { sens: loin && K.gauche ? -1 : 1, l: loin ? 6 : 8, main: 2.6, bias: loin ? -.1 : 0 }); },
     pieds() {},
     corps(P, K) {
       const M = TROIS[K.p.oeil] || TROIS.open, s = K.w(2, .6) - K.v * 1.4, B = [[-12.4, -21, 7, 'ruFlamme', 3.8, 7], [12.8, -20, 8.4, 'G', 4, 9]];
       const cierge = (x, y, l, m, R, H, i) => { const X = x + s * (i === 1 ? .4 : 1), Y = y - l; P.begin().poly(rect(x - 2.6, Y, x + 2.6, y + 1, .4), { bevel: 1.6, curve: .6 }).commit('B', { bias: i ? 0 : -.06 }); P.begin(.6).limb(x - 1.8, Y + .6, .9, x - 1.8, Y + 3.4 + i, .9).limb(x + 1.2, Y + .4, .9, x + 1.2, Y + 2 + i * 1.4, .8).commit('B', { bias: .1, edge: 1 }); P.line(x, Y - 1, X, Y - 2, 'ink', .2);
-        if (i !== 1 || K.g.casque < 0) feu(P, K, X, Y - 4.6, R, H, { m, etat: M[i], petit: 1, d: i * 2 }); else feu(P, K, X, Y - 4.6, R, H * .4, { m, etat: M[i], petit: 1 }); const E = [X + .4, Y - 5]; if (i === 1) { K.oeil = E; K.bec = [X + 1, Y - 2.4]; } RC.yeux(P, 'point', E[0], E[1], M[i], { e: 3 }); const b = K.p.bouche; RC.bouche(P, 'trait', X + 1.4, Y - 2.2, K.dort ? '' : b === 'yell' ? 'yell' : ['sad', b, 'grin'][i]); };
+        if (i !== 1 || K.g.casque < 0) feu(P, K, X, Y - 4.6, R, H, { m, etat: M[i], petit: 1, d: i * 2 }); else feu(P, K, X, Y - 4.6, R, H * .4, { m, etat: M[i], petit: 1 }); const E = [X + .4, Y - 5]; if (i === 1) { K.oeil = E; K.bec = [X + 1, Y - 2.4]; } RC.yeux(P, 'piPoint', E[0], E[1], M[i], { e: 3 }); const b = K.p.bouche; RC.bouche(P, 'trait', X + 1.4, Y - 2.2, K.dort ? '' : b === 'yell' ? 'yell' : ['sad', b, 'grin'][i]); };
       for (const [x, y] of B) { const d = x < 0 ? -1 : 1; P.begin(.8).limb(0, -14, 1.7, d * 7, -12.4, 1.5).limb(d * 7, -12.4, 1.5, x, -16.4, 1.4).limb(x, -16.4, 1.3, x, y, 1.4).commit('Cm', { bias: d > 0 ? -.08 : 0 }); }
       P.begin(1).limb(0, -23, 1.9, 0, -5, 1.9).ball(0, -14, 3, 2.6).ball(0, -8, 2.6, 1.6).commit('Cm'); P.begin().poly(spline([[-2, -7], [2, -7], [4, -4], [9.6, -2], [9.6, 0], [-9.6, 0], [-9.6, -2], [-4, -4]], true, 3), { bevel: 2, curve: .5 }).commit('Cm', { bias: .02 });
       B.forEach(([x, y, l, m, R, H], i) => { P.begin().poly([[x - 4.4, y - .6], [x + 4.4, y - .6], [x + 2.6, y + 1.6], [x - 2.6, y + 1.6]], { bevel: 1 }).commit('Cm', { bias: .06 }); cierge(x, y - 1, l, m, R, H, i * 2); }); P.begin().poly([[-5, -24], [5, -24], [3, -21.6], [-3, -21.6]], { bevel: 1 }).commit('Cm', { bias: .06 }); cierge(0, -24, 9, 'hot', 4.6, 11, 1);
@@ -396,7 +401,7 @@ RIGMOD(function (root) {
 
   // ------------------------------------------------------------------ l'allumette : tous ses membres sont des allumettes
   V.allumette = {
-    ep: [7.4, -13], ep2: [8.4, -18], main: [11, 3], tete: [0, -38, 6],
+    ep: [7.4, -13], ep2: [8.4, -18], main: [11, 3], gauche: [-8.6, -15, -8, 5], tete: [0, -38, 6],
     bras(P, K, S, H, loin) { const b = loin ? -.15 : 0; RC.bras(P, 'B', S, H, 1.3, { sens: loin ? -1 : 1, l: loin ? 7 : 9, main: 0, bias: b }); boule(P, 'Al', H[0], H[1], 2.9, 2.7, b); if (K.p.oeil === 'angry' && !loin) feu(P, K, H[0] - 1, H[1] - 2.6, 2.4, 6, { petit: 1, etat: 'open' }); },
     pieds(P, K) { for (const i of [1, 0]) { const [dx, dy] = RC.pas(K.p, i, 2, 5, 4), x = (i ? 4 : -4) + dx + K.p.x * .5, y = dy + min(0, K.p.y) * .8, h = K.T(i ? 3.6 : -3.6, -8), b = i ? -.15 : 0; P.begin().limb(h[0], h[1], 1.4, x, y - 2, 1.4).commit('B', { bias: b }); boule(P, 'Al', x + .8, y - 2, 3.4, 2.2, b); } },
     corps(P, K) {
@@ -409,11 +414,11 @@ RIGMOD(function (root) {
 
   // ------------------------------------------------------------------ le four : la bouche pleine
   V.four = {
-    ep: [13.6, -11.4], ep2: [14, -16], main: [9.4, 1.4], tete: [1, -26, 8.4],
-    bras(P, K, S, H, loin) { const b = loin ? -.15 : 0; RC.bras(P, 'C', S, H, 2.4, { sens: loin ? -1 : 1, l: loin ? 7 : 9, main: 0, bias: b }); P.begin(.8).ball(H[0], H[1], 4, 3.6).ball(H[0] + 1, H[1] - 3.4, 1.5, 1.8).commit('D', { bias: b }); P.line(H[0] - 3, H[1] - 1, H[0] - 3, H[1] + 2, 'D', .3); },
+    ep: [13.6, -13], ep2: [14, -17], main: [10.4, 1.6], tete: [1, -26, 8.4],
+    bras(P, K, S, H, loin) { const b = loin ? -.15 : 0; RC.bras(P, 'C', S, H, 2.4, { sens: loin ? -1 : 1, l: loin ? 7 : 7.4, main: 0, bias: b }); P.begin(.8).ball(H[0], H[1], 4, 3.6).ball(H[0] + 1, H[1] - 3.4, 1.5, 1.8).commit('D', { bias: b }); P.line(H[0] - 3, H[1] - 1, H[0] - 3, H[1] + 2, 'D', .3); },
     pieds(P, K) { for (const i of [1, 0]) { const [dx, dy] = RC.pas(K.p, i, 2, 6, 3.6); P.use(xf((i ? 7.4 : -7) + dx + K.p.x * .5, dy + min(0, K.p.y) * .7)); bloc(P, 'B', [[-4, -7], [4, -7], [5.4, -2], [5.4, 0], [-5.4, 0], [-5.4, -2]], i ? -.18 : -.04, { bv: 1.6 }); } P.use(null); },
     corps(P, K) {
-      const c = K.g.casque < 0, b = K.p.bouche, fort = K.fx > .3 || b === 'yell'; bouffees(P, K, 'C', -9, -36, { r: 1.7 + K.fx, h: 13, dx: 6, n: fort ? 4 : 3, f: fort ? 2 : 1 }); { const q = bloc(P, 'A', rect(-12, -35, -6, -20, .6), -.08); briques(P, -12, -35, -6, -22, 1); P.begin().poly(rect(-13, -36.4, -5, -33.6, .6), { bevel: 1 }).commit('B', { only: undefined }); }
+      const c = K.g.casque < 0, b = K.p.bouche, fort = K.fx > .3 || b === 'yell'; bouffees(P, K, 'C', -9, -36, { r: 1.7 + K.fx, h: 13, dx: 6, n: fort ? 4 : 3, f: fort ? 2 : 1 }); { const q = bloc(P, 'A', rect(-12, -35, -6, -20, .6), -.08); briques(P, -12, -35, -6, -22, 1); P.begin().poly(rect(-13, -36.4, -5, -33.6, .6), { bevel: 1 }).commit('B'); }
       const id = P.begin().poly(spline([[-16, -4], [-16.4, -12], [-13, -22], [-5, -28.6], [4, -29], [12, -23], [16, -13], [16, -4], [0, -3]], true, 4), { bevel: 7, curve: .7 }).commit('A'); for (let i = 0; i < 6; i++) { const y = -25.6 + i * 3.8, l = sqrt(max(0, 1 - ((y + 4) / 25) ** 2)) * 16.4; const L = []; for (let j = 0; j <= 8; j++) { const u = j / 4 - 1; L.push([u * l, y + (1 - u * u) * 1.6]); } P.path(L, null, -.15); for (let x = -l + (i & 1 ? 3 : 6); x < l - 1; x += 6) P.line(x, y + 2.4, x, y + 4.4, null, -.15); }
       // la gueule : une arche de pierre, et tout le feu derrière
       const o = K.dort ? .3 : b === 'yell' ? 1 : b === 'talk' || b === 'grin' ? .8 : K.p.oeil === 'angry' ? .85 : .6, H = 4 + 8.4 * o, X = 2, arc = (r, h) => { const L = [[X - r, -4.4]]; for (let i = 0; i <= 8; i++) { const u = PI - i / 8 * PI; L.push([X + cos(u) * r, -7 - sin(u) * h]); } L.push([X + r, -4.4]); return L; };
@@ -422,26 +427,26 @@ RIGMOD(function (root) {
       P.begin().poly([[X - 11, -5.4], [X + 11, -5.4], [X + 11.6, -2.4], [X - 11.6, -2.4]], { bevel: 1.2 }).commit('B', { bias: .08 }); if (!K.dort && b !== 'yell') { P.begin(.6).limb(X - 3, -6.2, 1.9, X + 4, -6.2, 1.9).commit('D', { bias: .06 }); for (const x of [-2, 1, 4]) P.line(X + x - 1, -7.6, X + x, -5.8, 'D', .95); } // un pain qui dore
       K.bec = [X, -8]; K.regard(P, 1.6, -20.6 - (o > .9 ? 1 : 0), { yeux: 'rond', e: 6.4, c: ['ink', .1], s: K.p.oeil === 'open' ? ['ink', .2] : null });
     },
-    autre(P, K, h) { P.use(xf(h[0], h[1], .32 + K.p.wb * .16)); P.begin().limb(0, 11, 1.1, 0, -13, 1.1).commit('wood', { bias: .14 }); P.begin().poly(spline([[-4.4, -12], [4.4, -12], [4.8, -20], [3, -23], [-3, -23], [-4.8, -20]], true, 3), { bevel: 1.2 }).commit('wood', { bias: .2 }); P.begin(.8).ball(0, -18.6, 3.8, 3).commit('D', { bias: .08 }); P.line(-2, -20, -1, -17.6, 'D', .95); P.line(1, -20.4, 2, -18, 'D', .95); P.use(null); }, // la pelle
+    autre(P, K, h) { P.use(xf(h[0], h[1], .32 + K.p.wb * .16)); P.begin().limb(0, 7, 1.1, 0, -13, 1.1).commit('wood', { bias: .14 }); P.begin().poly(spline([[-4.4, -12], [4.4, -12], [4.8, -20], [3, -23], [-3, -23], [-4.8, -20]], true, 3), { bevel: 1.2 }).commit('wood', { bias: .2 }); P.begin(.8).ball(0, -18.6, 3.8, 3).commit('D', { bias: .08 }); P.line(-2, -20, -1, -17.6, 'D', .95); P.line(1, -20.4, 2, -18, 'D', .95); P.use(null); }, // la pelle
   };
 
   // ------------------------------------------------------------------ le phare : il éclaire à douze lieues, il ne voit pas ses pieds
   V.phare = {
-    ep: [6, -29.4], ep2: [6.4, -30], main: [12, 10], main2: [11, 3], l: 9, tete: [0, -46, 6.4],
+    ep: [6, -29.4], ep2: [6.4, -30], main: [12, 10], main2: [11, 3], l: 9, gauche: [-6, -29, -9, 6], tete: [0, -45, 6.6],
     pieds(P, K) { for (const i of [1, 0]) { const [dx, dy] = RC.pas(K.p, i, 2, 5, 3.4), x = (i ? 6 : -6) + dx + K.p.x * .5, y = dy + min(0, K.p.y) * .7; P.use(xf(x, y)); bloc(P, 'D', [[-6, -2], [-4, -6], [1, -7], [5, -5], [6.6, -1], [6, 0], [-6, 0]], i ? -.16 : 0, { bv: 2, tex: grain(.16) }); for (const [u, v] of [[-2, -3], [2, -4]]) P.dot(u, v, 'eyewhite', i ? .3 : .7); } P.use(null); },
     corps(P, K) {
       const pts = [[-9, -5], [-6, -33], [6, -33], [9.4, -5]], id = P.begin().poly(pts, { bevel: 3, curve: .7 }).commit('B'); for (const [y0, y1] of [[-33, -27], [-21, -15], [-9, -4]]) P.begin().poly([[-12, y0], [12, y0 + 1], [12, y1 + 1], [-12, y1]], { bevel: 0 }).commit('A', { only: [id] });
       P.begin().poly([[-3, -4], [-3, -9.4], [-1.4, -11.4], [.6, -11.4], [2.2, -9.4], [2.2, -4]], { bevel: 1 }).commit('C', { bias: -.1 }); P.dot(1, -7, 'gold', .9); RC.poser(P, ['.k.', 'khk', 'kgk'], 1, -20); RC.poser(P, ['.k.', 'khk', 'kgk'], -3, -28.4); P.begin(1).ball(-7, -5, 3, 2).ball(7, -5, 3.4, 2.2).commit('D', { bias: -.06 }); P.begin().lock(-8, -6, -1 - K.v, 5, 2.4).lock(-5, -6, .6, 4, 2).commit('C', { edge: 1, bias: -.1 });
       // la chambre : le vrai locataire
-      P.begin().poly(rect(-6.6, -45, 6.6, -34, .4), { bevel: 0 }).commit('ink', { bias: -.2 }); feu(P, K, 0, -38, 5.2, 7.4); K.regard(P, .8, -38.6, { yeux: 'point', e: 4 }); K.levres(P, 'trait', 2.4, -35.6); for (const x of [-6.6, 6.6]) P.line(x, -45, x, -34, 'C', .7); P.line(-5, -37, -4, -42, 'eyewhite', .9);
-      P.begin().poly([[-9.6, -34.6], [9.6, -34.6], [8, -32], [-8, -32]], { bevel: 1.2 }).commit('C'); for (const x of [-9, -5, 5, 9]) P.line(x, -37, x, -35, 'C', .8); P.line(-9, -37.4, -5, -37.4, 'C', .9); P.line(5, -37.4, 9, -37.4, 'C', .9);
+      P.begin().poly(rect(-6.6, -45, 6.6, -34, .4), { bevel: 0 }).commit('ink', { bias: -.2 }); feu(P, K, 0, -38, 5.2, 7.4); K.regard(P, .8, -38.6, { yeux: 'piPoint', e: 4 }); K.levres(P, 'trait', 2.4, -35.6); for (const x of [-6.6, 6.6]) P.line(x, -45, x, -34, 'C', .7); P.line(-5, -37, -4, -42, 'eyewhite', .9);
+      P.begin().poly([[-9.6, -34.6], [9.6, -34.6], [8, -32], [-8, -32]], { bevel: 1.2 }).commit('C'); for (const x of [-9, -5, 5, 9]) P.line(x, -37, x, -35, 'C', .8); P.line(-9, -37.4, -5, -37.4, 'C', .9); P.line(5, -37.4, 9, -37.4, 'C', .9); if (!K.nu) P.begin().poly([[-7.6, -44], [-5, -47], [5, -47], [7.6, -44]], { bevel: 1.4, curve: .5 }).commit('C', { shadow: [0, 1, .2] });
     },
     chapeau(P, K) { P.begin().poly(spline([[-8, -44], [-6, -48], [0, -50.6], [6, -48], [8, -44], [0, -43.4]], true, 4), { bevel: 2.4, curve: .6 }).commit('C', { shadow: [0, 1, .2] }); P.line(0, -51, 0, -53, 'C', .8); boule(P, 'gold', 0, -53.6, 1.4, 1.4); },
   };
 
   // ------------------------------------------------------------------ la bombe : surtout, ne pas la faire rire
   V.bombe = {
-    ep: [9.6, -11], ep2: [10.4, -15], main: [9.6, 1], tete: [10, -36, 5.4],
+    ep: [9.6, -11], ep2: [10.4, -15], main: [9.6, 1], gauche: [-11, -13, -6, 5], tete: [10, -36, 5.4],
     bras(P, K, S, H, loin) { RC.bras(P, 'C', S, H, 1.7, { sens: loin ? -1 : 1, l: loin ? 7 : 9, main: 3.2, mm: 'B', bias: loin ? -.14 : 0 }); },
     pieds(P, K) { jambesDe(P, K, 'C', 4.4, -5, 1.8, { l: 3, mp: 'B', pied: [8.4, 4] }); },
     corps(P, K) {
@@ -457,11 +462,11 @@ RIGMOD(function (root) {
   const derouler = (FORMES, cle, base, mains) => (P, p, g, o) => {
     const f = FORMES[o[cle]] || FORMES[base], a = p.ph * TAU, w = (i, q = .7) => q * sin(a - i * 1.1), u = sin(p.m * TAU), C = f.saute ? xf(p.x, p.y - abs(u) * 3.4 * p.ma, p.lean + u * .08 * p.ma) : xf(p.x, p.y, p.lean), T = (x, y) => ap(C, x, y), t = f.tete;
     const K = { p, g, o, a, w, C, T, f, v: p.v, ph: p.ph, fx: p.fx, dort: p.dort, nu: g.casque < 0, fer: RC.metal(g), dx: 0, dy: 0, oeil: [t[0] + 1, t[1]], bec: [t[0] + 3, t[1] + 4], regard(P, x, y, q = {}) { K.oeil = [x, y]; RC.yeux(P, o.yeux || q.yeux || 'grand', x, y, p.oeil, q); }, levres(P, s, x, y) { K.bec = [x, y]; RC.bouche(P, o.bouche || s, x, y, p.bouche); } };
-    const val = (v, d) => (typeof v === 'function' ? v(K) : v || d), S2 = T(...f.ep2), m2 = val(f.main2, [6, 6]), h2 = [S2[0] + m2[0] + p.h2x, S2[1] + m2[1] + p.h2y + w(4, .6)], S = T(...f.ep), m = val(f.main), h = [S[0] + m[0] + p.hx, min(-3, S[1] + m[1] + p.hy + w(3, .5))], bras = f.bras || mains; K.h = h; K.h2 = h2;
-    P.use(C); RC.acc(P, g, p, 'dos', -6, f.ep[1], 0, 1); if (f.dos) f.dos(P, K); P.use(null); const libre = !(g.arme >= 0 && g.famille === 'jumelles');
-    if (f.autre && libre) f.autre(P, K, h2); P.use(null); bras(P, K, S2, h2, true); if (!f.autre) RC.acc(P, g, p, 'main', h2[0], h2[1], 0, 1); P.use(null); if (f.pieds) f.pieds(P, K); P.use(C); f.corps(P, K);
+    K.gauche = !!f.gauche && !(g.arme >= 0 && g.famille === 'jumelles' && !f.miroir);
+    const val = (v, d) => (typeof v === 'function' ? v(K) : v || d), deux = g.arme >= 0 && g.famille === 'jumelles', G = val(f.gauche), L = G && (!deux || f.miroir), S2 = T(...(L ? G.slice(0, 2) : f.ep2)), m2 = L ? G.slice(2) : val(f.main2, [6, 6]), h2 = [S2[0] + m2[0] + p.h2x * (L ? -.7 : 1), S2[1] + m2[1] + p.h2y + w(4, .6)], wb = L ? PI - p.wb : p.wb, S = T(...f.ep), m = val(f.main), h = [S[0] + m[0] + p.hx, min(-3, S[1] + m[1] + p.hy + w(3, .5))], bras = f.bras || mains; K.h = h; K.h2 = h2;
+    P.use(C); RC.acc(P, g, p, 'dos', -6, f.ep[1], 0, 1); if (f.dos) f.dos(P, K); P.use(null); if (f.autre && !deux) f.autre(P, K, h2); P.use(null); bras(P, K, S2, h2, true); if (!f.autre) RC.acc(P, g, p, 'main', h2[0], h2[1], 0, 1); P.use(null); if (f.pieds) f.pieds(P, K); P.use(C); f.corps(P, K);
     P.use(C); if (f.plaque && K.fer) f.plaque(P, K); P.use(C); RC.acc(P, g, p, 'cou', 0, f.ep[1] + 2, 0, 1); RC.acc(P, g, p, 'visage', K.oeil[0] + 1.6, K.oeil[1], 0, .9); if (K.nu && f.chapeau) f.chapeau(P, K); RC.coiffe(P, g, p, t[0] + K.dx, t[1] + K.dy, t[2], t[3] || 0); P.use(null);
-    RC.arme(P, g, h[0], h[1], p.wa, { seconde: [h2[0], h2[1], p.wb] }); bras(P, K, S, h, false, f.l); P.use(null); if (f.devant) { P.use(C); f.devant(P, K); P.use(null); }
+    RC.arme(P, g, h[0], h[1], p.wa, { seconde: [h2[0], h2[1], wb] }); bras(P, K, S, h, false, f.l); P.use(null); if (f.devant) { P.use(C); f.devant(P, K); P.use(null); }
     return { hand: h, head: T(t[0], t[1] - 6), eye: T(...K.oeil), mouth: T(...K.bec), chest: T(0, f.ep[1]), light: f.lueur === 0 ? undefined : [...T(...K.oeil), teinteDe(g, 4), 46, (f.lueur || 1) * (p.dort ? .34 : .6 + .2 * p.fx)] };
   };
   RC.espece('flamme', { pen: [176, 156, 72, 128], allure: 'pas', fight: { front: 13, hit: [2, 22], reach: 26, shadow: [30, 6, 0], chips: ['#ffb43c', '#e04410'] }, dessin: derouler(V, 'foyer', 'lanterne', brasFeu) });
@@ -479,11 +484,10 @@ RIGMOD(function (root) {
     const b = loin ? -.17 : .03, m = K.f.gant || 'A', d = hypot(H[0] - S[0], H[1] - S[1]); if (d > 9) for (const [u, r] of [[.36, 1.7], [.66, 2.3]]) boule(P, 'A', S[0] + (H[0] - S[0]) * u, S[1] + (H[1] - S[1]) * u + 3 * u * (1 - u) * 2 + K.w(u * 6, .6), r, r * .92, b - .03);
     P.begin(1).ball(H[0] - .8, H[1] + .8, 3.9, 3.2).ball(H[0] + 1.6, H[1] - 1.4, 2.5, 2.4).ball(H[0] - 2.4, H[1] - 1.2, 2.3).commit(m, { bias: b }); if (m !== 'A') P.begin().poly(rect(H[0] - 5.6, H[1] - 2.4, H[0] - 3.4, H[1] + 3, .6), { bevel: 1 }).commit(K.f.revers || 'B', { bias: b });
   }
-  const mots = (r, x, y, c) => (P) => RC.poser(P, r, x, y, c);
 
   // ------------------------------------------------------------------ l'orage : il a peur du tonnerre
   N.orage = {
-    ep: [11, -23], ep2: [12, -27], main: [8.4, 5], main2: [8, 3], tete: [1.4, -33, 8.6], lueur: .8,
+    ep: [11, -23], ep2: [12, -27], main: [8.4, 5], main2: [8, 3], gauche: [-11, -22, -7, 5], tete: [1.4, -33, 8.6], lueur: .8,
     pieds(P, K) { // deux éclairs lui servent de jambes ; ça pique, il ne s'habitue pas
       for (const i of [1, 0]) {
         const [dx, dy] = RC.pas(K.p, i, 2, 7, 5), h = K.T(i ? 7 : -5, -19), x = (i ? 9 : -5) + dx + K.p.x * .5, y = dy + min(0, K.p.y + 4) * .7, L = y - h[1], q = ((K.ph * 8 | 0) + i * 2) % 3 - 1, X = (u, d) => [h[0] + (x - h[0]) * u + d, h[1] + L * u], b = i ? -.24 : 0;
@@ -509,7 +513,7 @@ RIGMOD(function (root) {
       for (let i = 0; i < 7; i++) { const u = (K.ph + i * .29) % 1, x = [-11, -5, 1, 7, 12, -8, 4][i] + sin(K.a + i * 2) * 1.4 - K.v * u * 9; RC.poser(P, FLOCONS[i % 4], x - 1, -17 + u * 17, { w: ['eyewhite', .95 - u * .3] }); }
       nue(P, K, 'A', [[-9.6, -25, 7.8], [0, -27, 10.8], [10, -25.4, 8], [-4, -33, 7.8], [5.6, -33.4, 7.6], [0, -22, 9]], [[-9, -29, 4.6], [6, -37.4, 4], [-3, -36.6, 4.4, .08], [11.4, -28, 4]]);
       K.regard(P, 2.4, -29, { yeux: 'point', e: 6 }); P.path([[-.4, -29.6], [-.4, -26.6], [1, -25.6], [4, -25.6], [5.2, -26.6], [5.2, -28], [7, -28], [7, -26.6], [8, -25.6], [10, -25.6], [11, -26.6]], 'D', .72); P.line(-.4, -29, -7, -30.6, 'D', .6); K.levres(P, 'sourire', 5.4, -22.8); P.dot(-1, -24.4, 'C', .75); P.dot(0, -24.4, 'C', .75); // des demi-lunes sur le nez
-      const e = (x0, y0, x1, y1, i, b = 0) => P.begin().limb(x0, y0, 2.6, x1, y1, 2.6).commit(i & 1 ? 'C' : 'B', { bias: b, tex: grain(.2, 1), shadow: [0, 1, .16] }); let x = -9, y = -17.4; for (let i = 0; i < 4; i++) { const X = -11 - i * 2.4 - K.v * i * 2, Y = -15 + i * 3 - max(-.3, K.v) * i * 2.4 + K.w(i, .8); e(x, y, X, Y, i, -.08); x = X; y = Y; } for (const q of [-1.6, 0, 1.6]) P.line(x + q, y + 2, x + q - .6, y + 4.6, 'B', .7);
+      const e = (x0, y0, x1, y1, i, b = 0) => P.begin().limb(x0, y0, 2.6, x1, y1, 2.6).commit(i & 1 ? 'C' : 'B', { bias: b, tex: grain(.2, 1), shadow: [0, 1, .16] }); let x = -9, y = -17.4; for (let i = 0; i < 4; i++) { const X = -11 - i * 2.4 - K.v * i * 2, V = -15 + i * 3 - max(-.3, K.v) * i * 2.4 + K.w(i, .8), Y = V - max(0, K.T(X, V)[1] + 8); e(x, y, X, Y, i, -.08); x = X; y = Y; } for (const q of [-1.6, 0, 1.6]) P.line(x + q, y + 2, x + q - .6, y + 4.6, 'B', .7);
       for (let i = 0; i < 7; i++) { const u = (q) => { const a = q / 7 * PI; return [-cos(a) * 12.6, -18.4 + sin(a) * 3]; }; e(...u(i), ...u(i + 1), i); }
     },
     chapeau(P, K) { const y = K.w(2, .4); P.line(-10, -48 + y, 1, -40 + y, 'D', .8); boule(P, 'D', -10.4, -48.4 + y, 1.4, 1.4); P.begin(1).ball(-4.4, -42.6 + y, 4.8, 4.2).ball(-2, -40, 4, 2.4).commit('A', { bias: .04 }); P.path([[-8, -41.6 + y], [-5, -44 + y], [-1.6, -42.6 + y]], null, -.16); P.line(-.6, -49 + y, -8, -39 + y, 'D', .9); boule(P, 'D', -.2, -49.6 + y, 1.4, 1.4); }, // le chignon tient avec deux aiguilles
@@ -518,10 +522,10 @@ RIGMOD(function (root) {
 
   // ------------------------------------------------------------------ la fumée : un monsieur
   N.fumee = {
-    ep: [8, -27], ep2: [9, -30], main: [9, 7], main2: [9, 9], tete: [1, -42, 7], gant: 'eyewhite', revers: 'eyewhite', lueur: 0,
+    ep: [8, -27], ep2: [9, -30], main: [9, 7], main2: [9, 9], tete: [.6, -43.4, 7.2], gant: 'eyewhite', revers: 'eyewhite', lueur: 0,
     pieds(P, K) {
       const u = sin(K.p.m * TAU), y = min(0, K.p.y + 3) * .5 - abs(u) * 4 * K.p.ma, x = K.p.x * .4; K.pot = [x, y]; P.use(xf(x, y, u * .1 * K.p.ma)); boule(P, 'ink', 0, -14, 6, 2, -.2);
-      const h = P.T; for (let i = 0; i < 4; i++) { const v = i / 3, q = K.T(-1, -27), X = (q[0] - x) * v + K.w(i * 1.6, 1.6), Y = -13 + (q[1] - y + 13) * v; boule(P, 'A', X, Y, 4 + v * 5, 3.6 + v * 3, i & 1 ? -.08 : -.02); }
+      for (let i = 0; i < 4; i++) { const v = i / 3, q = K.T(-1, -27), X = (q[0] - x) * v + K.w(i * 1.6, 1.6), Y = -13 + (q[1] - y + 13) * v; boule(P, 'A', X, Y, 4 + v * 5, 3.6 + v * 3, i & 1 ? -.08 : -.02); }
       const id = P.begin().poly([[-6, -13], [6, -13], [7.6, -1], [7.4, 0], [-7.4, 0], [-7.6, -1]], { bevel: 2.6, curve: .7 }).commit('D'); P.begin().poly(rect(-7.6, -15.4, 7.6, -12, .6), { bevel: 1.4, curve: .6 }).commit('D', { bias: .06 }); P.begin().poly(rect(-8.4, -3, 8.4, 0, .6), { bevel: 1.2, curve: .5 }).commit('D', { bias: .02 }); fente(P, [[3, -11], [4.4, -8], [3, -6]]); sur(P, id, 'ink', [[-7, -13], [-3, -11.4], [1, -12.4], [6, -11], [7, -13]], .2, { net: 1 }); P.use(null);
     },
     corps(P, K) {
@@ -536,7 +540,7 @@ RIGMOD(function (root) {
 
   // ------------------------------------------------------------------ le couchant : vingt minutes, pas une de plus
   N.couchant = {
-    ep: [13, -17], ep2: [13, -21], main: [6.6, 2], main2: [8, -2], tete: [2, -33, 9], gant: 'B', revers: 'A',
+    ep: [13, -17], ep2: [13, -21], main: [6.6, 2], main2: [8, -2], gauche: [-14, -18, -5, 1], tete: [2, -34.8, 9], gant: 'B', revers: 'A',
     corps(P, K) {
       const h = { closed: 6, hurt: 4.4, sad: 3, happy: -2.4, angry: -2.4, wide: -2 }[K.p.oeil] || 0, y = -31 + h; K.dy = h; // le soleil monte et descend avec son humeur
       for (let i = 0; i < 9; i++) { const u = PI + (i + .5) / 9 * PI, r = 13.4 + (i & 1) * 1.6 + K.w(i, .7), l = i & 1 ? 3 : 5; P.line(1.6 + cos(u) * r, y + sin(u) * r, 1.6 + cos(u) * (r + l), y + sin(u) * (r + l), 'G', .5); }
@@ -551,7 +555,7 @@ RIGMOD(function (root) {
   // ------------------------------------------------------------------ le brouillard : des gens s'y sont perdus ; l'un d'eux a ouvert une auberge
   const timide = (K) => K.g.arme < 0 && !K.p.ma && K.p.oeil !== 'happy' && !K.p.bouche;
   N.brouillard = {
-    ep: [11, -19], ep2: [13, -23], main: (K) => (timide(K) ? [-12 + K.w(1, .4), 1] : [8, 2]), main2: (K) => (timide(K) ? [-1, 4] : [7, 0]), tete: [4, -30, 8.4], lueur: .3,
+    ep: [11, -19], ep2: [13, -23], main: (K) => (timide(K) ? [-12 + K.w(1, .4), 1] : [8, 2]), main2: (K) => (timide(K) ? [-1, 4] : [7, 0]), tete: [3.4, -34.4, 8.4], lueur: .3,
     corps(P, K) {
       const nappe = (y, L, b, i) => { const d = K.w(i * 1.3, 2.2) - K.v * i * 1.6; for (const [x0, x1, r = 1.7] of L) P.begin().limb(x0 + d, y, r * .7, (x0 + x1) / 2 + d, y, r).limb((x0 + x1) / 2 + d, y, r, x1 + d, y, r * .6).commit('A', { bias: b }); };
       nappe(-22, [[-20, -7, 1.6]], -.06, 4); nue(P, K, 'A', [[4, -28, 10.4], [-5, -26, 6.6], [12.4, -26, 6], [-1, -35, 6], [7.6, -35.6, 5.6]], [[-5.6, -29, 4], [6, -38, 3.4], [-1, -37, 3.6, .08]]);
@@ -581,8 +585,8 @@ RIGMOD(function (root) {
   // ------------------------------------------------------------------ la tornade : elle rend toujours. Presque toujours
   const VACHE = ['..........k..k.', 'k.wwwwwkkwwwww.', 'k.wwkkkkkwwwkwk', 'kwwwkkkkwwwwwww', '..wwwkkwwwwwppp', '..wwwwwwwkwwppp', '..wwwppwwkk....', '..w.w..w..w....', '..w.w..w..w....', '..k.k..k..k....'], PORTE = ['.rrrrr.', 'rrdddrr', 'rrdddrr', 'rrrrrrr', 'rrrrror', 'rrdddrr', 'rrdddrr', 'rrrrrrr', 'rrrrrrr'], POULE = ['....rr.', 'w...wk.', 'ww.wwwo', 'wwwwwr.', '.wwww..', '..o.o..'];
   N.tornade = {
-    ep: [8, -26], ep2: [11, -33], main: [11, 7], main2: [9, 3], tete: [1, -44, 9], lueur: 0,
-    orbite(P, K, devant) { for (const [r, R, y, d, c] of [[VACHE, 19, -21, 2.6, { w: ['eyewhite', .85], k: ['ink', .2], p: ['j3', .7] }], [PORTE, 17, -45, .4, { r: ['D', .6], d: ['D', .36], o: ['gold', .95] }], [POULE, 21, -36, 4.6, { w: ['cloud' in RIG.BY ? 'cloud' : 'eyewhite', .9], r: ['scarf', .6], o: ['gold', .8], k: ['ink', .1] }]]) { const u = K.a + d, z = sin(u); if (z > 0 === devant) RC.poser(P, r, cos(u) * R - r[0].length / 2, y + z * 4 - 4, c); } },
+    ep: [8, -26], ep2: [11, -33], main: [11, 7], main2: [9, 3], gauche: [-9, -29, -10, 4], tete: [1, -42, 9], lueur: 0,
+    orbite(P, K, devant) { for (const [r, R, y, d, c] of [[VACHE, 19, -21, 2.6, { w: ['eyewhite', .85], k: ['ink', .2], p: ['j3', .7] }], [PORTE, 17, -45, .4, { r: ['D', .6], d: ['D', .36], o: ['gold', .95] }], [POULE, 21, -36, 4.6, { w: ['eyewhite', .9], r: ['scarf', .6], o: ['gold', .8], k: ['ink', .1] }]]) { const u = K.a + d, z = sin(u); if (z > 0 === devant) RC.poser(P, r, cos(u) * R - r[0].length / 2, y + z * 4 - 4, c); } },
     dos(P, K) { this.orbite(P, K, false); },
     corps(P, K) {
       const n = 9, R = (i) => 1.8 + i * i * .1 + i * .72, Y = (i) => -2 - i * 5, X = (i) => sin(K.a * 2 - i * .8) * (.8 + i * .2) + K.v * (4 - i) * 1.3; for (const [x, r] of [[-8, 2.6], [7, 3], [-2, 2.2], [2.6, 1.8]]) boule(P, 'B', x + K.w(x, 1.6), -r * .5, r * 1.7, r, -.06);
@@ -607,7 +611,7 @@ RIGMOD(function (root) {
 
   // ------------------------------------------------------------------ l'étoile : elle est tombée ; on a fait des vœux au lieu de l'aider
   Z.etoile = {
-    ep: [6, -22], ep2: [-6, -23], main: [11, 4], main2: (K) => [-11 - K.p.h2x * 1.4, 1], tete: [.6, -30, 7],
+    ep: [6, -22], ep2: [6, -22], main: [11, 4], gauche: [-6, -23, -11, 1], miroir: 1, tete: [.6, -30, 7],
     bras(P, K, S, H, loin) { if (!loin) { P.begin().ball(H[0], H[1], 3, 2.8).commit('A', { bias: .04 }); P.dot(H[0] + 1, H[1] - 1, 'A', .98); } },
     corps(P, K) {
       P.use(null); const c = K.T(0, -21), n = K.T(K.w(2, .8) - K.v * 5, -41 + (K.nu ? 0 : 4)), J = [0, 1].map((i) => { const [dx, dy] = RC.pas(K.p, i, 2, 6, 5); return [(i ? 9 : -9) + dx + K.p.x * .5, -2.4 + dy + min(0, K.p.y + 4) * .8]; }); K.J = J;
@@ -615,18 +619,18 @@ RIGMOD(function (root) {
       P.use(K.C); for (const [x, y, r] of [[-7, -15, 1.6], [6.4, -12.4, 1.3], [-3.4, -33, 1.2]]) { P.begin().ball(x, y, r).commit('A', { only: [b], edge: 0, bias: -.24 }); P.dot(x + 1, y + 1, 'A', .95); } fente(P, [[8, -25], [6, -22], [8, -19]]);
       K.regard(P, 2, -23.4, { yeux: 'grand', e: 6 }); K.levres(P, 'sourire', 5, -18.4); for (const x of [-2, 9]) { P.dot(x, -20, 'D', .7); P.dot(x + 1, -20, 'D', .7); }
       RC.dans(P, xf(-8, -26, -.5), () => { P.begin().poly(rect(-1.6, -4.6, 1.6, 4.6, .8), { bevel: 1 }).commit('B', { shadow: [0, 1, .2] }); P.begin().poly(rect(-4.6, -1.6, 4.6, 1.6, .8), { bevel: 1 }).commit('B'); P.dot(0, 0, 'B', .3); }); // deux sparadraps en croix
-      const q = K.T(-3, -4), F = J[0]; P.use(xf(F[0], F[1], .2)); P.begin().poly(rect(-4, -4.4, 4, -1.6, .4), { bevel: 1, curve: .5 }).commit('B', { bias: -.02 }); P.line(-3, -2, 3, -4, 'B', .4); P.use(K.C); // une cheville bandée
+      P.use(xf(J[0][0], J[0][1], .2)); P.begin().poly(rect(-4, -4.4, 4, -1.6, .4), { bevel: 1, curve: .5 }).commit('B', { bias: -.02 }); P.line(-3, -2, 3, -4, 'B', .4); P.use(K.C); // une cheville bandée
       for (let i = 0; i < 3; i++) { const u = K.a + i * TAU / 3, x = K.w(2, .8) - K.v * 5 + cos(u) * 9, y = -41 + sin(u) * 2.6; if (K.nu && (sin(u) > 0 || abs(cos(u)) > .4)) scintille(P, x, y, sin(u) > 0 ? 1 : 0, 'C'); }
     },
     plaque(P, K) { // elle porte l'armure par les pointes
       P.use(null); const c = K.T(0, -21), bout = (x, y, r, l, i) => { const a = atan2(y - c[1], x - c[0]); P.use(xf(x, y, a)); P.begin().poly([[-l, -r * 1.25], [-l * .4, -r], [2.6, -1.2], [3.4, 0], [2.6, 1.2], [-l * .4, r], [-l, r * 1.25]], { bevel: 2.4, curve: .7 }).commit(K.fer, { bias: i ? -.1 : 0, shadow: [0, 1, .2] }); P.line(-l + 1.4, -r, -l + 1.4, r, K.fer, .95); };
-      const J = K.J; bout(J[1][0], J[1][1], 4, 6.4, 1); bout(J[0][0], J[0][1], 4, 6.4, 0); bout(K.h2[0], K.h2[1], 3.4, 7, 1); if (K.nu) bout(...K.T(K.w(2, .8) - K.v * 5, -41), 3.4, 8, 0); P.use(K.C); RC.plaque(P, K.g, [[2, -16.4], [9.6, -23.4], [13, -20], [6, -12.6]], { bv: 2 }); RC.plaque(P, K.g, [[-3.6, -13], [0, -16], [3.6, -13], [0, -10]], { bv: 1.4 }); RC.ornement(P, K.g, -11, -25, -.9, .8);
+      const J = K.J; bout(J[1][0], J[1][1], 4, 6.4, 1); bout(J[0][0], J[0][1], 4, 6.4, 0); bout(K.h2[0], K.h2[1], 3.4, 7, 1); if (K.nu) bout(...K.T(K.w(2, .8) - K.v * 5, -41), 3.4, 8, 0); P.use(K.C); RC.plaque(P, K.g, [[-9, -15], [0, -13.4], [9, -15], [9, -11], [0, -9], [-9, -11]], { bv: 1.6, lisse: false }); boule(P, K.fer, .4, -11.4, 3, 2.8, .1); P.dot(0, -12, K.fer, .98); RC.ornement(P, K.g, -11, -25, -.9, .8); // et une ceinture de championne
     },
   };
 
   // ------------------------------------------------------------------ le croissant : il compte les moutons ; il lui en manque un
   Z.croissant = {
-    ep: [6, -20], ep2: [7, -24], main: [10, 4], main2: [8, -3], tete: [1.4, -37, 7.4], gant: 'eyewhite', revers: 'B', lueur: .6,
+    ep: [6, -20], ep2: [7, -24], main: [10, 4], main2: [8, -3], tete: [1, -38, 7.4], gant: 'eyewhite', revers: 'B', lueur: .6,
     dos(P, K) { P.use(K.C); const [x, y] = [7.4, -12], s = K.w(3, 1.6) - K.v * 5; P.line(x, y, x + s * .6, y + 7, 'eyewhite', .7); RC.dans(P, xf(x + s * .8, y + 10, s * .08), () => { const L = []; for (let i = 0; i < 10; i++) { const u = i / 10 * TAU - PI / 2, r = i & 1 ? 1.8 : 4; L.push([cos(u) * r, sin(u) * r]); } P.begin().poly(L, { bevel: 1.4 }).commit('G', { glow: K.dort ? .4 : .7 }); }); }, // sa veilleuse
     corps(P, K) {
       const L = []; for (let i = 0; i <= 14; i++) { const u = -.92 - i / 14 * (TAU - 1.84); L.push([-2 + cos(u) * 15, -26 + sin(u) * 15]); } L.push([5, -17], [1.4, -18.6], [3.4, -20.6], [1, -21.6], [3, -23.2], [7.6, -25.4], [6.6, -27.6], [1.6, -30.4], [2.4, -34]);
@@ -648,7 +652,7 @@ RIGMOD(function (root) {
       const n = 12, r0 = K.p.oeil === 'happy' || K.fx > .3 ? 1.4 : K.p.oeil === 'hurt' || K.dort ? -2 : 0; for (let i = 0; i < n; i++) { const u = (i + K.ph) / n * TAU * 1, l = (i & 1 ? 17.6 : 20.4) + r0 + K.w(i * 2, .6), d = .17; if (!K.nu && sin(u) < -.5) continue; P.begin().poly([[cos(u - d) * 11, -26 + sin(u - d) * 11], [cos(u) * l - K.v * 3, -26 + sin(u) * l], [cos(u + d) * 11, -26 + sin(u + d) * 11]], { bevel: 1.4 }).commit('G', { glow: i & 1 ? .4 : .56 }); }
       boule(P, 'A', 0, -26, 12.6, 12.4, .04); boule(P, 'A', 2.4, -29, 8, 7, .08, { edge: 0, only: [P.order] });
       K.regard(P, 2.6, -28.4, { yeux: 'lourd', e: 6.4, p: ['A', .42], s: ['A', .16] }); boule(P, 'A', 8, -24.4, 2.3, 1.9, .06, { edge: 1 }); K.levres(P, 'sourire', 5.4, -20.6); for (const x of [-3, 11]) { P.dot(x, -24, 'D', .7); P.dot(x + 1, -24, 'D', .7); P.dot(x, -23, 'D', .8); }
-      if (!K.fer) { const id = P.order; P.begin().poly([[-13, -27], [-10.4, -31], [8.4, -14.6], [4, -12.6]], { bevel: 1.4 }).commit('C', { shadow: [0, 1, .16] }); }
+      if (!K.fer) { P.begin().poly([[-13, -27], [-10.4, -31], [8.4, -14.6], [4, -12.6]], { bevel: 1.4 }).commit('C', { shadow: [0, 1, .16] }); }
     },
     plaque(P, K) { RC.plaque(P, K.g, [[-12.6, -21], [-6, -17.4], [2, -16.4], [9, -17.4], [12.6, -21], [10.6, -15.4], [6, -12], [0, -10.8], [-6, -12], [-10.6, -15.4]], { bv: 2.6, lisse: false, filet: [[-8, -16.6], [0, -13.4], [8, -16.6]] }); RC.plaque(P, K.g, [[-15, -27], [-11, -29.4], [-8, -26], [-9.6, -21], [-14.6, -22]], { bv: 2.2 }); RC.ornement(P, K.g, -12, -26, -.8, .9); },
     devant(P, K) { const x = 2.4, y = -13.6 + K.w(2, .4); P.begin().poly([[x - 3, y], [x - 3.6, y + 7], [x - .6, y + 5.4]], { bevel: .8 }).commit('C', { bias: -.06 }); P.begin().poly([[x + 3, y], [x + 4, y + 6.6], [x + .8, y + 5.4]], { bevel: .8 }).commit('C', { bias: .04 }); boule(P, 'D', x, y, 3.6, 3.5, .04); P.line(x, y - 1, x, y + 1, 'D', .1); P.dot(x - 1, y - 1, 'D', .1); }, // la médaille : premier prix, jury unique
@@ -687,13 +691,13 @@ RIGMOD(function (root) {
 
   // ------------------------------------------------------------------ la planète : ses deux lunes ne se parlent plus
   /* une lune, boudeuse ; elle fait la main */
-  function lune(P, K, S, H, loin) { const m = loin ? 'B' : 'D', r = loin ? 4 : 4.8, b = loin ? -.08 : .02, d = loin ? 1 : -1; boule(P, m, H[0], H[1], r, r * .96, b); P.dot(H[0] - d * 2, H[1] + 2, m, .2); P.dot(H[0] + d * -1, H[1] - 3, m, .3); const x = H[0] + d * 1.4, y = H[1]; if (K.dort) { P.dot(x - 1, y, 'ink', .2); P.dot(x + 1, y, 'ink', .2); } else { P.line(x - 2, y - 2, x - 1, y - 1, 'ink', .2); P.line(x + 1, y - 1, x + 2, y - 2, 'ink', .2); P.dot(x - 1, y, 'ink', .1); P.dot(x + 1, y, 'ink', .1); } P.path([[x - 1, y + 3], [x, y + 2], [x + 1, y + 3]], 'ink', .2); }
+  function lune(P, K, S, H, loin) { const m = loin ? 'B' : 'D', r = loin ? 4 : 4.8, b = loin ? -.08 : .02, d = loin ? -1 : 1; boule(P, m, H[0], H[1], r, r * .96, b); P.dot(H[0] - d * 2, H[1] + 2, m, .2); P.dot(H[0] + d * -1, H[1] - 3, m, .3); const x = H[0] + d * 1.4, y = H[1]; if (K.dort) { P.dot(x - 1, y, 'ink', .2); P.dot(x + 1, y, 'ink', .2); } else { P.line(x - 2, y - 2, x - 1, y - 1, 'ink', .2); P.line(x + 1, y - 1, x + 2, y - 2, 'ink', .2); P.dot(x - 1, y, 'ink', .1); P.dot(x + 1, y, 'ink', .1); } P.path([[x - 1, y + 3], [x, y + 2], [x + 1, y + 3]], 'ink', .2); }
   Z.planete = {
-    ep: [12, -18], ep2: [13, -26], main: [9, 3], main2: [8, -3], tete: [.6, -33, 9], bras: lune, lueur: 0,
+    ep: [12, -18], ep2: [13, -26], main: [9, 3], gauche: [-13, -26, -8, -5], miroir: 1, tete: [.6, -33, 9], bras: lune, lueur: 0,
     anneau(P, K, devant) { const n = 12, t = -.16 + K.w(1, .03), c = cos(t), q = sin(t), m = K.fer || 'C', pt = (i, r) => { const u = (devant ? 0 : PI) + i / n * PI, x = cos(u) * r, y = sin(u) * r * .27; return [x * c - y * q, -22.6 + x * q + y * c]; }; for (const [r, w, b] of K.fer ? [[20, 2.3, .02]] : [[21.4, 1.2, .1], [18.4, 1.7, -.06]]) { P.begin(.4); for (let i = 0; i < n; i++) P.limb(...pt(i, r), w, ...pt(i + 1, r), w); P.commit(m, { bias: b + (devant ? 0 : -.2), shadow: devant ? [0, 2, .22] : [0, 0, 0] }); } if (K.fer && devant) for (const i of [2, 4, 6, 8, 10]) P.dot(...pt(i, 20), m, .98); },
     dos(P, K) { this.anneau(P, K, false); },
     corps(P, K) {
-      const id = boule(P, 'A', 0, -26, 12.6, 12.4) && P.order, d = K.ph * 0, bande = (y, h, m, b, i) => { const L = [], M = []; for (let j = 0; j <= 8; j++) { const x = -14 + j * 3.5, c = (1 - (x / 14) ** 2) * 2.2 - x * .14; L.push([x, y + c + sin(K.a + j * 1.3 + i) * .7]); M.unshift([x, y + h + c + sin(K.a + j * 1.1 + i * 2) * .7]); } P.begin().poly([...L, ...M], { bevel: 0 }).commit(m, { only: [id], edge: 0, relief: true, bias: b }); };
+      const id = boule(P, 'A', 0, -26, 12.6, 12.4), bande = (y, h, m, b, i) => { const L = [], M = []; for (let j = 0; j <= 8; j++) { const x = -14 + j * 3.5, c = (1 - (x / 14) ** 2) * 2.2 - x * .14; L.push([x, y + c + sin(K.a + j * 1.3 + i) * .7]); M.unshift([x, y + h + c + sin(K.a + j * 1.1 + i * 2) * .7]); } P.begin().poly([...L, ...M], { bevel: 0 }).commit(m, { only: [id], edge: 0, relief: true, bias: b }); };
       bande(-37.6, 3, 'B', 0, 0); bande(-31.4, 2, 'A', -.14, 1); bande(-23.4, 3.4, 'B', -.02, 2); bande(-17.6, 2, 'A', -.16, 3); P.begin().ball(-6.6, -24.4, 3.4, 2.2, .1).commit('D', { only: [id], edge: 1 }); P.dot(-6.6, -24.6, 'D', .9); P.dot(-5.6, -24.6, 'D', .85); // une tempête, vieille de trois siècles ; il n'en parle pas
       this.anneau(P, K, true); K.regard(P, 2.6, -30, { yeux: 'rond', e: 6.6 }); K.levres(P, 'trait', 6, -25);
     },
@@ -702,7 +706,7 @@ RIGMOD(function (root) {
 
   // ------------------------------------------------------------------ la constellation : un cygne, dit-on ; de face, une casserole
   Z.constellation = {
-    ep: [4, -19], ep2: [7, -22], main: [15, 4], main2: [9, -2], tete: [9.4, -38, 6.4], lueur: .5,
+    ep: [4, -19], ep2: [7, -22], main: [15, 4], main2: [9, -2], tete: [8.6, -40.8, 6.6], lueur: .5,
     bras(P, K, S, H, loin) { fil(P, [S, [(S[0] + H[0]) / 2 + K.w(2, .5), (S[1] + H[1]) / 2 + 2.4], H], 'B', loin ? .55 : .85); boule(P, 'G', H[0], H[1], loin ? 1.8 : 2.5, loin ? 1.8 : 2.5, 0, { glow: loin ? .6 : .85 }); scintille(P, H[0], H[1], loin ? 2 : 4); },
     pieds(P, K) { for (const i of [1, 0]) { const [dx, dy] = RC.pas(K.p, i, 2, 6, 5), h = K.T(i ? 4 : -5, -13), x = (i ? 6 : -5) + dx + K.p.x * .5, y = -1.6 + dy + min(0, K.p.y + 4) * .7; fil(P, [h, [(h[0] + x) / 2 - 1.6, (h[1] + y) / 2], [x, y]], 'B', i ? .55 : .85); scintille(P, x, y, i ? 1 : 2); P.line(x, y + 1, x + 3, y + 1, 'B', i ? .5 : .8); } },
     corps(P, K) {

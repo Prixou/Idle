@@ -132,11 +132,12 @@
     if (s.dette.atelier) { if (s.etablis.length < J.atelier.max(s) && s.or >= J.atelier.coutEtabli(s)) l.push(g('etabli', 'atelier')); if (!J.lire(s.mineurs, z) && s.or >= J.mine.cout(s, z)) l.push(g('mineur', 'mine', { t: z })); }
     const riv = J.duels.ouvert(s) && J.duels.prochain(s); if (riv && J.duels.peut(s, riv) && C.pretRival(s, riv) >= 0.7) l.push(g('duel', 'classement', { rival: riv.id, nom: riv.nom }));
     const guilde = J.guilde.fondee(s), ami = s.equipe.length < J.equipe.max(s) && (guilde ? J.guilde.plusFort(s) : D.ordreClients.find((id) => J.equipe.peut(s, id) && !s.equipe.includes(id))); if (ami) l.push(g('equipe', guilde ? 'membres' : J.guilde.ouverte(s) ? 'aventure' : 'compagnie', { qui: ami }));
+    const portes = guilde && !tot ? J.guilde.porte(s) : [], dePrix = (x) => ({ slot: x.prix.slot, famille: x.prix.famille, t: x.prix.m, cat: null });
     if (guilde && !tot) { // la guilde ne prend qu'un tour parmi les autres : d'abord qui frappe, puis qui est mal équipé, puis qui attend une pièce
       if (J.missions.places && J.guilde.libres(s).length && J.missions.encours(s).length < J.missions.places(s)) l.push(g('envoyer', 'expeditions', {}));
-      const portes = J.guilde.porte(s), venu = portes.find((x) => x.peut); if (venu) l.push(g('recruter', 'guilde', { qui: venu.id }));
+      const venu = portes.find((x) => x.peut); if (venu) l.push(g('recruter', 'guilde', { qui: venu.id }));
       else if (J.guilde.preneurs(s).length) l.push(g('equiper', 'membres', {}));
-      else { const dePrix = (x) => ({ slot: x.prix.slot, famille: x.prix.famille, t: x.prix.m, cat: null }), att = portes.find((x) => x.prix.t === 'piece' && pret(dePrix(x))); if (att) l.push(g('candidat', 'forge', { qui: att.id, plan: dePrix(att) })); else { const r = J.guilde.reveur(s, pret); if (r) l.push(g('envie', 'forge', { qui: r.id, plan: r.plan })); } }
+      else { const att = portes.find((x) => x.prix.t === 'piece' && pret(dePrix(x))); if (att) l.push(g('candidat', 'forge', { qui: att.id, plan: dePrix(att) })); else { const r = J.guilde.reveur(s, pret); if (r) l.push(g('envie', 'forge', { qui: r.id, plan: r.plan })); } }
     }
     const voulues = tot ? [] : s.commandes.filter((c) => F.connu(s, c.slot, c.famille, c.t) && c.q <= (s.classe ? s.coups ? 4 : 3 : 1)).map((c) => ({ c, p: { slot: c.slot, famille: c.famille, t: c.t, cat: null } })).sort((x, y) => x.c.q - y.c.q || x.c.t - y.c.t), v = voulues.find((x) => pret(x.p));
     if (v) l.push(g('commande', 'forge', { commande: v.c.id, client: v.c.client, plan: v.p }));
@@ -149,9 +150,10 @@
     const mur = J.lignee.ouverte(s) && z > (q.depart || 0) && !vaincu(s, z) && use && C.pretBoss(s, z) < 0.45; // le gardien est hors d'atteinte : tout rendre au feu fait repartir plus fort
     if (mur) l.push(g('renaitre', 'orvane'));
     if (!sac) l.push(g('trier', 'sac'));
-    const absent = D.ordre.filter((slot) => vieux(slot, z)).map((slot) => plan(slot, z)).concat(voulues.map((x) => x.p)).find((p) => F.connu(s, p.slot, p.famille, p.t) && F.manque(s, p).length);
+    const aTrouver = (l) => l.find((p) => F.connu(s, p.slot, p.famille, p.t) && F.manque(s, p).length), absent = aTrouver(D.ordre.filter((slot) => vieux(slot, z)).map((slot) => plan(slot, z)).concat(voulues.map((x) => x.p)));
     const bas = absent && F.manque(s, absent).some((m) => m.type !== 'minerai'); if (!bas && q.zone < z && !vaincu(s, z)) l.push(g('front', 'aventure', { zone: z })); // plus rien à chercher en bas
-    if (absent) { const m = F.manque(s, absent)[0]; if (m.type === 'minerai' && s.dette.atelier && J.mine.cout(s, m.i) < s.or * 0.5) l.push(g('mineur', 'mine', { t: m.i })); else l.push(g('manque', m.type !== 'minerai' ? 'aventure' : s.dette.atelier ? 'mine' : 'forge', { plan: absent, manque: m })); }
+    const but = absent || aTrouver(portes.filter((x) => !x.peut && x.prix.t === 'piece').map(dePrix)); // d'abord ce qui manque à Ilan et à ses clients, puis à qui attend à la porte
+    if (but) { const m = F.manque(s, but)[0]; if (m.type === 'minerai' && s.dette.atelier && J.mine.cout(s, m.i) < s.or * 0.5) l.push(g('mineur', 'mine', { t: m.i })); else l.push(g('manque', m.type !== 'minerai' ? 'aventure' : s.dette.atelier ? 'mine' : 'forge', { plan: but, manque: m })); }
     if (l.length) return tot ? l[0] : aTour(s, l); // les premières minutes gardent leur ordre
 
     const scelle = ['etabli', 'comptoir', 'atelier'].find((x) => !s.dette[x]); if (scelle) { const p = { slot: 'arme', famille: st.famille, t: 0, cat: null }, m = F.manque(s, p)[0]; return g('vendre', 'forge', { plan: p, or: Math.ceil(R.dette[scelle] - s.or), k: scelle, manque: m }); } // encore endetté : les dagues se vendent bien
