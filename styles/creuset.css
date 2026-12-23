@@ -1,0 +1,53 @@
+/* Le Creuset : fondre trois pièces en une, forger et éveiller les armes emblématiques. */
+
+/* ============================================================ les deux pages */
+.cr-pages .k-puce { display: flex; align-items: center; justify-content: center; gap: 6px; } .cr-pages .k-puce small { font-size: var(--t-petit); color: inherit; opacity: .8; } .cr-pages .k-pastille { position: absolute; top: -2px; right: -2px; }
+.cr-titre2 { font: var(--t-nombre)/22px var(--f-titre); color: var(--or); }
+.j-app .cr-mot { padding: 0 4px; line-height: 18px; }
+
+/* ============================================================ l'établi de fusion : trois pièces, une flèche, le résultat */
+.j-app .cr-etabli { display: grid; gap: 10px; padding: 12px 10px 10px; }
+.cr-trio { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.cr-trio .cr-piece { position: relative; flex: 0 1 64px; width: 64px; height: 64px; min-width: 0; display: grid; place-items: center; } .cr-piece.is-forme { outline: 2px solid var(--or); outline-offset: 0; }
+.cr-piece small { position: absolute; left: -4px; right: -4px; bottom: -8px; z-index: 1; font-size: var(--t-mini); line-height: 14px; text-align: center; color: var(--or); text-shadow: var(--contour); white-space: nowrap; }
+.cr-piece.k-case--vide .ico { filter: brightness(.6) saturate(.4); }
+.cr-plus { flex: none; font: var(--t-nombre)/20px var(--f-titre); font-style: normal; color: var(--encre-2); display: grid; place-items: center; }
+.cr-trio .cr-sortie { position: relative; flex: none; width: 84px; height: 84px; display: grid; place-items: center; overflow: hidden; } .cr-sortie > .ico { position: relative; animation: k-flotte .9s steps(2) infinite alternate; }
+.cr-promesse { display: grid; gap: 4px; justify-items: center; text-align: center; padding-top: 4px; } .cr-promesse h2 { line-height: 24px; } .cr-promesse > p { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; line-height: 22px; } .cr-promesse .fo-apercu { justify-content: center; } .cr-gain { color: var(--encre-2); }
+.cr-ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .cr-ligne > p { flex: 1; min-width: 0; line-height: 18px; }
+.j-app .cr-nee { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; } .cr-nee b { font: var(--t-nombre)/20px var(--f-titre); display: block; }
+
+/* ============================================================ les lots */
+.j-app .cr-lots { display: grid; gap: 0; padding: 8px 6px; } .cr-lots .cr-titre2 { padding: 0 6px 4px; }
+.cr-lot { grid-template-columns: 36px minmax(0, 1fr) auto 76px; text-align: left; } .cr-lot[aria-pressed=true] { background: var(--tex-foyer) left bottom / 16px 56px repeat-x; } .cr-lot > span > b { display: block; line-height: 20px; }
+.cr-lot__p { display: flex; } .cr-lot__p .ico { margin-left: -6px; } .cr-lot__n { text-align: right; } .cr-lot__n b { font: var(--t-nombre)/20px var(--f-titre); color: var(--or); } .j-app .cr-lot__n small { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+.cr-lot.is-court { filter: brightness(.72) saturate(.7); }
+@media (hover: hover) { .cr-lot:hover { background-color: #ffffff10; } }
+.cr-fondre small { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; font: var(--t-texte)/20px var(--f-texte); vertical-align: middle; }
+.cr-lotir { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px; } .cr-lotir .k-btn small { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.cr-borne { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 10px; font-size: var(--t-petit); line-height: 16px; text-align: left; white-space: nowrap; width: auto; }
+
+/* ============================================================ les armes emblématiques */
+.cr-familles .k-puce { position: relative; } .cr-familles .j-mieux { position: absolute; right: 2px; top: 0; }
+.cr-rang { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cr-rang .cr-arme { position: relative; width: auto; min-width: 0; height: auto; aspect-ratio: 1; min-height: 48px; display: grid; place-items: center; overflow: visible; } .cr-arme[aria-pressed=true] { outline: 2px solid var(--or); outline-offset: 1px; }
+.cr-arme.is-connue .ico:first-child { filter: brightness(1.5); } .cr-arme.is-cachee .ico:first-child { filter: brightness(.55); }
+.cr-arme.is-prete { background: var(--tex-foyer) left bottom / 16px 56px repeat-x; } .cr-arme.is-prete .ico:first-child { filter: brightness(1.9); }
+.cr-feu, .cr-cad { position: absolute; right: 2px; bottom: 2px; line-height: 0; } .cr-feu { animation: k-flotte .5s steps(2) infinite alternate; } .cr-arme .k-case__n { color: var(--or); }
+.j-app .cr-fiche { display: grid; gap: 8px; padding: 12px 12px 14px; }
+.cr-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; } .cr-tete h2 { line-height: 26px; } .cr-part { flex: none; padding-top: 4px; font: var(--t-nombre)/20px var(--f-titre); color: var(--encre-2); } .cr-part.is-pret { color: var(--vert); }
+.cr-legende { line-height: 19px; color: var(--encre-2); } .cr-passif, .cr-indice, .cr-ami { display: flex; align-items: flex-start; gap: 6px; line-height: 19px; } .cr-passif .ico { margin-top: 2px; } .cr-passif { color: var(--vert); } .cr-ami { align-items: center; }
+.cr-stat { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; } .cr-stat > span { display: flex; align-items: center; gap: 4px; }
+.cr-eveil { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .cr-eveil b { font: var(--t-nombre)/20px var(--f-titre); color: var(--or); } .cr-eveil b em { font-style: normal; } .j-app .cr-palier { margin-top: -2px; }
+.cr-besoins { display: grid; gap: 4px; } .cr-besoin > * { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 4px 10px 4px 6px; text-align: left; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; }
+.cr-besoin b { display: block; font-weight: 400; line-height: 18px; } .cr-besoin small { display: block; font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); } .cr-besoin em { font-style: normal; font: var(--t-nombre)/18px var(--f-titre); color: var(--rouge); text-align: right; } .cr-besoin em small { font-family: var(--f-texte); color: var(--or); } .cr-besoin .ico { justify-self: center; } .cr-besoin em .ico { justify-self: end; }
+.cr-besoin.is-la > * { background: linear-gradient(90deg, #1f5a2c66, #1f5a2c00); } .cr-besoin button:active { transform: translateY(2px); }
+@media (hover: hover) { .cr-besoin button:hover { filter: brightness(1.2); } .cr-arme:hover { filter: brightness(1.2); } }
+
+/* sur la scène : le nom gravé, et ce qu'on en raconte */
+.cr-enseigne { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 40px 26px; text-align: center; pointer-events: none; background: linear-gradient(#0000, #0009 45%, #000c); animation: k-parait .3s steps(5) both; } .j-sur > .cr-enseigne { pointer-events: none; }
+.cr-enseigne h2 { font: 48px/44px var(--f-logo); color: var(--lueur); text-shadow: 0 2px 0 #000, 0 4px 0 #000, 0 0 12px #000; } .cr-enseigne h3 { font: var(--t-nombre)/24px var(--f-titre); color: #fff6e0; text-shadow: var(--contour); } .cr-enseigne p { max-width: 560px; margin: 4px auto 0; line-height: 20px; color: #dcd2c4; text-shadow: var(--contour); }
+.j-app:not(.j-large) .cr-enseigne { padding: 20px 10px 8px; } .j-app:not(.j-large) .cr-enseigne h2 { font-size: 24px; line-height: 26px; }
+
+/* feuilles */
+.cr-feuille .k-grille { padding: 4px 0; } .cr-repas { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 12px; } .cr-repas > div { display: grid; gap: 6px; } .cr-repas .cr-eveil b { display: flex; align-items: center; gap: 4px; }

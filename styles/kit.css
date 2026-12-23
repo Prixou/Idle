@@ -26,7 +26,7 @@
 .k { font: var(--t-corps)/1.12 var(--f-texte); color: var(--encre); image-rendering: pixelated; -webkit-font-smoothing: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-user-select: none; user-select: none; }
 /* remises à zéro sans poids (:where) : une seule classe suffit toujours à les battre */
 :where(.k *) { image-rendering: inherit; }
-:where(.k h1, .k h2, .k h3, .k p, .k ul, .k ol, .k figure) { margin: 0; padding: 0; font: inherit; list-style: none; }
+:where(.k h1, .k h2, .k h3, .k h4, .k p, .k ul, .k ol, .k figure) { margin: 0; padding: 0; font: inherit; list-style: none; }
 :where(.k b, .k em, .k small, .k strong) { font: inherit; }
 :where(.k button) { appearance: none; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: inherit; cursor: pointer; touch-action: manipulation; }
 :where(.k button:disabled) { cursor: default; }

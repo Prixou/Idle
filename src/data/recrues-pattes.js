@@ -6,6 +6,7 @@
   D.espece('cornu', { nom: 'Bois, cornes et mauvaises têtes', places: ['arme', 'armure', 'anneau'] });
   D.espece('gros', { nom: 'Gros gabarits', places: ['arme', 'armure', 'casque', 'anneau'] });
   D.espece('tortue', { nom: 'Carapaces habitées', places: ['arme', 'armure', 'casque'] });
+  D.espece('tortue-ile', { nom: 'Îles qui marchent', places: ['arme', 'armure', 'casque'] });
   D.espece('rongeur', { nom: 'Dents longues, petites pattes', places: ['arme', 'armure', 'casque', 'anneau'] });
 
   D.recruter('pattes', 'Quatre pattes, et presque', [
@@ -49,7 +50,7 @@
     { id: 'zenaide', nom: 'Zénaïde', titre: 'Bibliothèque de prêt, très patiente', f: 1, e: 'tortue', p: 'poison|creme|chataigne|sable|feuOr', o: { charge: 'livres' }, a: ['lunettes'], r: 1, role: 'rune', fam: 'lame', z: 3, t: ['studieux'], dit: 'Vous avez un livre à moi depuis douze ans. Je suis partie le chercher tout de suite.', merci: 'Je le range à la lettre A. Comme « ami ». On verra.' },
     { id: 'cunegonde', nom: 'Cunégonde', titre: 'Lit double, un côté occupé', f: 1, e: 'tortue', p: 'lavande|creme|prune|citron|feuOr', o: { charge: 'lit', yeux: 'lourd' }, r: 1, role: 'bouclier', fam: 'masse', z: 5, t: ['dormeur'], dit: 'Moins fort. Il dort depuis onze ans. Il a payé pour douze.', merci: 'Merci. Non, MERCI. Zut. Rendors-toi, mon grand.' },
     { id: 'margelle', nom: 'Margelle', titre: 'Étang de poche, grenouille comprise', f: 1, e: 'tortue', p: 'jade|creme|petrole|granit|feuOr', o: { charge: 'etang', yeux: 'perle' }, r: 0, role: 'rune', fam: 'lance', z: 2, t: ['glaneur'], dit: 'Je fuis un peu. Pas devant l’ennemi. Par le fond, côté gauche.', merci: 'La grenouille demande si ça mord. Dites oui.' },
-    { id: 'terre-en-vue', nom: 'Terre-en-Vue', titre: 'Île déserte, à un naufragé près', f: 1, e: 'tortue', p: 'turquoise|creme|ocean|sable|feuOr', o: { charge: 'ile', yeux: 'grand' }, r: 4, role: 'bouclier', fam: 'lame', z: 2, t: ['increvable', 'solitaire', 'voyageur'], veut: 'rien', dit: 'Trente ans qu’il guette un bateau. Ne lui dites pas que je marche. Il m’aime bien.', merci: 'Il l’a vu briller. Il croit que c’est un phare. Laissons-lui ça.', v: { enigme: 'Restez longtemps loin de la forge. Elle, cela fait trente ans qu’elle n’ose pas bouger.', si: [['absence', 12], ['jours', 14]] } },
+    { id: 'terre-en-vue', nom: 'Terre-en-Vue', titre: 'Île déserte, à un naufragé près', f: 1, e: 'tortue-ile', p: 'petrole|os|granit|mousse|feuOr', r: 4, role: 'bouclier', fam: 'lame', z: 2, t: ['increvable', 'solitaire', 'voyageur'], veut: 'rien', dit: 'Trente ans qu’il guette un bateau. Ne lui dites pas que je marche. Il m’aime bien.', merci: 'Il l’a vu briller. Il croit que c’est un phare. Laissons-lui ça.', v: { enigme: 'Restez longtemps loin de la forge. Elle, cela fait trente ans qu’elle n’ose pas bouger.', si: [['absence', 12], ['jours', 14]] } },
 
     /* --- dents longues --- */
     { id: 'hilarion', nom: 'Hilarion', titre: 'Rémouleur, sa propre enseigne', e: 'rongeur', p: 'cuir|creme|rouge|ecorce|feuOr', o: { qui: 'herisson' }, r: 1, role: 'embuscade', fam: 'jumelles', z: 0, t: ['solitaire'], dit: 'Enchanté. Restons-en là. Vraiment. La dernière accolade a fait des blessés.', merci: 'Je vous embrasserais. C’est parce que je vous aime bien que non.' },

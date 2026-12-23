@@ -137,6 +137,7 @@
 
   // ================================================================== annonces du SYSTÈME : tout ce qui tombe ensemble tient dans une seule fenêtre
   let lot = [], lotT = 0, occupe = false, tait = {}, vu = null; const LIEUX = {
+    creuset: ['creuset', 'Le Creuset', 'Trois pièces en trop en font une belle. Et certaines armes n’attendent que toi.'], contrats: ['contrat', 'Contrats', 'La Cité achète tes pièces, et paie en gemmes.'],
     aventure: ['nav-aventure', 'Aventure', 'Dehors, il y a des monstres. Et de quoi forger mieux.'], cite: ['nav-cite', 'Cité', 'On y a besoin d’un forgeron. Discret, si possible.'], mine: ['nav-mine', 'Mine', 'Un mineur creuse déjà. Il siffle.'],
     compagnie: ['equipe', 'Compagnie', 'Quelqu’un veut bien se battre à côté de toi.'], guilde: ['nav-guilde', 'Guilde', 'Une grange, une enclume noire, et beaucoup de place.'], classement: ['duel', 'Classement', 'Tu es dernier. Il y a de la marge.'], chantiers: ['bat-fourneau', 'Chantiers', 'Six bâtiments à relever. Aucun ne se relèvera seul.'], orvane: ['oeuvre', 'L’Œuvre d’Orvane', 'Inachevée depuis mille ans. Elle a faim.'] };
   const noter = (UI.noter = (x) => { lot.push(x); lotT = performance.now(); }); // { p, msg, petit | img, nom, sous, val, lignes, note } ; p : la plus importante prend la page, les autres une ligne

@@ -43,19 +43,19 @@
     bastet = etoiles feuVert 1.5
     quetzalcoatl = vent feuVert -
 
-    heracles = lumiere feuOr 1.6
-    persee = lumiere feuGlace 1.54
+    heracles = braises feuOr 1.6
+    persee = eau feuGlace 1.54
     atalante = vent feuVert 1.54
     achille = flammes braise 1.56
-    hector-de-troie = lumiere feuRose 1.56
+    hector-de-troie = braises feuOr 1.56
     penthesilee = braises feuRose 1.54
     ulysse = eau feuBleu 1.54
     jason = or feuOr 1.54
     medee = poison feuVert 1.54
     orphee = arcane feuViolet 1.54 lune
     circe = poison feuViolet 1.54
-    thesee = vent feuRose 1.54
-    asterion = ombre feuRose 1.58 feuRose
+    thesee = braises braise 1.54
+    asterion = ombre feuViolet 1.58 lune
     dedale = arcane feuOr 1.54
     talos = braises braise 1.6
     psyche = petales feuRose 1.54 lune
@@ -110,13 +110,13 @@
     grand-galop = flammes feuRose 1.56 feuOr
     pardon = eau feuBleu 1.54
     deux-contre-un = flammes braise 1.54
-    tres-vieux-dragon = flammes feuVert 1.56
-    quenotte = etoiles feuOr 1.5
-    courant-d-air = vent feuGlace 1.5
-    creux = ombre feuViolet 1.5 feuViolet
+    tres-vieux-dragon = flammes feuVert 1.56 feuOr
+    quenotte = etoiles feuOr 1.5 feuGlace
+    courant-d-air = vent feuGlace 1.54
+    creux = ombre feuViolet 1.54 feuViolet
     sire-absent = ombre feuBleu 1.5 feuBleu
-    terre-en-vue = eau feuVert 1.5
-    peut-etre = etoiles feuBleu 1.5 feuOr
+    terre-en-vue = eau feuVert 1.54
+    peut-etre = etoiles feuBleu 1.54 feuOr
 
     ombre-corvin = ombre feuBleu - feuBleu
     ombre-ignarok = flammes lave -

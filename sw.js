@@ -1,6 +1,6 @@
 /* Jeu installable et jouable hors ligne. Fabriqué par outils/livrer.js : ne pas modifier à la main.
    Toute la version est mise de côté d'un coup, puis servie telle quelle : jamais un mélange d'ancien et de nouveau. */
-const CACHE = 'enclume-2-394d2b7d03';
+const CACHE = 'enclume-2-464f968f4b';
 const FILES = [
  "./",
  "index.html",
@@ -12,6 +12,7 @@ const FILES = [
  "styles/jeu.css",
  "styles/forge.css",
  "styles/frappe.css",
+ "styles/creuset.css",
  "styles/aventure.css",
  "styles/combat.css",
  "styles/heros.css",
@@ -109,6 +110,7 @@ const FILES = [
  "src/gfx/recrues-objets.js",
  "src/gfx/recrues-legendes1.js",
  "src/gfx/recrues-legendes2.js",
+ "src/gfx/recrues-legendes3.js",
  "src/gfx/recrues-mythes1.js",
  "src/gfx/recrues-mythes2.js",
  "src/gfx/recrues-mythes3.js",
@@ -163,6 +165,7 @@ const FILES = [
  "src/gfx/scene-frappe.js",
  "src/gfx/scene-mine.js",
  "src/gfx/scene-heros.js",
+ "src/gfx/scene-creuset.js",
  "src/gfx/scene-cite.js",
  "src/gfx/scene-guilde.js",
  "src/gfx/scene-appel.js",
@@ -179,6 +182,7 @@ const FILES = [
  "src/ui/cadres.js",
  "src/ui/infobulle.js",
  "src/ui/sons.js",
+ "src/ui/ecran-creuset.js",
  "src/ui/ecran-forge.js",
  "src/ui/mode-frappe.js",
  "src/ui/ecran-ombres.js",

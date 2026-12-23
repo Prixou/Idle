@@ -22,6 +22,13 @@
     if (p.ens && D.ensembles[p.ens]) y('composants', D.ensembles[p.ens].zone, J.ensembles.cout(p.t)); if (p.cat !== null && p.cat !== undefined) y('composants', p.cat, D.catalyseurCout); return l;
   };
   F.manque = (s, p) => F.besoins(s, p).filter((b) => J.lire(s[b.type], b.i) < b.besoin).map((b) => Object.assign(b, { a: Math.floor(J.lire(s[b.type], b.i)) }));
+  /* « Au mieux » : l'ensemble que le héros porte déjà, une rune qui va à la pièce, la façon que la réserve permet, un lingot ardent pour le métal du moment. Rien qui manque, rien de risqué */
+  F.conseil = (s, p) => {
+    const x = { slot: p.slot, famille: p.famille, t: p.t, cat: null, ens: null, facon: 'classique', ardent: false }, va = (y) => !F.manque(s, Object.assign({}, x, y)).length;
+    const n = J.ensembles.compte(J.portes(s).filter((o) => o.slot !== p.slot)), poids = (id) => (n[id] >= 6 ? 0 : n[id] || 0) * 10 + D.ensembles[id].zone, l = J.ensembles.connus(s).filter((id) => va({ ens: id })).sort((a, b) => poids(b) - poids(a)); if (l.length) x.ens = l[0];
+    if (!s.classe) return x; const r = F.catalyseursPour(p.slot).filter((c) => c.zone <= s.chasse.zoneMax && va({ cat: c.zone })).sort((a, b) => J.lire(s.composants, b.zone) - J.lire(s.composants, a.zone)); if (r.length) x.cat = r[0].zone;
+    if (J.lire(s.minerai, p.t) >= F.cout(p.slot, p.t).minerai * D.facons.soignee.minerai * 2) x.facon = 'soignee'; x.ardent = s.ardents >= 1 && p.t >= s.chasse.zoneMax; return x;
+  };
   F.catalyseursPour = (slot) => D.catalyseurs.map((r, z) => ({ zone: z, rune: r })).filter((c) => D.runes[c.rune].sur.includes(slot));
   F.talentMult = (s, t) => {
     const c = R.talentConseille, conseil = t < c.length ? c[t] : c[c.length - 1] + R.talentConseilleParMetal * (t - c.length + 1);

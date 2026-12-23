@@ -12,6 +12,21 @@
 .fo-metaux .is-clos { color: #ded2c4; font-size: var(--t-petit); text-shadow: 0 2px 0 var(--noir); } .fo-metaux .is-clos::before { filter: brightness(.3) saturate(.5); }
 .fo-metaux .is-inconnu::before { filter: brightness(.6) saturate(.6); } .fo-metaux .is-inconnu > .ico { filter: brightness(.5); }
 
+.fo-groupes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fo-groupes .k-puce { position: relative; } .fo-ratelier .k-option { position: relative; } .j-app .fo-ratelier .j-mieux, .j-app .fo-groupes .j-mieux { position: absolute; left: auto; right: 2px; top: 2px; width: 16px; height: 16px; z-index: 1; font-style: normal; } .j-app .fo-groupes .j-mieux { right: 8px; top: 50%; margin-top: -8px; } .fo-ratelier .k-option .j-mieux .ico { margin: 0; filter: none; }
+
+/* ============================================================ la recette : quatre cases, un choix par défaut dans chacune */
+.fo-recette { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; }
+.fo-opt { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 80px; padding: 4px 2px 6px; text-align: center; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; }
+.fo-opt > span { display: grid; min-width: 0; max-width: 100%; } .fo-opt small { font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); } .fo-opt b { font-size: var(--t-petit); line-height: 17px; color: var(--encre); overflow-wrap: anywhere; }
+.fo-opt.is-vide > .ico { filter: brightness(.62) saturate(.4); } .fo-opt.is-choisi { background: var(--tex-foyer) left bottom / 16px 56px repeat-x; } .fo-opt.is-choisi b { color: var(--or); } .fo-opt.is-choisi::after { content: ''; position: absolute; inset: -2px; border: 2px solid transparent; border-image: var(--cadre-laiton) 8 / 16px repeat; pointer-events: none; }
+.fo-opt:active { transform: translateY(2px); } .fo-opt:disabled { color: var(--encre-3); } .fo-opt:disabled b { color: var(--encre-2); }
+@media (hover: hover) { .fo-opt:not(:disabled):hover { filter: brightness(1.18); } }
+.j-app .fo-dit { padding: 0 4px 6px; line-height: 18px; }
+.fo-ens { grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; row-gap: 4px; padding-top: 8px; padding-bottom: 8px; text-align: left; height: auto; } .fo-ens > .ico { justify-self: center; } .fo-ens > span > b { font: var(--t-nombre)/20px var(--f-titre); } .fo-ens > span > small { display: block; font-size: var(--t-petit); line-height: 17px; color: var(--encre-2); }
+.fo-ens.is-choisi { background: var(--tex-foyer) left bottom / 16px 56px repeat-x; } .fo-ens.is-clos { min-height: 64px; } .fo-ens.is-clos > .ico:first-child { filter: brightness(.3) saturate(.3); } .fo-ens.is-clos b { color: var(--encre-2); }
+.fo-ens__attr { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 2px 14px; } .fo-ens__attr li { display: flex; align-items: center; gap: 4px; font-size: var(--t-petit); line-height: 24px; white-space: nowrap; } .fo-ens__attr .fo-ens__n { margin-left: auto; color: var(--or); }
+.fo-ens__b { grid-column: 2 / -1; display: grid; gap: 1px; } .fo-ens__b li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 4px; font-size: var(--t-petit); line-height: 17px; color: var(--encre-2); } .fo-ens__b li > b { color: inherit; font-weight: 400; } .fo-ens__b .is-actif { color: var(--vert); }
+
 /* ============================================================ la fiche du plan */
 .fo-fiche { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 76px; }
 .fo-piece { width: 76px; height: 76px; display: grid; place-items: center; } .fo-piece > .ico { animation: fo-pose .24s steps(4); }
@@ -20,6 +35,7 @@
 .fo-fiche > div { display: grid; gap: 4px; min-width: 0; } .fo-fiche h2 { white-space: nowrap; } .fo-fiche .k-titre { line-height: 24px; }
 .fo-maitrise { display: flex; align-items: center; gap: 4px; } .fo-maitrise .k-jauge { min-width: 30px; } .fo-maitrise small { font-size: var(--t-mini); line-height: 16px; color: var(--encre-2); white-space: nowrap; }
 .fo-valeur { display: flex; align-items: center; gap: 6px; line-height: 24px; white-space: nowrap; } .fo-valeur .k-ecart { margin-left: 2px; } .fo-valeur small { font-size: var(--t-petit); color: var(--encre-2); }
+.fo-apercu { display: flex; flex-wrap: wrap; gap: 0 10px; min-height: 24px; } .fo-apercu li { display: flex; align-items: center; gap: 2px; font-size: var(--t-petit); line-height: 24px; color: var(--encre-2); white-space: nowrap; } .fo-apercu b { color: var(--encre); } .fo-apercu .is-hasard b { margin-right: 4px; }
 .fo-sort { min-height: 44px; }
 .fo-guigne { display: flex; align-items: center; gap: 6px; min-height: 32px; font-size: var(--t-petit); color: var(--encre-2); } .fo-guigne .k-jauge { flex: 1; }
 .fo-coups { display: flex; } .fo-coups i { filter: brightness(.25) saturate(.2); } .fo-coups .is-la { filter: none; animation: k-flotte .6s steps(2) infinite alternate; }

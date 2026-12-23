@@ -71,3 +71,13 @@
 .ci-option .k-case, .ci-pieces .k-case { flex: none; width: 64px; height: 64px; }
 .ci-poste > div small { font-size: var(--t-petit); line-height: 18px; color: var(--encre-2); }
 .ci-pieces .k-case { display: grid; place-items: center; }
+
+/* ============================================================ les contrats du jour */
+.ci-ct { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 12px 16px 14px 14px; } .ci-ct .k-cachet { position: absolute; right: 6px; top: -6px; z-index: 1; }
+.ci-ct__ico { display: grid; place-items: center; align-self: start; padding-top: 2px; } .ci-ct__dit { grid-column: 2 / -1; padding-right: 34px; } .ci-ct h3 { font: var(--t-nombre)/20px var(--f-titre); } .ci-ct q { display: block; quotes: none; line-height: 18px; color: var(--encre-papier-2); }
+.ci-ct__quoi { grid-column: 1 / 3; display: grid; gap: 2px; min-width: 0; } .ci-ct__quoi b { font: var(--t-nombre)/20px var(--f-titre); } .ci-ct__quoi > span { display: flex; align-items: flex-start; gap: 4px; font-size: var(--t-petit); line-height: 18px; }
+.ci-ct__lot { display: flex; gap: 4px; justify-content: flex-end; } .ci-ct__lot .k-case { width: 44px; height: 44px; display: grid; place-items: center; } .ci-ct__lot .k-case b { font: var(--t-petit)/16px var(--f-titre); color: var(--encre-2); }
+.ci-gains { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; } .ci-gains li { display: flex; align-items: center; gap: 4px; line-height: 24px; white-space: nowrap; } .ci-gains span { font-size: var(--t-petit); } .ci-ct > .ci-gains { grid-column: 1 / 3; } .ci-ct__agir { justify-self: end; } .ci-ct__agir .k-btn { min-width: 112px; }
+.ci-ct.is-fait { min-height: 92px; } .ci-ct.is-fait > .ci-gains { grid-column: 1 / -1; padding-right: 110px; min-height: 40px; } .ci-ct.is-fait .k-tampon { position: absolute; right: 16px; bottom: 10px; transform: rotate(-6deg); } .ci-ct.is-fait .ci-ct__ico { filter: grayscale(.7) opacity(.6); }
+.j-app .ci-prime { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; } .ci-prime__n { position: relative; display: grid; place-items: center; } .ci-prime__n b { position: absolute; right: -4px; bottom: -4px; font: var(--t-nombre)/18px var(--f-titre); color: var(--or); text-shadow: var(--contour); } .ci-prime h3 { font: var(--t-nombre)/22px var(--f-titre); color: var(--or); } .ci-prime.is-la { filter: brightness(.8); }
+@media (max-width: 420px) { .ci-ct { padding: 12px 12px 14px 10px; } .ci-ct__lot .k-case { width: 40px; height: 40px; } }

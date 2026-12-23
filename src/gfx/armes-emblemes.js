@@ -459,6 +459,7 @@ RIGMOD(function (root) {
   /* un bruit qui boucle : la grille se répète tous les n rangs en y */
   const boucle = (x, y, n) => { const ix = floor(x), iy = floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), h = (i, j) => hash2(i + 91, pas(j, n) + 17); return lerp(lerp(h(ix, iy), h(ix + 1, iy), u), lerp(h(ix, iy + 1), h(ix + 1, iy + 1), u), v); };
   RIG.JOBS.apparatEmbleme = (nom, L = 150, H = 130, i = 0, o = {}) => {
+    L -= L & 1; H -= H & 1; // des côtés pairs : le crayon se centre sur un pixel entier
     const e = E[nom], t = pas(i, 12) / 12, ph = t * TAU, px = new Uint32Array(L * H), R = RIG.BY[e.lueur].ramp, cx = L / 2, cy = H / 2, k = min(L / 150, H / 130), Z = EFFET[nom], S1 = (d = 0, n = 1) => sin(ph * n + d);
     const met = (x, y, c, a = 255) => { x = floor(x); y = floor(y); if (x < 0 || y < 0 || x >= L || y >= H) return; const j = y * L + x; if ((px[j] >>> 24) <= a) px[j] = u32(c, a); };
     const trait = (Q, c, a, w = 1) => { for (let q = 1; q < Q.length; q++) { const [x0, y0] = Q[q - 1], [x1, y1] = Q[q], n = max(1, Math.ceil(max(abs(x1 - x0), abs(y1 - y0)))); for (let j = 0; j <= n; j++) for (let v = 0; v < w; v++) met(lerp(x0, x1, j / n) + (v & 1), lerp(y0, y1, j / n) + (v >> 1), c, a); } };
