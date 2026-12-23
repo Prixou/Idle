@@ -226,7 +226,7 @@ RIGMOD(function (root) {
      r : une fiche de src/data/recrues-*.js ; eq : { arme, famille, armure, casque } en numéros de métal (−1 : rien). Rend ce qu'attendent les gestes et Acteur. */
   const kind = (r) => (r.e === 'gens' ? 'humain' : r.e === 'image' ? 'r-image-' + r.o.img : 'r-' + r.e);
   function tenue(r, eq = {}, k) {
-    const g = { id: r.id, look: { e: r.e, o: r.o || {}, a: r.a || [] }, pal: r.p, patine: r.r === 5 ? 1 : r.r === 4 && r.au ? .4 : undefined, aura: r.au, famille: eq.famille || r.fam, arme: eq.arme == null ? -1 : eq.arme, armure: eq.armure == null ? -1 : eq.armure, casque: eq.casque == null ? -1 : eq.casque, k: (k || 1) * (r.k || 1), m: r.m };
+    const g = { id: r.id, look: { e: r.e, o: r.o || {}, a: r.a || [] }, pal: r.p, patine: r.r === 5 ? .55 : r.r === 4 && r.au ? .3 : undefined, aura: r.au, famille: eq.famille || r.fam, arme: eq.arme == null ? -1 : eq.arme, armure: eq.armure == null ? -1 : eq.armure, casque: eq.casque == null ? -1 : eq.casque, k: (k || 1) * (r.k || 1), m: r.m };
     if (eq.arme2 != null) { g.arme2 = eq.arme2; g.famille2 = eq.famille2 || g.famille; } // un corps à deux armes
     if (r.brut) { g.allure = r.o; g.pal = undefined; if (!r.a) g.look = undefined; } // quelqu'un que le jeu connaissait déjà : son allure telle quelle
     else if (r.e === 'gens') g.allure = Object.assign({ corps: 'normal', peau: 'A', teinte: 'B', couleur: 'C', coiffure: 'rase', tenue: 'cuir' }, r.o); return g;

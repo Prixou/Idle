@@ -33,7 +33,8 @@
   function outils(s, o, meilleure) { // ce que l'on peut faire d'autre avec elle, dans l'ordre où l'on en a envie
     const a = J.acces(s), porte = s.porte[o.slot] === o.id, l = [], b = (act, ico, nom) => l.push(UI.btn(nom, { act, d: { id: o.id }, ico, cls: 'k-btn--pile', icoT: 24 }));
     if (!porte && !meilleure) b('porter', 'porter', 'Porter'); if (!porte && a.renfort) b('vers-renforcer', 'renforcer', 'Renforcer');
-    if (o.q >= 4) b('vers-refonte', 'refondre', 'Refondre'); if (o.runes.length) b('vers-regraver', 'regraver', 'Regraver'); if (o.q >= 4) b('vers-renommer', 'renommer', 'Renommer'); return l;
+    if (o.emb) { b('vers-creuset', 'essence', 'Éveiller'); if (s.classe) b('retoucher', 'regraver', 'Retoucher'); return l; }
+    if (s.classe) b('retoucher', 'attr-esprit', 'Retoucher'); if (o.q >= 4) b('vers-refonte', 'refondre', 'Refondre'); if (o.runes.length) b('vers-regraver', 'regraver', 'Regraver'); if (o.q >= 4) b('vers-renommer', 'renommer', 'Renommer'); return l;
   }
   UI.feuille('fiche', {
     titre: 'La pièce', cls: 'fe-fiche',
@@ -45,17 +46,17 @@
       const l = o.chronique || [], hist = l.length ? `<ul class="fe-chronique">${l.slice(-2).reverse().map((c) => `<li>${UI.ico('crane', 16)}<span>${UI.txt(chron(c))}</span></li>`).join('')}</ul>` : '';
       const mieux = !lu && !porte && J.mieux(s, o), ou = lu ? [] : porte ? [] : outils(s, o, mieux), qui = !lu && !porte && !mieux && UI.pourQui ? UI.pourQui(s, o) : [];
       const pour = qui.length ? `<section class="fe-pour" data-k="pour"><h3>Elle irait bien à</h3><div>${qui.map((x) => `<button data-act="donner-a" data-id="${x.id}" data-i="${x.i}" data-o="${o.id}" data-k="${x.id}">${UI.recrue(x.id, 56, { s, envie: x.reve })}<b>${UI.nomRecrue(x.id)}</b>${UI.ecart(Math.round(x.gain))}</button>`).join('')}</div></section>` : '';
-      return tete(o) + UI.statsObjet(o) + note + UI.pouvoirsObjet(o) + pour + hist + (ou.length ? `<div class="fe-outils">${ou.join('')}</div>` : '');
+      return tete(o) + UI.statsObjet(o) + note + UI.detailObjet(o, { sertir: !lu }) + UI.pouvoirsObjet(o) + (!lu && !porte && !o.emb ? `<section class="fe-usages" data-k="us"><h3>À quoi sert-elle ?</h3>${UI.usages(o) || '<p class="k-petit">À faire de l’or, ou des éclats.</p>'}</section>` : '') + pour + hist + (ou.length ? `<div class="fe-outils">${ou.join('')}</div>` : '');
     },
     pied(s, p) {
       const o = J.objet(s, pieceDe(s, p) && pieceDe(s, p).id); if (!o || (p.objet && o !== p.objet)) return '';
       const a = J.acces(s), porte = s.porte[o.slot] === o.id, mieux = !porte && J.mieux(s, o), long = gros(o) ? 700 : null, l = [], b = (t, x) => l.push(UI.btn(t, Object.assign({ d: { id: o.id }, cls: 'k-btn--pile' }, x)));
-      if (porte) l.push(...outils(s, o, false)); else {
+      if (porte) l.push(...outils(s, o, false)); else if (!o.emb) {
         if (mieux || long || o.verrou) b(`+${UI.n(J.prix(s, o))}`, { act: 'vendre', ico: 'vendre', maintien: long, off: o.verrou, aria: `Vendre ${UI.n(J.prix(s, o))} or`, sous: 'Vendre' }); b(`+${UI.n(J.valeurEclats(o))}`, { act: 'fondre', ico: 'fondre', maintien: long, off: o.verrou, aria: `Fondre pour ${J.valeurEclats(o)} éclats`, sous: 'Fondre' });
         b(o.verrou ? 'Libérer' : 'Garder', { act: 'verrou', ico: o.verrou ? 'cadenas' : 'verrou', aria: o.verrou ? 'Ôter le verrou' : 'Verrouiller', cls: 'k-btn--pile' + (o.verrou ? ' fe-actif' : '') });
       }
-      const vend = !porte && !mieux && !long && !o.verrou, grand = mieux ? UI.btn('Porter', { act: 'porter', d: { id: o.id }, cls: 'k-btn--chaud fe-main' }) : porte ? (a.renfort ? UI.btn('Renforcer', { act: 'vers-renforcer', d: { id: o.id }, cls: 'k-btn--chaud fe-main' }) : '') : vend ? UI.btn(`Vendre<small>${UI.ico('or', 16)}+${UI.n(J.prix(s, o))}</small>`, { act: 'vendre', d: { id: o.id }, cls: 'k-btn--chaud fe-main' }) : ''; // moins bonne que la portée : ordinaire, on la vend ; belle pièce, à toi de voir
-      return (long && !porte && !o.verrou ? `<p class="fe-raison">${UI.ico('info', 16)}<span>Belle pièce : garde le doigt pour la vendre ou la fondre.</span></p>` : o.verrou ? raison('Sous verrou : ni vendue, ni fondue, ni livrée.') : '') + (l.length || grand ? `<div class="fe-actions">${l.join('')}${grand}</div>` : '');
+      const vend = !porte && !mieux && !long && !o.verrou && !o.emb, grand = mieux ? UI.btn('Porter', { act: 'porter', d: { id: o.id }, cls: 'k-btn--chaud fe-main' }) : porte ? (a.renfort ? UI.btn('Renforcer', { act: 'vers-renforcer', d: { id: o.id }, cls: 'k-btn--chaud fe-main' }) : '') : vend ? UI.btn(`Vendre<small>${UI.ico('or', 16)}+${UI.n(J.prix(s, o))}</small>`, { act: 'vendre', d: { id: o.id }, cls: 'k-btn--chaud fe-main' }) : ''; // moins bonne que la portée : ordinaire, on la vend ; belle pièce, à toi de voir
+      return (long && !porte && !o.verrou && !o.emb ? `<p class="fe-raison">${UI.ico('info', 16)}<span>Belle pièce : garde le doigt pour la vendre ou la fondre.</span></p>` : o.verrou ? raison('Sous verrou : ni vendue, ni fondue, ni livrée.') : '') + (l.length || grand ? `<div class="fe-actions">${l.join('')}${grand}</div>` : '');
     },
     actions: {
       porter(d, el) { const s = UI.s; if (!UI.tente(J.porter(s, +d.id), el)) return; UI.partage.heros = null; apres(60, () => { const v = corps('.k-vitrine'); if (v) { KIT.etincelles(v, { n: 22 }); v.classList.remove('fe-pose'); void v.offsetWidth; v.classList.add('fe-pose'); } }); },
@@ -63,6 +64,7 @@
       fondre(d, el) { const r = J.fondre(UI.s, [+d.id]); if (!UI.tente(r.ok ? r : { raison: 'objet' }, el)) return; UI.fermer(); fondu(r); },
       verrou(d) { J.verrouiller(UI.s, +d.id); },
       'vers-renforcer': (d) => UI.ouvrir('renforcer', { id: +d.id }), 'vers-refonte': (d) => UI.ouvrir('refonte', { id: +d.id }), 'vers-regraver': (d) => UI.ouvrir('regraver', { id: +d.id }), 'vers-renommer': (d) => UI.ouvrir('renommer', { id: +d.id }),
+      'vers-creuset'(d) { const o = J.objet(UI.s, +d.id); UI.fermerTout(); UI.aller('forge', 'creuset', { arme: o && o.emb }); },
     },
   });
 

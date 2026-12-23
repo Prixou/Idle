@@ -1,6 +1,6 @@
 /* Jeu installable et jouable hors ligne. Fabriqué par outils/livrer.js : ne pas modifier à la main.
    Toute la version est mise de côté d'un coup, puis servie telle quelle : jamais un mélange d'ancien et de nouveau. */
-const CACHE = 'enclume-2-464f968f4b';
+const CACHE = 'enclume-2-e42d15b9b9';
 const FILES = [
  "./",
  "index.html",
@@ -181,6 +181,7 @@ const FILES = [
  "src/ui/coque.js",
  "src/ui/cadres.js",
  "src/ui/infobulle.js",
+ "src/ui/feuilles-parure.js",
  "src/ui/sons.js",
  "src/ui/ecran-creuset.js",
  "src/ui/ecran-forge.js",

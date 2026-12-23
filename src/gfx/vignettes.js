@@ -3,6 +3,7 @@
      o.s : la partie, pour montrer ce que le membre porte vraiment (sinon il vient les mains vides, dans ses habits) ;
      o.arme : false → sans son arme (petites cases) ; o.classe : classes en plus ; o.geste, o.i : une autre pose
    Recrues.vivant(el, id, o)    → la recrue en grand, animée, posée dans el (taille prise à el) ; rend { play(geste), stop() }.
+     o.fond : un Légendaire, un dragon ou un Divin apparaît devant son lieu à lui (RIG.lieuRecrue) ; l'élément porte alors data-fond.
      o.s comme plus haut ; o.k : taille des pixels au plus, en doubles pixels d'écran (2 ; réduite s'il le faut pour le montrer en entier) ; o.y : hauteur du sol sous ses pieds, en pixels de dessin (6). Rappeler avec le même el suffit à la mettre à jour.
    Recrues.ombre(espèce, taille, vide) → l'ombre d'un monstre, relevée ou (vide) pas encore.
    Recrues.prepare(ids, taille, o) → cuit d'avance. Une silhouette se fait en CSS (classe gu-ombre). */
@@ -35,6 +36,20 @@
     return `<img class="ico" alt="" draggable="false" width="${T[0]}" height="${T[1]}" data-recrue="${ECHAPPE(k)}" src="${URLS.get(k) || VIDE}">`;
   }
 
+  /* ---------- le lieu de chacun : un des fonds de fonds-premium.js ---------- */
+  const LIEU_GROUPE = { olympe: 'olympe', titans: 'titans', grece: 'grece', ombres: 'ombres', 'dragons-noirs': 'dragons-noirs', 'dragons-fees': 'dragons-fees', objets: 'forge', comptoir: 'forge', rivaux: 'forge', pierres: 'cosmos', pattes: 'abysse' };
+  const LIEU_MYTHE = { nordique: 'nord', finlandaise: 'nord', celtique: 'foret', slave: 'foret', mandingue: 'desert', égyptienne: 'desert', mésopotamienne: 'desert', perse: 'desert', aztèque: 'foret', maya: 'foret', akan: 'foret', indienne: 'orient', chinoise: 'orient', japonaise: 'orient', coréenne: 'orient', polynésienne: 'abysse' };
+  const LIEU_SIEN = { ocean: 'abysse', poseidon: 'abysse', ulysse: 'abysse', jason: 'abysse', circe: 'foret', artemis: 'foret', demeter: 'foret', dionysos: 'foret', pan: 'foret', gaia: 'foret', nyx: 'cosmos', atlas: 'cosmos', hyperion: 'cosmos', hades: 'ombres', persephone: 'ombres', cerbere: 'ombres', hephaistos: 'forge', volund: 'forge', talos: 'forge', anubis: 'ombres', loki: 'ombres', toulemonde: 'olympe', 'la-mort': 'ombres', personne: 'ombres', fenetre: 'cosmos', 'sa-vacance': 'olympe', 'la-gauche': 'forge', 'la-dette': 'desert', planton: 'nord', presque: 'dragons-fees', nali: 'foret', 'un-sur-un': 'orient', phylactere: 'ombres', 'minuit-moins-cinq': 'cosmos', 'derniere-vague': 'abysse', 'lune-en-visite': 'cosmos', 'fil-de-soi': 'orient', 'grand-galop': 'foret', pardon: 'abysse', 'deux-contre-un': 'desert', 'tres-vieux-dragon': 'dragons-noirs', quenotte: 'dragons-fees', 'courant-d-air': 'nord', creux: 'ombres' };
+  RIG.lieuRecrue = (id) => { const r = fiche(id); return !r || r.r < 4 ? null : LIEU_SIEN[id] || LIEU_GROUPE[r.g] || LIEU_MYTHE[r.mythe] || 'cosmos'; };
+  const FONDS = new Map(); let nFond = 0;
+  function fond(el, id, l, h) {
+    const th = RIG.lieuRecrue(id), deja = el.querySelector(':scope > .r-fond'); if (!th) { if (deja) deja.remove(); delete el.dataset.fond; return; }
+    const z = Math.max(2, Math.ceil(l / 200), Math.ceil(h / 150)), W = Math.max(70, Math.ceil(l / z)), H = Math.max(90, Math.ceil(h / z)), n = [th, W, H].join('|'); if (deja && deja.dataset.n === n) return; if (deja) deja.remove(); el.dataset.fond = th;
+    const cv = document.createElement('canvas'); cv.className = 'ico r-fond'; cv.dataset.n = n; cv.setAttribute('aria-hidden', 'true'); cv.width = W; cv.height = H; el.prepend(cv);
+    const pose = (c) => { cv.getContext('2d').drawImage(c, 0, 0); cv.classList.add('est-la'); }; if (FONDS.has(n)) { pose(FONDS.get(n)); return; }
+    RIG.ask('fondPremium', [th, W, H, 3 + (nFond++ % 5)], (s) => { const c = toCanvas(s); FONDS.set(n, c); if (FONDS.size > 12) FONDS.delete(FONDS.keys().next().value); pose(c); }, { front: true });
+  }
+
   /* ---------- en grand, vivante ---------- */
   let boucle = 0, dernier = 0;
   const oublie = (a) => { if (!a.act) return; const t = '|' + a.act.kind + '|' + CLIPS.gk(a.act.tenue); for (const b of VIVANTS.values()) if (b.act && b.act !== a.act && '|' + b.act.kind + '|' + CLIPS.gk(b.act.tenue) === t) return; for (const k of [...CLIPS.STORE.keys()]) if (k.endsWith(t)) CLIPS.STORE.delete(k); RIG.drop((x) => '|' + x === t); }; // les grands dessins pèsent : on ne garde que ceux que l'on voit
@@ -45,8 +60,9 @@
   function vivant(el, id, o = {}) {
     if (!fiche(id)) return null; let a = VIVANTS.get(el); const l = el.clientWidth || 200, h = el.clientHeight || 200;
     if (!a || a.cv.parentNode !== el) {
-      const cv = document.createElement('canvas'); cv.className = 'ico'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'display:block;width:100%;height:100%;image-rendering:pixelated'; el.textContent = ''; el.appendChild(cv); a = { cv, g: cv.getContext('2d'), cle: '', t: 0 }; VIVANTS.set(el, a);
+      const cv = document.createElement('canvas'); cv.className = 'ico'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:relative;display:block;width:100%;height:100%;image-rendering:pixelated'; el.textContent = ''; el.appendChild(cv); a = { cv, g: cv.getContext('2d'), cle: '', t: 0 }; VIVANTS.set(el, a);
     }
+    if (o.fond) fond(el, id, l, h);
     if (a.lpx !== l || a.hpx !== h) { a.lpx = l; a.hpx = h; a.cle = ''; }
     const kind = RC.kind(fiche(id)), g = habits(id, o), cle = kind + '|' + CLIPS.gk(g); a.y0 = o.y == null ? 6 : o.y; a.zMax = Math.max(2, Math.round((o.k || 2) * 2)); if (!a.W) toile(a, a.zMax);
     if (a.cle !== cle) {

@@ -46,7 +46,7 @@
     titre: 'Une quête de légende', cls: 'gu-feuille',
     rendre(s, p) {
       const id = p.id, r = rec(id), q = Q.fiche(s, id); if (!q) { root.setTimeout(UI.fermer, 0); return ''; } if (UI.animer) UI.animer(id, null, { geste: q.a === 2 ? 'garde' : undefined }); const d = Q.def(id);
-      return `<div class="gu-fiche"><section class="gu-scene qu-scene" data-r="${UI.ton(r.r)}" data-k="s"><div class="gu-vivant" data-fige data-id="${id}" data-k="v${id}"></div><span class="k-banniere gu-rar" data-r="${UI.ton(r.r)}">${rarete(id)}</span>${UI.croix()}</section>
+      return `<div class="gu-fiche"><section class="gu-scene qu-scene${r.r > 3 ? ' is-noble' : ''}" data-r="${UI.ton(r.r)}" data-k="s"><div class="gu-vivant" data-fige data-id="${id}" data-k="v${id}"></div><span class="k-banniere gu-rar" data-r="${UI.ton(r.r)}">${rarete(id)}</span>${UI.croix()}</section>
         <header class="gu-qui"><h2>${nom(id)}</h2><small>${UI.txt(r.titre)}</small><p class="qu-titre">${titre(id)}</p>${q.g ? `<small>Déjà appelé ${q.g + 1} fois : son nom arrivera gravé plus profond, et le duel sera plus court.</small>` : ''}</header>
         <ol class="qu-actes">${acte(0, q, q.a === 0 ? epreuve(s, id) : '', d.dit[0])}${acte(1, q, piece(s, id, q, p), d.dit[1])}${acte(2, q, duel(s, id, q), d.dit[2])}</ol>${UI.bienfait(id, 0) ? `<section class="k-papier" data-k="b">${UI.bienfait(id, 0)}</section>` : ''}</div>`;
     },
