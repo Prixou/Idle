@@ -248,7 +248,7 @@
       return G.nb(s) ? UI.btn('Tout équiper au mieux', { act: 'tout-mieux', cls: n ? 'k-btn--chaud k-btn--large' : 'k-btn--large', off: !n, sous: n ? `${pl(n, 'membre')} y gagneraient` : 'rien de mieux dans le sac' }) : '';
     },
     sur(s, sec) {
-      if (sec === 'expeditions') return missions().sur ? missions().sur(s) : ''; const b = etat().bulle; if (!b || !UI.vue || !UI.vue.courante || !UI.vue.courante.reperes) return ''; const q = UI.vue.courante.reperes()[b.cle]; if (!q) return ''; const u = UI.vue.st.u, W = UI.app.clientWidth, x = q[0] * u;
+      if (sec === 'expeditions') return missions().sur ? missions().sur(s) : ''; const b = etat().bulle; if (!b || !UI.vue || !UI.vue.courante || !UI.vue.courante.reperes) return ''; const q = UI.vue.courante.reperes()[b.cle]; if (!q) return ''; const u = UI.vue.st.u, W = UI.app.querySelector('.k-scene').clientWidth, x = q[0] * u;
       return `<p class="k-bulle gu-bulle" data-k="b${Math.round(b.t)}" style="left:${Math.round(borne(x, 120, W - 120))}px;top:${Math.round(Math.max(50, q[1] * u))}px">${b.texte}</p>`;
     },
     entrer(s, o) { if (o.candidat) etat().porte = o.candidat; if (o.filtre) { etat().filtre = o.filtre; etat().role = ''; etat().page = 0; } if (o.groupe) etat().groupe = o.groupe; vider(); if (missions().entrer && UI.section() === 'expeditions') missions().entrer(s, o); if (o.membre) UI.ouvrir('membre', { id: o.membre }); },

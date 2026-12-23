@@ -84,7 +84,7 @@
   }
   function lever(p) { const q = VERROUS[p.leves++]; UI.son('q' + q, { vol: 0.8 }); UI.vibre(14); UI.rendre(); requestAnimationFrame(() => requestAnimationFrame(() => { const el = UI.app.querySelector(`.mo-verrous [data-k="v${q}"]`); if (el) KIT.etincelles(el, { n: 12 + q * 4 }); })); }
   /* où est l'enclume noire, en pixels de page ; et l'anneau qui se referme dessus, dessiné au pixel */
-  function cible(p) { const V = UI.vue && UI.vue.courante, N = root.RIG && root.RIG.ROOM && root.RIG.ROOM.NOIRE; if (!V || !N || V.ox == null) return null; const w = UI.app.clientWidth, h = UI.app.querySelector('.k-scene').clientHeight, e = ecartes[p.coup % 5]; return [pair(w / 2 + (N.x + V.ox - V.W / 2 + e[0]) * 2), pair(h - (V.H - N.top - V.oy - e[1]) * 2)]; }
+  function cible(p) { const V = UI.vue && UI.vue.courante, N = root.RIG && root.RIG.ROOM && root.RIG.ROOM.NOIRE; if (!V || !N || V.ox == null) return null; const S = UI.app.querySelector('.k-scene'), u = UI.vue.st.u, w = S.clientWidth, h = S.clientHeight, e = ecartes[p.coup % 5]; return [pair(w / 2 + (N.x + V.ox - V.W / 2 + e[0]) * u), pair(h - (V.H - N.top - V.oy - e[1]) * u)]; }
   function anneau(p) {
     const c = UI.app.querySelector('.mo-anneau'); if (!c) return; const x = c.getContext('2d'), a = cible(p); x.clearRect(0, 0, 80, 80); if (!a || p.sonne) return; c.style.transform = `translate(${a[0] - 80}px, ${a[1] - 80}px)`;
     const u = UI.calme() ? 0.4 : 1 - Math.min(1, ((p.te - (p.dernier || 0)) % 1.5) / 1.1), rond = (r, coul) => { x.fillStyle = coul; for (let i = 0, n = Math.ceil(r * 7); i < n; i++) x.fillRect(Math.round(39.5 + Math.cos((i / n) * 6.2832) * r), Math.round(39.5 + Math.sin((i / n) * 6.2832) * r), 1, 1); };
