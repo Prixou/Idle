@@ -16,9 +16,9 @@ RIGMOD(function (root) {
   /* onde(p, n, d) : n battements par boucle, décalés de d ; part(u) : de 0 à 1 puis recommence */
   const onde = (p, n = 1, d = 0) => sin((p.ph * n + d) * TAU), part = (u) => ((u % 1) + 1) % 1;
   /* un motif au pixel, centré en (x, y) quelle que soit la taille du porteur */
-  const motif = (P, r, x, y, cle) => { const u = (gros(P) ? 2 : 1) / P.echelle(); poser(P, r, x - r[0].length / 2 * u, y - r.length / 2 * u, cle); };
+  const motif = (P, r, x, y, cle) => { const u = RIG.facteur(P) / P.echelle(); poser(P, r, x - r[0].length / 2 * u, y - r.length / 2 * u, cle); };
   /* le même, cerné de sombre là où il passe devant le corps (dans le vide, le trait final s'en charge) */
-  const cerne = (P, r, x, y, cle) => { const u = 1 / P.echelle() * (gros(P) ? 2 : 1), n = Object.fromEntries(Object.keys(cle).map((l) => [l, [null, -.24]])); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) motif(P, r, x + i * u, y + j * u, n); motif(P, r, x, y, cle); };
+  const cerne = (P, r, x, y, cle) => { const u = 1 / P.echelle() * RIG.facteur(P), n = Object.fromEntries(Object.keys(cle).map((l) => [l, [null, -.24]])); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) motif(P, r, x + i * u, y + j * u, n); motif(P, r, x, y, cle); };
   const miroir = (r) => r.map((l) => [...l].reverse().join(''));
   const point = (P, x, y, m, t) => motif(P, ['a'], x, y, { a: [m, t] });
   /* perce la forme en cours : anneaux, anses, trous d'un masque */

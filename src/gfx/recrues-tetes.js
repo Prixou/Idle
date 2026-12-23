@@ -21,9 +21,10 @@ RIGMOD(function (root) {
   };
   /* au grand format, chaque pixel d'un motif en devient quatre, les angles arrondis d'après leurs voisins */
   const FIN = new Map(), fin = (r) => { let d = FIN.get(r); if (d) return d; d = []; const c = (x, y) => (r[y] && r[y][x]) || '.'; r.forEach((l, y) => { let h = '', b = ''; for (let x = 0; x < l.length; x++) { const p = c(x, y), n = c(x, y - 1), e = c(x + 1, y), s = c(x, y + 1), o = c(x - 1, y); h += (o === n && o !== s && n !== e ? n : p) + (n === e && n !== o && e !== s ? e : p); b += (s === o && s !== e && o !== n ? o : p) + (e === s && e !== n && s !== o ? s : p); } d.push(h, b); }); FIN.set(r, d); return d; };
-  const motif = (P, r, x, y, cle) => P.stamp(RC.gros(P) ? fin(r) : r, x, y, cle);
+  const motif = (P, r, x, y, cle) => P.stamp(P.fin ? RIG.agrandir(r, RIG.facteur(P)) : RC.gros(P) ? fin(r) : r, x, y, cle);
   const PAUP = { blink: [['kkkk'], ['kk']], closed: [['k..k', '.kk.'], ['k.', '.k']], happy: [['.kk.', 'k..k'], ['kk', 'k.']], hurt: [['kk..', '..kk', 'kk..'], ['.k', 'k.', '.k']] };
   function yeux(P, style, x, y, p, o = {}) {
+    if (P.fin && RIG.aOeil(style)) { const e = o.e == null ? 5 : o.e, c = { etat: p.oeil, c: o.c || (style === 'perle' || style === 'bille' || style === 'point' || style === 'doux' || style === 'fard' ? null : ['gold', .75]), p: o.p, s: o.s, k: o.k }; RIG.oeil(P, style, x, y, c); if (e) RIG.oeil(P, style, x + e, y, Object.assign({ loin: true }, c)); return; }
     const e = o.e == null ? 5 : o.e, cle = { k: o.k || ['ink', .1], s: ['eyewhite', .95], w: ['eyewhite', .9], i: o.c || ['gold', .75], d: o.d || ['leather', .3], p: o.p || ['A', .34] }, f = PAUP[p.oeil], S = f || OEIL[style], cen = (r) => [r[0].length / 2, r.length / 2], met = (r, cx, dy = 0) => { const [w, h] = cen(r); motif(P, r, cx - w, y - h + dy, cle); };
     met(S[0], x, f ? .6 : 0); if (e) met(S[1], x + e, f ? .6 : 0); const h = OEIL[style][0].length / 2, s = { k: o.s || cle.k }, b = o.b || 0;
     if (p.oeil === 'angry') { motif(P, ['kk..', '.kkk'], x - 2, y - h - 1.4 + b, s); if (e) motif(P, ['..k', 'kk.'], x + e - 1.4, y - h - 1.4 + b, s); }

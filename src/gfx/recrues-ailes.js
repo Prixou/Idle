@@ -20,6 +20,7 @@ RIGMOD(function (root) {
   /* des pixels posés au centre (cx, cy), qui se retournent avec le repère : en miroir ou la tête en bas */
   function colle(P, r, cx, cy, cle) { const fx = P.T[0] < 0, fy = P.T[3] < 0; if (fy) r = [...r].reverse(); if (fx) r = r.map((l) => [...l].reverse().join('')); RC.poser(P, r, cx - (fx ? -1 : 1) * r[0].length / 2, cy - (fy ? -1 : 1) * r.length / 2, cle); }
   function regard(P, x, y, etat, o = {}) {
+    if (P.fin) { const S = o.lourd ? 'las' : 'oiseau', c = { etat, c: o.c || ['gold', .75], p: o.p || ['A', .42], k: o.k }; RIG.oeil(P, S, x, y, c); if (o.e !== 0) RIG.oeil(P, S, x + (o.e || 6), y, Object.assign({ loin: true }, c)); return; }
     const S = REGARD[etat === 'open' && o.lourd ? 'lourd' : etat] || REGARD.open, cle = { w: ['eyewhite', .95], k: o.k || ['ink', .1], i: o.c || ['gold', .75], p: o.p || ['A', .42] }, b = S[0].length < 3 ? .6 : 0; colle(P, S[0], x, y + b, cle); if (o.e !== 0) colle(P, S[1], x + (o.e || 6), y + b, cle);
   }
 

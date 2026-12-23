@@ -226,6 +226,7 @@ RIGMOD(function (root) {
         if (m.spec) { const nh = nx * H[0] + ny * H[1] + nz * H[2]; if (nh > 0) t += m.spec * Math.pow(nh, m.pow); }
         t += bias; if (grad) t += grad[0] * (x - at[0]) + grad[1] * (y - at[1]);
         if (gr) t += gr(this.U[i], this.V[i]) * (o.gk || 1);
+        if (o.ton != null) t = o.ton; // ton imposé : un aplat
         if (tex) t += tex(x + .5 - at[0], y + .5 - at[1], nx, ny, this.S[i]);
         this.mat[i] = m.id; this.tone[i] = t; this.nx[i] = nx; this.ny[i] = ny; if (!only) this.ord[i] = id; this.flag[i] = flag;
       }

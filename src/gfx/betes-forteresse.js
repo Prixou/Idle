@@ -52,8 +52,8 @@ RIGMOD(function (root) {
     const jambe = (n, hanche, pied, b) => {
       const k = ik(hanche[0], hanche[1], pied[0], pied[1] - 3, 12.6, 12, 1), a1 = Math.atan2(k.y - hanche[1], k.x - hanche[0]), a2 = Math.atan2(k.ey - k.y, k.ex - k.x);
       if (!p.c) feu([k.x - 1, k.y], [lerp(k.x, k.ex, .3), lerp(k.y, k.ey, .3)], 1.5);
-      P.use(os('cuisse' + n, hanche[0], hanche[1], a1)).begin().limb(0, 0, 4.4, 9.4 - g, 0, 3.6).commit('chevFer', { bias: b - .06 }); P.line(2, 0, 8, -.6, null, -.16);
-      P.use(os('greve' + n, k.x, k.y, a2)).begin().limb(3 + g, 0, 3.3, 11, 0, 2.5).commit('chevFer', { bias: b - .05 }); P.begin().poly([[-1.4 + g, -2.6], [-.6 + g, 3.4], [1.6 + g, 4.8], [4 + g, 3], [4 + g, -2.4]], { bevel: 1.6 }).commit('chevFer', { bias: b + .02 }); P.line(5, .8, 10, .5, 'rust', .6 + b); P.line(8, -.4, 10, -.6, 'rust', .45 + b);
+      P.use(os('cuisse' + n, hanche[0], hanche[1], a1)).begin().galbe(0, 0, 4.4, 9.4 - g, 0, 3.4, 'cuisse', -1).commit('chevFer', { bias: b - .06 }); P.line(2, 0, 8, -.6, null, -.16);
+      P.use(os('greve' + n, k.x, k.y, a2)).begin().galbe(3 + g, 0, 3.2, 11, 0, 2.4, 'mollet', -1).commit('chevFer', { bias: b - .05 }); P.begin().poly([[-1.4 + g, -2.6], [-.6 + g, 3.4], [1.6 + g, 4.8], [4 + g, 3], [4 + g, -2.4]], { bevel: 1.6 }).commit('chevFer', { bias: b + .02 }); P.line(5, .8, 10, .5, 'rust', .6 + b); P.line(8, -.4, 10, -.6, 'rust', .45 + b);
       P.use(p.c > ORDRE['greve' + n] ? mul(os('greve' + n, k.x, k.y, a2), xf(12, 0, -H)) : xf(pied[0], pied[1])).begin().poly([[2.6, -4], [3, 0], [-6.4, 0], [-6, -1.6], [-2.4, -4.2]], { bevel: 1.6 }).commit('chevFer', { bias: b }); P.line(-3.4, -3, -3, -1, null, -.2);
     };
     const TT = os('torse', hx, hy, p.lean), pan = (...q) => q.map(([x, y]) => ap(TT, x, y));
@@ -62,10 +62,10 @@ RIGMOD(function (root) {
     // bras de l'épée, de l'autre côté du corps
     const sF = at(-6, -14), mF = [hx + p.hE[0], p.y + p.hE[1]], kF = ik(sF[0], sF[1], mF[0], mF[1], 9.4, 9.4, p.cE), a1 = Math.atan2(kF.y - sF[1], kF.x - sF[0]), a2 = Math.atan2(kF.ey - kF.y, kF.ex - kF.x);
     if (!p.c) feu([kF.x, kF.y], [lerp(kF.x, kF.ex, .5), lerp(kF.y, kF.ey, .5)], 1.3);
-    P.use(os('brasF', sF[0], sF[1], a1)).begin().limb(0, 0, 3.2, 6.4 - g, 0, 2.4).commit('chevFer', { bias: -.12 });
+    P.use(os('brasF', sF[0], sF[1], a1)).begin().galbe(0, 0, 3.2, 6.4 - g, 0, 2.4).commit('chevFer', { bias: -.12 });
     epee(P, os('epee', kF.ex, kF.ey, p.we), 33, 5, { garde: 2, breche: [[12, -1], [19, 1], [24, -1]] });
     P.begin().limb(2, -4.6, .9, 2, 4.6, .9).commit('rust', { bias: .1 }); P.begin().ball(-4.6, 0, 1.5).commit('rust', { bias: .1 });
-    P.use(os('avantF', kF.x, kF.y, a2)).begin().limb(3.4 + g, 0, 2.5, 8.4, 0, 2.2).commit('chevFer', { bias: -.05 }); P.begin().ball(9.6, 0, 2.6).commit('chevFer');
+    P.use(os('avantF', kF.x, kF.y, a2)).begin().galbe(3.4 + g, 0, 2.5, 8.4, 0, 2.1).commit('chevFer', { bias: -.05 }); P.begin().ball(9.6, 0, 2.6).commit('chevFer');
     jambe('N', at(3, 1), p.fN, 0);
     // le vide sous la cuirasse, puis la cuirasse
     P.use(TT);
@@ -89,7 +89,7 @@ RIGMOD(function (root) {
     // épaulière et écu fendu, de notre côté
     const sN = at(5.4, -14 - g), mN = [hx + p.hB[0], p.y + p.hB[1]], kN = ik(sN[0], sN[1], mN[0], mN[1], 8.6, 8.6, -1), b1 = Math.atan2(kN.y - sN[1], kN.x - sN[0]);
     if (!p.c) feu([kN.x, kN.y], [kN.ex, kN.ey], 1.4);
-    P.use(os('brasN', sN[0], sN[1], b1)).begin().limb(1, 0, 3.2, 6.6, 0, 2.6).commit('chevFer'); P.begin().ball(.4, 0, 4.4, 4.8).commit('chevFer', { bias: .06, shadow: [0, 1, .2] }); P.path([[2.4, -4], [3.4, 0], [2.4, 4]], null, -.24); P.begin().ball(2.6, 2, 2.4, 2.6).commit('rust', { only: true, bias: .04 });
+    P.use(os('brasN', sN[0], sN[1], b1)).begin().galbe(1, 0, 3.2, 6.6, 0, 2.6).commit('chevFer'); P.begin().ball(.4, 0, 4.4, 4.8).commit('chevFer', { bias: .06, shadow: [0, 1, .2] }); P.path([[2.4, -4], [3.4, 0], [2.4, 4]], null, -.24); P.begin().ball(2.6, 2, 2.4, 2.6).commit('rust', { only: true, bias: .04 });
     P.use(os('ecu', kN.ex, kN.ey, p.ae));
     const E = [[-7.4, -10], [-2.6, -11.4], [-1, -5.4], [-1.8, -2.4], [1, -6.4], [2, -11.2], [7, -9.6], [7.2, -1], [4.4, 7], [0, 12], [-5, 6.4], [-7.4, -1]];
     const bo = P.begin().poly(E, { bevel: 1.6, curve: .5 }).commit('chevFer', { shadow: [1, 1, .25] });
@@ -209,16 +209,16 @@ RIGMOD(function (root) {
     // jambe : cuissot, genouillère à éventail, grève gravée, soleret à lames
     const jambe = (h, pied, b) => {
       const k = ik(h[0], h[1], pied[0], pied[1] - 5, 28, 27, 1), a1 = Math.atan2(k.y - h[1], k.x - h[0]), a2 = Math.atan2(k.ey - k.y, k.ex - k.x);
-      P.use(xf(h[0], h[1], a1)).begin().limb(2, 0, 7.4, 26, 0, 5.2).commit('capNoir', { bias: b }); or(P, [[8, 7], [12, 2], [14, -6]], .5 + b); or(P, [[17, 6], [20, 1], [22, -5]], .38 + b); P.path([[8, 5.6], [11, 1]], null, -.2);
-      P.use(xf(k.ex, k.ey, a2)).begin().limb(-24, 0, 5.8, -2, 0, 3.7).commit('capNoir', { bias: b }); or(P, [[-22, 1.4], [-3, .8]], .56 + b); or(P, [[-17, 1], [-15, 4]], .4 + b); or(P, [[-12, 1], [-10, 3.6]], .36 + b); P.path([[-22, 2.4], [-3, 1.8]], null, -.2); P.begin().limb(-3, -3.6, .9, -3, 3.6, .9).commit('capOr', { bias: b });
+      P.use(xf(h[0], h[1], a1)).begin().galbe(2, 0, 7.4, 26, 0, 4.8, 'cuisse', -1).commit('capNoir', { bias: b }); or(P, [[8, 7], [12, 2], [14, -6]], .5 + b); or(P, [[17, 6], [20, 1], [22, -5]], .38 + b); P.path([[8, 5.6], [11, 1]], null, -.2);
+      P.use(xf(k.ex, k.ey, a2)).begin().galbe(-24, 0, 5.4, -2, 0, 3.5, 'mollet', -1).commit('capNoir', { bias: b }); or(P, [[-22, 1.4], [-3, .8]], .56 + b); or(P, [[-17, 1], [-15, 4]], .4 + b); or(P, [[-12, 1], [-10, 3.6]], .36 + b); P.path([[-22, 2.4], [-3, 1.8]], null, -.2); P.begin().limb(-3, -3.6, .9, -3, 3.6, .9).commit('capOr', { bias: b });
       P.use(xf(pied[0], pied[1], pied[2] || 0)); noir(P, [[4.4, -6.4], [5.6, 0], [-9, 0], [-13, -1], [-9.4, -3.6], [-4, -6.8]], { bevel: 2 }).commit('capNoir', { bias: b + .03 }); P.line(-3.6, -6, -2.4, -1, null, -.26); P.line(-6.8, -4.6, -6, -1, null, -.26); or(P, [[-12.6, -1], [5, -1]], .4 + b); P.dot(-12, -2, 'capOr', .7 + b);
       P.use(xf(k.x, k.y, (a1 + a2) / 2)).begin().poly([[-5, -3], [-3, 6.4], [0, 8.4], [3, 6.4], [5.4, -3]], { bevel: 1.6 }).ball(0, .6, 6, 5.8).commit('capNoir', { bias: b + .06, shadow: [0, 1, .2] }); or(P, [[-4.6, 3], [0, 5.6], [4.6, 3]], .66 + b); P.dot(-1, 1, 'capOr', .9 + b); P.dot(0, 1, 'capOr', .6 + b); P.dot(-1, 2, 'capOr', .4 + b);
     };
     // bras : brassard, cubitière, avant-bras, gantelet à manchette
     const bras = (S, M, c, b) => {
       const k = ik(S[0], S[1], M[0], M[1], 20, 19, c), a1 = Math.atan2(k.y - S[1], k.x - S[0]), a2 = Math.atan2(k.ey - k.y, k.ex - k.x);
-      P.use(xf(S[0], S[1], a1)).begin().limb(2, 0, 5.4, 18, 0, 4.4).commit('capNoir', { bias: b }); or(P, [[12, -5], [13, 0], [12, 5]], .5 + b);
-      P.use(xf(k.x, k.y, a2)).begin().limb(1, 0, 4.4, 12, 0, 3.8).commit('capNoir', { bias: b }); P.begin().ball(0, 0, 4.8, 5).commit('capNoir', { bias: b + .08 }); P.dot(0, 0, 'capOr', .8 + b); P.dot(1, 0, 'capOr', .5 + b);
+      P.use(xf(S[0], S[1], a1)).begin().galbe(2, 0, 5.4, 18, 0, 4.2).commit('capNoir', { bias: b }); or(P, [[12, -5], [13, 0], [12, 5]], .5 + b);
+      P.use(xf(k.x, k.y, a2)).begin().galbe(1, 0, 4.4, 12, 0, 3.7).commit('capNoir', { bias: b }); P.begin().ball(0, 0, P.fin ? 4.2 : 4.8, P.fin ? 4.6 : 5).commit('capNoir', { bias: b + .08 }); P.dot(0, 0, 'capOr', .8 + b); P.dot(1, 0, 'capOr', .5 + b);
       noir(P, [[8, -4.2], [16, -3.2], [16, 3.2], [8, 4.6], [9.4, 0]], { bevel: 1.8 }).commit('capNoir', { bias: b + .06 }); or(P, [[8, -4], [9.4, 0], [8, 4]], .7 + b); return [k, a2];
     };
     const main = (M, a, b) => { P.use(xf(M[0], M[1], a)).begin(1).ball(0, 0, 3.8, 3.5).ball(-1.2, -2.4, 2.4, 1.6).commit('capNoir', { bias: b + .06 }); P.path([[-2, -2], [-1.4, 2.4]], null, -.26); P.path([[1, -2.4], [1.4, 2.4]], null, -.26); P.dot(0, -2, 'capOr', .6 + b); };

@@ -53,7 +53,7 @@ RIGMOD(function (root) {
   const gros = (P) => P.echelle() > 1.6, doubler = (r) => r.flatMap((l) => { const d = l.replace(/./g, '$&$&'); return [d, d]; });
   /* motif posé pixel par pixel ; à grande échelle chaque pixel double. cle : lettre → [matière, ton] ; { ...ENCRE, … } pour compléter */
   const ENCRE = { k: ['ink', .1], b: ['ink', .4], w: ['eyewhite', .9], v: ['eyewhite', .3], m: ['maw', .5], n: ['maw', .1], t: ['maw', .9], f: ['fang', .95], o: ['gold', .8], g: ['G', .6], h: ['G', .95], a: ['A', .5], c: ['A', .8] };
-  const poser = (P, r, x, y, cle) => P.stamp(gros(P) ? doubler(r) : r, x, y, cle || ENCRE);
+  const poser = (P, r, x, y, cle) => P.stamp(P.fin ? RIG.agrandir(r, RIG.facteur(P)) : gros(P) ? doubler(r) : r, x, y, cle || ENCRE);
   const nette = (P, t = '') => (P.echelle() > 1.6 ? t : ''); // pour réserver un détail au grand format : if (RC.gros(P)) …
 
   /* --- regards : [œil proche, œil lointain] ; l'état change le dessin, le style garde le caractère ---
@@ -67,6 +67,9 @@ RIGMOD(function (root) {
   const cadre = (r) => [r.reduce((m, l) => max(m, l.length), 0) / 2, r.length / 2];
   function yeux(P, style, x, y, etat = 'open', o = {}) {
     const e = o.e == null ? 5 : o.e, cle = Object.assign({}, ENCRE, { i: o.c || ['iris', .6], p: o.p || ['A', .3] }, style === 'cyclope' || style === 'fente' || style === 'bouton' ? { i: o.c || ['gold', .75] } : null), brille = style === 'lueur' || style === 'braise' || style === 'vide';
+    if (P.fin && (RIG.aOeil(style) || !OEIL[style])) { // image fine : un vrai œil, avec sa paupière
+      const c = { etat, c: o.c || (style === 'cyclope' || style === 'fente' || style === 'bouton' ? ['gold', .75] : null), p: o.p, s: o.s, k: o.k }, S = RIG.aOeil(style) ? style : 'rond'; RIG.oeil(P, S, x, y, c); if (e && style !== 'cyclope') RIG.oeil(P, S, x + e, y, Object.assign({ loin: true }, c)); return cadre((OEIL[style] || OEIL.rond)[0])[0];
+    }
     let S = OEIL[style] || OEIL.rond; const f = PAUPIERES[etat]; if (f) { S = f; if (brille) cle.k = ['G', .7]; }
     const met = (r, cx) => { if (!r) return; const [w, h] = cadre(r), z = gros(P) ? 1 : 0; poser(P, r, cx - w - z * .01, y - h, cle); };
     met(S[0], x); if (e && S[1]) met(S[1], x + e); const [w, h] = cadre(S[0]), sc = { k: o.s || ['ink', .1] };
@@ -82,20 +85,35 @@ RIGMOD(function (root) {
     crocs: { '': ['kkkkk', 'f...f'], yell: ['fkkkf', 'nmmmn', 'ftttf', '.kkk.'], grin: ['k...k', 'fkkkf'], sad: ['.kkk.', 'k...k'], talk: ['fkkkf', '.mmm.'] }, dents: { '': ['kwkwk'], yell: ['wkwkw', 'nmmmn', 'wkwkw'], grin: ['k...k', 'wkwkw'], sad: ['.kkk.', 'kw.wk'], talk: ['wkwkw', '.mmm.'] },
     large: { '': ['k......k', '.kkkkkk.'], yell: ['kkkkkkkk', 'nmmttmmn', '.kkkkkk.'], grin: ['kwwwwwwk', '.kkkkkk.'], sad: ['.kkkkkk.', 'k......k'], talk: ['kkkkkkkk', '.nmmmmn.'] }, cousue: { '': ['k.k.k.k', 'kkkkkkk', 'k.k.k.k'], yell: ['kkkkk', 'nmmmn', 'kkkkk'], grin: ['k.k.k.k', 'kkkkkkk', '.k.k.k.'] },
   };
-  function bouche(P, style, x, y, etat = '', cle) { const B = BOUCHE[style] || BOUCHE.trait, r = B[etat] || B[''], [w, h] = cadre(r); poser(P, r, x - w, y - h, cle ? Object.assign({}, ENCRE, cle) : ENCRE); }
+  function bouche(P, style, x, y, etat = '', cle) { if (P.fin) return RIG.levres(P, RIG.aLevres(style) ? style : 'trait', x, y, etat, cle); const B = BOUCHE[style] || BOUCHE.trait, r = B[etat] || B[''], [w, h] = cadre(r); poser(P, r, x - w, y - h, cle ? Object.assign({}, ENCRE, cle) : ENCRE); }
+
+  /* --- grains ---
+     ce dont sont faites les teintes A B C D d'une espèce (ou d'une tête), quand l'image est fine : voir RIG.GRAIN. « - » : lisse */
+  const GRAINS = {}, grains = (s) => { const g = {}; s.split(' ').forEach((n, i) => { if (n === '-') return; const l = LETTRES[i]; g[l] = n; if (n === 'poil' || n === 'plume' || n === 'ecaille' || n === 'bois' || n === 'pierre') g[l + 'l'] = n; }); for (const l of LETTRES) g[l + 'm'] = 'metal'; return g; };
+  const LISTE = {
+    'poil poil tissu peau': 'canide cornu gros rongeur louveteau trois-souris souris-dents chimere centaure cerbere pegase sphinge sauvage roi-singe araignee araignee-conteuse', 'poil poil poil peau': 'voltige', 'plume plume tissu -': 'oiseau', 'ecaille cuir tissu -': 'dragonneau serpent vieux-dragon', 'ecaille cuir - -': 'tortue', '- poil tissu -': 'insecte',
+    'pierre pierre tissu pierre': 'golem colosse-kit planton', 'bois feuillage tissu bois': 'arbre', 'peau peau tissu cuir': 'champignon pieuvre escargot baleine main-geant astre lune-assise courge pot bernard', 'lin tissu tissu bois': 'epouvantail', 'bois tissu tissu cuir': 'coffre trone comtoise marionnette cheval-manege', 'metal bois tissu cuir': 'outil automate armure-vide flamme', 'tissu tissu tissu cuir': 'vetement fantome petite-ombre peche', 'lin lin tissu cuir': 'dette',
+  };
+  for (const s in LISTE) for (const e of LISTE[s].split(' ')) GRAINS[e] = grains(s);
+  const MUES = { plume: 'hibou corbeau coq canard autruche paon pelican manchot rapace heron perroquet pigeon horus', ecaille: 'lezard crocodile tortue dragon cameleon poisson', peau: 'grenouille marteau axolotl elephant rhinoceros talos', lisse: '' }, MUE = {}; for (const m in MUES) for (const t of MUES[m].split(' ')) if (t) MUE[t] = grains(m + ' ' + m + ' tissu -');
+  const POIL = grains('poil poil tissu peau'), mue = (t) => MUE[t] || POIL;
 
   /* --- membres --- */
+  /* les galbes d'un membre à l'échelle fine : [[t, dos, face], …], à multiplier par le rayon */
+  const GALBE = { haut: [[0, 1.2, 1.16], [.3, 1.34, 1.22], [.75, 1.04, 1.02], [1, 1.04, 1]], bas: [[0, 1.04, 1], [.28, 1.22, 1.06], [.7, .92, .86], [1, .8, .82]], cuisse: [[0, 1.4, 1.4], [.3, 1.5, 1.34], [.8, 1.06, 1.06], [1, 1.02, 1.08]], mollet: [[0, 1, 1.06], [.26, 1.24, 1], [.7, .86, .82], [1, .76, .8]] };
   /* bras ou patte à deux segments, de l'épaule s à la main h ; o : { sens, main (rayon, 0 : aucune), mm (matière de la main), bias, l (longueur d'un segment), edge } */
   function bras(P, m, s, h, r = 2, o = {}) {
     const d = hypot(h[0] - s[0], h[1] - s[1]), l = max(d * .54, o.l || 0), k = ik(s[0], s[1], h[0], h[1], l, l, o.sens || 1), bias = o.bias || 0;
+    if (P.fin) { P.begin(1).membre(s[0], s[1], k.x, k.y, GALBE.haut, r).membre(k.x, k.y, h[0], h[1], GALBE.bas, r).commit(m, { bias, edge: o.edge, shadow: [1, 1, .16] }); const id = [P.order]; P.sillon([[k.x - r * .7, k.y - r * .3], [k.x + r * .5, k.y + r * .4]], r * .3, .1, id);
+      const q = o.main == null ? r * 1.3 : o.main; if (q) { const a = atan2(h[1] - k.y, h[0] - k.x), c = cos(a), z = sin(a); P.begin(.5).ball(h[0], h[1], q, q * .94, a).ball(h[0] + c * q * .5 - z * q * .3, h[1] + z * q * .5 + c * q * .3, q * .62).commit(o.mm || m, { bias: bias + .04, edge: 1 }); const im = [P.order]; if (q > 1.6) for (const d of [-.36, .06, .48]) P.sillon([[h[0] + c * q * .15 - z * q * d, h[1] + z * q * .15 + c * q * d], [h[0] + c * q * 1.05 - z * q * d, h[1] + z * q * 1.05 + c * q * d]], .3, .2, im); } return k; }
     P.begin(.8).limb(s[0], s[1], r * 1.12, k.x, k.y, r).limb(k.x, k.y, r, h[0], h[1], r * .92).commit(m, { bias, edge: o.edge, shadow: [1, 1, .16] }); const q = o.main == null ? r * 1.3 : o.main; if (q) P.begin().ball(h[0], h[1], q).commit(o.mm || m, { bias: bias + .04 }); return k;
   }
   /* le pied i sur nb pendant la marche : [avance, levée], à ajouter à sa place de repos */
   function pas(p, i, nb = 2, ampl = 5, haut = 3) { const u = ((p.m + i / nb) % 1 + 1) % 1, dx = u < .6 ? ampl - 2 * ampl * u / .6 : -ampl + 2 * ampl * (u - .6) / .4, dy = u < .6 ? 0 : -haut * sin((u - .6) / .4 * PI); return [dx * p.ma, dy * p.ma]; }
   /* une jambe : hanche h, pied au repos f (au sol), longueurs l1 l2 ; o : { sens, pied: [longueur, hauteur], mp, bias } */
   function jambe(P, m, h, f, l1, l2, r = 2.2, o = {}) {
-    const [L, H] = o.pied || [5, 3], k = ik(h[0], h[1], f[0], f[1] - H, l1, l2, o.sens == null ? -1 : o.sens), b = o.bias || 0; P.begin(.8).limb(h[0], h[1], r * 1.15, k.x, k.y, r).limb(k.x, k.y, r, k.ex, k.ey, r * .9).commit(m, { bias: b });
-    if (L) P.begin(.6).poly(spline([[k.ex - L * .42, k.ey - .6], [k.ex + L * .1, k.ey - 1], [k.ex + L * .62, k.ey + H * .5], [k.ex + L * .62, k.ey + H], [k.ex - L * .46, k.ey + H]], true, 3), { bevel: 1.6, curve: .4 }).commit(o.mp || m, { bias: b }); return k;
+    const [L, H] = o.pied || [5, 3], k = ik(h[0], h[1], f[0], f[1] - H, l1, l2, o.sens == null ? -1 : o.sens), b = o.bias || 0; if (P.fin) P.begin(1).membre(h[0], h[1], k.x, k.y, GALBE.cuisse, r * .92).membre(k.x, k.y, k.ex, k.ey, GALBE.mollet, r).commit(m, { bias: b }); else P.begin(.8).limb(h[0], h[1], r * 1.15, k.x, k.y, r).limb(k.x, k.y, r, k.ex, k.ey, r * .9).commit(m, { bias: b });
+    if (L) P.begin(.6).poly(spline([[k.ex - L * .42, k.ey - .6], [k.ex + L * .1, k.ey - 1], [k.ex + L * .62, k.ey + H * .5], [k.ex + L * .62, k.ey + H], [k.ex - L * .46, k.ey + H]], true, 3), { bevel: 1.6, curve: .4 }).commit(o.mp || m, { bias: b }); if (P.fin && L && H > 1.6) { const id = [P.order]; P.sillon([[k.ex - L * .44, k.ey + H - .5], [k.ex + L * .6, k.ey + H - .5]], .45, .2, id); P.sillon([[k.ex + L * .22, k.ey + H * .2], [k.ex + L * .34, k.ey + H * .7]], .35, .14, id); } return k;
   }
 
   /* ================= L'ÉQUIPEMENT ================= */
@@ -179,7 +197,7 @@ RIGMOD(function (root) {
   const NU = { look: { o: {}, a: [] }, arme: -1, armure: -1, casque: -1 };
   function espece(id, d) {
     ACTORS['r-' + id] = { recrue: true, pen: d.pen || [150, 120, 64, 104], light: [.5, -.7, .55], rim: [-1, -1], fight: Object.assign({ front: 9, hit: [2, 20], reach: 26, shadow: [30, 6, 0], chips: ['#d8dce8', '#6a7088'] }, d.fight), clips: Object.assign(gestes(d.allure, d), d.clips),
-      draw(P, p, g) { g = g && g.look ? g : NU; const F = this.fight; acc(P, g, p, 'sol', -F.shadow[0] * .5 - 7, 0); P.use(null); const r = d.dessin(P, p, g, g.look.o || {}) || {}; P.use(null); const c = r.chest || [0, -F.hit[1]]; acc(P, g, p, 'autour', c[0], c[1]); P.use(null); if (r.hand) r.wa = r.wa == null ? p.wa : r.wa; r.len = g.arme >= 0 ? ARMES.fiche(g.famille || 'lame', g.arme).L * (r.k || 1) : 10; return r; } };
+      draw(P, p, g) { g = g && g.look ? g : NU; P.grains = GRAINS[id] || null; const F = this.fight; acc(P, g, p, 'sol', -F.shadow[0] * .5 - 7, 0); P.use(null); const r = d.dessin(P, p, g, g.look.o || {}) || {}; P.use(null); const c = r.chest || [0, -F.hit[1]]; acc(P, g, p, 'autour', c[0], c[1]); P.use(null); if (r.hand) r.wa = r.wa == null ? p.wa : r.wa; r.len = g.arme >= 0 ? ARMES.fiche(g.famille || 'lame', g.arme).L * (r.k || 1) : 10; return r; } };
   }
 
   /* ================= LES GENS À TÊTE D'AUTRE CHOSE =================
@@ -191,11 +209,11 @@ RIGMOD(function (root) {
   const poseDe = (p) => { const S = p.scarf || { ph: 0 }; return { x: 0, y: 0, s: 1, m: 0, ma: 0, ph: ((S.ph / TAU) % 1 + 1) % 1, v: clamp(max(p.wind || 0, (p.sway || 0) * .7), -1, 1.2), oeil: p.eye || 'open', bouche: p.mouth || '', fx: 0, tilt: p.tilt || 0, lean: p.lean || 0 }; };
   /* repère de la tête : origine au menton, crâne centré en (.8, −8.6) de rayon 6, regard vers +x. d = { f(P, p, g, o), nuque(P, p, g, o), casque: [x, y, rayon, angle] } */
   function tete(P, T, p, g, nuque) {
-    const d = TETES[g.allure.tete]; if (!d) throw new Error('tête inconnue : ' + g.allure.tete); const q = poseDe(p), o = g.allure;
-    dans(P, T, () => { if (nuque) { if (d.nuque) d.nuque(P, q, g, o); return; } d.f(P, q, g, o); const c = d.casque || [.4, -9, 6.4, 0]; P.use(null); const v = d.oeil || [2.6, -7]; acc(P, g, q, 'visage', v[0], v[1], 0, 1); if (c[2]) coiffe(P, g, q, c[0], c[1], c[2], c[3] || 0); }); P.use(null);
+    const d = TETES[g.allure.tete]; if (!d) throw new Error('tête inconnue : ' + g.allure.tete); const q = poseDe(p), o = g.allure, G0 = P.grains; P.grains = mue(o.tete);
+    dans(P, T, () => { if (nuque) { if (d.nuque) d.nuque(P, q, g, o); return; } d.f(P, q, g, o); const c = d.casque || [.4, -9, 6.4, 0]; P.use(null); const v = d.oeil || [2.6, -7]; acc(P, g, q, 'visage', v[0], v[1], 0, 1); if (c[2]) coiffe(P, g, q, c[0], c[1], c[2], c[3] || 0); }); P.grains = G0; P.use(null);
   }
   /* queue et ailes, derrière le corps ; TT : repère du torse (bassin en bas, cou vers y = −17) */
-  function derriere(P, q, g, al, TT, c) { acc(P, g, q, 'sol', -20, 0); P.use(null); const S = QUEUES[al.queue], W = AILES[al.ailes]; if (W) dans(P, mul(TT, xf(-3, -14, 0, 1 / (c.sx || 1))), () => W(P, q, g, al)); if (S) dans(P, mul(TT, xf(-4, -1, 0)), () => S(P, q, g, al)); dans(P, mul(TT, xf(-3.4, -12.6, 0)), () => acc(P, g, q, 'dos', 0, 0, 0, 1)); P.use(null); }
+  function derriere(P, q, g, al, TT, c) { const G0 = P.grains; if (al.tete) P.grains = mue(al.tete); acc(P, g, q, 'sol', -20, 0); P.use(null); const S = QUEUES[al.queue], W = AILES[al.ailes]; if (W) dans(P, mul(TT, xf(-3, -14, 0, 1 / (c.sx || 1))), () => W(P, q, g, al)); if (S) dans(P, mul(TT, xf(-4, -1, 0)), () => S(P, q, g, al)); dans(P, mul(TT, xf(-3.4, -12.6, 0)), () => acc(P, g, q, 'dos', 0, 0, 0, 1)); P.grains = G0; P.use(null); }
 
   /* ================= D'UNE FICHE À UNE TENUE =================
      r : une fiche de src/data/recrues-*.js ; eq : { arme, famille, armure, casque } en numéros de métal (−1 : rien). Rend ce qu'attendent les gestes et Acteur. */
@@ -219,5 +237,5 @@ RIGMOD(function (root) {
   /* la place que prend son corps au repos, sans arme : largeur, hauteur, origine */
   RIG.JOBS.tailleRecrue = (kind, g) => { const f = RIG.CLIPS.cel(kind, 'repos', Object.assign({}, g, { arme: -1, arme2: -1 }), 0); return [f.w, f.h, f.ax, f.ay]; };
 
-  root.RIG.RC = { TEINTES, teinte, dans, gros, poser, ENCRE, yeux, OEIL, bouche, BOUCHE, bras, pas, jambe, arme, coiffe, plaque, ornement, rang, metal, ACC, accessoire, acc, porte, BASE, GARDE, COUPS, boucle, cligne, coup, gestes, espece, genre, nette, TETES, QUEUES, AILES, teteDe: inscrire(TETES, 'tête'), queueDe: inscrire(QUEUES, 'queue'), ailesDe: inscrire(AILES, 'ailes'), tete, poseDe, derriere, kind, tenue };
+  root.RIG.RC = { GRAINS, grains, GALBE, TEINTES, teinte, dans, gros, poser, ENCRE, yeux, OEIL, bouche, BOUCHE, bras, pas, jambe, arme, coiffe, plaque, ornement, rang, metal, ACC, accessoire, acc, porte, BASE, GARDE, COUPS, boucle, cligne, coup, gestes, espece, genre, nette, TETES, QUEUES, AILES, teteDe: inscrire(TETES, 'tête'), queueDe: inscrire(QUEUES, 'queue'), ailesDe: inscrire(AILES, 'ailes'), tete, poseDe, derriere, kind, tenue };
 });

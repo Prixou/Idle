@@ -38,6 +38,12 @@ RIGMOD(function (root) {
     return this;
   };
 
+  /* un membre galbé entre deux rayons, comme limb : g = bras, cuisse ou mollet ; sens −1 : le personnage regarde à gauche. À petite échelle, c'est limb */
+  const FORMES = { bras: [[0, 1, 1], [.35, 1.16, 1.06], [.8, .92, .92], [1, 1, 1]], cuisse: [[0, 1, 1.04], [.38, 1.1, 1.12], [.84, .9, .94], [1, 1, 1]], mollet: [[0, .94, 1], [.28, 1.26, 1.02], [.7, .92, .88], [1, 1, 1]] }, GALBES = new Map();
+  F.galbe = function (ax, ay, ra, bx, by, rb, g = 'bras', sens = 1) {
+    if (!this.fin) return this.limb(ax, ay, ra, bx, by, rb); const cle = g + ra.toFixed(2) + '|' + rb.toFixed(2) + sens; let p = GALBES.get(cle); if (!p) { p = FORMES[g].map(([t, d, f]) => { const r = lerp(ra, rb, t); return sens > 0 ? [t, r * d, r * f] : [t, r * f, r * d]; }); if (GALBES.size > 800) GALBES.clear(); GALBES.set(cle, p); } return this.membre(ax, ay, bx, by, p, 1);
+  };
+
   /* ================= MODELÉ =================
      Ces gestes ne changent que le ton de ce qui est déjà posé ; only : les numéros de pièces (rendus par commit) à toucher. */
   const zone = (P, x0, y0, x1, y1, only, f) => { const w = P.w; for (let y = max(0, floor(y0)); y <= min(P.h - 1, y1); y++) for (let x = max(0, floor(x0)); x <= min(w - 1, x1); x++) { const i = y * w + x; if (!P.mat[i] || (P.flag[i] & (DETAIL | EMIT)) || (only && only.indexOf(P.ord[i]) < 0)) continue; f(i, x + .5, y + .5); } };
@@ -70,10 +76,12 @@ RIGMOD(function (root) {
     metal: (u, v) => (noise(u * .3 + 2, v * 1.6) - .5) * .09 + (hash2(floor(u * 1.3) + 11, floor(v * 1.3)) > .97 ? .12 : 0), bois: (u, v) => (noise(u * .22, v * 2.6 + 4) - .5) * .26,
     poil: (u, v) => { const a = noise(u * .7 + 1, v * 2.8), b = noise(u * 1.7 + 30, v * 4.4 + 8); return (a - .5) * .26 + (b > .7 ? .09 : b < .24 ? -.1 : 0); }, plume: (u, v) => (noise(u * .5, v * 3) - .5) * .2 + (abs((u * .5 + abs(v) * .5) % 1.6 - .8) < .16 ? -.1 : 0),
     ecaille: (u, v) => { const a = floor(v * .8), x = (u * .8 + (a & 1) * .5) % 1, y = v * .8 - a; return (hypot((x < 0 ? x + 1 : x) - .5, y - .5) > .46 ? -.14 : .05) + (hash2(floor(u * .8), a) - .5) * .06; }, pierre: (u, v) => (noise(u * .5, v * .5) - .5) * .24 + (noise(u * 1.6 + 7, v * 1.6) - .5) * .12,
+    feuillage: (u, v) => { const a = noise(u * .8 + 3, v * .8), b = noise(u * 1.9, v * 1.9 + 5); return (a - .5) * .22 + (b > .66 ? .16 : b < .32 ? -.16 : 0); },
     maille: (u, v) => { const a = floor(v * 1.15), x = ((u * 1.15 + (a & 1) * .5) % 1 + 1) % 1, y = v * 1.15 - a; return x < .5 === y < .5 ? .14 : -.16; },
   });
   /* le grain d'une matière commune ; les matières A B C D d'une recrue le reçoivent de son espèce (P.grains) */
-  const QUOI = { skin: 'peau', hPale: 'peau', hHale: 'peau', hBrun: 'peau', leather: 'cuir', boots: 'cuir', glove: 'cuir', hFonce: 'cuir', hChausse: 'tissu', wood: 'bois', hToile: 'lin', hBure: 'lin', shirt: 'lin', scarf: 'tissu', cloth: 'tissu', pants: 'tissu', dark: 'tissu', hNoir: 'tissu', hOcre: 'tissu', hViolet: 'tissu', hVert: 'tissu', hRose: 'tissu', hBlanc: 'lin', iron: 'metal', chardark: 'tissu' };
+  const QUOI = { skin: 'peau', hPale: 'peau', hHale: 'peau', hBrun: 'peau', leather: 'cuir', boots: 'cuir', glove: 'cuir', hFonce: 'cuir', hChausse: 'tissu', wood: 'bois', hToile: 'lin', hBure: 'lin', shirt: 'lin', scarf: 'tissu', cloth: 'tissu', pants: 'tissu', dark: 'tissu', hNoir: 'tissu', hOcre: 'tissu', hViolet: 'tissu', hVert: 'tissu', hRose: 'tissu', hBlanc: 'lin', iron: 'metal', chardark: 'tissu', rust: 'metal',
+    chevFer: 'metal', capNoir: 'metal', molFer: 'metal', molCuir: 'cuir', capCape: 'tissu', fortToile: 'lin', ruPierre: 'pierre', ruBronze: 'metal', ruMousse: 'feuillage', ratPoil: 'poil', ratChaud: 'poil', grandePierre: 'pierre', nidRoc: 'pierre', nidCorne: 'bois', stone: 'pierre' };
   for (let i = 0; i < 10; i++) QUOI['m' + i] = 'metal'; for (const h of ['hair', 'hJais', 'hRoux', 'hBlond', 'hArgent', 'hAzur', 'hMousse', 'hPivoine', 'ash', 'ashlight', 'ashdark', 'char', 'charlight']) QUOI[h] = 'poil';
   RIG.grainDe = (P, nom) => G[(P.grains && P.grains[nom]) || QUOI[nom]] || null; RIG.QUOI = QUOI;
 
