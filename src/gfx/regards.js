@@ -15,6 +15,20 @@ RIGMOD(function (root) {
   /* combien de pixels fins pour un pixel de motif */
   RIG.facteur = (P) => { const e = P.echelle(); return P.fin ? max(1, min(6, Math.round(e))) : e > 1.6 ? 2 : 1; };
 
+  /* ================= LE REGARD, À L'ÉCHELLE DU JEU =================
+     Pas de blanc de l'œil, pas d'œil rond : une orbite creuse, noire, et au fond une lueur. o : { etat, e: écart de l'œil lointain (0 : un seul œil), c: couleur [matière, ton], k: encre } */
+  const LUEURS = { leather: ['hot', .5], ink: ['fang', .62], iris: ['iris', .95], scarf: ['eyeR', .6], gold: ['gold', .8] };
+  const NOIRS = {
+    creux: [['kkkk', 'kihk', '.kk.'], ['kk', 'ih', 'k.']], point: [['kk', 'hk'], ['k', 'h']], las: [['kkkk', '.ihk'], ['kk', 'ih']], fente: [['kkkk', 'kikh', '.kk.'], ['kk', 'ih', 'k.']], grand: [['.kkkk.', 'kkkkkk', 'kkihkk', 'kkiikk', 'kkkkkk', '.kkkk.'], ['.k.', 'kkk', 'kih', 'kii', 'kkk', '.k.']],
+    cyclope: [['..kkkk..', '.kkkkkk.', 'kkkiikkk', 'kkihhikk', 'kkihhikk', 'kkkiikkk', '.kkkkkk.', '..kkkk..'], null], bouton: [['.kk.', 'khkk', 'kkhk', '.kk.'], ['kk', 'hk', 'kh', 'kk']],
+  }, GENRE = { point: 'point', las: 'las', lourd: 'las', fente: 'fente', malin: 'fente', bouc: 'fente', phare: 'grand', disque: 'grand', facette: 'grand', cyclope: 'cyclope', bouton: 'bouton' };
+  const HUMEURS = { blink: [['kkkk'], ['kk']], closed: [['kkkk'], ['kk']], happy: [['kkkk', '.ii.'], ['kk', 'i.']], hurt: [['kk..', '.kkk'], ['.k', 'kk']], angry: [['kk..', 'kkkk', '.ihk'], ['.kk', 'kkk', 'ih.']], sad: [['..kk', 'kkkk', 'kih.'], ['k.', 'kk', 'ih']], wide: [['kkkk', 'khhk', 'kiik', '.kk.'], ['kk', 'hh', 'ii', 'kk']] };
+  RIG.oeilNoir = function (P, style, x, y, o = {}) {
+    const g = GENRE[style] || 'creux', gros = g === 'grand' || g === 'cyclope', S = (!gros || o.etat !== 'wide') && HUMEURS[o.etat] || NOIRS[g], c = LUEURS[(o.c || ['gold'])[0]] || o.c, n = max(1, Math.round(P.echelle())), e = o.e == null ? 5 : o.e, cle = { k: o.k || ['ink', .1], i: [c[0], c[1] * .72, { emit: 1 }], h: [c[0], min(.97, c[1] + .16), { emit: 1 }] };
+    const met = (r, cx) => { if (!r) return; const w = r.reduce((m, l) => max(m, l.length), 0) / 2, h = r.length / 2; P.begin().ball(cx, y - .4, w + 1, h + .8).shade(-.17); P.stamp(RIG.agrandir(r, n), cx - w, y - h, cle); };
+    met(S[0], x); if (e && S[1] && NOIRS[g][1]) met(S[1], x + e);
+  };
+
   /* ================= LES YEUX =================
      w, h : demi-largeur, demi-hauteur ; lid : part cachée par la paupière au repos ; g : le genre d'œil ; p : la pupille ; inc : un œil en amande, relevé vers la tempe */
   const TYPES = {

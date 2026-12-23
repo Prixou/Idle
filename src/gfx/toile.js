@@ -33,7 +33,7 @@
     constructor(el) { this.el = el; this.cv = document.createElement('canvas'); this.cv.setAttribute('aria-hidden', 'true'); this.cv.className = 'px'; el.prepend(this.cv); this.lay = document.createElement('canvas'); }
     /* un pixel de scène = 2 px CSS (davantage sur un grand écran : la scène montre toujours 150 à 240 pixels de large), arrondi à un nombre entier de pixels physiques : toujours net et carré.
        h : hauteur voulue en px CSS ; le canevas est posé sur le bas du cadre. */
-    mesure(h) { const dpr = root.devicePixelRatio || 1, l = (this.el.clientWidth || 390) * dpr, k0 = Math.max(1, Math.round(2 * dpr), Math.ceil(l / 240)), k = k0 > 2 && k0 & 1 && l / (k0 + 1) >= 150 ? k0 + 1 : k0; const D = [2, 3, 4].filter((d) => k % d === 0), F = D.find((d) => k / d <= 2 * dpr) || D.pop() || 1; return { dpr, k, F, W: clamp(Math.ceil((this.el.clientWidth || 390) * dpr / k), 150, 260), H: clamp(Math.ceil((h || this.el.clientHeight || 300) * dpr / k), 60, 470) }; }
+    mesure(h) { const dpr = root.devicePixelRatio || 1, l = (this.el.clientWidth || 390) * dpr, k0 = Math.max(1, Math.round(2 * dpr), Math.ceil(l / 240)), k = k0 > 2 && k0 & 1 && l / (k0 + 1) >= 150 ? k0 + 1 : k0; const F = 1; return { dpr, k, F, W: clamp(Math.ceil((this.el.clientWidth || 390) * dpr / k), 150, 260), H: clamp(Math.ceil((h || this.el.clientHeight || 300) * dpr / k), 60, 470) }; }
     fit(h) {
       const { dpr, k, W, H, F } = this.mesure(h);
       if (W === this.W && H === this.H && k === this.k && F === this.F) return false;

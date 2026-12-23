@@ -6,16 +6,22 @@ RIGMOD(function (root) {
   const RIG = root.RIG, { Pen, clamp, lerp, ap, BY, MATS, noise, hash2, scaleOf, DETAIL, EMIT, LINE, LIT, RIM } = RIG, { min, max, abs, sqrt, round, floor, hypot, sin, cos, PI } = Math, F = Pen.prototype;
 
   /* ================= COULEURS =================
-     La rampe d'une matière, avec un ton de plus entre chaque, et une couleur plus adulte : moins vive, des ombres plus denses. */
+     Les personnages vivent dans la pénombre : mêmes matières que le décor, mais sourdes, denses, froides dans l'ombre.
+     Peu de tons, tous francs. Ce qui brille (braises, runes, regards) garde tout son éclat : c'est lui qui perce le noir. */
   const lin = (v) => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }, srgb = (v) => 255 * clamp(v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055, 0, 1);
   function lab(c) { const r = lin(c[0]), g = lin(c[1]), b = lin(c[2]), l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b); return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s]; }
   function rvb([L, a, b]) { const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3; return [srgb(4.0767416621 * l - 3.3077115913 * m + .2309699292 * s), srgb(-1.2684380046 * l + 2.6097574011 * m - .3413193965 * s), srgb(-.0041960863 * l - .7034186147 * m + 1.707614701 * s)].map(round); }
-  const GRADE = { sat: .8, bas: .93, haut: .955 }; // vivacité gardée ; assombrissement des ombres et des lumières
-  const mur = (o, brille) => { if (brille) return o; const k = GRADE.sat; return [o[0] * lerp(GRADE.bas, GRADE.haut, o[0]), o[1] * k, o[2] * k]; };
-  const FINES = new WeakMap(), TRAITS = new WeakMap();
-  RIG.rampe = (m) => { let r = FINES.get(m); if (r) return r; const o = m.ramp.map(lab).map((c) => mur(c, m.emit)); r = []; for (let i = 0; i < o.length; i++) { r.push(o[i]); if (i < o.length - 1) r.push(o[i].map((v, j) => (v + o[i + 1][j]) / 2)); } r = r.map(rvb); FINES.set(m, r); return r; };
-  /* le trait : sombre dehors ; dedans (ton > .5), il se fond dans la matière */
-  RIG.trait = (m, clair, t) => { let r = TRAITS.get(m); if (!r) { const l = mur(lab(m.line)), a = mur(lab(m.ramp[0])), b = mur(lab(m.ramp[min(1, m.n - 1)])), mix = (x, y, u) => x.map((v, i) => lerp(v, y[i], u)); r = [mix(l, a, .12), mix(l, b, .5), mix(l, a, .75)].map(rvb); TRAITS.set(m, r); } return clair ? r[1] : t > .4 ? r[2] : r[0]; };
+  /* vivacité gardée selon la teinte (degrés OKLab) : le sang et la braise restent, l'herbe et le ciel s'éteignent */
+  const VIF = [[-180, .5], [-120, .5], [-70, .56], [-20, .62], [20, .8], [40, .78], [70, .62], [95, .52], [140, .42], [180, .5]], NUIT = { bas: .66, haut: .86, froid: .02 };
+  const vivacite = (a, b) => { const h = Math.atan2(b, a) * 180 / PI; for (let i = 1; i < VIF.length; i++) if (h <= VIF[i][0]) { const p = VIF[i - 1], q = VIF[i]; return lerp(p[1], q[1], (h - p[0]) / (q[0] - p[0])); } return .5; };
+  const PEAUX = /^(skin|h(Pale|Hale|Brun)|v(Pale|Brune|Noire))$/, douce = (o) => { const h = Math.atan2(o[2], o[1]) * 180 / PI, t = clamp((o[0] - .46) / .3, 0, 1); return h > -95 && h < 28 ? t : 0; }; // les roses et les mauves clairs : la couleur des jouets
+  const ACIER = /^(m\d|iron|molFer|chevFer|shirt|hBlanc|hToile|fang|A|B|C|D)$/;
+  const nuit = (o, m) => { if (m.emit) return o; const L = ACIER.test(m.name) ? o[0] * (1 - .16 * o[0]) : o[0], p = PEAUX.test(m.name) ? 1 : 0, r = p ? 0 : douce(o), k = vivacite(o[1], o[2]) * (p ? .84 : 1) * (1 - .5 * r), f = NUIT.froid * (1 - L); return [L * lerp(NUIT.bas + p * .06, NUIT.haut + p * .02, L) * (1 - .16 * r), o[1] * k + f * .15, o[2] * k - f]; };
+  const A_PART = { eyewhite: [[74, 62, 72], [196, 180, 148]], scar: [[36, 12, 22], [66, 20, 30], [98, 34, 38], [130, 58, 54]] }; // le blanc de l'œil est jaune, les joues ne sont pas roses
+  const SOMBRES = new WeakMap(), TRAITS = new WeakMap();
+  RIG.rampe = (m) => { let r = SOMBRES.get(m); if (!r) SOMBRES.set(m, r = A_PART[m.name] || m.ramp.map((c) => rvb(nuit(lab(c), m)))); return r; };
+  /* le trait : presque noir dehors ; dedans, il se fond dans la matière */
+  RIG.trait = (m, clair) => { let r = TRAITS.get(m); if (!r) { const l = nuit(lab(m.line), m), b = nuit(lab(m.ramp[min(1, m.n - 1)]), m); r = [m.emit ? l : l.map((v) => v * .7), l.map((v, i) => lerp(v, b[i], .4))].map(rvb); TRAITS.set(m, r); } return clair ? r[1] : r[0]; };
 
   /* ================= FORMES ================= */
   const PROFILS = new WeakMap(), N = 32;
@@ -84,6 +90,11 @@ RIGMOD(function (root) {
     chevFer: 'metal', capNoir: 'metal', molFer: 'metal', molCuir: 'cuir', capCape: 'tissu', fortToile: 'lin', ruPierre: 'pierre', ruBronze: 'metal', ruMousse: 'feuillage', ratPoil: 'poil', ratChaud: 'poil', grandePierre: 'pierre', nidRoc: 'pierre', nidCorne: 'bois', stone: 'pierre',
     vPale: 'peau', vBrune: 'peau', vNoire: 'peau', vRoux: 'poil', vBlond: 'poil', vRose: 'poil', vMousse: 'poil', vViolet: 'tissu', vBure: 'lin' };
   for (let i = 0; i < 10; i++) QUOI['m' + i] = 'metal'; for (const h of ['hair', 'hJais', 'hRoux', 'hBlond', 'hArgent', 'hAzur', 'hMousse', 'hPivoine', 'ash', 'ashlight', 'ashdark', 'char', 'charlight']) QUOI[h] = 'poil';
+  /* la pénombre : le personnage sort du noir. Le bas et le côté opposé à la lumière s'y enfoncent */
+  F.penombre = function (n = .2) {
+    const { w, h, mat: M, tone: T, flag: G0, nx } = this, k = scaleOf(this.B), sol = this.oy, l = this.L[0] < 0 ? -1 : 1;
+    for (let y = 0; y < h; y++) { const u = clamp((sol - y) / k / 46, 0, 1), a = -n * (1 - u) * (1 - u * .4); for (let x = 0; x < w; x++) { const i = y * w + x; if (!M[i] || (G0[i] & (EMIT | DETAIL))) continue; T[i] += a - (nx[i] * l < -.35 ? n * .3 : 0); } } return this;
+  };
   RIG.grainDe = (P, nom) => G[(P.grains && P.grains[nom]) || QUOI[nom]] || null; RIG.QUOI = QUOI;
 
   /* ================= FINITION ================= */

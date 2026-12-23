@@ -45,7 +45,7 @@ RIGMOD(function (root) {
   mat('G', '#303038', GRIS, { emit: true });
   const PALS = new Map(), NORME = 'souris|creme|cuir|gold|braise';
   /* cle : cinq teintes séparées par des barres ; rend un tableau numéro de matière → couleurs. Les teintes manquantes prennent celles de NORME */
-  RIG.palette = (cle) => { let p = PALS.get(cle); if (p) return p; p = []; const n = NORME.split('|'), c = cle.split('|'); for (let i = 0; i < 5; i++) { const v = teinte(c[i] || n[i]); if (i < 4) for (const f of ['', 'l', 'm']) p[BY[LETTRES[i] + f].id] = v; else p[BY.G.id] = v; } if (PALS.size > 600) PALS.clear(); PALS.set(cle, p); return p; };
+  RIG.palette = (cle) => { let p = PALS.get(cle); if (p) return p; p = []; const n = NORME.split('|'), c = cle.split('|'); for (let i = 0; i < 5; i++) { const v = teinte(c[i] || n[i]); if (i < 4) for (const f of ['', 'l', 'm']) p[BY[LETTRES[i] + f].id] = v; else p[BY.G.id] = Object.assign({ emit: true }, v); } if (PALS.size > 600) PALS.clear(); PALS.set(cle, p); return p; };
 
   /* ================= OUTILS DE DESSIN ================= */
   /* exécute f dans un repère posé sur le repère en cours ; dedans, P.use(null) revient à ce repère. S'emboîte autant qu'on veut */
@@ -70,6 +70,7 @@ RIGMOD(function (root) {
     if (P.fin && (RIG.aOeil(style) || !OEIL[style])) { // image fine : un vrai œil, avec sa paupière
       const c = { etat, c: o.c || (style === 'cyclope' || style === 'fente' || style === 'bouton' ? ['gold', .75] : null), p: o.p, s: o.s, k: o.k }, S = RIG.aOeil(style) ? style : 'rond'; RIG.oeil(P, S, x, y, c); if (e && style !== 'cyclope') RIG.oeil(P, S, x + e, y, Object.assign({ loin: true }, c)); return cadre((OEIL[style] || OEIL.rond)[0])[0];
     }
+    if (!brille && style !== 'croix' && style !== 'etoile') { RIG.oeilNoir(P, style, x, y, { etat, e, c: o.c || (cle.i), k: o.k }); return 2; }
     let S = OEIL[style] || OEIL.rond; const f = PAUPIERES[etat]; if (f) { S = f; if (brille) cle.k = ['G', .7]; }
     const met = (r, cx) => { if (!r) return; const [w, h] = cadre(r), z = gros(P) ? 1 : 0; poser(P, r, cx - w - z * .01, y - h, cle); };
     met(S[0], x); if (e && S[1]) met(S[1], x + e); const [w, h] = cadre(S[0]), sc = { k: o.s || ['ink', .1] };
@@ -81,9 +82,9 @@ RIGMOD(function (root) {
   }
   /* --- bouches : x, y au centre ; etat : '' (repos), yell, grin, sad, talk --- */
   const BOUCHE = {
-    trait: { '': ['kkk'], yell: ['kkk', 'mtm', '.k.'], grin: ['k..k', '.kk.'], sad: ['.kk.', 'k..k'], talk: ['kkk', '.m.'] }, sourire: { '': ['k..k', '.kk.'], yell: ['kkkk', 'mttm', '.kk.'], grin: ['kwwk', '.kk.'], sad: ['.kk.', 'k..k'], talk: ['kkkk', '.mm.'] },
+    trait: { '': ['kkk'], yell: ['kkk', 'mtm', '.k.'], grin: ['...k', 'kkk.'], sad: ['.kk.', 'k..k'], talk: ['kkk', '.m.'] }, sourire: { '': ['kkkk'], yell: ['kkkk', 'fnnf', 'nmmn', '.kk.'], grin: ['kfkf', '.kk.'], sad: ['.kk.', 'k..k'], talk: ['kkkk', '.mm.'] },
     crocs: { '': ['kkkkk', 'f...f'], yell: ['fkkkf', 'nmmmn', 'ftttf', '.kkk.'], grin: ['k...k', 'fkkkf'], sad: ['.kkk.', 'k...k'], talk: ['fkkkf', '.mmm.'] }, dents: { '': ['kwkwk'], yell: ['wkwkw', 'nmmmn', 'wkwkw'], grin: ['k...k', 'wkwkw'], sad: ['.kkk.', 'kw.wk'], talk: ['wkwkw', '.mmm.'] },
-    large: { '': ['k......k', '.kkkkkk.'], yell: ['kkkkkkkk', 'nmmttmmn', '.kkkkkk.'], grin: ['kwwwwwwk', '.kkkkkk.'], sad: ['.kkkkkk.', 'k......k'], talk: ['kkkkkkkk', '.nmmmmn.'] }, cousue: { '': ['k.k.k.k', 'kkkkkkk', 'k.k.k.k'], yell: ['kkkkk', 'nmmmn', 'kkkkk'], grin: ['k.k.k.k', 'kkkkkkk', '.k.k.k.'] },
+    large: { '': ['kkkkkkkk', '.f.f..f.'], yell: ['kkkkkkkk', 'nmmttmmn', '.kkkkkk.'], grin: ['kfkffkfk', '.kkkkkk.'], sad: ['.kkkkkk.', 'k......k'], talk: ['kkkkkkkk', '.nmmmmn.'] }, cousue: { '': ['k.k.k.k', 'kkkkkkk', 'k.k.k.k'], yell: ['kkkkk', 'nmmmn', 'kkkkk'], grin: ['k.k.k.k', 'kkkkkkk', '.k.k.k.'] },
   };
   function bouche(P, style, x, y, etat = '', cle) { if (P.fin) return RIG.levres(P, RIG.aLevres(style) ? style : 'trait', x, y, etat, cle); const B = BOUCHE[style] || BOUCHE.trait, r = B[etat] || B[''], [w, h] = cadre(r); poser(P, r, x - w, y - h, cle ? Object.assign({}, ENCRE, cle) : ENCRE); }
 

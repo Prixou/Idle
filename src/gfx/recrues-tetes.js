@@ -25,6 +25,7 @@ RIGMOD(function (root) {
   const PAUP = { blink: [['kkkk'], ['kk']], closed: [['k..k', '.kk.'], ['k.', '.k']], happy: [['.kk.', 'k..k'], ['kk', 'k.']], hurt: [['kk..', '..kk', 'kk..'], ['.k', 'k.', '.k']] };
   function yeux(P, style, x, y, p, o = {}) {
     if (P.fin && RIG.aOeil(style)) { const e = o.e == null ? 5 : o.e, c = { etat: p.oeil, c: o.c || (style === 'perle' || style === 'bille' || style === 'point' || style === 'doux' || style === 'fard' ? null : ['gold', .75]), p: o.p, s: o.s, k: o.k }; RIG.oeil(P, style, x, y, c); if (e) RIG.oeil(P, style, x + e, y, Object.assign({ loin: true }, c)); return; }
+    RIG.oeilNoir(P, style, x, y, { etat: p.oeil, e: o.e, k: o.k, c: o.c || (style === 'perle' || style === 'bille' || style === 'point' || style === 'doux' || style === 'fard' ? ['leather'] : ['gold', .75]) }); return;
     const e = o.e == null ? 5 : o.e, cle = { k: o.k || ['ink', .1], s: ['eyewhite', .95], w: ['eyewhite', .9], i: o.c || ['gold', .75], d: o.d || ['leather', .3], p: o.p || ['A', .34] }, f = PAUP[p.oeil], S = f || OEIL[style], cen = (r) => [r[0].length / 2, r.length / 2], met = (r, cx, dy = 0) => { const [w, h] = cen(r); motif(P, r, cx - w, y - h + dy, cle); };
     met(S[0], x, f ? .6 : 0); if (e) met(S[1], x + e, f ? .6 : 0); const h = OEIL[style][0].length / 2, s = { k: o.s || cle.k }, b = o.b || 0;
     if (p.oeil === 'angry') { motif(P, ['kk..', '.kkk'], x - 2, y - h - 1.4 + b, s); if (e) motif(P, ['..k', 'kk.'], x + e - 1.4, y - h - 1.4 + b, s); }

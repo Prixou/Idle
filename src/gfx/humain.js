@@ -41,9 +41,9 @@ RIGMOD(function (root) {
   /* Des adultes : six têtes et demie de haut, soixante unités du talon au sommet du crâne.
      hanche : hauteur du bassin ; l, b : jambes et bras ; sx, sy : torse ; g, gj : épaisseur des bras, des jambes ; r : portée des mains ; ec : écart des pieds ; av : les mains s'écartent du ventre */
   const CORPS = {
-    normal: { hanche: 30.4, l: [14.3, 13.4], b: [10.6, 9.8], sx: 1.08, sy: 1.15, g: 1, gj: 1, r: 1.2, ec: 1.2, av: .8, ay: 0, tete: .64 },
-    mince: { hanche: 30.8, l: [14.6, 13.6], b: [10.6, 9.8], sx: .95, sy: 1.13, g: .84, gj: .88, r: 1.19, ec: 1.06, av: .2, ay: 0, tete: .62 },
-    fort: { hanche: 30.8, l: [14.6, 13.6], b: [11.6, 10.6], sx: 1.36, sy: 1.24, g: 1.3, gj: 1.2, r: 1.3, ec: 1.4, av: 2.4, ay: 1.6, tete: .67 },
+    normal: { hanche: 30.4, l: [14.3, 13.4], b: [10.6, 9.8], sx: 1.08, sy: 1.15, g: 1, gj: 1, r: 1.2, ec: 1.2, av: .8, ay: 0, tete: .7 },
+    mince: { hanche: 30.8, l: [14.6, 13.6], b: [10.6, 9.8], sx: .95, sy: 1.13, g: .84, gj: .88, r: 1.19, ec: 1.06, av: .2, ay: 0, tete: .68 },
+    fort: { hanche: 30.8, l: [14.6, 13.6], b: [11.6, 10.6], sx: 1.36, sy: 1.24, g: 1.3, gj: 1.2, r: 1.3, ec: 1.4, av: 2.4, ay: 1.6, tete: .72 },
     nain: { hanche: 17.4, l: [8.4, 7.8], b: [8.8, 8.2], sx: 1.44, sy: 1, g: 1.26, gj: 1.26, r: 1.04, ec: 1.16, av: 3.6, ay: 3, tete: .84 },
   };
   const FICHES = new Map();
@@ -76,18 +76,19 @@ RIGMOD(function (root) {
     // crâne, front, pommettes, mâchoire
     const u = P.echelle(), lourdM = F.fort || F.nain, dou = F.fem || F.jeune;
     P.begin(1.1 * u).ball(.1, -9.5, 6, 5.7).poly(spline(lourdM ? [[4.4, -14], [6.5, -11.4], [6.9, -9.8], [6.2, -8.6], [6.9, -6.6], [6.7, -4], [6.4, -1.6], [5.2, .4], [1.8, .9], [-1.6, -.8], [-3, -4], [-3, -9]] : dou ? [[4.2, -14], [6.2, -11.6], [6.4, -9.8], [5.9, -8.4], [6.3, -6.6], [5.9, -4.2], [5.1, -1.8], [4, .1], [2.2, .3], [-.4, -1.4], [-2.6, -4.6], [-3, -9]] : [[4.4, -14], [6.4, -11.6], [6.7, -9.8], [6, -8.6], [6.5, -6.7], [6.2, -4.2], [5.8, -1.9], [4.7, .3], [2.2, .7], [-.8, -1], [-2.8, -4.4], [-3, -9]], true, 4), { bevel: 3, curve: .55 }).commit(M, { edge: 1 });
-    const cr = [P.order], V2 = (l, n) => P.voile(l, n, cr);
+    const cr = [P.order], V2 = (l, n) => P.voile(l, n, cr), gros = !fin(P); if (!gros) {
     V2(spline([[-.4, -9.4], [2, -10], [4, -9.2], [3.6, -7.2], [1, -6.6], [-.4, -7.6]], true, 3), -.13); V2([[4.7, -9.4], [6.6, -9.8], [6.2, -7.4], [4.8, -7.2]], -.11); // les orbites
     V2(dou ? [[-2.2, -5.4], [1.4, -4.2], [1.6, -1.2], [-.6, -2]] : [[-2.4, -6], [2, -4.7], [2.2, -1.6], [1, .2], [-1.4, -1.8]], dou ? -.06 : -.12); // le creux de la joue
     P.bosse(1.4, -5.8, 2.4, 1.6, dou ? .1 : .16, cr); if (!dou) V2([[-2, -3.2], [.6, -.6], [2.6, .8], [2, 1.2], [-1.4, -.6]], -.1); // pommette, dessous de la mâchoire
     // nez : le caractère d'un profil
     const nez = F.vieux || F.nain ? [[4.5, -9], [6.2, -8.8], [7.6, -6.8], [8.8, -4.8], [7.8, -3.9], [5, -4]] : F.id === 'gaspard' ? [[4.6, -9], [6.4, -8.8], [8, -6.4], [8.5, -4.4], [7, -4.1], [5, -4.4]] : F.fort ? [[4.4, -8.8], [6.2, -8.6], [7.4, -6.6], [8.2, -4.7], [7.2, -3.9], [4.6, -4]] : dou ? [[4.7, -8.6], [5.9, -8.4], [7.3, -5.2], [6.7, -4.5], [5.1, -4.6]] : [[4.6, -9], [6.1, -8.8], [7.1, -6.8], [7.8, -4.9], [6.9, -4.2], [4.9, -4.3]];
     P.begin().poly(nez, { bevel: 1.1 }).commit(M, { edge: 0, bias: .05 }); const nz = [P.order]; P.voile([[4.6, -4.9], [7.6, -4.9], [7.2, -3.9], [4.8, -3.8]], -.2, nz); P.voile([[4.3, -8.4], [5, -8.4], [5.7, -5], [4.5, -4.4]], -.12, nz); if (F.nain || F.fort) P.voile([[6.4, -6], [8.4, -5.6], [8.2, -4.6], [6.6, -4.8]], -.08, nz);
+    }
     if (!chauve || co === 'rase') { P.begin().ball(-2.7, -7, F.vieux ? 1.6 : 1.3, F.vieux ? 2.5 : 2.1, -.15).commit(M, { edge: 2, bias: -.02 }); P.sillon([[-3, -8], [-2.2, -7], [-2.7, -5.8]], .5, .24, [P.order]); } // oreille
-    const e = regard(o, F); visage(P, o, F, e);
+    const e = regard(o, F); if (gros) masque(P, o, F, e); else visage(P, o, F, e);
     if (tout) (COIFFES[co] || COIFFES.court)(P, o, F, w); else if (!chauve) meches(P, F, V.cheveux, w);
     if (F.al.barbe && !(V.visage && F.al.barbe !== 'longue')) barbe(P, o, F);
-    if (!V.visage && !(F.ombre && tout)) { sourcils(P, F, e); bouche(P, o, F); }
+    if (!V.visage && !(F.ombre && tout)) { if (!gros) { sourcils(P, F, e); bouche(P, o, F); } }
     if (h >= 0) ARMURES.casque(P, h, T); else parure(P, o, F);
     P.use(null);
   }
@@ -97,6 +98,22 @@ RIGMOD(function (root) {
   const doubler = (r) => r.flatMap((l) => { const d = l.replace(/./g, '$&$&'); return [d, d]; }), fin = (P) => P.echelle() >= 2.3;
   const pose = (P, r, x, y, cle) => P.stamp(P.echelle() > 3 ? doubler(r) : r, x, y, cle);
   // [œil proche, œil lointain] ; k paupière, w blanc, v blanc dans l'ombre, d pupille, i iris, l reflet, e pli de peau
+  /* Le visage à l'échelle du jeu : sept pixels de large, posés un par un. L'arcade fait de l'ombre, le regard y brille à peine, les joues sont creuses.
+     0 à 5 : la peau du plus sombre au plus clair ; s sourcil ; w blanc de l'œil, i iris ; m bouche, l lèvre ; un point laisse ce qu'il y a dessous */
+  const MASQUES = {
+    homme: ['.344443', '.2ss1ss', '.1wi1i.', '2310142', '.320035', '.21mm1.', '.12331.', '..011..'], femme: ['.444444', '.3s42s3', '.2wi1i.', '3431143', '.443243', '.32ll2.', '.23432.', '...11..'],
+    vieux: ['.434343', '.2ss1ss', '.0wi0i.', '2210032', '.231045', '.20mm02', '.11221.', '..000..'], jeune: ['.444444', '.3ss2ss', '.2wi1i.', '3432143', '.443243', '.33mm2.', '.23432.', '...11..'],
+  };
+  const REGARDS = { blink: ['.2ss1ss', '.10010.'], hurt: ['.2s121s', '.0ss0s.'], angry: ['.22s1s2', '.1si0i.'], sad: ['.3s13s2', '.1wi1i.'], wide: ['.ss31ss', '.wi1wi.'], las: ['.2ss1ss', '.101010'] }; REGARDS.closed = REGARDS.happy = REGARDS.blink;
+  const BOUCHES = { yell: ['2mm2..', 'mmmm..', '1221..'], talk: ['1mm1..'], grin: ['m11m..'], sad: ['.mm1..'] };
+  function masque(P, o, F, e) {
+    const n = max(1, Math.round(P.echelle() / .7)), M = F.peau, V = MASQUES[F.vieux ? 'vieux' : F.jeune ? 'jeune' : F.fem ? 'femme' : 'homme'].slice(), g = P.echelle(), clair = F.al.teinte === 'blanc' || F.al.teinte === 'argent' || F.al.teinte === 'blond';
+    const [im, it] = F.iris, K = { s: [F.poil, clair ? .36 : .06], w: ['eyewhite', .2], i: F.ilan ? ['hot', .6] : [im, Math.min(.95, it + .34)], m: [M, .02], l: [F.id === 'ysolde' ? 'scarf' : 'scar', .3] }; for (let i = 0; i < 6; i++) K[i] = [M, i / 6 + .02];
+    if (F.al.spectre) { K.w = ['ink', .1]; K.i = ['hot', .74]; K.s = [M, .1]; }
+    if (REGARDS[e]) { V[1] = REGARDS[e][0]; V[2] = REGARDS[e][1]; } const b = BOUCHES[o.mouth]; if (b) b.forEach((l, i) => { V[5 + i] = V[5 + i].slice(0, 2) + l.slice(0, 4) + V[5 + i].slice(6); });
+    if (F.id === 'maera') { V[3] = V[3].slice(0, 2) + '1' + V[3].slice(3); V[4] = V[4].slice(0, 2) + '1' + V[4].slice(3); } P.stamp(RIG.agrandir(V, n), -.9 / g * n, -6.9 / g * n, K);
+    if (F.ilan || F.id === 'suie') P.dot(.6, -4, M, .14); if (F.id === 'braskor' || F.id === 'nim') { const m = F.id === 'nim' ? 'hMousse' : 'scarf'; P.path([[-.4, -5.2], [2.4, -4.6]], m, .4); } if (F.id === 'lune') P.dot(4, -11.6, 'j4', .8);
+  }
   const YEUX = {
     grand: [['.kkk', 'kwdk', '.vie'], ['kk', 'dw', 'ie']], etroit: [['kkkk', 'ewdk', '.ee.'], ['kk', 'dv', 'e.']], las: [['.ee.', 'kkkk', 'evde'], ['ee', 'kk', 'de']],
     blink: [['....', 'ekkk', '.ee.'], ['..', 'kk', 'e.']], hurt: [['ke..', '.kkk', 'ee..'], ['.k', 'k.', '.e']], closed: [['....', 'k..k', '.kk.'], ['..', '.k', 'k.']],
