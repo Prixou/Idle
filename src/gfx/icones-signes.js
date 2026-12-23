@@ -2386,6 +2386,8 @@ d....d`);
     if (nn >= 24) (runes || []).slice(0, 3).forEach((id, j) => { const r = RUNES[id]; if (!r) return; const R0 = RIG.BY[r[0]].ramp, X0 = nn - 4 - j * 5, Y0 = nn - 4; for (let y = -3; y < 4; y++) for (let x = -3; x < 4; x++) { const d = Math.abs(x) + Math.abs(y); if (d > 3) continue; const c = d === 3 ? [18, 9, 18] : R0[d === 2 ? 0 : d ? 1 : R0.length - 1], a = X0 + x, b = Y0 + y; if (a < nn && b < nn) px[b * nn + a] = (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; } });
     return { w: nn, h: nn, ax: nn / 2, ay: nn / 2, px };
   }
-  RIG.SIGNES = { ids: () => Object.keys(I) };
+  /* La table est ouverte : icones-guilde.js y ajoute ses dessins (I) et ses grilles (POSE), blason.js reprend le même crayon.
+     P, n, k et gd changent à chaque cuisson : on les lit par outils.P, outils.k…, jamais une fois pour toutes. */
+  RIG.SIGNES = { ids: () => Object.keys(I), I, POSE, outils: { toile, at, f, S, F, B, L, D, T, E, A, deux, R, branches, ech, COEUR, ECU, FEU, ECLAIR, X, CHEV, flamme, epee, ecu, piece, gemme, cristal, fleche, crane, marteau, rayons, mur, toit, feu, pin, lune, anse, rouleau, livre, tour, cadre, get P() { return P; }, get n() { return n; }, get k() { return k; }, get gd() { return gd; }, get apres() { return apres; } } };
   RIG.JOBS.signe = signe; RIG.JOBS.signeObjet = pieceIcone;
 });

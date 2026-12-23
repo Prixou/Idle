@@ -87,3 +87,5 @@
 .j-app .k-tiroir__corps > .fe-porte-scene { zoom: 1; margin: 0 -8px; } .fe-tete .k-vitrine { zoom: calc(1 / var(--zoom, 1)); } .fe-tete { grid-template-columns: calc(112px / var(--zoom, 1)) minmax(0, 1fr); }
 /* il reste à lire dessous */
 .j-app .k-tiroir__corps > :is(.fe-besoins, .fe-qualites, .fe-outils) { zoom: 1; }
+/* à qui, dans la guilde, cette pièce irait le mieux */
+.fe-pour { display: grid; gap: 4px; } .fe-pour h3 { font: var(--t-nombre)/20px var(--f-titre); padding: 0 2px; } .fe-pour > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .fe-pour button { display: grid; justify-items: center; gap: 2px; padding: 4px 2px 6px; text-align: center; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; } .fe-pour button:active { transform: translateY(2px); } .fe-pour b { font: var(--t-petit)/17px var(--f-texte); overflow-wrap: anywhere; }

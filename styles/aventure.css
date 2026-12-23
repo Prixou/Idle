@@ -69,3 +69,6 @@
 /* défier : le mot, et ce que ça vaut */
 .k .av-defi { font: var(--t-titre)/28px var(--f-titre); padding-bottom: 8px; } .k .av-defi small { font: var(--t-petit)/16px var(--f-texte); margin-top: -2px; text-shadow: none; }
 .av-mot--or { filter: hue-rotate(38deg) saturate(.9); } .av-mot--vert { filter: hue-rotate(118deg) saturate(.7) brightness(.95); } /* le même tampon, une autre encre */
+
+/* la guilde au niveau 10 : trois compagnons, visage au-dessus du nom */
+.av-equipe.is-trois { grid-template-columns: repeat(3, minmax(0, 1fr)); } .is-trois .av-ami { grid-template-columns: 1fr; justify-items: center; text-align: center; } .is-trois .av-ami b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; } .is-trois .av-ami > span:nth-child(2) { min-width: 0; max-width: 100%; } .is-trois .av-ami small { justify-content: center; }

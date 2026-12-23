@@ -1,7 +1,8 @@
-/* Charge le moteur dans Node, sans page. */
+/* Charge le moteur dans Node, sans page. Les fichiers de recrues sont pris d'office : un nouveau groupe compte dès qu'il existe. */
 'use strict';
-const path = require('path');
+const path = require('path'), fs = require('fs');
 const src = (f) => path.join(__dirname, '..', 'src', f);
-for (const f of ['regles', 'objets', 'monde']) require(src(`data/${f}.js`));
-for (const f of ['base', 'forge', 'combat', 'monde', 'temps', 'visites', 'histoire', 'acces', 'sauvegarde']) require(src(`engine/${f}.js`));
+const recrues = fs.readdirSync(src('data')).filter((f) => /^recrues-.*\.js$/.test(f)).map((f) => f.slice(0, -3)).sort((a, b) => (b === 'recrues-connus') - (a === 'recrues-connus') || (a < b ? -1 : 1));
+for (const f of ['regles', 'objets', 'monde', 'guilde', 'missions', ...recrues, 'voyages']) require(src(`data/${f}.js`));
+for (const f of ['base', 'forge', 'combat', 'monde', 'guilde', 'missions', 'temps', 'visites', 'histoire', 'acces', 'sauvegarde']) require(src(`engine/${f}.js`));
 module.exports = globalThis.Jeu;

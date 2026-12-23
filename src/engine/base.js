@@ -44,7 +44,11 @@
     ardents: 0, ardentT: 0, guigne: 0, coups: 0, classe: false,
     dette: { etabli: false, comptoir: false, atelier: false },
     chasse: { zone: 0, etape: 1, zoneMax: 0, sommet: [1], boss: [], cicatrices: [], bloque: null, ouverte: false, recettes: 0 },
-    clients: {}, equipe: [], expeditions: [], commandes: [], commandeT: 0, livraisons: 0, vogue: 0,
+    clients: {}, equipe: [], commandes: [], commandeT: 0, livraisons: 0, vogue: 0, // clients[id] = { n, arme, armure } ; arme et armure ne servent que tant qu'il n'est pas de la guilde
+    guilde: { // docs/GUILDE.md, section 2
+      fondee: 0, nom: '', blason: [0, 0, 0, 1], xp: 0, membres: {}, porte: [], porteT: 0, file: [], fileT: 0, econduits: {}, vus: {}, indices: {}, tableau: [], tableauT: 0, jour: { j: 0, faite: 0, m: null },
+      encours: [], rapports: [], prochain: 1, sieges: [], titan: { sem: 0, id: '', pv: 0, max: 0, paliers: 0, assauts: {} }, groupes: {}, faits: {},
+    },
     batiments: {}, renom: 0, rang: { vaincus: {}, ligue: 0, essais: {}, suite: 0 }, avantPostes: [],
     arbre: {}, oeuvre: { points: 0, niveau: 0, verse: [] },
     histoire: { faits: {}, file: [] }, titres: {}, livre: {}, visite: { t: 150, file: [] }, bonus: {},
@@ -67,7 +71,7 @@
   J.cle = (slot, famille, t) => (slot === 'arme' ? famille : slot) + t;
   J.base = (slot, t) => { const b = D.emplacements[slot].base; return t < b.length ? b[t] : b[b.length - 1] * Math.pow(R.croissanceMetal, t - b.length + 1); };
   J.etoiles = (s, cle) => { const n = s.maitrise[cle] || 0; let k = 0; while (k < R.maitrise.length && n >= R.maitrise[k]) k++; return k; };
-  J.stat = (s, o) => J.base(o.slot, o.t) * R.qualite[o.q] * (1 + R.plusStat * o.plus) * (1 + R.maitriseStat * J.etoiles(s, J.cle(o.slot, o.famille, o.t)));
+  J.stat = (s, o) => J.base(o.slot, o.t) * R.qualite[o.q] * (1 + R.plusStat * o.plus) * (1 + R.maitriseStat * J.etoiles(s, J.cle(o.slot, o.famille, o.t))) * (1 + 0.01 * (o.vecu || 0)); // vecu : ce qu'elle a vécu au dos d'un membre de la guilde, 30 au plus
   J.objet = (s, id) => (id === null || id === undefined ? null : s.objets.find((o) => o.id === id) || null);
   J.portes = (s) => D.ordre.map((k) => J.objet(s, s.porte[k])).filter(Boolean);
   J.nomPlan = (slot, famille, t) => { const l = D.noms[slot === 'arme' ? famille : slot], n = l[t < l.length ? t : (t - 6) % l.length]; return { nom: n[0], g: n[1], p: !!n[2], complet: `${n[0]} ${J.metal(t).de}` }; };
@@ -103,8 +107,8 @@
     }
     const pct = (k) => (run[k] || 0) / 100;
     const f = D.familles[(eq.arme && eq.arme.famille) || 'lame'];
-    // chaque compagnon de l'équipe couvre un peu le héros avec l'armure qu'on lui a livrée
-    for (const id of s.equipe) { const a = s.clients[id] && s.clients[id].armure; if (a) { def += 0.15 * J.stat(s, a); pv += 0.3 * J.stat(s, a); } }
+    // chaque compagnon de l'équipe couvre un peu le héros avec son armure
+    for (const id of s.equipe) { const a = J.guilde.sur(s, id, 'armure'), v = a ? J.guilde.statMembre(s, a) : 0; def += D.guilde.duo.def * v; pv += D.guilde.duo.pv * v; }
     atk *= m * (1 + J.faveur(s, 'atk'));
     def *= m * (1 + pct('trempe'));
     pv *= m * (1 + pct('colosse') + (dons.montagne ? 0.25 : 0) + J.faveur(s, 'pv'));

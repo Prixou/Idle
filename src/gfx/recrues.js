@@ -163,7 +163,7 @@ RIGMOD(function (root) {
       if (vol) return { y: -haut * (1 + .5 * sin(w)), lean: .2 * f, m: t, ma: 1, v: f, hy: sin(w - 1), tx: 1.4 * f, oeil: f === 1 ? 'angry' : 'open' }; if (allure === 'rampe') return { s: 1 - .05 * f * sin(w), x: 1.4 * f * sin(w), lean: .03, m: t, ma: 1, v: .6 * f, hy: sin(w - 1), tx: 1.4 * f, oeil: f === 1 ? 'angry' : 'open' };
       return { y: -1.7 * f * abs(sin(w)), lean: .13 * f, m: t, ma: f === 1 ? 1 : .62, v: .8 * f, s: 1 + .03 * cos(2 * w), hx: 1.2 * f * sin(w), hy: .8 * cos(2 * w), h2x: -1.6 * f * sin(w), tx: 1.2 * f, ty: .6 * cos(2 * w - .6), oeil: f === 1 ? 'angry' : 'open' };
     };
-    const sommeil = (t) => { const b = sin(t * TAU); return { s: .93 + .03 * b, y: vol ? -2 - b : 0, hy: 5, hx: -1, h2y: 4, wa: .9, wb: 1.1, ty: 2 - .5 * b, tilt: .14, oeil: 'closed', dort: true, v: 0 }; };
+    const sommeil = (t) => { const b = sin(t * TAU); return { s: .93 + .03 * b, y: vol ? -2 - b : 0, hy: 3, hx: -1, h2y: 3, wa: .3, wb: .45, ty: 2 - .5 * b, tilt: .14, oeil: 'closed', dort: true, v: 0 }; };
     return {
       repos: boucle(16, 9, repos), course: boucle(12, allure === 'saut' ? 18 : 16, avance(1), { vitesse: 105 }), marche: boucle(16, allure === 'saut' ? 16 : 14, avance(.55), { vitesse: 24 }), coup1: coup(0, o), coup2: coup(1, o),
       technique: { n: 30, fps: 26, hit: .5, next: 'repos', pose(t, g) { const r = GARDE[genre(g)]; return Object.assign({}, BASE, { ph: (t * 2) % 1, y: K(t, [[0, 0], [.18, 2, 'o'], [.44, -9, 'o'], [.5, -9], [.6, 1.5, 'i2'], [1, 0]]), s: K(t, [[0, 1], [.18, .86, 'o'], [.36, 1.14, 'o'], [.5, 1.06], [.6, .88, 'i2'], [1, 1]]), hx: K(t, [[0, 0], [.4, 2, 'o'], [.5, 7, 'i2'], [1, 0]]), hy: K(t, [[0, 0], [.4, -11, 'o'], [.5, -9], [.62, 1, 'i2'], [1, 0]]), wa: K(t, [[0, r], [.4, -1.57, 'o'], [.5, -1.45], [.62, .2, 'i2'], [1, r]]), h2y: K(t, [[0, 0], [.4, -9, 'o'], [1, 0]]), wb: K(t, [[0, GARDE2], [.4, -1.6], [1, GARDE2]]), lean: K(t, [[0, 0], [.4, -.08], [.6, .12, 'i2'], [1, 0]]), oeil: t < .5 ? 'closed' : 'angry', bouche: t > .44 && t < .8 ? 'yell' : '', fx: K(t, [[0, 0], [.44, 1, 'o'], [.6, 1], [1, 0]]) }); } },
@@ -208,11 +208,16 @@ RIGMOD(function (root) {
   }
 
   /* ================= L'IMAGE FIXE =================
-     RIG.JOBS.recrue(kind, tenue, L, H, { geste, i, k }) : la recrue entière, les pieds en bas, réduite s'il le faut pour tenir dans L × H */
+     RIG.JOBS.recrue(kind, tenue, L, H, { geste, i, k, plein, coupe }) : la recrue entière, les pieds en bas, réduite s'il le faut pour tenir dans L × H.
+     plein : agrandie (jusqu'à 1,5) pour remplir la case ; coupe : c'est le corps qui tient dans la case, l'arme peut dépasser et se faire couper */
   RIG.JOBS.recrue = (kind, g, L, H, o = {}) => {
-    const n = o.geste || 'repos', i = o.i || 0; let k = o.k || g.k || 1, f = RIG.CLIPS.cel(kind, n, Object.assign({}, g, { k }), i); if (f.w > L || f.h > H) { k = max(.5, Math.floor(k * min(L / f.w, H / f.h) * 20) / 20); f = RIG.CLIPS.cel(kind, n, Object.assign({}, g, { k }), i); if (f.w > L || f.h > H) { k = max(.4, k - .05); f = RIG.CLIPS.cel(kind, n, Object.assign({}, g, { k }), i); } }
-    const px = new Uint32Array(L * H), x = Math.round((L - f.w) / 2) + f.ax, y = H - f.h + f.ay; RIG.draw(px, L, H, f, x, y, { rim: [190, 215, 240], rimK: .3 }); return { w: L, h: H, px };
+    const n = o.geste || 'repos', i = o.i || 0, une = (q, k) => RIG.CLIPS.cel(kind, n, Object.assign({}, q, { k }), i), arme = g.arme >= 0 || g.arme2 >= 0, corps = o.coupe && arme ? Object.assign({}, g, { arme: -1, arme2: -1 }) : g, k0 = o.k || g.k || 1;
+    let k = k0, f = une(corps, k); const tient = () => min(L / f.w, H / f.h); if (o.plein ? Math.abs(tient() - 1) > .06 : tient() < 1) { k = max(.5, Math.floor(k0 * min(o.plein ? 1.5 : 1, tient()) * 20) / 20); f = une(corps, k); for (let e = 0; e < 3 && tient() < 1 && k > .45; e++) { k -= .05; f = une(corps, k); } }
+    const px = new Uint32Array(L * H), x = Math.round((L - f.w) / 2) + f.ax, y = H - f.h + f.ay; if (corps !== g) f = une(g, k); RIG.draw(px, L, H, f, x, y, { rim: [190, 215, 240], rimK: .3 }); return { w: L, h: H, px };
   };
+
+  /* la place que prend son corps au repos, sans arme : largeur, hauteur, origine */
+  RIG.JOBS.tailleRecrue = (kind, g) => { const f = RIG.CLIPS.cel(kind, 'repos', Object.assign({}, g, { arme: -1, arme2: -1 }), 0); return [f.w, f.h, f.ax, f.ay]; };
 
   root.RIG.RC = { TEINTES, teinte, dans, gros, poser, ENCRE, yeux, OEIL, bouche, BOUCHE, bras, pas, jambe, arme, coiffe, plaque, ornement, rang, metal, ACC, accessoire, acc, porte, BASE, GARDE, COUPS, boucle, cligne, coup, gestes, espece, genre, nette, TETES, QUEUES, AILES, teteDe: inscrire(TETES, 'tête'), queueDe: inscrire(QUEUES, 'queue'), ailesDe: inscrire(AILES, 'ailes'), tete, poseDe, derriere, kind, tenue };
 });

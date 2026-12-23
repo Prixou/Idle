@@ -34,10 +34,16 @@
     if (!PRET.has(c)) cuire(c, 'signeObjet', [genre, o.t, o.q || 0, runes, n]); return c;
   }
 
+  /* le blason de la guilde (blason.js) : jamais sous 16 pixels de dessin, on n'y verrait plus que sa couleur */
+  const coteBlason = (taille) => { const n = Math.round(taille / 2); return n < 20 ? 16 : n < 28 ? 24 : n < 40 ? 32 : 48; };
+  function assurerBlason(b, n) { const l = [0, 0, 0, 1].map((v, i) => ((b && b[i]) == null ? v : b[i])), c = 'blason-' + l.join('-') + '@' + n; if (!PRET.has(c)) cuire(c, 'blason', [...l, n]); return c; }
+
   root.Icones = {
     img(id, taille = 32, classe = '') { const n = cote(taille); return balise(assurer(id, n), n, classe); },
     /* une pièce : sa qualité brille autour d'elle, ses runes sont serties en bas à droite (à partir de 48 px) */
     objet(o, taille = 48, classe = '') { const n = cote(taille); return balise(assurerObjet(o, n), n, classe); },
+    /* le blason : b = [forme, motif, couleur 1, couleur 2], comme s.guilde.blason ; taille : 32, 48, 64 ou 96 px d'écran */
+    blason(b, taille = 48, classe = '') { const n = coteBlason(taille); return balise(assurerBlason(b, n), n, 'ico--blason' + (classe ? ' ' + classe : '')); },
     /* data URL ; vide tant que ce n'est pas prêt (quand : appelée une fois l'image cuite) */
     url(id, taille = 32, quand) { const n = cote(taille), c = typeof id === 'object' ? assurerObjet(id, n) : assurer(id, n); if (quand) { if (PRET.has(c)) quand(PRET.get(c)); else ATTENTE.get(c).push(() => quand(PRET.get(c))); } return PRET.get(c) || ''; },
     precharger(ids, taille = 32) { const n = cote(taille); return Promise.all(ids.map((id) => new Promise((ok) => { const c = assurer(id, n); if (PRET.has(c)) ok(); else ATTENTE.get(c).push(ok); }))); },

@@ -1,4 +1,4 @@
-/* Moteur, monde : mine, apprentis, commandes, clients, expéditions, chantiers, duels, avant-postes, renaissance. */
+/* Moteur, monde : mine, apprentis, commandes, clients, équipe, chantiers, duels, avant-postes, renaissance. */
 (function (root) {
   'use strict';
   const J = root.Jeu, D = J.D, R = J.R, F = J.forge, C = J.combat, ev = J.ev;
@@ -14,7 +14,7 @@
     embaucher: (s, t, n) => {
       if (!M.ouverte(s)) return non('ferme'); if (t > s.chasse.zoneMax) return non('zone'); let k = 0, or = 0;
       for (let i = 0; i < (n || 1); i++) { const c = M.cout(s, t); if (s.or < c) break; s.or -= c; or += c; J.ajoute(s.mineurs, t, 1); k++; }
-      if (k) ev(s, 'mineur', { t, n: k }); return k ? { ok: true, n: k, or } : non('or', { manque: M.cout(s, t) - s.or });
+      if (k) { s.compteurs.mineurs = (s.compteurs.mineurs || 0) + k; ev(s, 'mineur', { t, n: k }); } return k ? { ok: true, n: k, or } : non('or', { manque: M.cout(s, t) - s.or });
     },
     piocher: (s, t, filon) => { if (t > s.chasse.zoneMax) return non('zone'); const g = (filon ? R.pioche.filon : 1) * (R.pioche.gain * (1 + 0.5 * t) + M.debit(s, t) * 0.25); J.ajoute(s.minerai, t, g); s.compteurs.pioche++; ev(s, 'pioche', { t, n: g, filon: !!filon }); return { ok: true, n: g }; },
   });
@@ -65,10 +65,11 @@
     presents: (s) => D.ordreClients.filter((id) => s.livraisons >= D.arriveeClients[id]),
     creer: (s) => {
       const la = O.presents(s).filter((id) => !s.commandes.some((c) => c.client === id)); if (!la.length) return null;
-      const id = J.parmi(la), cl = D.clients[id], c = s.clients[id] || (s.clients[id] = { n: 0, arme: null, armure: null }), tMax = O.metalMax(s); let slot, t;
-      if (J.h() < 0.22 && s.plans.casque0) slot = J.h() < 0.5 ? 'casque' : 'anneau'; else { const va = (k) => (c[k] ? c[k].t * 6 + c[k].q : -1); slot = va('arme') <= va('armure') ? 'arme' : 'armure'; }
+      const id = J.parmi(la), cl = D.clients[id], tMax = O.metalMax(s); let slot, t; if (!s.clients[id]) s.clients[id] = { n: 0, arme: null, armure: null };
+      if (J.h() < 0.22 && s.plans.casque0) slot = J.h() < 0.5 ? 'casque' : 'anneau'; else { const va = (k) => { const p = J.guilde.sur(s, id, k); return p ? p.t * 6 + p.q : -1; }; slot = va('arme') <= va('armure') ? 'arme' : 'armure'; }
       t = tMax; while (t > 0 && !(s.plans[slot + t] )) t--; if (!s.plans[slot + t]) return null;
-      const famille = slot === 'arme' ? (s.familles[cl.famille] ? cl.famille : 'lame') : undefined; const porte = c[slot]; let q = s.classe ? J.tirage([0, 0.45, 0.4, 0.15]) : J.h() < 0.5 ? 0 : 1; if (porte && porte.t === t) { q = Math.max(q, porte.q + 1); if (q > 3 && (s.commandes.some((x) => x.q > 3) || J.h() < 0.5)) q = 3; q = Math.min(4, q); } // un seul rêve de Légendaire à la fois : sinon le comptoir se bouche
+      const famille = slot === 'arme' ? (s.familles[cl.famille] ? cl.famille : 'lame') : undefined; const porte = J.guilde.sur(s, id, slot); let q = s.classe ? J.tirage([0, 0.45, 0.4, 0.15]) : J.h() < 0.5 ? 0 : 1; if (porte && porte.t === t) { q = Math.max(q, porte.q + 1); if (q > 3 && (s.commandes.some((x) => x.q > 3) || J.h() < 0.5)) q = 3; q = Math.min(4, q); } // un seul rêve de Légendaire à la fois : sinon le comptoir se bouche
+      q = Math.min(q, F.plafond(s)); // avant l'Éveil, la forge ne dépasse pas Rare : on ne lui demande rien d'impossible
       const rune = s.classe && J.h() < 0.3 ? J.parmi(F.catalyseursPour(slot).filter((x) => x.zone < s.chasse.zoneMax)) : null;
       return { id: s.prochain++, client: id, slot, famille, t, q, rune: rune ? rune.rune : null };
     },
@@ -82,8 +83,8 @@
     livrer: (s, idC, idO) => {
       const c = s.commandes.find((x) => x.id === idC); if (!c) return non('commande'); const o = idO ? J.objet(s, idO) : O.candidats(s, c)[0]; if (!o || !O.convient(s, c, o)) return non('objet');
       const or = O.paie(s, c, o), cl = s.clients[c.client], av = J.cran(s, c.client), ren = R.renomLivraison[o.q] * (1 + c.t); s.objets = s.objets.filter((x) => x !== o); s.commandes = s.commandes.filter((x) => x !== c);
-      cl.n++; s.livraisons++; s.renom += ren; s.vogue = R.commandes.vogue; if (c.slot === 'arme' || c.slot === 'armure') { const p = cl[c.slot], va = (x) => (x ? J.stat(s, x) : 0); if (va(o) >= va(p)) cl[c.slot] = o; }
-      J.touche(s); J.gagne(s, or, 'orCommandes'); const ap = J.cran(s, c.client); ev(s, 'livraison', { client: c.client, objet: o, or, renom: ren, commande: c }); if (ap > av) ev(s, 'confiance', { client: c.client, cran: ap }); for (const id of O.presents(s)) if (!s.clients[id]) { s.clients[id] = { n: 0, arme: null, armure: null }; ev(s, 'client', { client: id }); }
+      cl.n++; s.livraisons++; s.renom += ren; s.vogue = R.commandes.vogue; if (J.guilde.est(s, c.client)) J.guilde.recevoir(s, c.client, o); else if (c.slot === 'arme' || c.slot === 'armure') { const p = cl[c.slot], va = (x) => (x ? J.stat(s, x) : 0); if (va(o) >= va(p)) cl[c.slot] = o; }
+      J.touche(s); J.gagne(s, or, 'orCommandes'); const ap = J.cran(s, c.client); ev(s, 'livraison', { client: c.client, objet: o, or, renom: ren, commande: c }); if (ap > av) { ev(s, 'confiance', { client: c.client, cran: ap }); J.guilde.client(s, c.client); } for (const id of O.presents(s)) if (!s.clients[id]) { s.clients[id] = { n: 0, arme: null, armure: null }; ev(s, 'client', { client: id }); }
       return { ok: true, or, renom: ren, cran: ap > av ? ap : 0, objet: o };
     },
     refuser: (s, idC) => { const c = s.commandes.find((x) => x.id === idC); if (!c) return non('commande'); s.commandes = s.commandes.filter((x) => x !== c); s.commandeT = Math.min(s.commandeT, 60); return { ok: true }; },
@@ -93,29 +94,12 @@
     },
     delai: (s) => (s.livraisons < 3 ? R.commandes.debut : R.commandes.secondes),
   });
-  const E = (J.equipe = {
-    max: () => R.equipe,
-    peut: (s, id) => J.cran(s, id) >= 2, // trois livraisons : le client se bat à tes côtés
-    basculer: (s, id) => { if (C.serieux(s)) return non('combat'); const i = s.equipe.indexOf(id); if (i >= 0) s.equipe.splice(i, 1); else { if (!E.peut(s, id)) return non('confiance'); if (J.expeditions.occupe(s, id)) return non('expedition'); if (s.equipe.length >= R.equipe) s.equipe.shift(); s.equipe.push(id); } J.touche(s); if (s._c) s._c.amis = s.equipe.map((x, k) => ({ id: x, cd: 0.7 + 0.4 * k, elan: false, role: 4 + 2 * k })); ev(s, 'equipe', {}); return { ok: true }; },
-  });
-
-  // ------------------------------------------------------------------ expéditions
-  const X = (J.expeditions = {
-    ouvert: (s) => D.ordreClients.some((id) => E.peut(s, id)) && s.chasse.zoneMax >= 1,
-    places: (s) => R.expeditions.places + J.bat(s, 'auberge'),
-    occupe: (s, id) => s.expeditions.some((e) => e.qui === id),
-    libres: (s) => D.ordreClients.filter((id) => E.peut(s, id) && !X.occupe(s, id) && !s.equipe.includes(id)),
-    ratio: (s, id, z) => { const a = s.clients[id].arme; return J.borne((a ? J.stat(s, a) : 0) / (J.base('arme', z) * 1.4), 0.4, 1.6); },
-    partir: (s, id, z, duree) => { if (!X.libres(s).includes(id)) return non('occupe'); if (s.expeditions.length >= X.places(s)) return non('places'); if (z >= s.chasse.zoneMax) return non('zone'); s.expeditions.push({ qui: id, zone: z, reste: duree, duree }); ev(s, 'expedition:depart', { qui: id, zone: z }); return { ok: true }; },
-    avancer: (s, dt) => { for (const e of s.expeditions) if (e.reste > 0) { e.reste -= dt; if (e.reste <= 0) { e.reste = 0; ev(s, 'expedition:retour', { qui: e.qui, zone: e.zone }); } } },
-    butin: (s, id, z, duree) => { // ce qu'une expédition rapporte ; les noyaux gardent leur part de hasard : { composants, minerai, noyaux (à virgule), eclats }
-      const h = duree / 3600, r = X.ratio(s, id, z) * (1 + 0.15 * J.bat(s, 'auberge')) * (1 + 0.05 * J.cran(s, id));
-      return { composants: Math.round(R.expeditions.composants * h * r * Math.pow(0.93, h)), noyaux: R.expeditions.noyaux * h * r, eclats: Math.round((z + 1) * h * r * 1.5), minerai: Math.round(40 * h * r * (1 + z)) };
-    },
-    recolter: (s, id) => {
-      const e = s.expeditions.find((x) => x.qui === id); if (!e || e.reste > 0) return non('encours'); s.expeditions = s.expeditions.filter((x) => x !== e);
-      const g = X.butin(s, id, e.zone, e.duree); g.noyaux = Math.floor(g.noyaux + J.h());
-      J.ajoute(s.composants, e.zone, g.composants); J.ajoute(s.noyaux, e.zone, g.noyaux); J.ajoute(s.minerai, e.zone + 1, g.minerai); s.eclats += g.eclats; s.compteurs.expeditions++; ev(s, 'expedition:butin', { qui: id, zone: e.zone, gains: g }); return { ok: true, gains: g, zone: e.zone };
+  const E = (J.equipe = { // ceux qui se battent aux côtés d'Ilan : un client à deux cœurs, puis n'importe quel membre de la guilde
+    max: (s) => (s && J.guilde.fondee(s) ? J.guilde.effets(s).compagnons : R.equipe),
+    peut: (s, id) => J.guilde.compagnon(s, id),
+    basculer: (s, id) => {
+      if (C.serieux(s)) return non('combat'); const i = s.equipe.indexOf(id); if (i >= 0) s.equipe.splice(i, 1); else { if (!E.peut(s, id)) return non('confiance'); if (J.guilde.etat(s, id).etat === 'voyage') return non('expedition'); while (s.equipe.length >= E.max(s)) s.equipe.shift(); s.equipe.push(id); }
+      J.touche(s); if (s._c) s._c.amis = s.equipe.map((x, k) => ({ id: x, cd: 0.7 + 0.4 * k, elan: false, role: 4 + 2 * k })); ev(s, 'equipe', {}); return { ok: true };
     },
   });
 
@@ -146,13 +130,13 @@
     ouverte: (s) => s.classe && s.chasse.zoneMax >= 4,
     gains: (s) => { const e = J.portes(s).map((o) => ({ o, v: J.valeurEclats(o) * (1 + o.plus / 10) })).sort((a, b) => b.v - a.v), boss = Math.max(0, s.chasse.zoneMax - (s.chasse.depart || 0)); const pour = e[0] || null; return { oeuvre: pour ? pour.v : 0, objet: pour ? pour.o : null, braises: Math.floor(e.slice(1).reduce((a, x) => a + x.v, 0) / 2 + R.lignee.braiseBoss * boss) }; },
     renaitre: (s, maintenant) => {
-      if (!L.ouverte(s)) return non('ferme'); if (C.serieux(s)) return non('combat'); const g = L.gains(s), n = J.nouvelle(s.cree), garde = ['v', 'cree', 'vu', 'joue', 'eclats', 'braises', 'braisesTotal', 'plans', 'familles', 'maitrise', 'xp', 'forges', 'parQualite', 'dernierPlan', 'guigne', 'coups', 'classe', 'dette', 'livraisons', 'renom', 'rang', 'avantPostes', 'arbre', 'oeuvre', 'histoire', 'titres', 'livre', 'options', 'compteurs', 'ardents', 'ardentT', 'visite']; for (const k of garde) n[k] = s[k];
+      if (!L.ouverte(s)) return non('ferme'); if (C.serieux(s)) return non('combat'); const g = L.gains(s), n = J.nouvelle(s.cree), garde = ['v', 'cree', 'vu', 'joue', 'eclats', 'braises', 'braisesTotal', 'plans', 'familles', 'maitrise', 'xp', 'forges', 'parQualite', 'dernierPlan', 'guigne', 'coups', 'classe', 'dette', 'livraisons', 'renom', 'rang', 'avantPostes', 'arbre', 'oeuvre', 'histoire', 'titres', 'livre', 'options', 'compteurs', 'ardents', 'ardentT', 'visite', 'guilde']; for (const k of garde) n[k] = s[k]; // ce qui est gravé sur l'enclume noire ne s'oublie pas : la guilde reste, avec ses pièces
       if (J.visites) n.visite.file = n.visite.file.filter((k) => { const v = J.visites.liste[k]; return v && (!v.si || v.si(n)); }); // qui n'a plus rien à faire ici repart sans bruit
       n.prochain = s.prochain; n.vie = s.vie + 1; n.braises += g.braises; n.braisesTotal += g.braises; n.or = R.lignee.or; for (const id in s.clients) n.clients[id] = { n: s.clients[id].n, arme: null, armure: null }; n.equipe = s.equipe.slice();
       if (g.objet) { n.oeuvre.verse.push({ nom: J.nomObjet(g.objet), q: g.objet.q, t: g.objet.t, slot: g.objet.slot, famille: g.objet.famille, v: Math.round(g.oeuvre) }); n.oeuvre.points += g.oeuvre; let up = 0; while (n.oeuvre.points >= J.oeuvreBesoin(n)) { n.oeuvre.points -= J.oeuvreBesoin(n); n.oeuvre.niveau++; up++; } g.niveaux = up; }
       let z = 0; while (C.tenue(s, z) && z < s.chasse.zoneMax - 1) z++; n.chasse.ouverte = true; n.chasse.zoneMax = n.chasse.zone = n.chasse.depart = z; for (let i = 0; i < z; i++) { n.chasse.boss[i] = 1; n.chasse.sommet[i] = 10; J.ajoute(n.composants, i, R.avantPoste.dot[0]); J.ajoute(n.noyaux, i, R.avantPoste.dot[1]); } n.chasse.sommet[z] = 1; n.chasse.record = Math.max(s.chasse.record || 0, s.chasse.zoneMax); n.mineurs[0] = 1; while (n.etablis.length < 1) n.etablis.push({ niv: 1, plan: null, av: 0 });
       if (J.arb(s, 'heritage')) { const o = F.creer(n, { slot: 'arme', famille: J.stats(s).famille, t: z, q: 1 }); n.objets.push(o); n.porte.arme = o.id; }
-      for (const k of Object.keys(s)) delete s[k]; Object.assign(s, n); ev(s, 'renaissance', { vie: s.vie, gains: g }); return { ok: true, gains: g };
+      for (const k of Object.keys(s)) delete s[k]; Object.assign(s, n); J.guilde.renaitre(s); if (J.missions.renaitre) J.missions.renaitre(s); ev(s, 'renaissance', { vie: s.vie, gains: g }); return { ok: true, gains: g };
     },
     coutArbre: (s, k) => D.arbre[k].cout * (J.arb(s, k) + 1),
     acheter: (s, k) => { const a = D.arbre[k]; if (J.arb(s, k) >= a.max) return non('max'); const c = L.coutArbre(s, k); if (s.braises < c) return non('braises', { manque: c - s.braises }); s.braises -= c; s.arbre[k] = J.arb(s, k) + 1; J.touche(s); s._plan = null; ev(s, 'arbre', { k, niv: s.arbre[k] }); return { ok: true }; },

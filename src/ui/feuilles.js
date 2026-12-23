@@ -16,7 +16,7 @@
   const chron = (c) => { const b = D.boss[J.zone(c.z).boss], n = !b ? 'un boss' : b.nom.includes(',') ? b.nom.split(',')[0] : /^L[ae] /.test(b.nom) ? b.nom.charAt(0).toLowerCase() + b.nom.slice(1) : (b.g === 'f' ? 'la ' : 'le ') + b.nom; return `A brisé ${n}, ${c.vie > 1 ? `vie ${c.vie}, ` : ''}jour ${c.jour}`; };
   function tete(o, sous) {
     const s = UI.s, porte = s.porte[o.slot] === o.id;
-    return `<header class="k-fiche__tete fe-tete">${UI.vitrine(o)}<div>${UI.banniere(o.q, UI.txt(UI.genreQ(o)))}<h2 class="fe-nom r-${o.q}">${UI.nomObjet(o)}</h2><p>${UI.sousObjet(o)}${o.plus ? ` <b class="t-or">+${o.plus}</b>` : ''}</p>${sous || (porte ? `<p class="k-petit fe-porte">${UI.ico('porter', 16)}Portée par Ilan</p>` : '')}</div>${croix()}</header>`;
+    return `<header class="k-fiche__tete fe-tete">${UI.vitrine(o)}<div>${UI.banniere(o.q, UI.txt(UI.genreQ(o)))}<h2 class="fe-nom r-${o.q}">${UI.nomObjet(o)}</h2><p>${UI.sousObjet(o)}${o.plus ? ` <b class="t-or">+${o.plus}</b>` : ''}</p>${o.vecu ? `<p class="k-petit fe-porte">${UI.ico('vecu', 16)}Vécu : +${o.vecu}${NB}%</p>` : ''}${sous || (porte ? `<p class="k-petit fe-porte">${UI.ico('porter', 16)}Portée par Ilan</p>` : '')}</div>${croix()}</header>`;
   }
 
   /* le bandeau « Annuler » : 8 s pour regretter une vente ou une fonte. Offert à tous : UI.regret('Vendue : 120 or') */
@@ -43,8 +43,9 @@
       const o = pieceDe(s, p); if (!o) return perdue(); const lu = !!p.objet && !J.objet(s, o.id), porte = s.porte[o.slot] === o.id; let note = '';
       if (!porte && !lu && J.mieux(s, o)) { const an = J.objet(s, s.porte[o.slot]), n = an ? J.renfortTransmis(an, o) : 0; if (an && n > o.plus) note = `<p class="fe-note">${UI.ico('renforcer', 24)}<span>${n === an.plus ? `Porte-la : le <b class="t-or">+${n}</b> passe sur elle.` : `Porte-la : ton +${an.plus} passe sur elle, moins deux. Métal neuf, <b class="t-or">+${n}</b>.`}</span></p>`; }
       const l = o.chronique || [], hist = l.length ? `<ul class="fe-chronique">${l.slice(-2).reverse().map((c) => `<li>${UI.ico('crane', 16)}<span>${UI.txt(chron(c))}</span></li>`).join('')}</ul>` : '';
-      const mieux = !lu && !porte && J.mieux(s, o), ou = lu ? [] : porte ? [] : outils(s, o, mieux);
-      return tete(o) + UI.statsObjet(o) + note + UI.pouvoirsObjet(o) + hist + (ou.length ? `<div class="fe-outils">${ou.join('')}</div>` : '');
+      const mieux = !lu && !porte && J.mieux(s, o), ou = lu ? [] : porte ? [] : outils(s, o, mieux), qui = !lu && !porte && !mieux && UI.pourQui ? UI.pourQui(s, o) : [];
+      const pour = qui.length ? `<section class="fe-pour" data-k="pour"><h3>Elle irait bien à</h3><div>${qui.map((x) => `<button data-act="donner-a" data-id="${x.id}" data-i="${x.i}" data-o="${o.id}" data-k="${x.id}">${UI.recrue(x.id, 56, { s, envie: x.reve })}<b>${UI.nomRecrue(x.id)}</b>${UI.ecart(Math.round(x.gain))}</button>`).join('')}</div></section>` : '';
+      return tete(o) + UI.statsObjet(o) + note + UI.pouvoirsObjet(o) + pour + hist + (ou.length ? `<div class="fe-outils">${ou.join('')}</div>` : '');
     },
     pied(s, p) {
       const o = J.objet(s, pieceDe(s, p) && pieceDe(s, p).id); if (!o || (p.objet && o !== p.objet)) return '';

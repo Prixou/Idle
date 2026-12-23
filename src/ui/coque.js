@@ -37,7 +37,7 @@
   let app = null, vue = null, sale = true, hScene = 0, prec = 0, tic = 0, sauve = 0, cadre = 0, mur = 0, ecrit = null; const Z = {};
   UI.s = null; UI.partage = {};
   UI.rendre = () => { sale = true; };
-  const LIEUX = [['mine', 'Mine'], ['aventure', 'Aventure'], ['forge', 'Forge'], ['heros', 'Héros'], ['cite', 'Cité']];
+  const LIEUX = [['mine', 'Mine'], ['aventure', 'Aventure'], ['forge', 'Forge'], ['heros', 'Héros'], ['guilde', 'Guilde'], ['cite', 'Cité']];
   function batir(hote) {
     app = UI.app = UI.cree(`<div class="k k-app j-app" style="touch-action:manipulation;-webkit-touch-callout:none"><header class="k-haut"></header>
       <section class="k-scene"><div class="j-vue"></div><div class="j-sur" data-z="sur"></div><div class="j-fil" data-z="fil"></div><p class="k-canal" data-z="canal" hidden></p></section><div class="k-rail"></div>
@@ -116,7 +116,7 @@
   UI.suivre = (g) => {
     const ou = g.ou, plan = g.plan; if (ou === 'enclume') return UI.entrer('frappe', { reprise: true });
     if (ou === 'visite') { UI.aller('forge', 'enclume'); return UI.ouvrir('visite', { id: g.visite }); }
-    const but = { sac: ['heros', 'sac'], heros: ['heros', 'equipement'], cuivre: ['forge', 'enclume'], forge: ['forge', 'enclume'], dette: ['forge', 'enclume'], atelier: ['forge', 'atelier'], compagnie: ['cite', 'compagnie'], comptoir: ['cite', 'comptoir'], classement: ['cite', 'classement'], chantiers: ['cite', 'chantiers'], aventure: ['aventure'], mine: ['mine'], orvane: ['forge', 'orvane'] }[ou] || ['forge'];
+    const but = { sac: ['heros', 'sac'], heros: ['heros', 'equipement'], cuivre: ['forge', 'enclume'], forge: ['forge', 'enclume'], dette: ['forge', 'enclume'], atelier: ['forge', 'atelier'], compagnie: J.acces(UI.s).guilde ? ['guilde', 'membres'] : ['cite', 'compagnie'], guilde: ['guilde', 'salle'], membres: ['guilde', 'membres'], expeditions: ['guilde', 'expeditions'], registre: ['guilde', 'registre'], comptoir: ['cite', 'comptoir'], classement: ['cite', 'classement'], chantiers: ['cite', 'chantiers'], aventure: ['aventure'], mine: ['mine'], orvane: ['forge', 'orvane'] }[ou] || ['forge'];
     UI.aller(but[0], but[1], Object.assign({ guide: g }, plan ? { plan } : {}, g.id === 'commande' ? { commande: g.commande } : g.id === 'souffler' ? { souffler: true } : {})); if (g.objet && ou === 'heros') UI.ouvrir(g.id === 'renforcer' ? 'renforcer' : 'fiche', { id: g.objet });
   };
 
@@ -197,7 +197,7 @@
   let repos = 0; const peints = {};
   function devancer(dt) {
     if (!vue || (E.mode && E.mode.nom !== 'recit') || E.feuilles.length || (repos += dt) < 2) return; repos = 0; const s = UI.s, a = J.acces(s), H = app.clientHeight || 700;
-    for (const l of ['aventure', 'forge', 'heros', 'mine', 'cite']) {
+    for (const l of ['aventure', 'forge', 'heros', 'mine', 'cite', 'guilde']) {
       if (!(a[l] || (l === 'aventure' && s.forges)) || l === E.lieu || !ecrans[l]) continue; const h = Math.round(hauteurLieu(ecrans[l], H) / 2) * 2, k = [l, h, l === 'aventure' ? s.chasse.zone : l === 'mine' ? s.chasse.zoneMax : 0].join();
       if (!peints[k] && vue.prechauffer(l, {}, h)) { peints[k] = 1; return; }
     }

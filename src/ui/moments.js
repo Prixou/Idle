@@ -138,8 +138,8 @@
   // ================================================================== annonces du SYSTÈME : tout ce qui tombe ensemble tient dans une seule fenêtre
   let lot = [], lotT = 0, occupe = false, tait = {}, vu = null; const LIEUX = {
     aventure: ['nav-aventure', 'Aventure', 'Dehors, il y a des monstres. Et de quoi forger mieux.'], cite: ['nav-cite', 'Cité', 'On y a besoin d’un forgeron. Discret, si possible.'], mine: ['nav-mine', 'Mine', 'Un mineur creuse déjà. Il siffle.'],
-    compagnie: ['equipe', 'Compagnie', 'Quelqu’un veut bien se battre à côté de toi.'], classement: ['duel', 'Classement', 'Tu es dernier. Il y a de la marge.'], chantiers: ['bat-fourneau', 'Chantiers', 'Six bâtiments à relever. Aucun ne se relèvera seul.'], orvane: ['oeuvre', 'L’Œuvre d’Orvane', 'Inachevée depuis mille ans. Elle a faim.'] };
-  const noter = (x) => { lot.push(x); lotT = performance.now(); };
+    compagnie: ['equipe', 'Compagnie', 'Quelqu’un veut bien se battre à côté de toi.'], guilde: ['nav-guilde', 'Guilde', 'Une grange, une enclume noire, et beaucoup de place.'], classement: ['duel', 'Classement', 'Tu es dernier. Il y a de la marge.'], chantiers: ['bat-fourneau', 'Chantiers', 'Six bâtiments à relever. Aucun ne se relèvera seul.'], orvane: ['oeuvre', 'L’Œuvre d’Orvane', 'Inachevée depuis mille ans. Elle a faim.'] };
+  const noter = (UI.noter = (x) => { lot.push(x); lotT = performance.now(); }); // { p, msg, petit | img, nom, sous, val, lignes, note } ; p : la plus importante prend la page, les autres une ligne
   const ANNONCES = {
     titre: (e) => { const x = T.titres[e.id]; if (!x || tait['titre:' + e.id]) return; noter({ p: 3, msg: 'Titre accordé.', petit: 'etoile', nom: x.nom, sous: x.texte, val: `<small>Talent</small>+1`, lignes: [['marteau', 'Talent', '+1'], ['puissance', 'Force', '+0,5' + NB + '%']] }); },
     rang: (e) => { if (e.perdu || !e.rival) return; noter({ p: 6, msg: 'Classement corrigé.', gens: e.rival.id, petit: 'duel', nom: 'Rang ' + e.rang, sous: `${e.rival.nom} recule d’une case.` }); },
@@ -156,7 +156,7 @@
     for (const k in LIEUX) if (a[k] && !vu.a[k]) { const [i, nom, sous] = LIEUX[k]; noter({ p: k === 'compagnie' || k === 'chantiers' ? 5 : 8, msg: k === 'orvane' ? 'Anomalie sous la forge.' : 'Nouveau lieu.', petit: i, nom, sous }); } vu.a = Object.assign({}, a);
   }
   async function annoncer() {
-    const l = lot.sort((a, b) => b.p - a.p), H = UI.app.clientHeight; lot = []; if (!l.length) return; const x = l[0], reste = l.slice(1), max = H < 620 ? 2 : 4, gros = x.gens ? UI.visage(x.gens, 'colere', 64) : UI.ico(x.petit, reste.length || H < 620 ? 64 : 96);
+    const l = lot.sort((a, b) => b.p - a.p), H = UI.app.clientHeight; lot = []; if (!l.length) return; const x = l[0], reste = l.slice(1), max = H < 620 ? 2 : 4, gros = x.img ? x.img : x.gens ? UI.visage(x.gens, 'colere', 64) : UI.ico(x.petit, reste.length || H < 620 ? 64 : 96);
     const rang = (y) => `<span class="mo-aussi__l">${UI.ico(y.petit, 32)}<span><small>${UI.txt(y.msg.replace(/\.$/, ''))}</small><b>${UI.txt(y.nom)}</b></span><em>${y.val || ''}</em></span>`, trop = reste.length - max;
     const note = `${x.note && !reste.length ? UI.txt(x.note) : ''}${reste.length ? `<span class="mo-aussi">${reste.slice(0, trop > 0 ? max - 1 : max).map(rang).join('')}${trop > 0 ? `<span class="mo-aussi__l mo-aussi__plus">et ${trop + 1} autres. Ton nom prend toute la page.</span>` : ''}</span>` : ''}`;
     const fini = UI.systeme({ message: UI.fr(x.msg), objet: gros, nom: UI.txt(x.nom), sous: UI.txt(x.sous), rarete: x.p === 3 || x.or ? 4 : 0, lignes: x.lignes && x.lignes.length ? x.lignes : null, note, bouton: 'Accepter' }), m = [...UI.app.querySelectorAll('.k-modale--froide')].pop();

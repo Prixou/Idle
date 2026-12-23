@@ -103,9 +103,9 @@
   // ================================================================== 5. l'équipe
   const ROLES = { bouclier: 'Bouclier', seisme: 'Séisme', embuscade: 'Embuscade', soin: 'Soin', mecenat: 'Mécénat', rune: 'Rune' };
   function equipe(s) {
-    if (!J.acces(s).compagnie && !s.equipe.length) return ''; const places = Array.from({ length: R.equipe || 2 }, (_, i) => s.equipe[i]);
-    return `<div class="av-equipe">${places.map((id, i) => { if (!id) return `<button class="k-plaque k-plaque--tole av-ami av-ami--vide" data-k="vide${i}" data-act="compagnie"><span class="av-place">${UI.ico('nav-heros', 48)}</span><span><b>Place libre</b><small>Choisir</small></span></button>`; const c = D.clients[id];
-      return `<button class="k-plaque k-plaque--tole av-ami" data-k="${id}" data-act="compagnie" aria-label="${UI.txt(c.nom)}. ${UI.txt(c.roleTexte)}">${UI.visage(id, 'neutre', 64, 'k-portrait--s')}<span><b>${UI.txt(c.court)}</b><small>${UI.ico('role-' + c.role, 24)}${ROLES[c.role] || ''}</small></span><span class="k-jauge k-jauge--s av-role" data-fige data-id="${id}"><span class="k-jauge__plein"><i style="--v:0"></i></span></span></button>`; }).join('')}</div>`;
+    if (!J.acces(s).compagnie && !s.equipe.length) return ''; const n = J.equipe.max(s), places = Array.from({ length: n }, (_, i) => s.equipe[i]);
+    return `<div class="av-equipe${n > 2 ? ' is-trois' : ''}">${places.map((id, i) => { if (!id) return `<button class="k-plaque k-plaque--tole av-ami av-ami--vide" data-k="vide${i}" data-act="compagnie"><span class="av-place">${UI.ico('nav-heros', 48)}</span><span><b>Place libre</b><small>Choisir</small></span></button>`; const p = J.guilde.personne(s, id);
+      return `<button class="k-plaque k-plaque--tole av-ami" data-k="${id}" data-act="compagnie" aria-label="${UI.txt(p.nom)}. ${UI.txt(p.texte)}">${J.guilde.est(s, id) ? UI.recrue(id, 64, { s, niv: J.guilde.niveauMembre(s, id) }) : UI.visage(id, 'neutre', 64, 'k-portrait--s')}<span><b>${UI.txt(n > 2 ? p.court.split(' ')[0] : p.court)}</b><small>${UI.ico('role-' + p.role, 24)}${ROLES[p.role] || ''}</small></span><span class="k-jauge k-jauge--s av-role" data-fige data-id="${id}"><span class="k-jauge__plein"><i style="--v:0"></i></span></span></button>`; }).join('')}</div>`;
   }
 
   // ================================================================== 6. le butin de la zone
@@ -159,7 +159,7 @@
       defier(d, el) { defier(el); },
       conseil(d) { if (d.id) UI.ouvrir('renforcer', { id: +d.id }) || UI.ouvrir('fiche', { id: +d.id }); else UI.aller('forge', 'enclume', { plan: JSON.parse(d.plan) }); },
       trouve() { const l = etat().plans, x = l && l.shift(); if (x) UI.aller('forge', 'enclume', { plan: x.plan }); },
-      compagnie() { if (J.acces(UI.s).compagnie) UI.aller('cite', 'compagnie'); },
+      compagnie() { const a = J.acces(UI.s); if (J.guilde.fondee(UI.s)) UI.ouvrir('compagnons', {}); else if (a.guilde) UI.aller('guilde', 'salle'); else if (a.compagnie) UI.aller('cite', 'compagnie'); },
     },
     /* un doigt sur la scène : une étincelle, sur le monstre touché ou sur le premier debout */
     toucher(id, ev, s) { const m = /^ennemi:(\d+)$/.exec(id || ''), r = C.etincelle(s, m ? +m[1] : undefined); if (r.ok && ev) UI.vibre(8); },
@@ -186,7 +186,7 @@
     const e = etat(); if (e.lance) { if (c.phase === 'combat' && pleine(s)) { e.lance = 0; C.technique(s); UI.rendre(); } else if (horloge() - e.lance > 5000 || !pleine(s)) e.lance = 0; } // demandée en chemin : elle part dès que l'ennemi est là
     const pv = a.querySelector('.av-pv'); if (pv) { const x = Math.min(c.h.max, Math.max(0, c.h.pv)), t = `${UI.n(x > 0 ? Math.max(1, x) : 0)} / ${UI.n(c.h.max)}`, b = pv.lastElementChild; met(pv.querySelector('i'), x / c.h.max); if (b.textContent !== t) b.textContent = t; pv.classList.toggle('is-bas', x < 0.3 * c.h.max); }
     const f = a.querySelector('.av-chaleur > i'); if (f) met(f, Math.min(1, c.h.ferveur / R.ferveur.max));
-    a.querySelectorAll('.av-role').forEach((e) => { const m = c.amis.find((x) => x.id === e.dataset.id); met(e.querySelector('i'), m ? 1 - Math.max(0, Math.min(1, m.role / D.clients[m.id].cadence)) : 0); });
+    a.querySelectorAll('.av-role').forEach((e) => { const m = c.amis.find((x) => x.id === e.dataset.id); met(e.querySelector('i'), m ? 1 - Math.max(0, Math.min(1, m.role / J.guilde.personne(UI.s, m.id).cadence)) : 0); });
   }, 100);
   dessiner();
 })(typeof window !== 'undefined' ? window : globalThis);

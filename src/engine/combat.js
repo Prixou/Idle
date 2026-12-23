@@ -13,8 +13,9 @@
     const st = J.stats(s);
     return { pv: st.pv, max: st.pv, cd: 0.35, elan: false, ferveur: 0, faim: 0, frappes: 0, rempart: st.run.rempart || 0, souffle: true, phenix: !!st.dons.phenix, bouclier: 0, englue: 0, ouverture: true, verrou: 0, foudre: 0 };
   }
-  const amis = (s) => s.equipe.filter((id) => s.clients[id]).map((id, i) => ({ id, cd: 0.7 + 0.4 * i, elan: false, role: 3 + 2.5 * i }));
-  C.atkAmi = (s, id) => { const c = s.clients[id], st = J.stats(s), a = c && c.arme; return Math.max(0.08 * st.atk, a ? R.partCompagnon * J.stat(s, a) * J.multStats(s) : 0) * (1 + 0.05 * J.cran(s, id)) * (st.dons.etendard ? 1.6 : 1); };
+  const amis = (s) => s.equipe.filter((id) => J.guilde.compagnon(s, id)).map((id, i) => ({ id, cd: 0.7 + 0.4 * i, elan: false, role: 3 + 2.5 * i }));
+  C.ami = (s, id) => { const st = J.stats(s), l = st.amis || (st.amis = {}); return l[id] || (l[id] = J.guilde.bataille(s, id)); }; // { atk, role, cadence, famille, k }, calculé une fois par état des statistiques
+  C.atkAmi = (s, id) => C.ami(s, id).atk;
 
   function vague(s, c) { // compose la vague suivante
     const z = c.zone, e = c.etape, plan = D.vagues[Math.min(e, 9) - 1][c.vague], zone = J.zone(z), f = J.force(z, e), n = plan === 'E' ? 1 : plan, l = [];
@@ -71,7 +72,7 @@
     for (const g of [3, 8]) v += J.graine(g, () => { const c = lancer(cop); c.t = 0; for (let n = 0; n < 1800 && c.phase !== 'fini'; n++) { pas(cop, c, 0.1); if (c.issue) break; } const e = c.e[0]; return c.issue === 'victoire' ? 1 + (0.5 * c.h.pv) / c.h.max : J.borne(1 - Math.max(0, e.pv) / e.max, 0, 0.99); }) / 2;
     C.direct = dir; return (s._pret.v[cle] = v);
   }
-  const copie = (s) => { const cop = JSON.parse(JSON.stringify(s, (k, v) => (k[0] === '_' ? undefined : v))); cop._muet = true; return cop; };
+  const copie = (s) => { const cop = JSON.parse(JSON.stringify(s, (k, v) => (k[0] === '_' || k === 'guilde' ? undefined : v))); cop.guilde = s.guilde; cop._muet = true; return cop; }; // la guilde (des centaines de pièces) est partagée, pas recopiée : un combat pour de faux n'y écrit rien
   C.pretBoss = (s, z) => pret(s, `b${z}:${J.lire(s.chasse.boss, z) > 0}:${J.lire(s.chasse.cicatrices, z).toFixed(3)}:${s.oeuvre.niveau}`, (cop) => { cop.chasse = JSON.parse(JSON.stringify(s.chasse)); return assaut(cop, C.statsBoss(s, z), 'boss', { zone: z }); });
   C.pretRival = (s, r) => pret(s, 'r' + r.id, (cop) => assaut(cop, C.statsRival(cop, r), 'duel', { zone: s.chasse.zone, rival: r }));
 
@@ -163,7 +164,8 @@
     const g = { or: prem ? Math.max(R.boss.prime[0] * Math.pow(R.boss.prime[1], z), J.atelier.revenu(s) * R.boss.prime[2]) : C.orParTete(s, z, 9) * 12, noyaux: R.butin.noyaux + (prem ? 1 : 0), composants: R.butin.composantsBoss * (prem ? 2 : 1) };
     J.gagne(s, g.or, 'orChasse'); J.ajoute(s.noyaux, z, g.noyaux); J.ajoute(s.composants, z, g.composants); C.apprendre(s, { plan: 'arme' + (z + 1), slot: 'arme', t: z + 1 }); if (z === 0) C.apprendre(s, { famille: 'masse' });
     for (const o of J.portes(s)) if (o.q >= 3 && prem) { o.chronique = o.chronique || []; if (o.chronique.length < 6) o.chronique.push({ c: 'boss', z, jour: J.jour(s), vie: s.vie }); }
-    if (prem) { q.zoneMax = Math.max(q.zoneMax, z + 1); while (q.sommet.length <= z + 1) q.sommet.push(1); s.renom += 5 * (z + 1); }
+    if (prem) { q.zoneMax = Math.max(q.zoneMax, z + 1); while (q.sommet.length <= z + 1) q.sommet.push(1); s.renom += 5 * (z + 1); J.touche(s); /* le métal suivant se réveille au dos des compagnons */ }
+    if (!c.bilan.encaisses && c.bilan.parfaits + c.bilan.bons > 0) s.compteurs.exploits = (s.compteurs.exploits || 0) + 1; if (!s._muet) for (const a of c.amis) s.guilde.faits[`boss-${Math.min(6, z)}-${a.id}`] = 1;
     c.phase = 'fini'; c.issue = 'victoire'; c.t = 2.6; c.premiere = prem; q.bloque = null; ev(s, 'boss:fin', { gagne: true, id: c.boss.id, zone: z, premiere: prem, gains: g, bilan: c.bilan });
   }
   function defaite(s, c, fuite) {
@@ -212,7 +214,7 @@
     h.cd -= dt; if (!h.elan && h.cd <= Math.min(0.24, st.periode * 0.45) && vivants(c).length) { h.elan = true; ev(s, 'elan', { qui: 'heros', dans: h.cd, famille: st.famille }); } if (h.cd <= 0) { h.cd += st.periode; h.elan = false; attaque(s, c); }
     // compagnons
     for (const a of c.amis) {
-      const l = vivants(c); if (!l.length) break; const cl = D.clients[a.id], f = D.familles[cl.famille], atk = C.atkAmi(s, a.id); a.cd -= dt; a.role -= dt;
+      const l = vivants(c); if (!l.length) break; const cl = C.ami(s, a.id), f = D.familles[cl.famille], atk = cl.atk; a.cd -= dt; a.role -= dt;
       if (!a.elan && a.cd <= 0.24) { a.elan = true; ev(s, 'elan', { qui: a.id, dans: a.cd, famille: cl.famille }); } if (a.cd <= 0) { a.cd += f.periode * 1.25; a.elan = false; blesse(s, c, l[0], atk * f.mult, { ami: a.id }); use(s, c, f.garde * 0.3); }
       if (a.role <= 0) { a.role = cl.cadence; role(s, c, a, cl, atk); }
     }
@@ -230,7 +232,7 @@
     if (!vivants(c).length) { if (b) return victoire(s, c); c.phase = 'butin'; c.t = 0.45; }
   }
   function role(s, c, a, cl, atk) {
-    const l = vivants(c), k = 1 + 0.1 * J.cran(s, a.id); ev(s, 'role', { qui: a.id, role: cl.role });
+    const l = vivants(c), k = cl.k; ev(s, 'role', { qui: a.id, role: cl.role });
     if (cl.role === 'bouclier') c.h.bouclier = 3 * k; else if (cl.role === 'soin') soigne(s, c, 0.1 * k * c.h.max);
     else if (cl.role === 'seisme') { for (const e of l) { blesse(s, c, e, 1.6 * atk * k, { ami: a.id, genre: 'role' }); if (!c.boss) e.sonne = Math.max(e.sonne, 1); } use(s, c, 10); }
     else if (cl.role === 'embuscade') blesse(s, c, l.reduce((x, y) => (y.pv < x.pv ? y : x)), 4 * atk * k, { ami: a.id, genre: 'role', crit: true });

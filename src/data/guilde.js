@@ -1,0 +1,164 @@
+/* La guilde : ses règles chiffrées, les traits, les clés des conditions spéciales, les groupes du Registre.
+   Les personnages sont dans src/data/recrues-*.js, un fichier par groupe. Contrat complet : docs/GUILDE.md. */
+(function (root) {
+  'use strict';
+  const DATA = root.DATA || (root.DATA = {}), G = (DATA.guilde = {});
+
+  // ------------------------------------------------------------------ les personnages : un groupe par fichier, dans l'ordre du Registre
+  DATA.recrues = []; DATA.recrue = {}; DATA.groupes = []; DATA.especes = { gens: { nom: 'Gens', places: ['arme', 'armure', 'casque', 'anneau'] } };
+  /* une espèce : { nom (au pluriel), places (ce que son corps peut porter, dans l'ordre ; « arme » peut y être deux fois) } */
+  DATA.espece = (id, d) => { DATA.especes[id] = Object.assign({ places: ['arme', 'armure', 'casque', 'anneau'] }, d); };
+  const TEXTES = ['nom', 'titre', 'dit', 'merci'], propre = (t) => t.replace(/[ \u00a0]([!?:;»])/g, '\u00a0$1').replace(/«[ \u00a0]/g, '«\u00a0'); // les fiches s'écrivent avec des espaces ordinaires : les insécables sont mises ici
+  DATA.recruter = (id, nom, liste) => { let g = DATA.groupes.find((x) => x.id === id); if (!g) DATA.groupes.push((g = { id, nom, liste: [] })); for (const r of liste) { for (const k of TEXTES) if (r[k]) r[k] = propre(r[k]); if (r.v) r.v.enigme = propre(r.v.enigme || ''); r.g = id; r.n = DATA.recrues.length; DATA.recrues.push(r); DATA.recrue[r.id] = r; g.liste.push(r.id); } };
+
+  // ------------------------------------------------------------------ raretés (mêmes couleurs que les qualités 0 à 4)
+  G.raretes = [
+    { nom: 'Commun', f: 'Commune', nature: 1, niveau: 20, traits: 1 }, { nom: 'Rare', f: 'Rare', nature: 1.15, niveau: 30, traits: 1 }, { nom: 'Épique', f: 'Épique', nature: 1.35, niveau: 40, traits: 2 },
+    { nom: 'Unique', f: 'Unique', nature: 1.6, niveau: 50, traits: 2 }, { nom: 'Légendaire', f: 'Légendaire', nature: 2, niveau: 60, traits: 3 },
+  ];
+
+  // ------------------------------------------------------------------ traits : { nom, texte, effets lus par le moteur }
+  G.traits = {
+    costaud: { nom: 'Costaud', texte: '+12 % de force.', force: 0.12 },
+    vif: { nom: 'Vif', texte: 'Ses expéditions durent 8 % de moins.', duree: 0.08 },
+    glaneur: { nom: 'Glaneur', texte: '+12 % de composants rapportés.', butin: 0.12 },
+    avare: { nom: 'Près de ses sous', texte: '+20 % d’or rapporté.', or: 0.2 },
+    flair: { nom: 'Flair', texte: '+25 % de chances de trouver un noyau.', noyau: 0.25 },
+    bavard: { nom: 'Bavard', texte: '+30 % de chances de rencontrer quelqu’un.', rencontre: 0.3 },
+    pedagogue: { nom: 'Pédagogue', texte: 'Ses compagnons gagnent 25 % d’expérience en plus.', xpEquipe: 0.25 },
+    studieux: { nom: 'Studieux', texte: '+40 % d’expérience pour lui.', xp: 0.4 },
+    increvable: { nom: 'Increvable', texte: 'Se repose deux fois plus vite.', repos: 0.5 },
+    solitaire: { nom: 'Solitaire', texte: '+60 % de force quand il part seul.', seul: 0.6 },
+    gregaire: { nom: 'Esprit d’équipe', texte: '+5 % de force par compagnon de route.', nombre: 0.05 },
+    meneur: { nom: 'Meneur', texte: '+6 % de force pour toute l’équipe.', equipe: 0.06 },
+    portebonheur: { nom: 'Porte-bonheur', texte: '+8 points de chances de grande réussite.', grande: 0.08 },
+    maladroit: { nom: 'Maladroit', texte: '−8 % de force, mais +20 % de composants. Il en tombe partout.', force: -0.08, butin: 0.2 },
+    prudent: { nom: 'Prudent', texte: 'Un échec rapporte deux fois plus.', echec: 1 },
+    tetu: { nom: 'Têtu', texte: '+25 % de force quand c’est mal parti (moins de 60 % de chances).', defi: 0.25 },
+    noctambule: { nom: 'Noctambule', texte: '+20 % de force s’il part entre 20 h et 6 h.', nuit: 0.2 },
+    matinal: { nom: 'Lève-tôt', texte: '+20 % de force s’il part entre 5 h et midi.', matin: 0.2 },
+    dormeur: { nom: 'Gros dormeur', texte: '+25 % de force pour un voyage de huit heures ou plus.', long: 0.25 },
+    sprinteur: { nom: 'Sprinteur', texte: '+25 % de force pour un voyage d’une heure ou moins.', court: 0.25 },
+    natif: { nom: 'Du coin', texte: 'Deux fois plus à l’aise chez lui.', zone: 1 },
+    voyageur: { nom: 'Grand voyageur', texte: 'Presque chez lui partout.', partout: 0.5 },
+    mineur: { nom: 'Nez de mineur', texte: '+40 % de force sur les filons.', mission: { filon: 0.4 } },
+    escorteur: { nom: 'Garde du corps', texte: '+40 % de force en escorte.', mission: { escorte: 0.4 } },
+    fouilleur: { nom: 'Fouineur', texte: '+40 % de force dans les fouilles.', mission: { fouille: 0.4 } },
+    sauveteur: { nom: 'Sauveteur', texte: '+40 % de force dans les sauvetages.', mission: { sauvetage: 0.4 } },
+    eclaireur: { nom: 'Éclaireur', texte: '+40 % de force en reconnaissance.', mission: { reconnaissance: 0.4 } },
+    chasseur: { nom: 'Chasseur', texte: '+40 % de force à la chasse aux noyaux.', mission: { noyaux: 0.4 } },
+    cueilleur: { nom: 'Cueilleur', texte: '+40 % de force à la récolte.', mission: { recolte: 0.4 } },
+    contrebandier: { nom: 'Contrebandier', texte: '+40 % de force en contrebande.', mission: { contrebande: 0.4 } },
+    assiegeur: { nom: 'Assiégeur', texte: '+40 % de force dans les sièges.', mission: { siege: 0.4 } },
+    titanicide: { nom: 'Tueur de géants', texte: '+30 % de force contre un Titan.', mission: { titan: 0.3 } },
+    collectionneur: { nom: 'Collectionneur', texte: '+8 % de force par pièce Épique ou mieux qu’il porte.', belles: 0.08 },
+    coquet: { nom: 'Coquet', texte: '+18 % de force quand il porte tout ce qu’il peut porter.', complet: 0.18 },
+    sansfacon: { nom: 'Sans façon', texte: '+15 % de force par emplacement vide. Les habits, c’est surfait.', vide: 0.15 },
+    fidele: { nom: 'Fidèle', texte: 'Ses pièces prennent du vécu deux fois plus vite.', vecu: 1 },
+    rancunier: { nom: 'Rancunier', texte: '+30 % de force à l’expédition qui suit un échec.', revanche: 0.3 },
+    gourmand: { nom: 'Gourmand', texte: '+22 % de force, mais il mange 15 % des composants.', force: 0.22, butin: -0.15 },
+    mysterieux: { nom: 'Mystérieux', texte: 'De −10 % à +40 % de force, selon le jour.', hasard: [-0.1, 0.4] },
+    doyen: { nom: 'Doyen', texte: '+1 % de force par dizaine de membres dans la guilde.', guilde: 0.01 },
+    brasdroit: { nom: 'Bras droit', texte: '+25 % de dégâts aux côtés d’Ilan.', duo: 0.25 },
+    cuisinier: { nom: 'Bon cuisinier', texte: 'Toute l’équipe se repose 25 % plus vite.', reposEquipe: 0.25 },
+  };
+
+  // ------------------------------------------------------------------ missions : { nom, durées possibles en secondes, places [min, max] }
+  G.missions = {
+    recolte: { nom: 'Récolte' }, filon: { nom: 'Filon' }, escorte: { nom: 'Escorte' }, noyaux: { nom: 'Chasse aux noyaux' }, fouille: { nom: 'Fouille' }, sauvetage: { nom: 'Sauvetage' }, contrebande: { nom: 'Contrebande' }, reconnaissance: { nom: 'Reconnaissance' }, siege: { nom: 'Siège' }, titan: { nom: 'Titan' },
+  };
+
+  // ------------------------------------------------------------------ conditions spéciales : clé → arguments attendus (voir docs/GUILDE.md, section 4)
+  // n : nombre ; z : zone 0-6 (6 : le Puits) ; q : qualité 0-5 ; t : métal ; fam ; slot ; role ; esp : espèce ; gr : groupe ; id : recrue ; cl : client ; riv : rival ; bat ; type : mission ; mj : 'MM-JJ' ; mot ; … : autant qu'on veut
+  G.cles = {
+    forge: 'n', forgeFam: 'fam n', forgeSlot: 'slot n', forgeQ: 'q n', forgeMetal: 't n', serieQ: 'q n', sansFaute: 'n', parfaits: 'n', rates: 'n', plus: 'n', renfortsRates: 'n', guigne: 'n', fondus: 'n', vendus: 'n', maitrise: 'n',
+    tues: 'n', boss: 'z', exploits: 'n', defaites: 'n', parades: 'n', puits: 'n', duels: 'n', duel: 'riv', sansRien: '',
+    pauvre: '', riche: 'n', livraisons: 'n', coeurs: 'cl n', eclats: 'n', mineurs: 'n', pioche: 'n', batiment: 'bat n', renom: 'n', vies: 'n', titres: 'n', livre: 'n',
+    niveau: 'n', membres: 'n', groupe: 'gr n', espece: 'esp n', role: 'role n', rarete: 'r n', avec: 'id …', expe: 'n', expeZone: 'z n', expeType: 'type n', echecs: 'n', trajet: 'n', equipe: 'id …', equipeEspece: 'esp n', equipeRole: 'role n', seul: 'n', econduits: 'n', voeux: 'n', siege: 'z', sieges: 'n', titans: 'n', vecu: 'n', bossAvec: 'z id',
+    heure: 'n n', jour: 'n', date: 'mj mj', lune: '', treize: '', absence: 'n', jours: 'n', geste: 'mot', nomme: 'mot',
+  };
+  G.gestes = ['enclume', 'feu', 'banniere', 'porte', 'chaise', 'lustre']; // ce que l'on peut toucher trop souvent dans la Salle
+
+  // ------------------------------------------------------------------ rôles : { nom, de (ce qu'une mission réclame), cadence (secondes entre deux actions aux côtés d'Ilan), texte (ce qu'il fait en combat), mission (ce qu'il apporte en voyage), effet lu par J.missions }
+  G.roles = {
+    bouclier: { nom: 'Bouclier', de: 'un bouclier', cadence: 11, texte: 'Absorbe une partie des coups pendant 3 s.', mission: 'Un échec rapporte 20 points de plus.', effet: { echec: 0.2 } },
+    seisme: { nom: 'Séisme', de: 'un séisme', cadence: 12, texte: 'Sonne les ennemis et entame la garde.', mission: '+8 % de composants.', effet: { butin: 0.08 } },
+    embuscade: { nom: 'Embuscade', de: 'une embuscade', cadence: 9, texte: 'Surgit derrière le plus faible.', mission: 'Le voyage dure 6 % de moins.', effet: { duree: 0.06 } },
+    soin: { nom: 'Soin', de: 'un soigneur', cadence: 10, texte: 'Rend de la vie à toute l’équipe.', mission: '20 % de repos en moins pour tous.', effet: { repos: 0.2 } },
+    mecenat: { nom: 'Mécénat', de: 'un mécène', cadence: 8, texte: 'Transperce, et chaque coup rapporte.', mission: '+12 % d’or.', effet: { or: 0.12 } },
+    rune: { nom: 'Rune', de: 'un runiste', cadence: 13, texte: 'Une rune frappe tous les ennemis.', mission: '+10 % de noyaux.', effet: { noyau: 0.1 } },
+  };
+
+  // ------------------------------------------------------------------ la porte : qui frappe, quand, et ce qu'il demande
+  G.premiers = ['gustave', 'navette', 'plic']; // les deux premiers candidats, dans l'ordre ; un nom que personne ne porte est ignoré, le hasard complète avec des Communs
+  G.porte = {
+    places: 3,                                       // candidats en attente au plus ; G.niveaux en ajoute
+    delais: [2, 5, 9, 15, 25, 40, 60, 90, 120], fin: 150, // minutes avant chaque nouveau venu, depuis la fondation, puis toujours « fin »
+    vite: 0.015,                                     // délai raccourci par niveau de guilde
+    poids: [48, 32, 15, 5, 1],                       // tirage par rareté, parmi ceux qui restent
+    voie: 480, voies: 3,                             // secondes entre deux voies spéciales ; au-delà de tant de voies à la porte, les suivantes patientent
+    route: 0.15,                                     // chance de croiser quelqu'un pendant une expédition réussie
+  };
+  /* prix d'entrée, par rareté. piece : [métal en dessous de celui du moment, qualité] (jamais plus que ce que la forge sait faire aujourd'hui) ; or : secondes de revenu de l'atelier, et au moins tant d'épées du moment */
+  G.prix = {
+    piece: [[1, 0], [1, 1], [0, 1], [0, 2], [0, 3]], or: [240, 480, 1200, 2700, 7200], epees: [4, 7, 12, 20, 40], composants: [8, 14, 24, 40, 70], eclats: [5, 10, 20, 40, 90],
+  };
+  G.indices = [8, 15, 30, 60, 100];                  // éclats pour lire en clair les conditions d'une énigme, par rareté
+
+  // ------------------------------------------------------------------ un membre
+  G.membre = {
+    base: 10, niveau: 0.035, etoile: 0.2, vide: 0.3, // force : 10 × nature × (1 + 3,5 % par niveau) × (1 + 20 % par étoile) × équipement × traits ; un emplacement vide vaut 0,3
+    poids: { arme: 0.45, armure: 0.25, casque: 0.15, anneau: 0.15 }, metal: 1, // poids des emplacements, ramenés à 1 sur ceux du corps ; une pièce compte au plus pour le métal de la dernière zone ouverte + 1
+    xp: [40, 1.6],                                   // expérience totale au niveau n : 40 × (n − 1)^1,6. Repère : une trentaine par heure de voyage réussi
+    vecu: 30, envies: [3, 6, 12], reves: [2, 3, 4], reveDebut: 1, // vécu au plus ; expéditions réussies avant chaque envie ; qualité rêvée (Rare tant que la forge ne sait pas mieux faire)
+    repos: 0.4, reposMax: 7200, sansTrait: ['maladroit', 'gourmand', 'sansfacon', 'coquet'], // ce que le trait offert à la deuxième étoile n'est jamais
+  };
+  G.permanents = ['force', 'belles', 'complet', 'vide', 'guilde']; // effets de traits déjà comptés dans J.guilde.force ; tous les autres dépendent du voyage et sont lus par J.missions
+  G.duo = { part: 0.35, min: 0.08, rarete: 0.1, niveau: 0.3, def: 0.15, pv: 0.3 }; // un compagnon d'Ilan : part de son arme, au moins 8 % de l'attaque d'Ilan ; +10 % par rareté, +30 % au niveau 60 ; ce que son armure donne à Ilan
+
+  // ------------------------------------------------------------------ l'expérience de la guilde (repères pour J.missions : voyage, par heure réussie)
+  G.xp = { fondation: 20, recrue: [20, 32, 55, 90, 180], voyage: 10, envie: [40, 80, 150], groupe: [80, 240], siege: [120, 200, 320, 480, 700, 1000], titan: [60, 90, 130, 220] };
+  /* niveaux 1 à 20 : xp totale pour y arriver, ce qu'il ouvre (les nombres s'ajoutent au niveau d'avant), et ce qu'on en dit */
+  const N = (xp, gain, plus) => Object.assign({ xp, gain }, plus);
+  G.niveaux = [
+    N(0, 'Une enclume, deux chaises, et des gens pour s’y asseoir.', { equipe: 2, voyages: 2, porte: 0, compagnons: 2, salle: 1 }),
+    N(80, 'Un premier siège : la Carrière est à reprendre.'), N(240, 'Trois membres par expédition.', { equipe: 1 }), N(500, 'Une expédition de plus en même temps, et le siège du Bois.', { voyages: 1 }),
+    N(900, 'La Salle s’agrandit. Et le Titan de la semaine vous a remarqués.', { salle: 1 }), N(1500, 'Quatre membres par expédition, et le siège des Galeries.', { equipe: 1 }), N(2300, 'Une place de plus devant la porte.', { porte: 1 }), N(3400, 'Une expédition de plus en même temps.', { voyages: 1 }),
+    N(4800, 'Cinq membres par expédition, et le siège de Vaur.', { equipe: 1 }), N(6500, 'Un troisième compagnon aux côtés d’Ilan, et une grande salle.', { compagnons: 1, salle: 1 }), N(8500, 'Une place de plus devant la porte.', { porte: 1 }), N(10800, 'Une expédition de plus en même temps, et le siège de la Forteresse.', { voyages: 1 }),
+    N(13400, 'Une place de plus devant la porte.', { porte: 1 }), N(16400, 'Une expédition de plus en même temps.', { voyages: 1 }), N(20000, 'Un château. Un vrai. Et le siège du Nid.', { salle: 1 }), N(24000, 'Une place de plus devant la porte.', { porte: 1 }),
+    N(28500, 'Une expédition de plus en même temps.', { voyages: 1 }), N(33500, 'Une place de plus devant la porte.', { porte: 1 }), N(39000, 'Une expédition de plus en même temps.', { voyages: 1 }), N(45000, 'Plus rien à ouvrir. On ouvre quand même une fenêtre.', { porte: 1, voyages: 1 }),
+  ];
+  G.niveauForce = 0.02;                              // de force pour tous, par niveau au-dessus du premier
+  G.sieges = [2, 4, 6, 9, 12, 15]; G.titanNiveau = 5; // niveau de guilde nécessaire, par zone ; et pour le Titan
+
+  // ------------------------------------------------------------------ le Registre
+  G.groupe = { force: [0, 0.03, 0.08], eclats: [0, 20, 60] }; // force de ses membres quand un groupe est à moitié, puis complet
+  G.rangs = [ // nombre de membres : le rang de la guilde ; n: 0 : tout le Registre
+    { n: 25, nom: 'Petite compagnie', eclats: 25, xp: 100 }, { n: 50, nom: 'Vraie compagnie', eclats: 50, xp: 200 }, { n: 100, nom: 'Bataillon hétéroclite', eclats: 100, xp: 400 },
+    { n: 200, nom: 'Légion mal rangée', eclats: 200, xp: 800 }, { n: 300, nom: 'Peuple entier', eclats: 300, xp: 1200 }, { n: 0, nom: 'Tout le monde', eclats: 1000, xp: 3000 },
+  ];
+
+  // ------------------------------------------------------------------ le blason et le nom
+  G.blason = {
+    formes: 8, motifs: 12, // dessinés dans src/gfx/blason.js, dans cet ordre
+    couleurs: ['#c8352e', '#e8752a', '#f2b632', '#7fae3a', '#2f7d4f', '#2a8f9c', '#2f62b8', '#4a3a9a', '#8a3f9e', '#c9568a', '#7a4a2c', '#8f99a8', '#f3e9d2', '#23222b'],
+    noms: ['Rouge braise', 'Orange forge', 'Or', 'Vert mousse', 'Vert sapin', 'Turquoise', 'Bleu roi', 'Indigo', 'Violet', 'Rose', 'Cuir', 'Acier', 'Crème', 'Suie'],
+  };
+  G.noms = [ // le dé, à la fondation
+    'Les Derniers Arrivés', 'La Compagnie du Clou', 'Les Marteaux Fatigués', 'L’Enclume et Compagnie', 'Les Bons à Rien Faire', 'La Dette Commune', 'Les Mains Noires', 'Le Clan du Tabouret', 'Les Sans-Facture', 'La Bande à Ilan', 'Les Braises Tièdes', 'L’Ordre du Mardi',
+    'Les Boulons Libres', 'La Table du Fond', 'Les Repris de Forge', 'Les Têtes de Pioche', 'Le Cercle Presque Rond', 'Les Vieux Gonds', 'La Dernière Chaise', 'Les Beaux Restes', 'Les Tard Venus', 'La Tenaille Joyeuse', 'Les Sept et Quelques', 'Le Banc des Braves',
+    'Les Étincelles', 'La Horde Polie', 'Les Enfants du Soufflet', 'L’Union des Seuls', 'Les Gants Percés', 'La Soupe à Neuf Heures', 'Les Clous Tordus', 'Le Feu Qui Reste', 'Les Portes Ouvertes', 'La Rouille Heureuse', 'Les Mal Assis', 'Le Dernier Rang',
+  ];
+
+  // ------------------------------------------------------------------ le Titan de la semaine : un des six boss, géant et d'une autre couleur ; faible : le rôle ou le coin des membres qui frappent moitié plus fort
+  G.titans = [
+    { id: 'gelee', boss: 'grande-gelee', nom: 'La Gelée-Mère', titre: 'Elle a mangé la montagne d’à côté', teinte: '#c9568a', faible: { role: 'rune' } },
+    { id: 'loup', boss: 'balafre', nom: 'Le Loup de Mille Hivers', titre: 'La neige fond quand il passe. De peur.', teinte: '#7fb8e8', faible: { zone: 1 } },
+    { id: 'nuit', boss: 'mere-ombres', nom: 'La Grande Nuit', titre: 'Elle éteint les villes une par une', teinte: '#8a3f9e', faible: { role: 'soin' } },
+    { id: 'pierre', boss: 'colosse', nom: 'Le Colosse Entier', titre: 'L’autre était fendu. Pas lui.', teinte: '#d9a441', faible: { role: 'seisme' } },
+    { id: 'serment', boss: 'capitaine', nom: 'Le Général sans Armée', titre: 'Il a tenu. Les autres, non.', teinte: '#c8352e', faible: { role: 'embuscade' } },
+    { id: 'ver', boss: 'sidrael', nom: 'Le Ver du Matin', titre: 'Il se lève avant tout le monde, et il a faim', teinte: '#4fb8a0', faible: { zone: 5 } },
+  ];
+  G.gesteFois = 12; // touchers avant qu'un geste de la Salle devienne « beaucoup trop »
+  const lisse = (o) => { for (const k in o) if (typeof o[k] === 'string') o[k] = propre(o[k]).replace(/ %/g, '\u00a0%'); else if (o[k] && typeof o[k] === 'object') lisse(o[k]); }; lisse(G); // les insécables, comme pour les fiches
+})(typeof window !== 'undefined' ? window : globalThis);

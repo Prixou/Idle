@@ -111,11 +111,13 @@
     return l;
   };
   F.creer = (s, p) => { const o = { id: s.prochain++, slot: p.slot, t: p.t, q: p.q, plus: p.plus || 0, runes: p.runes || [], echecs: 0, neuf: true, jour: J.jour(s) }; if (p.slot === 'arme') o.famille = p.famille || 'lame'; return o; };
+  /* ce qui sort de ses mains, par emplacement, famille et métal, et les suites d'une même qualité : à la guilde, certains ne viennent que pour ça */
+  function compter(c, o) { for (const k of [o.slot, o.famille, 'm' + o.t]) if (k) c['f-' + k] = (c['f-' + k] || 0) + 1; c.suiteN = c.suiteQ === o.q ? (c.suiteN || 0) + 1 : 1; c.suiteQ = o.q; c['suite' + o.q] = Math.max(c['suite' + o.q] || 0, c.suiteN); }
   F.inscrire = (s, o, main) => { // expérience, maîtrise du plan, livre des œuvres
     const cle = J.cle(o.slot, o.famille, o.t), av = J.etoiles(s, cle);
     s.maitrise[cle] = (s.maitrise[cle] || 0) + (main ? R.maitriseMain : 1);
     const ap = J.etoiles(s, cle); if (ap > av) { J.touche(s); J.ev(s, 'maitrise', { cle, etoiles: ap, slot: o.slot, famille: o.famille, t: o.t }); }
-    if (main) { s.forges++; J.ajoute(s.parQualite, o.q, 1); const k = cle + ':' + o.q; if (!s.livre[k]) { s.livre[k] = 1; J.ev(s, 'livre', { cle, q: o.q }); } }
+    if (main) { s.forges++; J.ajoute(s.parQualite, o.q, 1); const k = cle + ':' + o.q; if (!s.livre[k]) { s.livre[k] = 1; J.ev(s, 'livre', { cle, q: o.q }); } compter(s.compteurs, o); }
   };
   F.tremper = (s) => {
     const e = s.enclume; if (!e || (e.phase !== 'choix' && e.phase !== 'trempe')) return non('phase');
@@ -132,7 +134,7 @@
     J.ev(s, 'forge:fini', { objet: o, mieux: e.mieux, premiere: s.parQualite[o.q] === 1 });
     return { ok: true, objet: o, enclume: e };
   };
-  F.nomNeuf = (s, slot) => { const l = D.nomsOeuvres[slot], pris = s.objets.map((o) => o.nom); const libres = l.filter((n) => !pris.includes(n)); return J.parmi(libres.length ? libres : l); };
+  F.nomNeuf = (s, slot) => { const l = D.nomsOeuvres[slot], pris = s.objets.concat(J.guilde.portees(s)).map((o) => o.nom); const libres = l.filter((n) => !pris.includes(n)); return J.parmi(libres.length ? libres : l); };
   F.choisirDon = (s, id) => {
     const e = s.enclume; if (!e || e.phase !== 'don' || !e.dons.includes(id)) return non('phase');
     const o = J.objet(s, e.objet); if (o) o.don = id; e.phase = 'fini'; e.mieux = !!o && J.mieux(s, o); J.touche(s); J.ev(s, 'forge:don', { objet: o, don: id });
@@ -144,7 +146,7 @@
   // ------------------------------------------------------------------ guigne : la malchance se paie en coups du sort
   F.guigne = (s, n, t) => {
     if (t !== undefined && t < s.chasse.zoneMax - 1) n *= 0.25; // on ne force pas le destin avec du cuivre
-    s.guigne = Math.min(R.guigne.max, s.guigne + n);
+    s.guigne = Math.min(R.guigne.max, s.guigne + n); if (s.guigne >= R.guigne.max && !s._muet) s.guilde.faits.guigne = R.guigne.max; // un coup du sort la remet aussitôt à zéro : on s'en souvient
     if (s.classe && s.guigne >= R.guigne.max && s.coups < R.coupsMax) { s.guigne = 0; s.coups++; J.ev(s, 'coupdusort', { n: s.coups }); }
   };
 
