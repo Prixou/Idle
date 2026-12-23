@@ -17,10 +17,11 @@ Au clavier : 1 à 6 pour changer de lieu, ← → pour les sections, Espace pour
 
 - **Forger** : un clic, et le marteau fait le reste. La qualité, de Normal à Mythique, est tirée au sort ; les six chances sont écrites avant de commencer, et on les améliore : talent, lingot ardent, coup du sort. Une pièce ne casse jamais.
 - **Se battre** : Ilan avance seul, avec ce qu'il porte vraiment sur lui. On l'aide d'une étincelle, on lâche sa technique. Six boss, chacun avec ses charges à parer et sa garde à briser, puis un puits sans fond.
-- **Équiper** : 7 sortes de pièces, 10 métaux, 20 runes, 12 dons, renforts jusqu'à +10, un livre à compléter.
-- **Mener une guilde** : 519 personnages à recruter, rarement humains, dont 253 qui ne viennent que si l'on remplit leur condition. On les équipe avec ce qu'on forge, on les envoie en expédition, on lit leurs rapports, on assiège des forteresses et on affronte un Fléau par semaine. Parmi eux, cinquante-huit héros des mythologies (Achille, Méduse, Ulysse, Mulan, Anansi, Sun Wukong…), trente-quatre dieux et Titans qui bénissent toute la forge, et la Compagnie des Ombres, qui relève les monstres vaincus.
+- **S'équiper** : dix emplacements, 10 métaux, 20 runes, 12 dons, cinq attributs, sept ensembles, cinq sortes de gemmes à sertir, renforts jusqu'à +10. Une fiche de personnage montre tout ; un bouton « Au mieux » choisit pour ceux qui ne veulent pas s'en occuper.
+- **Fondre** : au Creuset, trois pièces en trop en donnent une plus belle. Les plus belles deviennent l'une des vingt-cinq armes emblématiques (la Harpé, Excalibur, Gungnir…), chacune avec son dessin, son pouvoir et sa frappe à elle ; tout le reste du sac la nourrit. Chaque jour, trois contrats rachètent des pièces.
+- **Mener une guilde** : 539 personnages à recruter, rarement humains, dont 273 qui ne viennent que si l'on remplit leur condition. On les équipe avec ce qu'on forge, on les envoie en expédition, on lit leurs rapports, on assiège des forteresses et on affronte un Fléau par semaine. Parmi eux, cinquante-huit héros des mythologies (Achille, Méduse, Ulysse, Mulan, Anansi, Sun Wukong…), trente-six dieux et Titans qui bénissent toute la forge, vingt dragons, les uns noirs comme la fin du monde, les autres sortis d'un conte, et la Compagnie des Ombres, qui relève les monstres vaincus.
 - **Appeler des héros** : une obole dans le feu de l'enclume, et quelqu'un en sort, au hasard. Les oboles se gagnent en jouant, jamais avec de l'argent ; les chances sont écrites, un Légendaire vient au plus tard au cinquantième appel, et un double rend plus fort.
-- **Mériter les légendes** : un héros Légendaire ou un dieu ne suit pas n'importe qui. L'appel ouvre sa quête : une épreuve tirée de son mythe, une pièce à forger pour lui, puis un duel contre lui. Il y en a 117, toutes différentes.
+- **Mériter les légendes** : un héros Légendaire ou un dieu ne suit pas n'importe qui. L'appel ouvre sa quête : une épreuve tirée de son mythe, une pièce à forger pour lui, puis un duel contre lui. Il y en a 131, toutes différentes.
 - **Renommer** : un crayon sur la fiche de chaque personnage, et tout le jeu suit. Pour changer un nom chez tous les joueurs, une ligne dans `src/data/noms.js`.
 - **Vivre** : une dette à rembourser, six clients qui deviennent des compagnons, des apprentis, un classement de rivaux à remonter, des visiteurs à la porte.
 - **Recommencer** : rendre au feu sa plus belle pièce pour nourrir l'Œuvre, et repartir plus fort.
@@ -44,6 +45,7 @@ Au clavier : 1 à 6 pour changer de lieu, ← → pour les sections, Espace pour
 node tests/test-moteur.js
 node tests/test-guilde.js
 node tests/test-quetes.js
+node tests/test-creuset.js
 node tests/test-missions.js
 node tests/test-textes.js
 node tests/test-page.js

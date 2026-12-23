@@ -33,7 +33,10 @@ Deux sortes de fichiers dans `src/gfx/`.
 | `decor.js`, `decor-<zone>.js` | les décors |
 | `cimes.js` | ce qu'il y a au-dessus des lieux des récits sur les écrans très hauts : charpente, ciel, plafond de la tanière |
 | `piece.js`, `mine-dessin.js`, `cite-dessin.js`, `frappe-dessin.js` | l'atelier, la mine, la cité, la pièce sur l'enclume en gros plan |
-| `icones-dessin.js`, `portraits-dessin.js` | icônes et visages |
+| `icones-dessin.js`, `portraits-dessin.js`, `icones-parure.js` | icônes et visages ; petites pièces, gemmes, ensembles, attributs |
+| `armes-emblemes.js` | les vingt-cinq armes emblématiques, une par une (`docs/CREUSET.md`) |
+| `premium.js`, `fonds-premium.js` | la gloire autour des Légendaires et des Divins, les lieux derrière leurs cartes |
+| `tailles.js` | la taille en scène des plus grands, réécrite par `node outils/tailles.js` |
 
 **Côté page** (fonctions immédiates ordinaires) : `toile.js` (le canevas), `effets.js` (particules, chiffres), `acteurs.js` (Acteur, Monde, Scene), `scene-*.js`, `icones.js`, `vue.js`. Voir la section 8.
 
@@ -87,7 +90,7 @@ Courbes de `K` : `l` linéaire, `io` douce (par défaut), `o` freine, `i` et `i2
 
 - Au-dessus de .9 une matière brûle : garder le blanc pour un reflet ou un œil.
 - Sous 2 px de rayon, un volume ne se lit plus : passer à `dot`, `line` ou `stamp`. Un regard se pose pixel par pixel.
-- Le tampon `pen` doit contenir le geste le plus large, sinon l'image est coupée (l'aperçu le signale).
+- Le tampon `pen` doit contenir le geste le plus large, sinon l'image est coupée (l'aperçu le signale). Ses deux côtés sont des nombres **pairs** : un côté impair décale tout d'un demi-pixel.
 - Le tout doit rester lisible sur un fond sombre ET sur un fond clair (carrière au soir, nid en fusion).
 
 ## 4. Un monstre, un boss

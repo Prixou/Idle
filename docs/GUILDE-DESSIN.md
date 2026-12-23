@@ -133,6 +133,12 @@ Soixante héros de seize mythologies : le groupe `mythes` (vingt Légendaires, t
 Le sixième rang, `r: 5` : seize dieux de l'Olympe (images), huit Titans et premiers-nés, huit dieux d'ailleurs ; et des Légendaires promus (Prométhée, Horus). Chacun a un **bienfait** `b: [clé, valeur]` (voir `docs/GUILDE.md`, section 5), un trait signature et trois phrases de voyage. Même règle que pour les héros : les récits anciens, rien d'autre, et jamais une moquerie d'une croyance.
 - Dessins : `src/gfx/recrues-dieux2.js`, `recrues-dieux3.js` ; images : `src/gfx/recrues-images-dieux.js`.
 
+### Les dragons (`src/data/recrues-dragons1.js`, `recrues-dragons2.js`)
+Vingt dragons, un dessin entier par dragon (`src/gfx/recrues-dragons1.js`, `recrues-dragons2.js`). Deux familles : les **noirs**, sombres et anciens (Apophis, Tiamat, Nidhogg…), et les **clairs**, sortis d'un conte. Leur bannière d'appel alterne « Écailles noires » et « Écailles claires » ; comme ils sont vastes, un seul attend de chaque côté du feu.
+
+### L'allure premium
+Légendaires, Divins et dragons : une posture, un objet et un lieu à eux, une gloire autour d'eux (`docs/CREUSET.md`, section 6). Après un nouveau dessin : `node outils/tailles.js`, puis `node outils/livrer.js`.
+
 ### Le ton
 Celui de `src/data/recits.js` : phrases courtes, humour sec et absurde, tendresse sans le dire, une chute. Le monde : une forge endettée, un « système » qui affiche des fenêtres, des monstres, des clients qui paient mal. Ne pas répéter les mêmes ressorts (l'espèce ne fait pas toute la blague ; ils ont un métier, un passé, un défaut, une manie). Pas d'anglais, pas de jeu de mots par fiche. Typographie française : `’` courbe, `« »`, `…`, une espace avant `! ? : ; »` et après `«` (ordinaire : le chargement la rend insécable). Pas de tiret long.
 

@@ -49,7 +49,7 @@
     /* ---------- une nouvelle pièce ---------- */
     remise() {
       const s = this.s, o = this.params.objet && typeof this.params.objet === 'object' ? this.params.objet : this.params.objet != null && s ? s.objets.find((x) => x.id === this.params.objet) : null, e = (this.enc = o ? null : (s && s.enclume) || null), q = o || e || { slot: 'arme', famille: 'lame', t: 0 };
-      this.genre = q.slot === 'arme' ? q.famille || 'lame' : q.slot; this.metal = q.t; this.objQ = q.q || 0; this.P = cuirePiece(this.genre, this.metal); this.pal = F.CHAUD[this.metal]; this.gerbe = [8, 7, 6, 5, 4, 3, 2].map((i) => this.pal[i]); this.E = null;
+      this.genre = q.emb ? 'emb:' + q.emb : q.slot === 'arme' ? q.famille || 'lame' : q.slot; this.metal = q.t; this.objQ = q.q || 0; this.P = cuirePiece(this.genre, this.metal); this.pal = F.CHAUD[this.metal]; this.gerbe = [8, 7, 6, 5, 4, 3, 2].map((i) => this.pal[i]); this.E = null;
       this.nb = 0; this.base = null; this.serie = 0; this.pos = {}; this.tc = 9; this.note = 1; this.hit = [this.cx, this.y0 - 14]; this.mh = [this.cx + 40, this.y0 - 110, 6]; this.ecl = 0; this.chauffe = .7; this.blanc = 0; this.onde = { x: 0, k: 0, age: 0 }; this.arr = 0; this.sombre = 0; this.balai = 9; this.q = null; this.pouls = 0; this.sus = null; this.fin = null; this.sort = 9; this.eteint = 0; this.froid = this.mode === 'renfort'; this.or = 0; this.vol.length = 0; this.grince = 0; this.ex = null;
       if (e && this.mode === 'frappe') { if (e.phase === 'trempe') { this.arr = 1; this.chauffe = .62; } else if (e.phase === 'fini' || e.phase === 'don') { const x = s.objets.find((z) => z.id === e.objet); this.arr = 1; this.tremper(x || { q: e.q }); this.fin.t = this.fin.T; } } if (this.froid) { this.arr = 1; this.chauffe = 0; }
     }

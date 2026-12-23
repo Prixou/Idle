@@ -56,7 +56,7 @@
 
     evenement(e) {
       if (e.type === 'porter' && e.objet) { const o = e.objet, { force, best, eq } = this, vieux = this.ilan.tenue; this.lire(); this.neuf = { tenue: this.ilan.tenue, force: this.force, best: this.best, eq: this.eq }; Object.assign(this, { force, best, eq }); this.ilan.tenue = vieux; // rien ne change avant l'impact
-        const c = (this.chute = { o, t: 0, s: null }); RIG.ask('item', [o.slot === 'arme' ? o.famille || 'lame' : o.slot, o.t, 48], (s) => { c.s = s.px ? s : RIG.flatten(s); }, { front: true }); }
+        const c = (this.chute = { o, t: 0, s: null }); RIG.ask(...(o.emb ? ['iconeEmbleme', [o.emb, 48]] : ['item', [o.slot === 'arme' ? o.famille || 'lame' : o.slot, o.t, 48]]), (s) => { c.s = s.px ? s : RIG.flatten(s); }, { front: true }); }
       else if (e.type === 'renfort' && e.reussi) { const r = this.reperes()[e.objet && e.objet.slot] || this.reperes().arme, q = QUAL[(e.objet && e.objet.q) || 1]; this.fx.sparks(r[0], r[1], 22, q, { v0: 50, v1: 160 }); this.fx.star(r[0], r[1], 16, q); this.eclair(.3, q[1]); this.reflet = 0; }
       else if (e.type === 'niveau' || e.type === 'titre') { this.ilan.play('joie'); this.fx.ring(this.cx, this.pied - 2, 60, QUAL[4], { sq: .2 }); this.attente = 4; }
     }

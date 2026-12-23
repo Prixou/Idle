@@ -75,6 +75,9 @@ La scène monte à 60 %. Gros plan sur l'enclume : le lingot rougeoyant arrive, 
 - **La série** : mêmes chances que pièce par pièce, rune et lingots ardents compris tant qu'il y en a. Une Légendaire arrête tout : on la regarde naître, puis la feuille montre le reste.
 - Toucher l'écran abrège tout, à chaque étape. Quitter la page au milieu ne perd rien : la pièce attend (`s.enclume`).
 
+### Section Creuset (après l'Éveil)
+Deux onglets, *Fondre* (trois pièces en une plus belle) et *Armes de légende* (forger, nourrir, reforger les vingt-cinq armes emblématiques). Tout est dans `docs/CREUSET.md`.
+
 ### Section Atelier (après le troisième sceau)
 Revenu par seconde en grand. Une ligne par établi : l'apprenti, ce qu'il forge, sa barre, ce qu'il rapporte, `Améliorer` avec son prix (appui long : tant que l'or suit). Toucher la pièce ouvre la consigne : « Au mieux » (par défaut), un plan précis, ou un avant-poste à équiper. En bas, `Ouvrir un établi`, et les avant-postes : la jauge de chaque zone et ce qu'elle rapporte une fois tenue.
 
@@ -108,7 +111,7 @@ Panneau : une carte par métal, avec le stock et la réserve, le débit, les min
 ## 6. Héros
 
 La scène : Ilan en grand, avec son équipement, qui respire. Sa puissance en gros chiffres.
-- **Équipement** : quatre cases, les statistiques (attaque, défense, vie, critique, coups par seconde, parade seule), les runes et dons actifs. Toucher une case ouvre la fiche de la pièce ; une flèche verte signale mieux dans le sac.
+- **Équipement** : une fiche de personnage. Ilan au milieu devant son lieu, cinq pièces de chaque côté, son niveau d'objet, ses attributs et ses chiffres de combat, ses pouvoirs en bas. Au survol, une bulle montre toute la pièce ; un clic l'ouvre ; une flèche verte signale mieux dans le sac. Une case vide dit comment la remplir.
 - **Sac** : grille de cases, filtres par emplacement, flèche verte sur ce qui est meilleur que le porté, cadenas, étoile sur le neuf. Sur le quai : `Faire le tri` : choisir jusqu'à quelle qualité, voir ce que ça donne en or ou en éclats, confirmer. Annulable pendant 8 s (`J.annuler(s)`). Réglage de la vente automatique des séries.
 - **Livre** : une page par emplacement et famille, une ligne par métal, six cachets (un par qualité). La maîtrise de chaque plan. Puis les titres : obtenus en clair, les autres avec leur condition.
 

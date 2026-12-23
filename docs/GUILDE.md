@@ -10,7 +10,7 @@ Quatre envies, à quatre rythmes :
 - **deux minutes** : quelqu'un frappe à la porte ; une équipe rentre, on lit son rapport ; on la rééquipe ; on la renvoie ;
 - **la journée** : la mission du jour, une envie à exaucer, un membre à faire monter ;
 - **la semaine** : le Fléau, un siège à préparer ;
-- **les semaines** : le Registre, 519 personnages, dont deux cent cinquante cachés derrière une énigme.
+- **les semaines** : le Registre, 539 personnages, dont deux cent soixante-dix cachés derrière une énigme.
 
 Règles d'or : **on ne perd jamais** un membre ni une pièce ; **rien n'expire dans le dos du joueur** (un candidat attend, un rapport attend) sauf la mission du jour et le Fléau ; tout ce qui prend plus de deux gestes a un bouton qui le fait bien (« Équiper au mieux », « Équipe conseillée », « Tout relancer ») ; jamais plus d'une fenêtre à la fois ; chiffres courts, mots simples.
 

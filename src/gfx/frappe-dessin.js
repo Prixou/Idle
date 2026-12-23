@@ -108,7 +108,10 @@ RIGMOD(function (root) {
   /* la pièce finie telle qu'elle repose sur la table : allongée (armes) ou debout */
   function pose(genre, t) {
     const P = new Pen(200, 130, 100, 65); let f; P.light(-.2, -.8, .5); if (DEBOUT[genre]) { P.light(-.45, -.75, .5); RIG.ITEMS.KIND[genre](P, t, { casque: 2.7, anneau: 2.6, ceinture: 3 }[genre] || 2.5); }
-    else {
+    else if (genre.startsWith('emb:')) { // une arme emblématique : couchée sur la table ; une paire, tête-bêche
+      const id = genre.slice(4), D = RIG.dessinEmbleme, m = new Pen(200, 140, 90, 70); D(m, id, t, xf(0, 0)); const g = m.frame(), s = clamp(Math.min(128 / g.w, 84 / g.h), 1.1, 3.7), x = -(g.w / 2 - g.ax) * s, y = -(g.h / 2 - g.ay) * s, k = s * .9;
+      if (RIG.EMBLEMES[id].fam === 'jumelles') { D(P, id, t, xf(-x * .9, y - 13, 0, -k, k), 1); D(P, id, t, xf(x * .9, y + 13, 0, k)); } else D(P, id, t, xf(x, y, 0, s));
+    } else {
       const m = new Pen(140, 90, 60, 45); RIG.ARMES.dessin(m, genre, t, xf(0, 0)); const g = m.frame(), s = clamp(116 / g.w, 2, 3.7), sens = g.h - g.ay > g.ay * 1.3 ? -1 : 1, x = -(g.w / 2 - g.ax) * s;
       if (genre === 'jumelles') { RIG.ARMES.dessin(P, genre, t, xf(x + 9, -12, 0, s * .94)); RIG.ARMES.dessin(P, genre, t, xf(x - 5, 12, 0, s * .94, -s * .94)); } else RIG.ARMES.dessin(P, genre, t, xf(x, 0, 0, s, s * sens));
     }
@@ -123,7 +126,7 @@ RIGMOD(function (root) {
     return Object.assign(f, { top, bot, vide, rel, debout: DEBOUT[genre] || 0 });
   }
   /* la pièce offerte au regard, à la fin */
-  function finale(genre, t) { const P = new Pen(150, 150, 75, 75); P.light(...(DEBOUT[genre] ? [-.45, -.75, .5] : [-.2, -.86, .5])); RIG.ITEMS.KIND[genre](P, t, DEBOUT[genre] ? 3.4 : 3.5); P.use(null); P.finish({ rim: [1, -1] }); return P.frame(); }
+  function finale(genre, t) { if (genre.startsWith('emb:')) return RIG.JOBS.pieceEmbleme(genre.slice(4), 150); const P = new Pen(150, 150, 75, 75); P.light(...(DEBOUT[genre] ? [-.45, -.75, .5] : [-.2, -.86, .5])); RIG.ITEMS.KIND[genre](P, t, DEBOUT[genre] ? 3.4 : 3.5); P.use(null); P.finish({ rim: [1, -1] }); return P.frame(); }
 
   function fer() { // le coup du sort : un fer à cheval d'or
     const P = new Pen(64, 64, 32, 32), n = 22, a0 = -PI * .5 + .62, pt = (i) => { const a = a0 + i / n * (PI * 2 - 1.24); return [Math.cos(a) * 17, Math.sin(a) * 19 + (Math.sin(a) < 0 ? -2 : 0)]; }; P.light(-.45, -.75, .5); P.begin(1); for (let i = 0; i < n; i++) { const [x, y] = pt(i), [X, Y] = pt(i + 1); P.limb(x, y, 5.6, X, Y, 5.6); } P.commit('gold', { bias: .06 });

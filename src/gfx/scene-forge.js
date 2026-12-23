@@ -10,7 +10,8 @@
 
   /* objets sculptés (RIG.JOBS.objet), cuits une fois */
   const OBJ = new Map(); function objet(nom, a, b) { const k = nom + a + b; let o = OBJ.get(k); if (!o) { OBJ.set(k, (o = { f: null })); RIG.ask('objet', [nom, a, b], (f) => { o.f = f; }); } return o.f; }
-  const ITEM = new Map(); function item(genre, t, n) { const k = genre + t + ',' + n; let f = ITEM.get(k); if (!f) { f = RIG.ITEMS.item(genre, t, n); if (ITEM.size > 24) ITEM.clear(); ITEM.set(k, f); } return f; }
+  const ITEM = new Map(); function item(genre, t, n) { const k = genre + t + ',' + n; let f = ITEM.get(k); if (!f) { f = genre.startsWith('emb:') ? RIG.JOBS.pieceEmbleme(genre.slice(4), n) : RIG.ITEMS.item(genre, t, n); if (ITEM.size > 24) ITEM.clear(); ITEM.set(k, f); } return f; }
+  const genreDe = (o) => (o.emb ? 'emb:' + o.emb : o.slot === 'arme' ? o.famille || 'lame' : o.slot); // le dessin d'une pièce posée dans la forge
 
   /* petites bêtes, dessinées à la main */
   const N = { a: '#8c88aa', b: '#54506e', c: '#2c2a40', y: '#ffd84a', p: '#c87a80', k: '#08070f' }, G = { a: '#b0a4a4', b: '#847a84', c: '#5a5062', y: '#120e1a', p: '#e8a0a0', k: '#1a1420' };
@@ -88,7 +89,7 @@
 
   /* ---------- les gens de l'atelier ---------- */
   const APPRENTIS = [['mince', 1, 'court', 'roux', 'forgeron', 'vert'], ['fort', 2, 'crete', 'noir', 'cuir', 'rouge'], ['mince', 3, 'tresse', 'noir', 'forgeron', 'or'], ['nain', 1, 'epi', 'blond', 'forgeron', 'bleu'], ['normal', 0, 'queue', 'argent', 'cuir', 'violet'], ['mince', 2, 'chignon', 'chatain', 'forgeron', 'rose']].map(([corps, peau, coiffure, teinte, tenue, couleur]) => ({ corps, peau, coiffure, teinte, tenue, couleur, age: 'jeune' }));
-  const VISITEURS = { colporteur: { prop: 'sac', dy: -14, dx: -11 }, ferrailleur: { prop: 'sac', dy: 0, dx: -9 }, barde: { prop: 'luth', dy: -19, dx: 7 }, enfant: { k: .8 } }, GENRE = { arme: (o) => o.famille || 'lame', armure: () => 'armure', casque: () => 'casque', anneau: () => 'anneau' }, QUAL = ['#c8b8a0', '#6fb4ff', '#c07aff', '#ff6a8a', '#ffcf4a', '#7dffd8'];
+  const VISITEURS = { colporteur: { prop: 'sac', dy: -14, dx: -11 }, ferrailleur: { prop: 'sac', dy: 0, dx: -9 }, barde: { prop: 'luth', dy: -19, dx: 7 }, enfant: { k: .8 } }, QUAL = ['#c8b8a0', '#6fb4ff', '#c07aff', '#ff6a8a', '#ffcf4a', '#7dffd8'];
   const SCEAUX = { comptoir: [83, 80, 13, 14], etabli: [146, 85, 13, 10], atelier: [106, 70, 7, 13] };
   const SUIE = () => RIG.tenue('suie', { k: .88 });
   let vuForges = -1; // d'une visite à l'autre : y a-t-il une pièce toute fraîche à montrer ?
@@ -117,7 +118,7 @@
       if (++this.coups >= this.voulu) this.finCoups = .5;
     }
     /* la dernière pièce née trône sur l'enclume */
-    montre(o) { const l = this.s.objets, x = o || l.reduce((m, v) => (v.neuf && (!m || v.id > m.id) ? v : m), null); if (!x) return; this.trone = { f: item(GENRE[x.slot](x), x.t, 32), col: QUAL[x.q], t: 0, q: x.q }; this.quoi('fier'); this.reste = 9; this.at.lame = false; }
+    montre(o) { const l = this.s.objets, x = o || l.reduce((m, v) => (v.neuf && (!m || v.id > m.id) ? v : m), null); if (!x) return; this.trone = { f: item(genreDe(x), x.t, 32), col: QUAL[x.q], t: 0, q: x.q }; this.quoi('fier'); this.reste = 9; this.at.lame = false; }
 
     /* ---- ce que dit la partie ---- */
     etat(dt) {
@@ -191,5 +192,5 @@
     reperes() { const r = {}, { ox, oy } = this.at; for (const [id, X, Y, , h] of this.zones()) r[id] = [X + ox, Math.max(6, Y - h + oy)]; return r; }
   };
   const SPECTRE = { tint: [.42, .86, 1.5], amb: .12, rim: [190, 240, 255], rimK: .9, dissolveC: [150, 220, 255] };
-  Object.assign(RIG, { Atelier, objet, item, rayons, SPECTRE, geste, gestePresent: existe, BLEU });
+  Object.assign(RIG, { Atelier, objet, item, genreDe, rayons, SPECTRE, geste, gestePresent: existe, BLEU });
 })(window);

@@ -415,6 +415,7 @@ RIGMOD(function (root) {
   /* ================= SERVICE ================= */
   const id = (g) => (g && g.emb && E[g.emb] ? g.emb : ''), phase = (p) => (p ? pas((p.scarf ? p.scarf.ph / TAU : p.ph || 0), 1) : 0);
   /* dessine une arme emblématique dans le repère T (ou le repère en cours) */
+  RIG.dessinEmbleme = (P, id, t, T, seconde) => dessin(P, id, t, T, seconde, undefined, {}); // dans un crayon à soi
   function dessin(P, nom, t, T, seconde, ph, o) { const e = E[nom], s = P.T; if (T) P.use(T); e.f(P, P.fin || P.echelle() > 1.8, clamp(t | 0, 0, 9), seconde ? 1 : 0, ph, o || {}); if (T) P.use(null); else P.T = s; }
   const fiche = (nom, seconde) => { const e = E[nom]; return { L: seconde && e.L2 ? e.L2 : e.L, two: e.two, paire: e.fam === 'jumelles', lueur: e.lueur }; };
   /* une arme aussi longue ne traverse pas le plancher : elle se couche un peu, et sa pointe racle */
@@ -450,6 +451,7 @@ RIGMOD(function (root) {
     const D = halo(plein, n, n), r = n < 40 ? 1 : n < 80 ? 2 : 4; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, d = D[i]; if (plein[i] || d > r) continue; if (d <= r / 2) px[i] = u32(R[1], 92); else if ((x + y) & 1) px[i] = u32(R[1], 60); } // le halo : une bande franche, puis une trame
     RIG.draw(px, n, n, f, n / 2, n / 2, { rim: R[3], rimK: .5 }); return { w: n, h: n, px };
   };
+  RIG.JOBS.pieceEmbleme = (nom, n) => peindre(nom, n, n, 1.5, 5, undefined, { court: 1 }).f; // la même, sans halo, éclairée par la scène où elle est posée
   /* la distance à la forme, en pixels */
   function halo(plein, w, h) { const D = new Float32Array(w * h).fill(99); for (let i = 0; i < D.length; i++) if (plein[i]) D[i] = 0; const p = (i, j, d) => { if (D[j] + d < D[i]) D[i] = D[j] + d; }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (x) p(i, i - 1, 1); if (y) { p(i, i - w, 1); if (x) p(i, i - w - 1, 1.4); if (x < w - 1) p(i, i - w + 1, 1.4); } } for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { const i = y * w + x; if (x < w - 1) p(i, i + 1, 1); if (y < h - 1) { p(i, i + w, 1); if (x < w - 1) p(i, i + w + 1, 1.4); if (x) p(i, i + w - 1, 1.4); } } return D; }
 

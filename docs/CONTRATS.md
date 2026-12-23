@@ -44,7 +44,8 @@ Charger le moteur dans Node : `const J = require('./tests/moteur.js')`. Joueur s
   minerai:[], composants:[], noyaux:[], mineurs:[],   // un nombre par métal ou par zone (index 0 = cuivre / Carrière)
   etablis:[{ niv, plan|null, poste?, av }], exceptions:[{ slot, famille, t }],
   plans:{ arme0:1, armure0:1, … }, familles:{ lame:1, … }, maitrise:{ lame0: 34, … },
-  objets:[ Objet ], porte:{ arme, armure, casque, anneau },   // identifiants ou null
+  objets:[ Objet ], porte:{ arme, armure, casque, anneau, gants, … },   // les dix emplacements de D.corps : identifiants ou null
+  gemmes:{ grenat:[0,0,0,0,0], … }, emblemes:{ harpe:{ r, jour, vie } }, contrats:{ j, l, prime, n },   // docs/CREUSET.md
   xp, forges, parQualite:[6], enclume:null|Enclume, dernierPlan:{ slot, famille, t },
   ardents, ardentT, guigne /*0-100*/, coups /*0-3*/, classe,
   dette:{ etabli, comptoir, atelier },             // scellés déjà payés
@@ -79,6 +80,7 @@ Toutes les actions rendent `{ ok:true, … }` ou `{ ok:false, raison, manque? }`
 | Combat | `J.combat.etat / aller(s, z, e, fixe) / fixer(s, oui) / techniqueAuto(s, oui) / porteOuverte / defier(s, z) / abandonner / technique / etincelle(s, index) / parer(s, decalage) / instant(s) / serieux / pretBoss / pretRival / statsBoss / statsRival / tenue / besoinPoste`, drapeaux `J.combat.direct` (le joueur regarde) et `J.combat.assiste` |
 | Mine, atelier | `J.mine.cout / debit / embaucher / piocher`, `J.reserve(s, t)`, `J.atelier.max / coutEtabli / cout / ouvrirEtabli / ameliorer / affecter / repartir / revenu / plansConnus` |
 | Cité | `J.commandes.candidats / paie / livrer / refuser / delai`, `J.equipe.peut / basculer`, `J.expeditions.places / libres / partir / recolter / ratio / butin(s, id, z, duree)`, `J.batir.cout / faire`, `J.dette.reste / payer`, `J.duels.liste / rang / prochain / peut / defier` |
+| Équipement, Creuset | `J.ensembles`, `J.gemmes`, `J.creuset`, `J.contrats`, `J.retouche`, `J.niveauObjet(o)`, `J.forge.conseil(s, plan)` : docs/CREUSET.md |
 | Ombres, noms | `J.ombres` et `J.noms` : docs/GUILDE.md, sections 13 et 14 |
 | Lignée | `J.lignee.ouverte / gains / renaitre / coutArbre / acheter`, `J.oeuvreMult`, `J.oeuvreBesoin` |
 | Histoire | `J.histoire.lire(s, id)`, `J.histoire.objectif(s)`, `J.guide(s)` (la suite proposée), `J.acces(s)` (ce qui est ouvert), `J.pastilles(s)`, `J.conseils(s, z, n)`, `J.visites.repondre(s, id, choix, n)`, `J.ardents.max / delai` |
@@ -117,6 +119,7 @@ Chaque événement est un objet `{ type, … }`. L'interface les reçoit une seu
 | `commande`, `livraison`, `confiance`, `client`, `equipe` | le comptoir |
 | `expedition:depart`, `expedition:retour`, `expedition:butin` | `qui`, `zone`, `gains` |
 | `ombre:reste`, `ombre:levee`, `ombre:rate`, `ombre:garde` | docs/GUILDE.md, section 13 |
+| `fusion`, `fusion:lot`, `embleme`, `eveil`, `gemme`, `gemme:fusion`, `gemme:sertie`, `retouche`, `contrat`, `contrats` | docs/CREUSET.md |
 | `quete:ouverte`, `quete:acte`, `quete:gagnee`, `legende:releve`, `legende:soif` | docs/GUILDE.md, section 15 |
 | `batiment`, `scelle`, `rang`, `renaissance`, `arbre`, `classe`, `titre`, `scene`, `objectif`, `visite`, `visite:fin` | grands moments |
 
@@ -165,6 +168,7 @@ Tout est dans `docs/DESSIN.md`. L'interface n'a que trois choses à connaître :
 | `src/ui/coque.js`, `styles/jeu.css` | la page, la boucle, la navigation, les gestes, la sauvegarde |
 | `src/ui/sons.js` | événements → sons et vibrations |
 | `ecran-forge.js` | Forge : Enclume, Atelier, Orvane ; feuilles `catalyseur`, `consigne`, `renaitre` |
+| `ecran-creuset.js`, `feuilles-parure.js`, `infobulle.js` | le Creuset ; sertir, retoucher, usages d'une pièce ; ce qui s'affiche au survol |
 | `mode-frappe.js` | l'enclume : les coups qui tombent seuls, la trempe, le don, le bilan, la série ; mode `renfort` |
 | `ecran-aventure.js`, `mode-combat.js` | Aventure ; boss et duels |
 | `ecran-heros.js`, `ecran-mine.js` | Héros (Équipement, Sac, Livre) ; Mine |
