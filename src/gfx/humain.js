@@ -106,12 +106,20 @@ RIGMOD(function (root) {
   };
   const REGARDS = { blink: ['.2ss1ss', '.10010.'], hurt: ['.2s121s', '.0ss0s.'], angry: ['.22s1s2', '.1si0i.'], sad: ['.3s13s2', '.1wi1i.'], wide: ['.ss31ss', '.wi1wi.'], las: ['.2ss1ss', '.101010'] }; REGARDS.closed = REGARDS.happy = REGARDS.blink;
   const BOUCHES = { yell: ['2mm2..', 'mmmm..', '1221..'], talk: ['1mm1..'], grin: ['m11m..'], sad: ['.mm1..'] };
+  /* les mêmes, dix pixels de large, pour les têtes un peu plus grandes (sphinge, fileuse, géants) ; k : encre */
+  const GRANDS = {
+    homme: ['..344443..', '.234444433', '.1sss21sss', '.111110011', '.1kwi00wi.', '..22210344', '.332321444', '..43210025', '..332111..', '..21mmm1..', '..1233321.', '...01110..'], femme: ['..444444..', '.344444444', '.3sss32sss', '.222221122', '.2kwi1kwi.', '..33310344', '.443321444', '..44432134', '..343322..', '..32lll2..', '..234432..', '...1111...'],
+    vieux: ['..424243..', '.234343433', '.1sss21sss', '.011110001', '.0kwi00wi.', '..21100344', '.132211444', '..42210025', '..231011..', '..20mmm0..', '..1122211.', '...00100..'],
+  }; GRANDS.jeune = GRANDS.femme.map((l) => l.replace(/l/g, 'm'));
+  const REGARDS2 = { blink: ['.1sss21sss', '.222221122', '.1kkk0kkk.'], hurt: ['.2ss311ss2', '.11ss0ss11', '.1kkk0kk1.'], angry: ['.2ss3113ss', '.11sss0ss1', '.1kwi00wi.'], sad: ['.22ss1ss22', '.1ss2112ss', '.1kwi00wi.'], wide: ['.sss33sss.', '.2kkk1kkk.', '.1wiw0wiw.'], las: ['.1sss21sss', '.111110011', '.1kkk0kkk.'] }; REGARDS2.closed = REGARDS2.happy = REGARDS2.blink;
+  const BOUCHES2 = { yell: ['mmmm', 'mllm', '1mm1'], talk: ['mmmm', '1mm1'], grin: ['mwwm'], sad: ['1mm1'] };
   function masque(P, o, F, e) {
-    const n = max(1, Math.round(P.echelle() / .7)), M = F.peau, V = MASQUES[F.vieux ? 'vieux' : F.jeune ? 'jeune' : F.fem ? 'femme' : 'homme'].slice(), g = P.echelle(), clair = F.al.teinte === 'blanc' || F.al.teinte === 'argent' || F.al.teinte === 'blond';
-    const [im, it] = F.iris, K = { s: [F.poil, clair ? .36 : .06], w: ['eyewhite', .2], i: F.ilan ? ['hot', .6] : [im, Math.min(.95, it + .34)], m: [M, .02], l: [F.id === 'ysolde' ? 'scarf' : 'scar', .3] }; for (let i = 0; i < 6; i++) K[i] = [M, i / 6 + .02];
+    const z = P.echelle(), gd = z >= .88 && (z < 1.3 || z > 1.75), n = max(1, Math.round(z / (gd ? 1 : .7))), M = F.peau, V = (gd ? GRANDS : MASQUES)[F.vieux ? 'vieux' : F.jeune ? 'jeune' : F.fem ? 'femme' : 'homme'].slice(), g = P.echelle(), clair = F.al.teinte === 'blanc' || F.al.teinte === 'argent' || F.al.teinte === 'blond';
+    const [im, it] = F.iris, K = { k: ['ink', .1], s: [F.poil, clair ? .36 : .06], w: ['eyewhite', .2], i: F.ilan ? ['hot', .6] : [im, Math.min(.95, it + .34)], m: [M, .02], l: [F.id === 'ysolde' ? 'scarf' : 'scar', .3] }; for (let i = 0; i < 6; i++) K[i] = [M, i / 6 + .02];
     if (F.al.spectre) { K.w = ['ink', .1]; K.i = ['hot', .74]; K.s = [M, .1]; }
-    if (REGARDS[e]) { V[1] = REGARDS[e][0]; V[2] = REGARDS[e][1]; } const b = BOUCHES[o.mouth]; if (b) b.forEach((l, i) => { V[5 + i] = V[5 + i].slice(0, 2) + l.slice(0, 4) + V[5 + i].slice(6); });
-    if (F.id === 'maera') { V[3] = V[3].slice(0, 2) + '1' + V[3].slice(3); V[4] = V[4].slice(0, 2) + '1' + V[4].slice(3); } P.stamp(RIG.agrandir(V, n), -.9 / g * n, -6.9 / g * n, K);
+    if (gd) { const r = REGARDS2[e], b = BOUCHES2[o.mouth]; if (r) for (let i = 0; i < 3; i++) V[2 + i] = r[i]; if (b) b.forEach((l, i) => { V[9 + i] = V[9 + i].slice(0, 4) + l + V[9 + i].slice(8); }); }
+    else if (REGARDS[e]) { V[1] = REGARDS[e][0]; V[2] = REGARDS[e][1]; } const b = !gd && BOUCHES[o.mouth]; if (b) b.forEach((l, i) => { V[5 + i] = V[5 + i].slice(0, 2) + l.slice(0, 4) + V[5 + i].slice(6); });
+    if (F.id === 'maera' && !gd) { V[3] = V[3].slice(0, 2) + '1' + V[3].slice(3); V[4] = V[4].slice(0, 2) + '1' + V[4].slice(3); } P.stamp(RIG.agrandir(V, n), (gd ? -1.3 : -.9) / g * n, (gd ? -10 : -6.9) / g * n, K);
     if (F.ilan || F.id === 'suie') P.dot(.6, -4, M, .14); if (F.id === 'braskor' || F.id === 'nim') { const m = F.id === 'nim' ? 'hMousse' : 'scarf'; P.path([[-.4, -5.2], [2.4, -4.6]], m, .4); } if (F.id === 'lune') P.dot(4, -11.6, 'j4', .8);
   }
   const YEUX = {

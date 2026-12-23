@@ -58,7 +58,9 @@ RIGMOD(function (root) {
   function tete(c) {
     const { P, q, T, K } = c, { L, J, M } = q; P.use(T);
     if (!q.sansOreille) { P.begin().ball(-13.6 * L, -20.5, 3.6 * (q.oreille || 1), 5.6 * (q.oreille || 1), .16).commit(K, { bias: -.04 }); if (c.fin) { P.path([[-15 * L, -23], [-13.4 * L, -22], [-13.6 * L, -18]], K, .18); P.dot(-12.6 * L, -20, K, .1); } }
-    const f = c.face = P.begin().poly(contour(q), { bevel: 6, curve: .34 }).commit(K, { bias: -.1 + (q.bias || 0) });
+    const f = c.face = P.begin().poly(contour(q), { bevel: 6, curve: .34 }).commit(K, { bias: -.16 + (q.bias || 0) });
+    // la pénombre : le front sous les cheveux, les orbites, tout le côté tourné vers le fond
+    ombre(c, [[-14 * L, -46], [18 * L, -46], [17 * L, -32], [4, -34], [-9 * L, -31], [-14 * L, -26]], .12, [f]); ombre(c, [[-10 * L, -25.4], [3, -26.4], [15 * L, -26], [15 * L, -19.6], [9, -18.4], [4, -20], [-4, -18], [-10 * L, -20]], .14, [f]); ombre(c, [[-15 * L, -30], [-9 * L, -28], [-8.4 * L, -14], [-3.6, -4], [0, 2 + M], [-14 * J, 0]], .1, [f]);
     // les plans : tempe et joue du fond, creux des yeux, dessous de la pommette, mâchoire
     ombre(c, [[14 * L, -42], [18 * L, -30], [18 * L, -16], [12 * J, -1], [8.6, -.5], [11.4 * J, -8], [13 * L, -16], [12.6 * L, -22], [14 * L, -28]], .16, [f]);
     ombre(c, [[-9 * L, -26], [2, -27], [6, -25], [3, -20.6], [-6, -21]], .09, [f]); ombre(c, [[7.6, -26], [14.6 * L, -26], [15 * L, -21], [9, -21]], .07, [f]);
@@ -377,7 +379,7 @@ RIGMOD(function (root) {
 
   /* la couleur : rampes, puis lumière froide dans le dos et feu de forge devant */
   function eclaire(P, n, o) {
-    const s = { w: n, h: n, px: new Uint32Array(n * n) }, k = n / 96, f = { w: n, h: n, fin: P.fin ? 1 : 0, ax: 0, ay: 0, mat: P.mat, flag: P.flag, nx: new Int8Array(n * n), ny: new Int8Array(n * n), tone: new Uint8Array(n * n) };
+    const s = { w: n, h: n, px: new Uint32Array(n * n) }, k = n / 96, f = { w: n, h: n, sombre: 1, ax: 0, ay: 0, mat: P.mat, flag: P.flag, nx: new Int8Array(n * n), ny: new Int8Array(n * n), tone: new Uint8Array(n * n) };
     for (let i = 0; i < n * n; i++) { f.nx[i] = P.nx[i] * 127; f.ny[i] = P.ny[i] * 127; f.tone[i] = clamp(Math.round(P.tone[i] * 200) + 20, 0, 255); }
     RIG.draw(s.px, n, n, f, 0, 0, { lights: o.froid ? [] : [{ x: 122 * k, y: 92 * k, z: 26 * k, r: 44 * k, c: [255, 120, 40], i: .8, gain: .06 }, { x: -20 * k, y: 26 * k, z: 14 * k, r: 40 * k, c: [70, 120, 255], i: .7, gain: .04 }] });
     const px = s.px, src = px.slice(), vide = (x, y) => x >= 0 && x < n && y >= 0 && y < n && !P.mat[y * n + x], larg = n > 60 ? 2 : 1;
@@ -394,8 +396,8 @@ RIGMOD(function (root) {
 
   /* RIG.JOBS.portrait(id, humeur, taille, allure, { parle: 0…2, clos, souffle }) → { w, h, px } */
   function portrait(id, hum, n = 96, allure, o = {}) {
-    const P = new Pen(n, n, 0, 0); P.light(-.5, -.62, .6); P.fin = n > 40; P.gs = .5; const v = n > 60 && !!o.visage || (n > 40 && n <= 60), k = v ? n / 59 : n > 60 ? n / 96 : n / (n > 28 ? 59 : 56), base = n > 60 && !v ? xf(0, 0, 0, k) : xf(n / 2 - 47.5 * k, n * .985 - 73 * k, 0, k); // petit : on se rapproche du visage
-    P.base(base); buste(P, id, hum, allure, Object.assign({}, o, { n, base, visage: v, kp: v ? Math.min(1, k) : 1 })); if (P.fin) P.ombres(3, .14); P.finish(); return eclaire(P, n, FICHES[id] || {});
+    const P = new Pen(n, n, 0, 0); P.light(-.5, -.62, .6); const v = n > 60 && !!o.visage || (n > 40 && n <= 60), k = v ? n / 59 : n > 60 ? n / 96 : n / (n > 28 ? 59 : 56), base = n > 60 && !v ? xf(0, 0, 0, k) : xf(n / 2 - 47.5 * k, n * .985 - 73 * k, 0, k); // petit : on se rapproche du visage
+    P.base(base); buste(P, id, hum, allure, Object.assign({}, o, { n, base, visage: v, kp: v ? Math.min(1, k) : n > 60 ? Math.min(1, k * 1.12) : 1 })); P.finish(); return eclaire(P, n, FICHES[id] || {});
   }
   RIG.JOBS.portrait = portrait;
   RIG.PORTRAITS = { FICHES, HUM, humeurs: Object.keys(HUM) };

@@ -17,7 +17,8 @@ RIGMOD(function (root) {
   const PEAUX = /^(skin|h(Pale|Hale|Brun)|v(Pale|Brune|Noire))$/, douce = (o) => { const h = Math.atan2(o[2], o[1]) * 180 / PI, t = clamp((o[0] - .46) / .3, 0, 1); return h > -95 && h < 28 ? t : 0; }; // les roses et les mauves clairs : la couleur des jouets
   const ACIER = /^(m\d|iron|molFer|chevFer|shirt|hBlanc|hToile|fang|A|B|C|D)$/;
   const nuit = (o, m) => { if (m.emit) return o; const L = ACIER.test(m.name) ? o[0] * (1 - .16 * o[0]) : o[0], p = PEAUX.test(m.name) ? 1 : 0, r = p ? 0 : douce(o), k = vivacite(o[1], o[2]) * (p ? .84 : 1) * (1 - .5 * r), f = NUIT.froid * (1 - L); return [L * lerp(NUIT.bas + p * .06, NUIT.haut + p * .02, L) * (1 - .16 * r), o[1] * k + f * .15, o[2] * k - f]; };
-  const A_PART = { eyewhite: [[74, 62, 72], [196, 180, 148]], scar: [[36, 12, 22], [66, 20, 30], [98, 34, 38], [130, 58, 54]] }; // le blanc de l'œil est jaune, les joues ne sont pas roses
+  const A_PART = { eyewhite: [[74, 62, 72], [196, 180, 148]], scar: [[36, 12, 22], [66, 20, 30], [98, 34, 38], [130, 58, 54]],
+    hair: [[20, 12, 18], [34, 20, 25], [54, 32, 35], [80, 48, 42], [112, 70, 50], [150, 104, 70]] }; // le blanc de l'œil est jaune, les joues ne sont pas roses
   const SOMBRES = new WeakMap(), TRAITS = new WeakMap();
   RIG.rampe = (m) => { let r = SOMBRES.get(m); if (!r) SOMBRES.set(m, r = A_PART[m.name] || m.ramp.map((c) => rvb(nuit(lab(c), m)))); return r; };
   /* le trait : presque noir dehors ; dedans, il se fond dans la matière */

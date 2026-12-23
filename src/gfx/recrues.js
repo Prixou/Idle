@@ -227,12 +227,18 @@ RIGMOD(function (root) {
   }
 
   /* ================= L'IMAGE FIXE =================
-     RIG.JOBS.recrue(kind, tenue, L, H, { geste, i, k, plein, coupe }) : la recrue entière, les pieds en bas, réduite s'il le faut pour tenir dans L × H.
-     plein : agrandie (jusqu'à 1,5) pour remplir la case ; coupe : c'est le corps qui tient dans la case, l'arme peut dépasser et se faire couper */
+     RIG.JOBS.recrue(kind, tenue, L, H, { geste, i, k, portrait }) : la recrue entière, les pieds en bas, réduite s'il le faut pour tenir dans L × H.
+     portrait : jamais réduite ni grossie, un pixel reste un pixel ; si elle dépasse, on cadre sur la tête */
   RIG.JOBS.recrue = (kind, g, L, H, o = {}) => {
-    const n = o.geste || 'repos', i = o.i || 0, une = (q, k) => RIG.CLIPS.cel(kind, n, Object.assign({}, q, { k }), i), arme = g.arme >= 0 || g.arme2 >= 0, corps = o.coupe && arme ? Object.assign({}, g, { arme: -1, arme2: -1 }) : g, k0 = o.k || g.k || 1;
-    let k = k0, f = une(corps, k); const tient = () => min(L / f.w, H / f.h); if (o.plein ? Math.abs(tient() - 1) > .06 : tient() < 1) { k = max(.5, Math.floor(k0 * min(o.plein ? 1.5 : 1, tient()) * 20) / 20); f = une(corps, k); for (let e = 0; e < 3 && tient() < 1 && k > .45; e++) { k -= .05; f = une(corps, k); } }
-    const px = new Uint32Array(L * H), x = Math.round((L - f.w) / 2) + f.ax, y = H - f.h + f.ay; if (corps !== g) f = une(g, k); RIG.draw(px, L, H, f, x, y, { rim: [190, 215, 240], rimK: .3 }); return { w: L, h: H, px };
+    const n = o.geste || 'repos', i = o.i || 0, une = (q, k) => RIG.CLIPS.cel(kind, n, Object.assign({}, q, { k }), i), arme = g.arme >= 0 || g.arme2 >= 0, k0 = o.k || g.k || 1; let k = k0, f = une(g, k), x, y;
+    if (o.portrait) {
+      const c = arme ? une(Object.assign({}, g, { arme: -1, arme2: -1 }), k) : f, tete = c.meta && c.meta.head; x = Math.round((L - c.w) / 2) + c.ax; y = H - c.h + c.ay;
+      if (c.w > L) { let s = 0, m = 0; for (let v = 0; v < c.h * .5; v++) for (let u = 0; u < c.w; u++) if (c.mat[v * c.w + u]) { s += u; m++; } x = Math.round(L / 2 - (tete ? tete[0] + 1 : s / m - c.ax)); }
+      if (c.h > H) { let h = c.ay; if (tete) h = min(h, 13 - tete[1]); y = h + (H > 40 ? 3 : 1); }
+    } else {
+      const tient = () => min(L / f.w, H / f.h); if (tient() < 1) { k = max(.5, Math.floor(k0 * tient() * 20) / 20); f = une(g, k); for (let e = 0; e < 3 && tient() < 1 && k > .45; e++) { k -= .05; f = une(g, k); } } x = Math.round((L - f.w) / 2) + f.ax; y = H - f.h + f.ay;
+    }
+    const px = new Uint32Array(L * H); RIG.draw(px, L, H, f, x, y, { rim: [190, 215, 240], rimK: .3 }); return { w: L, h: H, px };
   };
 
   /* la place que prend son corps au repos, sans arme : largeur, hauteur, origine */
