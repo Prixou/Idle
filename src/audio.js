@@ -183,6 +183,12 @@
         (t > 0.8 ? h1(t - 0.8) * 1.1 * (t < 1.7 ? 1 : decay(t - 1.7, 0.12)) + g(t - 0.8) * decay(t - 0.8, 0.4) : 0) +
         (t > 1.7 ? h2(t - 1.7) * 1.2 + g2(t - 1.7) * decay(t - 1.7, 0.4) * 0.9 : 0) + (t > 2.0 ? top(t - 2.0) * 0.28 : 0);
     }],
+    divin: [5.4, 0.92, () => { // un Divin sort du feu : un chœur qui monte, un coup de tonnerre, puis tout le ciel d'un coup
+      const n = noise(64), l = lowpass(400), up = chimes(['d3', 'a3', 'd4', 'f#4', 'a4', 'd5', 'e5', 'f#5', 'a5', 'd6', 'f#6', 'a6'], 0.09), n2 = noise(65), l2 = lowpass(180);
+      const h1 = chord(['g2', 'd3', 'g3', 'b3', 'd4', 'g4'], 1.0, 0.05), h2 = chord(['a2', 'e3', 'a3', 'c#4', 'e4', 'a4'], 1.0, 0.05), h3 = chord(['d2', 'd3', 'a3', 'd4', 'f#4', 'a4', 'd5', 'f#5', 'a5'], 2.2, 0.04), top = chimes(['a6', 'd7', 'f#6', 'a6', 'd7', 'a6'], 0.2), g = glide(210, 36, 0.16);
+      return (t) => l(n(), 180 + 6400 * Math.min(1, t / 1.1)) * Math.min(1, t / 1.1) * (t < 1.1 ? 0.6 : 0.6 * decay(t - 1.1, 0.35)) + up(t) * 0.32 + (t > 1.1 ? h1(t - 1.1) * 0.9 * (t < 1.75 ? 1 : decay(t - 1.75, 0.12)) : 0) + (t > 1.75 ? h2(t - 1.75) * 0.95 * (t < 2.4 ? 1 : decay(t - 2.4, 0.12)) : 0)
+        + (t > 2.4 ? h3(t - 2.4) * 1.25 + g(t - 2.4) * decay(t - 2.4, 0.5) + l2(n2(), 160) * decay(t - 2.4, 0.9) * 0.8 : 0) + (t > 2.8 ? top(t - 2.8) * 0.26 : 0);
+    }],
     renaissance: [5.0, 0.85, () => {
       const n = noise(63), l = lowpass(300), up = chimes(['d3', 'a3', 'd4', 'e4', 'a4', 'd5', 'e5', 'a5', 'd6', 'e6', 'a6', 'd7'], 0.2);
       const h = chord(['d3', 'a3', 'e4', 'a4', 'd5', 'f#5'], 2.0, 0.4), g = glide(40, 160, 1.4);
@@ -351,7 +357,7 @@
   /* Les sons se calculent d'avance, par tranches de quelques millisecondes : le plus long (une naissance Mythique) demanderait
      sinon deux secondes d'arrêt sur un téléphone, au pire moment. Les premiers utiles d'abord ; un instrument pas encore prêt se tait. */
   const ORDRE = ('clic frappe parfait rate pioche piece onglet coup touche trempe q0 equiper q1 erreur critique mort vente soufflet clochette systeme niveau '
-    + 'reussite echec quete etoile parade brise competence soin rugissement defaite victoire fonte filon q2 q3 q4 renaissance q5').split(' ');
+    + 'reussite echec quete etoile parade brise competence soin rugissement defaite victoire fonte filon q2 q3 q4 renaissance q5 divin').split(' ');
   const file = [], attend = {}; let tache = null, minuteur = null;
   function prepare(cles, devant) {
     for (const c of devant ? cles.slice().reverse() : cles) if (!buffers[c] && !(tache && tache.cle === c)) { const i = file.indexOf(c); if (i >= 0) { if (!devant) continue; file.splice(i, 1); } if (devant) file.unshift(c); else file.push(c); }

@@ -9,10 +9,10 @@ Lire aussi `docs/CONTRATS.md` (moteur, interface), `docs/DESSIN.md`, `docs/ECRAN
 Quatre envies, à quatre rythmes :
 - **deux minutes** : quelqu'un frappe à la porte ; une équipe rentre, on lit son rapport ; on la rééquipe ; on la renvoie ;
 - **la journée** : la mission du jour, une envie à exaucer, un membre à faire monter ;
-- **la semaine** : le Titan, un siège à préparer ;
-- **les semaines** : le Registre, 474 personnages, dont deux cents cachés derrière une énigme.
+- **la semaine** : le Fléau, un siège à préparer ;
+- **les semaines** : le Registre, 519 personnages, dont deux cent cinquante cachés derrière une énigme.
 
-Règles d'or : **on ne perd jamais** un membre ni une pièce ; **rien n'expire dans le dos du joueur** (un candidat attend, un rapport attend) sauf la mission du jour et le Titan ; tout ce qui prend plus de deux gestes a un bouton qui le fait bien (« Équiper au mieux », « Équipe conseillée », « Tout relancer ») ; jamais plus d'une fenêtre à la fois ; chiffres courts, mots simples.
+Règles d'or : **on ne perd jamais** un membre ni une pièce ; **rien n'expire dans le dos du joueur** (un candidat attend, un rapport attend) sauf la mission du jour et le Fléau ; tout ce qui prend plus de deux gestes a un bouton qui le fait bien (« Équiper au mieux », « Équipe conseillée », « Tout relancer ») ; jamais plus d'une fenêtre à la fois ; chiffres courts, mots simples.
 
 **Récit.** Au deuxième boss, l'enclume noire arrive (scène `boss-2`). On **grave les noms sur l'enclume noire** : « ce qui est gravé là ne s'oublie pas ». D'où deux règles qui vont ensemble : à la renaissance, le monde oublie, **la guilde reste** ; « le feu ne prend que ce qui t'appartient » : **les pièces des membres sont à eux**, elles restent aussi. À l'éveil, Orvane découvre des noms sur sa forge et s'en plaint beaucoup.
 
@@ -62,14 +62,15 @@ Une pièce peut porter `o.vecu` (0 à 30).
 
 ## 5. Un membre
 
-- **Niveau** : `niv` d'après `xp` ; plafond par rareté (20 à 60). Force × (1 + 0,035 × (niv − 1)).
-- **Nature** : 1 à 2 selon la rareté. **Étoiles** : +20 % de force chacune.
+- **Niveau** : `niv` d'après `xp` ; plafond par rareté (20 à 60, 80 pour un Divin). Force × (1 + 0,035 × (niv − 1)).
+- **Nature** : 1 à 2 selon la rareté, 2,6 pour un Divin. **Étoiles** : +20 % de force chacune.
 - **Équipement** : autant de places que son corps en a. `Σ poids × J.statMembre(pièce) ÷ J.base(slot, 0)`, poids arme 0,45, armure 0,25, casque 0,15, anneau 0,15, **ramenés à un total de 1** sur les places du corps (deux armes : 0,45 chacune avant réduction). Une place vide vaut 0,3.
 - **Métal qui s'endort** : une pièce compte au plus pour le métal `zoneMax + 1` (utile après une renaissance : tout revient à mesure que les zones se rouvrent). La fiche le dit.
 - **Force** = 10 × nature × niveau × étoiles × équipement × traits permanents. Entier affiché avec `UI.n`.
 - **Vécu** : une pièce portée pendant une expédition réussie gagne 1 % (`o.vecu`, 30 au plus), qui s'ajoute dans `J.stat` pour tout le monde : l'épée d'un escargot peut finir par valoir le voyage pour Ilan.
 - **Envie** : après 3 expéditions réussies (puis 6, puis 12), il rêve d'une pièce précise (`env`) : emplacement de son corps, métal du moment, qualité Rare avant la classe, puis Épique, Unique, Légendaire. Dès qu'il en porte une qui convient : une étoile, `merci`, un trait de plus à la deuxième étoile (tiré selon sa graine, jamais en double).
 - **Repos** : 40 % de la durée de l'expédition (2 h au plus) ; il peut se battre avec Ilan pendant ce temps.
+- **Bienfait** (Divins seulement, `r: 5`) : `b: [clé, valeur]` dans la fiche, une des clés de `G.bienfaits`. Il vaut pour toute la forge tant que le dieu est membre, où qu'il soit, et gagne un quart par étoile. `J.guilde.bienfait(s, clé)` donne le total ; il est lu là où la chose se calcule (`J.stats`, la mine, l'atelier, les expéditions…).
 - **Avec Ilan** : dégâts = `0,35 × stat de l'arme × multStats × (1 + 0,1 × rareté + 0,3 × (niv − 1) ÷ 59)`, au moins 8 % de l'attaque d'Ilan ; son armure couvre Ilan comme aujourd'hui. Rôle et cadence : ceux des six rôles existants (la table des clients devient une table des rôles, `DATA.guilde.roles[role].cadence`, etc.).
 
 ## 6. Expéditions
@@ -84,11 +85,11 @@ Une pièce peut porter `o.vecu` (0 à 30).
 - **Mission du jour** : gains doublés, un thème par jour de la semaine (lundi filon, mardi escorte, mercredi noyaux, jeudi fouille, vendredi récolte, samedi contrebande, dimanche sauvetage).
 - **Rapport** : `{ id, m, qui, issue: 'echec'|'reussite'|'grande', gains, xp: {id: n}, niveaux: {id: n}, rencontre: id|null, trouvaille, graine }`. Le **journal** (3 à 5 lignes) est recalculé depuis la graine avec `src/data/voyages.js` : il parle des membres présents, de leur espèce, de leurs traits, du lieu. C'est un des grands plaisirs du système.
 
-## 7. Sièges, Titan, niveaux, Registre
+## 7. Sièges, Fléau, niveaux, Registre
 
 - **Siège** : un par zone (0 à 5), quand son boss est vaincu et que la guilde a le niveau `[2, 4, 6, 9, 12, 15][z]` ; 3 à 5 places, 1 h (zone 0) à 10 h, difficulté 3 ; un échec entame quand même (le besoin baisse de 10 %, jusqu'à 40 %). Gagné : `sieges[z] = 1`, la bannière de la guilde flotte dans la zone, +10 % de composants et de noyaux de cette zone partout, expérience de guilde.
-- **Titan de la semaine** (niveau de guilde 5) : du lundi au dimanche, un des six boss, géant et d'une autre couleur (`G.titans`), avec une faiblesse (rôle ou coin : +50 %). `max = 14 × force des cinq meilleurs membres au premier regard de la semaine`. Un **assaut** est une expédition d'une heure, 1 à 5 membres, chacun une fois par 20 h : dégâts = force × 0,9 à 1,2, toujours réussie. Paliers 25, 50, 75, 100 % : éclats, lingot ardent, noyaux, trophée et expérience. Les blessures restent toute la semaine ; le Titan suivant arrive lundi quoi qu'il arrive.
-- **Niveaux de guilde** (1 à 20) : l'expérience vient des recrues, des expéditions, des envies, des sièges, du Titan. Table `G.niveaux` : ce que chaque niveau ouvre (taille d'équipe, voyages en même temps, places à la porte, troisième compagnon, salle qui grandit aux niveaux 5, 10, 15) et +2 % de force pour tous.
+- **Fléau de la semaine** (niveau de guilde 5 ; `titan` dans le code : il s'appelait ainsi avant que de vrais Titans rejoignent la guilde) : du lundi au dimanche, un des six boss, géant et d'une autre couleur (`G.titans`), avec une faiblesse (rôle ou coin : +50 %). `max = 14 × force des cinq meilleurs membres au premier regard de la semaine`. Un **assaut** est une expédition d'une heure, 1 à 5 membres, chacun une fois par 20 h : dégâts = force × 0,9 à 1,2, toujours réussie. Paliers 25, 50, 75, 100 % : éclats, lingot ardent, noyaux, trophée et expérience. Les blessures restent toute la semaine ; le Fléau suivant arrive lundi quoi qu'il arrive.
+- **Niveaux de guilde** (1 à 20) : l'expérience vient des recrues, des expéditions, des envies, des sièges, du Fléau. Table `G.niveaux` : ce que chaque niveau ouvre (taille d'équipe, voyages en même temps, places à la porte, troisième compagnon, salle qui grandit aux niveaux 5, 10, 15) et +2 % de force pour tous.
 - **Registre** : tous les personnages, par groupe. États : `membre`, `porte`, `vu`, `enigme` (voie spéciale : silhouette et énigme), `inconnu` (silhouette). Un groupe à moitié : +3 % de force pour ses membres ; complet : +5 % de plus et un titre. Paliers généraux à 25, 50, 100, 200, 300, tous.
 
 ## 8. API
@@ -131,7 +132,7 @@ titan(s) → { id, nom, pv, max, part, faible, fin, paliers, libres } · calculA
 Sixième onglet « Guilde », entre Héros et Cité. Quatre sections :
 1. **Salle** : la grande scène (§ 10) ; dessous, la porte (le premier candidat en grand, sa réplique, son prix, « Recruter » / « Éconduire » ; les autres en file), puis les envies du moment, puis le niveau de guilde et ce qu'ouvre le suivant.
 2. **Membres** : grille de vignettes (dessin, étoiles, niveau, force, état, pastille d'envie ou de meilleure pièce disponible), filtres (rôle, arme, groupe, état) et tris, recherche au-delà de 30 membres, « Tout équiper au mieux ». Un toucher ouvre la **fiche** : le personnage en grand et animé, sa réplique, ses places, ses traits, son envie, « Équiper au mieux », « Se battre avec Ilan », « Forger pour lui » (ouvre la Forge avec le plan).
-3. **Expéditions** : ce qui est en route (barre, qui, retour), les rapports à ouvrir, le tableau, le siège, le Titan. Préparer une mission : places, rôles demandés, chances qui bougent à chaque choix, « Équipe conseillée », « Partir ». Le **rapport** se lit comme une petite histoire : le journal ligne à ligne, les gains qui tombent, les niveaux, la rencontre.
+3. **Expéditions** : ce qui est en route (barre, qui, retour), les rapports à ouvrir, le tableau, le siège, le Fléau. Préparer une mission : places, rôles demandés, chances qui bougent à chaque choix, « Équipe conseillée », « Partir ». Le **rapport** se lit comme une petite histoire : le journal ligne à ligne, les gains qui tombent, les niveaux, la rencontre.
 4. **Registre** : tous les groupes, silhouettes comprises, énigmes, avancement.
 Vignette d'une recrue : `RIG.balise` avec la tâche `recrue` ; silhouette par la classe `.gu-ombre` (filtre CSS). Jamais plus de 60 vignettes dans la page à la fois.
 
@@ -151,18 +152,42 @@ Au passage : `J.commandes.creer` ne demande jamais une qualité au-dessus de `F.
 Un tirage au sort, sans piège. **Une obole, un appel, quelqu'un.** Les oboles se gagnent en jouant : il n'existe aucun moyen d'en acheter avec de l'argent, et il ne doit jamais y en avoir. Les chances sont écrites dans le jeu, telles qu'elles sont vraiment (`A.reelles()`, garanties comprises).
 
 - **Ouverture** : au troisième nom gravé, avec de quoi faire dix appels et plus (`bienvenue`).
-- **Chances** par appel : 40 / 32 / 18 / 7 / 3 sur cent, du Commun au Légendaire. **Garanties** : un Unique ou mieux au plus tard au 10e appel, un Légendaire au 50e (au 20e pour le premier). Les compteurs sont communs aux deux bannières et ne se perdent jamais.
-- **Bannières** : une grecque, une du reste du monde, changées le lundi, dans l'ordre de `DATA.appel.bannieres` ; la suivante est annoncée et toutes reviennent. Un Légendaire sur deux est à l'honneur ; après un autre, le suivant l'est à coup sûr. Tout héros doit être dans au moins une bannière.
-- **Qui peut venir** : ceux qui viennent par la route, et les soixante héros. Les autres énigmes gardent leur secret. À rareté égale, un nouveau vient trois fois plus souvent.
+- **Chances** par appel : 39,2 / 32 / 18 / 7 / 3 / 0,8 sur cent, du Commun au Divin. **Garanties** : un Unique ou mieux au plus tard au 10e appel, un Légendaire au 50e (au 20e pour le premier), un Divin au 150e (au 60e pour le premier). Les compteurs sont communs à toutes les bannières et ne se perdent jamais.
+- **Bannières** : quatre à la fois, une par genre (`dieux`, `grece`, `monde`, `ombres`), changées le lundi, dans l'ordre de `DATA.appel.bannieres` ; la suivante est annoncée et toutes reviennent. Un Légendaire ou un Divin sur deux est à l'honneur ; après un autre, le suivant l'est à coup sûr. Tout héros doit être dans au moins une bannière.
+- **Qui peut venir** : ceux qui viennent par la route, et tous ceux qui ont un `mythe` (héros, dieux, Titans, Compagnie des Ombres). Les autres énigmes gardent leur secret. À rareté égale, un nouveau vient trois fois plus souvent.
 - **Un double n'est jamais perdu** : le nom est regravé, +6 % de force, cinq fois au plus (`membre.copies`) ; ensuite, des lauriers.
-- **Lauriers** : un par appel. Cent lauriers, le héros que l'on veut (`A.choisir`).
-- **Gagner des oboles** : cadeau du jour, expéditions réussies (une toutes les huit), Titan, sièges, boss, rivaux, niveaux de guilde, titres, groupes du Registre ; et trois par jour contre des éclats. Boss et rivaux ne comptent qu'au-delà de ce qui a déjà été fait, toutes vies confondues (`A.exploit`).
+- **Lauriers** : un par appel. Cent lauriers, le héros que l'on veut ; deux cent cinquante, un Divin (`A.choisir`).
+- **Gagner des oboles** : cadeau du jour, expéditions réussies (une toutes les huit), Fléau, sièges, boss, rivaux, niveaux de guilde, titres, groupes du Registre ; et trois par jour contre des éclats. Boss et rivaux ne comptent qu'au-delà de ce qui a déjà été fait, toutes vies confondues (`A.exploit`).
 - **Rien ne se perd** : le tirage est rangé dans la partie avant la moindre animation ; fermer la page au milieu ne change rien. Reculer l'horloge ne donne rien.
 - L'énigme d'un héros reste valable : l'Appel est un second chemin, pas un remplacement. Un membre venu par l'Appel porte `ap: 1`.
 
-API : `J.appel` = `ouvert oboles lauriers gagner exploit verifier jour reste banniere bannieres vivier peut tirer(s, genre, n) heros choisir(s, id) prixObole resteEchange echanger compteurs reelles relire`. État : `s.guilde.appel` = `{ ouvert, oboles, n, u, l, gu, gl, lauriers, jour, ech, echJ }` (`u`, `l` : appels depuis le dernier Unique, le dernier Légendaire ; `gu`, `gl` : le prochain est à l'honneur). Événement `appel:oboles` { n, de }.
+API : `J.appel` = `ouvert oboles lauriers gagner exploit verifier jour reste banniere bannieres vivier peut tirer(s, genre, n) heros choisir(s, id) prixObole resteEchange echanger compteurs reelles relire`. État : `s.guilde.appel` = `{ ouvert, oboles, n, u, l, d, gu, gl, gd, lauriers, jour, ech, echJ }` (`u`, `l`, `d` : appels depuis le dernier Unique, le dernier Légendaire, le dernier Divin ; `gu`, `gl`, `gd` : le prochain est à l'honneur). Événement `appel:oboles` { n, de }.
 
-## 13. Objectifs d'équilibre
+## 13. Les ombres (`src/data/recrues-ombres.js`, `src/engine/ombres.js`)
+
+La Compagnie des Ombres, ce sont treize personnages peints par l'auteur du jeu (deux Divins, onze Légendaires), et ce qu'ils savent faire : **relever l'ombre d'un monstre vaincu**.
+
+- **Ouverture** : un seul membre de la Compagnie dans la guilde suffit (`J.ombres.ouvert`).
+- **Une ombre tombe** : un monstre de la chasse la laisse une fois sur quatre-vingts environ, un chef de vague une fois sur trois, un gardien toujours. Trois attendent au plus ; celle d'un gardien prend la place d'une petite, jamais l'inverse. Rien ne presse : elles attendent, page fermée comprise.
+- **La relever** : trois essais, une chance écrite (50 % ; 30 % pour un gardien ; +4 points par membre de la Compagnie, 90 % au plus). Au troisième échec elle s'efface, et une autre viendra. Avec Corvin dans la guilde (`releve-les-ombres`), tout se fait seul, même pendant une absence.
+- **Les grades** : relever plusieurs fois la même espèce la fait monter, de Reflet à Nuit pleine (1, 3, 7, 15, 30 fois ; 1, 2, 3, 5, 8 pour un gardien). Au plus haut, l'espèce ne laisse plus rien. Chaque grade donne des dégâts à Ilan, pour toujours.
+- **Celle qui veille** : une ombre au choix se bat à côté d'Ilan, en plus de ses compagnons, à la chasse comme devant un boss (`garde`). Elle entre dans `J.combat` comme un ami dont l'identifiant est `ombre:<espèce>`.
+- La renaissance garde l'armée : elle est à la guilde.
+
+État : `s.guilde.ombres` = `{ l: { espèce: fois }, file: [{ k, e }], garde }` (`e` : essais déjà faits). Compteur `s.compteurs.ombres` (condition d'énigme `ombres n`). Événements : `ombre:reste`, `ombre:levee` { k, n, grade, monte, neuve, seule }, `ombre:rate` { k, reste }, `ombre:garde`.
+API : `J.ombres` = `ouvert liste nb bonus file chance relever(s, i) garder(s, k) combien grade suivant fiche zone gardien nom especes`.
+
+## 14. Les noms (`src/data/noms.js`, `src/engine/noms.js`)
+
+Tous les personnages peuvent changer de nom, sauf Ilan.
+
+- **Pour soi** : dans le jeu, le crayon sur la fiche d'un membre (feuille `nom`), ou toute la liste dans les réglages (feuille `noms`). Les noms sont dans la partie, `s.noms[id]` ; ils survivent à la renaissance et à « Recommencer à zéro ».
+- **Pour tous les joueurs** : `src/data/noms.js`, une ligne `identifiant = nom` par personnage. C'est exactement ce que donne le bouton « Copier ma liste » : changer les noms dans le jeu, copier, coller dans le fichier. Il ne compte pas dans l'empreinte de la version et le jeu installé le relit à chaque ouverture : inutile de relancer `outils/livrer.js` après l'avoir changé.
+- **Comment** : le nom est écrit dans les données (`DATA.recrue`, `DATA.clients`, `DATA.rivaux`), où tout le jeu le lit. Les phrases des autres qui le citent sont réécrites aussi, élisions comprises (« d'Ulysse » devient « de Zeus »). Un nom qui est aussi un mot ordinaire (Brume) n'est pas reconnu en début de phrase. `J.noms.appliquer(s)` est appelé par `UI.prendre` ; les fiches d'origine reviennent à l'identique.
+
+API : `J.noms` = `appliquer(s) changer(s, id, nom) coller(s, texte) effacer(s) liste(s) lire(texte) ecrire(noms) premier(id) base(id) court(id) petit(nom)`.
+
+## 15. Objectifs d'équilibre
 
 - Guilde fondée vers 12-18 min ; 3 recrues dans les 10 minutes qui suivent ; 8 à 10 à la fin de la première heure sans l'Appel, 25 à 40 avec ; 20 à 25 après une journée sans l'Appel, une soixantaine avec ; ensuite 10 à 20 appels par jour ; la moitié du Registre vers 3-4 semaines ; tout en plusieurs mois.
 - L'histoire principale garde son rythme à ± 15 % (mesures de `tests/robot.js`).

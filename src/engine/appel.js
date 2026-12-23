@@ -14,35 +14,35 @@
   A.exploit = (s, cle, n) => { const k = 'appel-' + cle; if (n <= (s.guilde.faits[k] || 0)) return 0; U.record(s, k, n); return A.gagner(s, P.gains[cle], cle); };
   /* il s'ouvre tout seul : à la guilde qui commence à ressembler à quelque chose, et tout de suite dans une partie d'avant lui */
   A.verifier = (s) => {
-    const e = etat(s); if (e.ouvert || !U.fondee(s) || U.nb(s) < P.membres) return false; const [de, par, max] = P.bienvenue; e.ouvert = Math.max(1, s.vu); e.l = P.garantie.legendaire - P.garantie.premiere; U.record(s, 'appel-boss', Math.max(s.chasse.zoneMax, s.chasse.record || 0)); U.record(s, 'appel-duel', Object.keys(s.rang.vaincus).length);
+    const e = etat(s); if (e.ouvert || !U.fondee(s) || U.nb(s) < P.membres) return false; const [de, par, max] = P.bienvenue; e.ouvert = Math.max(1, s.vu); e.l = P.garantie.legendaire - P.garantie.premiere; e.d = P.garantie.divin - P.garantie.premierDivin; U.record(s, 'appel-boss', Math.max(s.chasse.zoneMax, s.chasse.record || 0)); U.record(s, 'appel-duel', Object.keys(s.rang.vaincus).length);
     ev(s, 'appel:ouvert', {}); A.gagner(s, Math.min(max, de + par * (U.niveau(s) - 1)), 'bienvenue'); A.jour(s); return true;
   };
 
   // ------------------------------------------------------------------ le calendrier : l'heure d'ici
   const date = (s) => new Date(s.vu), rang = (s) => { const d = date(s); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }, semaine = (s) => Math.floor((rang(s) + 3) / 7); // le 1er janvier 1970 était un jeudi
-  A.jour = (s) => { const e = etat(s), j = rang(s); if (!A.ouvert(s) || j <= e.jour) return false; e.jour = j; A.gagner(s, P.gains.jour, 'jour'); return true; }; // une fois par jour, sans rien réclamer ; reculer l'horloge ne donne rien
+  A.jour = (s) => { const e = etat(s), j = rang(s); if (!A.ouvert(s) || j <= e.jour) return false; e.jour = j; A.gagner(s, P.gains.jour + U.bienfait(s, 'obole'), 'jour'); return true; }; // une fois par jour, sans rien réclamer ; reculer l'horloge ne donne rien
   A.reste = (s) => { const d = date(s), l = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 - ((d.getDay() + 6) % 7)); return Math.max(0, Math.round((l - d) / 1000)); }; // secondes jusqu'à lundi
   A.genres = Object.keys(P.bannieres);
   const auTour = (s, genre, plus) => { const l = P.bannieres[genre]; return l[(semaine(s) + (plus || 0)) % l.length]; }, honneur = (b, r) => b.heros.filter((id) => rec(id) && rec(id).r === r);
-  A.banniere = (s, genre) => { const b = auTour(s, P.bannieres[genre] ? genre : A.genres[0]); return { genre: P.bannieres[genre] ? genre : A.genres[0], id: b.id, nom: b.nom, texte: b.texte, heros: b.heros.slice(), legendaires: honneur(b, 4), uniques: honneur(b, 3), reste: A.reste(s), suivante: auTour(s, genre, 1).nom }; };
+  A.banniere = (s, genre) => { const b = auTour(s, P.bannieres[genre] ? genre : A.genres[0]); return { genre: P.bannieres[genre] ? genre : A.genres[0], id: b.id, nom: b.nom, texte: b.texte, heros: b.heros.slice(), divins: honneur(b, 5), legendaires: honneur(b, 4), uniques: honneur(b, 3), reste: A.reste(s), suivante: auTour(s, genre, 1).nom }; };
   A.bannieres = (s) => A.genres.map((g) => A.banniere(s, g));
 
   // ------------------------------------------------------------------ qui peut répondre
   const joignable = (s, r) => !D.clients[r.id] && (!!r.mythe || (!r.v && r.z <= s.chasse.zoneMax)); // tous les héros, et ceux qui auraient pu frapper à la porte ; les autres énigmes gardent leur secret
   const vivier = (s, r) => D.recrues.filter((x) => x.r === r && joignable(s, x)).map((x) => x.id);
-  A.vivier = (s) => [0, 1, 2, 3, 4].map((r) => vivier(s, r).length);
+  A.vivier = (s) => P.chances.map((x, r) => vivier(s, r).length);
   const un = (s, l) => l[J.tirage(l.map((id) => (U.est(s, id) ? 1 : P.nouveau)))];
   const G = P.garantie;
-  function rarete(e) { // e.u, e.l : appels depuis le dernier Unique ou mieux, depuis le dernier Légendaire, celui-ci compris
-    if (e.l >= G.legendaire) return [4, 1]; const r = J.tirage(P.chances); return r < 3 && e.u >= G.unique ? [3, 1] : [r, 0];
+  function rarete(e) { // e.u, e.l, e.d : appels depuis le dernier Unique, le dernier Légendaire, le dernier Divin (ou mieux), celui-ci compris
+    if (e.d >= G.divin) return [5, 1]; const r = J.tirage(P.chances); return r === 5 ? [5, 0] : e.l >= G.legendaire ? [4, 1] : r < 3 && e.u >= G.unique ? [3, 1] : [r, 0];
   }
   function appeler(s, b) {
-    const e = etat(s); e.n++; e.u++; e.l++; e.lauriers += P.lauriers.appel; let [r, sur] = rarete(e), id = null, vedette = 0; const h = honneur(b, r), cle = r === 4 ? 'gl' : 'gu';
+    const e = etat(s); e.n++; e.u++; e.l++; e.d++; e.lauriers += P.lauriers.appel; let [r, sur] = rarete(e), id = null, vedette = 0; const h = honneur(b, r), cle = ['', '', '', 'gu', 'gl', 'gd'][r];
     if (h.length) { // une fois sur deux, quelqu'un à l'honneur ; après un raté, à coup sûr
       const autres = vivier(s, r).filter((x) => !h.includes(x)); if (e[cle] || J.h() < P.vedette || !autres.length) { id = un(s, h); vedette = 1; e[cle] = 0; } else { id = un(s, autres); e[cle] = 1; }
     }
     while (!id) { const l = vivier(s, r); if (l.length) id = un(s, l); else r--; } // les premières zones ont un peu de tout ; par prudence, on descend d'un cran
-    if (r >= 3) e.u = 0; if (r === 4) e.l = 0; return Object.assign({ id, r, vedette, sur }, accueillir(s, id, 'appel'));
+    if (r >= 3) e.u = 0; if (r >= 4) e.l = 0; if (r === 5) e.d = 0; return Object.assign({ id, r, vedette, sur }, accueillir(s, id, 'appel'));
   }
   /* il entre, ou son nom est regravé, ou il apporte des lauriers */
   function accueillir(s, id, via) {
@@ -58,9 +58,10 @@
 
   // ------------------------------------------------------------------ les lauriers : un héros au choix
   A.heros = () => D.recrues.filter((r) => r.mythe).map((r) => r.id);
+  A.prix = (id) => ((rec(id) || {}).r === 5 ? P.lauriers.prixDivin : P.lauriers.prix); // un dieu se fait prier plus longtemps
   A.choisir = (s, id) => {
-    const e = etat(s), r = rec(id); if (!A.ouvert(s)) return non('ferme'); if (!r || !r.mythe) return non('rien'); if (U.est(s, id) && (s.guilde.membres[id].copies || 0) >= P.grave.max) return non('plein'); if (e.lauriers < P.lauriers.prix) return non('lauriers', { manque: P.lauriers.prix - e.lauriers });
-    e.lauriers -= P.lauriers.prix; const x = Object.assign({ id, r: r.r, vedette: 0, sur: 0 }, accueillir(s, id, 'appel')); ev(s, 'appel:choix', { id }); return { ok: true, banniere: '', tirages: [x] };
+    const e = etat(s), r = rec(id); if (!A.ouvert(s)) return non('ferme'); if (!r || !r.mythe) return non('rien'); if (U.est(s, id) && (s.guilde.membres[id].copies || 0) >= P.grave.max) return non('plein'); const prix = A.prix(id); if (e.lauriers < prix) return non('lauriers', { manque: prix - e.lauriers });
+    e.lauriers -= prix; const x = Object.assign({ id, r: r.r, vedette: 0, sur: 0 }, accueillir(s, id, 'appel')); ev(s, 'appel:choix', { id }); return { ok: true, banniere: '', tirages: [x] };
   };
 
   // ------------------------------------------------------------------ des éclats contre une obole, quelques-unes par jour
@@ -69,15 +70,15 @@
   A.echanger = (s) => { const e = etat(s), p = A.prixObole(s); if (!A.ouvert(s)) return non('ferme'); if (!A.resteEchange(s)) return non('demain'); if (s.eclats < p) return non('eclats', { manque: Math.ceil(p - s.eclats) }); s.eclats -= p; const j = rang(s); if (e.echJ < j) { e.echJ = j; e.ech = 0; } e.ech++; A.gagner(s, 1, 'echange'); return { ok: true, prix: p }; };
 
   // ------------------------------------------------------------------ ce que l'on a le droit de savoir
-  A.compteurs = (s) => { const e = etat(s); return { n: e.n, unique: Math.max(1, G.unique - e.u), legendaire: Math.max(1, G.legendaire - e.l), vedette: !!e.gl, vedetteU: !!e.gu }; }; // dans combien d'appels, au plus tard ; vedette : le prochain Légendaire est à l'honneur, c'est sûr
-  /* les chances une fois les garanties comptées : on suit tous les chemins d'un Légendaire au suivant */
-  A.reelles = (() => { let r = null; return () => { if (r) return r; const c = P.chances.map((x) => x / 100), t = [0, 0, 0, 0, 0]; let etats = { 0: 1 }, tours = 0;
-    for (let l = 1; l <= G.legendaire; l++) { const n = {}; for (const k in etats) { const p = etats[k], u = +k + 1, met = (q, i) => { t[i] += q; }; tours += p; if (l === G.legendaire) { met(p, 4); continue; } met(p * c[4], 4); if (u >= G.unique) { met(p * (1 - c[4]), 3); n[0] = (n[0] || 0) + p * (1 - c[4]); } else { met(p * c[3], 3); n[0] = (n[0] || 0) + p * c[3]; for (let i = 0; i < 3; i++) met(p * c[i], i); n[u] = (n[u] || 0) + p * (c[0] + c[1] + c[2]); } } etats = n; }
+  A.compteurs = (s) => { const e = etat(s); return { n: e.n, unique: Math.max(1, G.unique - e.u), legendaire: Math.max(1, G.legendaire - e.l), divin: Math.max(1, G.divin - e.d), vedetteD: !!e.gd, vedette: !!e.gl, vedetteU: !!e.gu }; }; // dans combien d'appels, au plus tard ; vedette : le prochain Légendaire est à l'honneur, c'est sûr
+  /* les chances une fois les garanties comptées : on suit tous les chemins d'un Divin au suivant (il remet tout à zéro) ; q[u * L + l] : la part des chemins qui en sont là */
+  A.reelles = (() => { let r = null; return () => { if (r) return r; const c = P.chances.map((x) => x / 100), t = c.map(() => 0), L = G.legendaire, bas = c[0] + c[1] + c[2]; let q = new Float64Array(G.unique * L), tours = 0; q[0] = 1;
+    for (let d = 1; d <= G.divin; d++) { const n = new Float64Array(q.length); for (let u = 0; u < G.unique; u++) for (let l = 0; l < L; l++) { const p = q[u * L + l]; if (!p) continue; tours += p; if (d === G.divin) { t[5] += p; continue; } t[5] += p * c[5]; if (l + 1 >= L) { t[4] += p * (1 - c[5]); n[0] += p * (1 - c[5]); continue; } t[4] += p * c[4]; n[0] += p * c[4]; const m = u + 1 >= G.unique ? c[3] + bas : c[3]; t[3] += p * m; n[l + 1] += p * m; if (u + 1 < G.unique) { for (let i = 0; i < 3; i++) t[i] += p * c[i]; n[(u + 1) * L + l + 1] += p * bas; } } q = n; }
     return (r = t.map((x) => x / tours)); }; })();
 
   // ------------------------------------------------------------------ sauvegarde
   A.relire = (s) => { // appelé par J.guilde.relire, les membres déjà remis d'aplomb
     const e = etat(s), neuf = J.nouvelle(s.cree).guilde.appel; for (const k of Object.keys(e)) if (!(k in neuf)) delete e[k]; const ent = (k, max) => { const x = e[k]; e[k] = typeof x === 'number' && isFinite(x) ? Math.floor(J.borne(x, 0, max)) : 0; };
-    for (const k of ['oboles', 'n', 'lauriers']) ent(k, 1e9); ent('ouvert', 1e15); ent('u', G.unique - 1); ent('l', G.legendaire - 1); ent('gu', 1); ent('gl', 1); ent('ech', P.echange.parJour); ent('echJ', rang(s)); ent('jour', rang(s));
+    for (const k of ['oboles', 'n', 'lauriers']) ent(k, 1e9); ent('ouvert', 1e15); ent('u', G.unique - 1); ent('l', G.legendaire - 1); if (e.d === undefined && e.ouvert) e.d = G.divin - G.premierDivin; ent('d', G.divin - 1); ent('gu', 1); ent('gl', 1); ent('gd', 1); ent('ech', P.echange.parJour); ent('echJ', rang(s)); ent('jour', rang(s));
   };
 })(typeof window !== 'undefined' ? window : globalThis);

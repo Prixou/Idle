@@ -103,7 +103,7 @@ RIGMOD(function (root) {
     clear() { this.mat.fill(0); this.flag.fill(0); this.ord.fill(0); this.order = 0; this.home(); this.begin(); return this; }
     light(x, y, z) { const d = Math.hypot(x, y, z); this.L = [x / d, y / d, z / d]; const h = Math.hypot(x / d, y / d, z / d + 1); this.H = [x / d / h, y / d / h, (z / d + 1) / h]; return this; }
     home() { this.T = [1, 0, 0, 1, this.ox, this.oy]; this.B = this.T; return this; }
-    base(T) { this.B = mul([1, 0, 0, 1, this.ox, this.oy], T); this.T = this.B; return this; } // repère du personnage
+    base(T) { this.B = mul([1, 0, 0, 1, this.ox, this.oy], this.taille ? mul(this.taille, T) : T); this.T = this.B; return this; } // repère du personnage
     use(T) { this.T = T ? mul(this.B, T) : this.B; return this; }                              // repère d'un os
     echelle() { return scaleOf(this.T); }                                                       // grossissement en cours : 1 dans la main, 3 en gros plan
     begin(k = 0) { this.k = k; this.g++; this.x0 = 1e9; this.y0 = 1e9; this.x1 = -1; this.y1 = -1; return this; }
@@ -327,6 +327,7 @@ RIGMOD(function (root) {
   function draw(dst, W, H, f, px, py, o = {}) {
     const flip = !!o.flip, X0 = Math.round(px) - (flip ? f.w - 1 - f.ax : f.ax), Y0 = Math.round(py) - f.ay, lights = o.lights || [], nl = lights.length;
     const PAL = f.pal ? RIG.palette(f.pal) : null; // une recrue apporte ses propres couleurs (recrues.js)
+    const RGB = f.rgb; // une image déjà peinte (recrues-image.js) : ses couleurs sont les siennes, la lumière s'y ajoute
     const amb = o.amb || 0, tint = o.tint, rim = o.rim, rk = o.rimK == null ? .55 : o.rimK, fl = o.flash || 0, fc = o.flashC || [255, 255, 255], ds = o.dissolve || 0, dc = o.dissolveC || [255, 170, 60];
     const xa = Math.max(0, X0), xb = Math.min(W, X0 + f.w), ya = Math.max(0, Y0), yb = Math.min(o.clipY == null ? H : o.clipY, Y0 + f.h);
     for (let y = ya; y < yb; y++) {
@@ -343,7 +344,10 @@ RIGMOD(function (root) {
             t += k * (l.gain == null ? .42 : l.gain); lr += k * l.c[0]; lg += k * l.c[1]; lb += k * l.c[2];
           }
         }
-        if (g & LINE) { const c = (g & LIT) ? m.lit : m.line; r = c[0]; gg = c[1]; b = c[2]; if (lr + lg + lb > 0) { r += lr * .16; gg += lg * .16; b += lb * .16; } }
+        if (RGB) {
+          const v = RGB[i]; r = v & 255; gg = (v >> 8) & 255; b = (v >> 16) & 255;
+          if (!(g & EMIT)) { const q = 1 + amb * 1.1; r = r * q * (1 + lr / 380) + lr * .07; gg = gg * q * (1 + lg / 420) + lg * .05; b = b * q * (1 + lb / 460) + lb * .04; if (rim && (g & RIM)) { const z = rk * .5; r = 255 - (255 - r) * (255 - rim[0] * z) / 255; gg = 255 - (255 - gg) * (255 - rim[1] * z) / 255; b = 255 - (255 - b) * (255 - rim[2] * z) / 255; } }
+        } else if (g & LINE) { const c = (g & LIT) ? m.lit : m.line; r = c[0]; gg = c[1]; b = c[2]; if (lr + lg + lb > 0) { r += lr * .16; gg += lg * .16; b += lb * .16; } }
         else {
           const R = m.ramp, N = R.length; let q = t <= 0 ? 0 : t >= .999 ? N - 1 : (t * N) | 0; const rm = rim && (g & RIM); if (rm && q < N - 1) q++;
           const c = R[q]; r = c[0]; gg = c[1]; b = c[2];

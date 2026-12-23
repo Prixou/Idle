@@ -45,7 +45,7 @@
     { id: 'premier-rapport', guilde: 1, si: (s) => compte(s, 'rapports') >= 1 },                            // on vient de lire le premier rapport, réussi ou non
     { id: 'premiere-etoile', guilde: 1, si: (s) => compte(s, 'voeux') >= 1 },                               // une première envie exaucée
     { id: 'premier-siege', guilde: 1, si: (s) => s.guilde.sieges.some(Boolean) },                            // un premier siège gagné : la bannière flotte
-    { id: 'premier-titan', guilde: 1, si: (s) => compte(s, 'titans') >= 1 },                                // un premier Titan abattu
+    { id: 'premier-titan', guilde: 1, si: (s) => compte(s, 'titans') >= 1 },                                // un premier Fléau abattu
     { id: 'guilde-eveil', guilde: 1, si: (s) => J.guilde.fondee(s) && fait(s, 'eveil') && !s.enclume && J.lire(s.parQualite, 2) + J.lire(s.parQualite, 3) + legendaires(s) >= 1 }, // éveillé, et déjà une belle pièce de plus : Orvane a eu le temps de lire les noms
     { id: 'guilde-renaissance', guilde: 1, si: (s) => J.guilde.fondee(s) && s.vie > (s.guilde.faits.vie || 1) && fait(s, 'renaissance') && !!s.porte.arme && !s.enclume }, // tout a fondu, une première arme est refaite, et eux sont encore là
   ];

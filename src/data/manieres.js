@@ -526,6 +526,59 @@
     creux = poele halo ronde jovial
   `);
 
+  /* ---------- les Divins : l'Olympe, les Titans, les dieux d'ailleurs ---------- */
+  lis(`
+    zeus = eclair couronne ronde pectoral plaque epaule colosse
+    hera = sceptre couronne pennes pectoral chaine fier grand+fin
+    poseidon = trident eclats cristaux ecailles - brute colosse
+    hades = fourche halo crane broche chaine calme grand+sec
+    demeter = faucille laurier fourrure coeur - calme grand
+    athena = feuille plumet targe ecailles plaque fier grand
+    apollon = claymore laurier cristaux pectoral - defi grand+fin
+    artemis = lune frontal feuilles oblique - basse jambes+fin
+    ares = flamberge crete pointes plates lames brute buste
+    aphrodite = eventails laurier feuilles coeur - priere fin
+    hephaistos = enclume mentonniere lames harnais plaque epaule buste
+    hermes = caducee ailettes pennes oblique - haute jambes+sec
+    dionysos = louche laurier bande broche - jovial normal
+    persephone = faucilles halo feuilles coeur chaine revers fin
+    hestia = poele bandeau sode broche - calme fin
+    pan = racine cornes feuilles broche - jovial normal
+    cronos = faux eclats chaines cotes chaine las geant
+    atlas = colonne frontal ronde harnais plaque basse colosse
+    ocean = ancre belier cristaux ecailles chaine jovial geant
+    hyperion = glaive eclats lames plates lames fier geant
+    rhea = massue couronne fourrure broche - calme geant
+    themis = claymore bandeau lames pectoral plaque fier geant
+    gaia = racine eclats cristaux coeur - priere geant+large
+    nyx = croissants capuchon pennes gorgerin chaine felin geant
+    odin = harpon ailettes fourrure harnais - mage grand+large
+    thor = ailettes cornes bande lamelles plaque brute buste
+    loki = crochets masque pennes gorgerin - revers sec+fin
+    freyja = xiphos plumet fourrure coeur - escrime grand+fin
+    ra = ankh halo ronde pectoral chaine fier grand
+    anubis = sceptre frontal bande pectoral plaque calme grand+sec
+    bastet = griffes frontal bande gorgerin - felin jambes
+    quetzalcoatl = scie plumet pennes pectoral plaque haute grand
+  `);
+
+  /* ---------- la Compagnie des Ombres ---------- */
+  lis(`
+    ombre-corvin = stylets eclats lames broche lames basse fin
+    ombre-ignarok = flamberge belier pennes ecailles lames brute buste
+    ombre-grenat = claymore plumet pointes plates chaine fier grand
+    ombre-minuit = katana plumet lames cotes chaine calme grand
+    ombre-scarane = griffes eclats pennes ecailles - felin sec
+    ombre-haldor = griffes crete fourrure harnais - brute large
+    ombre-urgal = crochets crete crane harnais lames basse buste
+    ombre-belladone = aiguille couronne pennes gorgerin - priere fin
+    ombre-verglas = glaive frontal cristaux broche lames revers fin
+    ombre-obseque = lanterne cornes crane gorgerin chaine mage grand
+    ombre-malvar = faucilles belier pointes pectoral lames haute buste
+    ombre-menhir = colonne crete chaines harnais plaque mur colosse
+    ombre-airain = ailettes - sode broche lames jovial fin
+  `);
+
   D.manieres = T; for (const r of D.recrues) if (T[r.id]) r.m = T[r.id];
   for (const id in D.allures) if (T[id]) D.allures[id].m = T[id]; for (const r of D.rivaux) if (T[r.id]) r.allure.m = T[r.id];
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -52,7 +52,7 @@
     cendre:    ['#0f1020', '#23283f', '#424b64', '#6d788e', '#a3afbb', '#dfe7ea', '#ffffff'],
   };
   const METAUX = ['cuivre', 'fer', 'argent', 'mithril', 'obsidienne', 'astralite', 'selenite', 'vermeil', 'givrenoir', 'aurore'];
-  const RARETES = ['normal', 'rare', 'epique', 'unique', 'legendaire', 'mythique'];
+  const RARETES = ['normal', 'rare', 'epique', 'unique', 'legendaire', 'mythique', 'divin']; // 0 à 5 : les qualités des pièces, et les rangs des recrues jusqu'à Légendaire ; 6 : les Divins de la guilde (UI.ton)
   // Émail de rareté : 0 contour … 5 éclat. Mêmes teintes que les données du jeu.
   const EMAIL = [
     ['#16161f', '#33343f', '#5b5d6c', '#8d90a0', '#b8b8c8', '#ececf4'],
@@ -61,6 +61,7 @@
     ['#2c0d08', '#6b2410', '#b84a18', '#ff8a3c', '#ffb87a', '#ffeed6'],
     ['#2b1407', '#74440f', '#c08617', '#ffd23c', '#ffe889', '#fffbdd'],
     ['#2b0513', '#70102e', '#b91c48', '#ff4d6d', '#ff94a4', '#ffe6e6'],
+    ['#04222a', '#0e5a66', '#1fa0a6', '#7df0e0', '#cffff2', '#ffffff'],
   ];
   KIT.RAMPES = R; KIT.METAUX = METAUX; KIT.RARETES = RARETES; KIT.EMAIL = EMAIL;
 
@@ -386,10 +387,11 @@
         let c = E[k]; if (sy < 0 && v === 1) c = mix(c, '#ff9c2e', 0.35); p(u, v, c);
       }
     });
-    if (r === 1) equerre(2, 6); if (r === 2) equerre(3, 7); if (r === 3) equerre(3, 9); if (r === 4) equerre(4, 10); if (r === 5) equerre(4, 11);
-    const serti = r === 4 ? ['#fff0b0', '#ffffff', '#e0893f'] : r === 5 ? ['#ff9fb0', '#ffffff', '#8a0f30'] : null;
+    if (r === 1) equerre(2, 6); if (r === 2) equerre(3, 7); if (r === 3) equerre(3, 9); if (r === 4) equerre(4, 10); if (r >= 5) equerre(4, 11);
+    const serti = r === 4 ? ['#fff0b0', '#ffffff', '#e0893f'] : r === 5 ? ['#ff9fb0', '#ffffff', '#8a0f30'] : r === 6 ? ['#ffe889', '#ffffff', '#c08617'] : null;
     if (serti) coins4((p) => { [[3, 2], [4, 2], [2, 3], [2, 4], [5, 3], [5, 4], [3, 5], [4, 5]].forEach(([u, v]) => p(u, v, '#1c0a08')); p(3, 3, serti[1]); p(4, 3, serti[0]); p(3, 4, serti[0]); p(4, 4, serti[2]); });
-    if (r === 5) coins4((p) => { [[6, 6, 3], [7, 7, 2]].forEach(([u, v, c]) => { p(u, v, E[c]); p(u + 1, v, '#07060a'); p(u, v + 1, '#07060a'); }); p(8, 8, '#07060a'); }); // épine vers le cœur
+    if (r === 6) { for (let i = 9; i < N - 9; i++) { const o = i === N >> 1 || i === (N >> 1) - 1; for (const [x, y] of [[i, 1], [i, N - 2], [1, i], [N - 2, i]]) t.px(x, y, o ? '#ffffff' : (i + (x < y ? 1 : 0)) % 4 < 2 ? '#ffe889' : '#c08617'); } } // l'opale est sertie d'or, tout du long
+    if (r >= 5) coins4((p) => { [[6, 6, 3], [7, 7, 2]].forEach(([u, v, c]) => { p(u, v, E[c]); p(u + 1, v, '#07060a'); p(u, v + 1, '#07060a'); }); p(8, 8, '#07060a'); }); // épine vers le cœur
     return t;
   }
   // --- plaque nominative de laiton brossé, vissée aux deux bouts
@@ -1475,9 +1477,9 @@
     pose('cadre-nom', plaqueNom()); pose('cadre-jauge', jaugeCadre()); pose('cadre-jauge-s', jaugeCadre({ h: 7 })); pose('cadre-nav', navActif()); pose('cadre-holo', cadreHolo()); pose('cadre-holo-bouton', boutonHolo(false)); pose('cadre-holo-bouton-bas', boutonHolo(true));
     METAUX.forEach((m) => pose('cadre-lingot-' + m, lingotMetal(m)));
     // --- petites pièces
-    pose('piece-pastille', pastille()); pose('piece-pastille-or', pastille(true)); pose('piece-gemme-vide', gemme(null)); for (let r = 0; r < 6; r++) pose('piece-gemme-' + r, gemme(r)); pose('piece-levier-off', interrupteur(false)); pose('piece-levier-on', interrupteur(true)); pose('piece-manette', manette()); pose('piece-cachet', cachet());
+    pose('piece-pastille', pastille()); pose('piece-pastille-or', pastille(true)); pose('piece-gemme-vide', gemme(null)); for (let r = 0; r < 7; r++) pose('piece-gemme-' + r, gemme(r)); pose('piece-levier-off', interrupteur(false)); pose('piece-levier-on', interrupteur(true)); pose('piece-manette', manette()); pose('piece-cachet', cachet());
     pose('cadre-enseigne', enseigne()); pose('cadre-enseigne-s', enseigne(16)); pose('cadre-tampon', tampon()); pose('piece-pince', pince()); pose('piece-pointe', pointe()); pose('tex-voile', voile()); pose('tex-suite', lueur(16, '#050408', 0.9, { bandes: 6, p: 1.1 })); pose('cadre-ruban', ruban()); pose('piece-braise', braise()); pose('cadre-curseur', curseur()); pose('tex-foyer', lueur(28, '#ff6a1e', 0.46, { bandes: 7, p: 1.5 })); pose('tex-foyer-l', lueur(44, '#ff6a1e', 0.44, { bandes: 8, p: 1.7 })); pose('cadre-tiroir', cadrePlaque('haut', 16)); pose('cadre-brulure', brulure()); pose('cadre-portrait', cadreLaiton({ pal: R.acier.slice(1) })); pose('cadre-laniere', laniere()); pose('piece-poignee', poignee()); for (const k of ['faite', 'encours', 'avenir', 'boss']) pose('piece-etape-' + k, etape(k)); pose('piece-garde', garde(true)); pose('piece-garde-brisee', garde(false)); pose('tex-chaleur', chaleur());
-    { const OR = ['#c98a22', '#8a5219', '#532d14'], BL = ['#5db0ff', '#2a6fd6', '#164496']; pose('piece-rayons-a', rayons(0, OR)); pose('piece-rayons-b', rayons(1, OR)); pose('piece-rayons-froids-a', rayons(0, BL)); pose('piece-rayons-froids-b', rayons(1, BL)); for (const r of [4, 5]) pose('piece-eclat-' + r, rayons(0, [mix(EMAIL[r][1], EMAIL[r][2], 0.75), mix(EMAIL[r][1], EMAIL[r][2], 0.35), EMAIL[r][1]], 30, 10)); }
+    { const OR = ['#c98a22', '#8a5219', '#532d14'], BL = ['#5db0ff', '#2a6fd6', '#164496']; pose('piece-rayons-a', rayons(0, OR)); pose('piece-rayons-b', rayons(1, OR)); pose('piece-rayons-froids-a', rayons(0, BL)); pose('piece-rayons-froids-b', rayons(1, BL)); for (const r of [4, 5, 6]) pose('piece-eclat-' + r, rayons(0, [mix(EMAIL[r][1], EMAIL[r][2], 0.75), mix(EMAIL[r][1], EMAIL[r][2], 0.35), EMAIL[r][1]], 30, 10)); }
     { const t = new Toile(8, 8); rivet(t, 1, 1); pose('piece-rivet', t); const u = new Toile(8, 8); rivet(u, 1, 1, R.acier.slice(1)); pose('piece-rivet-acier', u); }
     let css = ':root{'; Object.keys(VARS).forEach((n) => { css += `--${n}:${enCSS(VARS[n].url())};`; }); css += '}\n';
     // --- icônes : .i-nom (et .i-nom-metal pour tout ce qui se forge)

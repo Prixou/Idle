@@ -232,8 +232,8 @@ RIGMOD(function (root) {
   I['boss-sidrael'] = () => { for (const [x, y, h, a] of [[1, -5, 9, -.5], [8, -5, 9, .6], [4.6, -4, 11.6, .04]]) cristal('iRose', x, y, 2.2, h, a); for (const [x, y] of [[13, 2], [13, 9]]) f('iEcaille', [[x - 7, y - 3], [x + 2, y - 2], [x - 6, y + 4]], { bevel: 1, bias: .14 }); S('iEcaille', [[2, 14.6], [4, 6], [2, -2], [8, -6], [13, 2], [12, 14.6]], { bevel: 4, bias: -.16 }); S('iEcaille', [[-9, 12.6], [-5, 8], [3, 5], [6, 8], [0, 11]], { bevel: 2, bias: .1 }); S('hot', [[-7, 7], [-2, 4], [2, 5], [-2, 8]], { bevel: 0, glow: .5 }); S('iEcaille', [[-15, 1], [-9, -2], [-3, -6.4], [6, -7], [11, -1], [6, 5], [-3, 4.6], [-9, 4]], { bevel: 3.4, curve: .3, bias: .14 }); T([[-13, 0], [-7, -3], [0, -6]], 'iRose', .95); for (const x of [-12, -9, -6]) f('fang', [[x - 1, 3], [x + 1, 3], [x, 6]], { bevel: .5, edge: 0 }); D(1, -1.6, 'g5', .9); D(2, -1.6, 'g5', .5); if (gd) { D(0, -1.6, 'ink', .1); T([[0, -3], [4, -3.4]], 'iEcaille', .05); } E(-13, 9, 'hot', .6); };
 
   /* ---- gemmes de qualité ---- */
-  const JOYAU = ['j1', 'j2', 'j4', 'j0', 'm5', 'j7'];
-  JOYAU.forEach((m, q) => { I['gemme-' + q] = () => { gemme(m, 0, 0, 11, 13); if (q > 2) E(-12, -12, q === 3 ? 'hot' : 'g5', .8); if (q > 3) E(12, 11, q === 5 ? 'g7' : 'g5', .6); if (q > 4) E(12, -12, 'g5', .9); }; });
+  const JOYAU = ['j1', 'j2', 'j4', 'j0', 'm5', 'j7', 'm3'];
+  JOYAU.forEach((m, q) => { I['gemme-' + q] = () => { gemme(m, 0, 0, 11, 13); if (q > 2) E(-12, -12, q === 3 ? 'hot' : 'g5', .8); if (q > 3) E(12, 11, q === 5 ? 'g7' : q === 6 ? 'g3' : 'g5', .6); if (q > 4) E(12, -12, 'g5', .9); }; });
   I['gemme-vide'] = () => { const o = [[-.5, -1], [.5, -1], [1, -.45], [1, .4], [.45, 1], [-.45, 1], [-1, .4], [-1, -.45]]; f('iron', o.map(([a, b]) => [a * 11, b * 13]), { bevel: 2, bias: gd ? .1 : .3 }); f('ink', o.map(([a, b]) => [a * 7.6, b * 9.4]), { bevel: 0, bias: -.3 }); T([[-3, 8], [3, 8]], 'iron', .3); };
 
   /* ---- petits signes d'interface ---- */
@@ -1651,7 +1651,7 @@ C43CC.x
 *3*3322
 .CC322
 33.322`);
-  for (let q = 0; q < 6; q++) POSE('gemme-' + q, JOYAU[q], `
+  for (let q = 0; q < 7; q++) POSE('gemme-' + q, JOYAU[q], `
 ..55454443
 .5544543332
 555555444333

@@ -636,15 +636,15 @@
       { qui: 'gaspard', hum: 'sourire', t: 'Dix.' },
     ] },
     'premier-titan': { fond: 'cite', lignes: [
-      { qui: 'recit', t: 'Le Titan tombe. À Satelle, toutes les assiettes sautent.' },
-      { qui: 'systeme', t: 'Titan de la semaine : vaincu. Taille : ne rentrait pas dans la case.' },
+      { qui: 'recit', t: 'Le Fléau tombe. À Satelle, toutes les assiettes sautent.' },
+      { qui: 'systeme', t: 'Fléau de la semaine : vaincu. Taille : ne rentrait pas dans la case.' },
       { qui: 'ilan', hum: 'surprise', t: 'De la semaine ?' },
       { qui: 'systeme', t: 'Le suivant est attendu lundi.' },
       { qui: 'dorn', hum: 'fier', t: 'J’AVAIS DIT LUNDI.' },
       { qui: 'gaspard', t: 'Un géant ponctuel. J’ai connu des débiteurs moins sérieux.' },
       { qui: 'ilan', hum: 'inquiet', t: 'Et d’ici lundi, on fait quoi ?' },
       { qui: 'maera', t: 'On dort.' },
-      { qui: 'recit', t: 'Personne ne dort. Tout le monde raconte. À minuit, le Titan a deux têtes de plus.' },
+      { qui: 'recit', t: 'Personne ne dort. Tout le monde raconte. À minuit, le Fléau a deux têtes de plus.' },
     ] },
     'registre-50': { fond: 'salle', lignes: [
       { qui: 'recit', t: 'Cinquante à table. La table, c’est quatre portes et un volet.' },

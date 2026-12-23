@@ -140,7 +140,7 @@
       const z = s.chasse.zone, tech = armee(s), ouverte = C.porteOuverte(s, z), battu = lire(s.chasse.boss, z) > 0, debut = premier(s);
       const aide = UI.aide('chasse') || (tech ? UI.aide('technique') : '') || (J.acces(s).compagnie ? UI.aide('equipe') : '') || (puits(z) ? UI.aide('puits') : ''), table = `<section class="k-plaque k-plaque--tole av-table" data-k="table">${chemin(s, z)}${s.chasse.ouverte ? vie() : ''}</section>`;
       if (debut) return zoneTete(s, z) + table + aide; const porte = ouverte ? affiche(s, z) : ombre(s, z), c = consignes(s, tech);
-      return zoneTete(s, z) + table + (ouverte && !battu ? porte + aide + c + equipe(s) : aide + c + equipe(s) + (ouverte ? '' : porte)) + butin(s, z) + (battu && ouverte ? porte : '');
+      return zoneTete(s, z) + table + (ouverte && !battu ? porte + aide + c + equipe(s) : aide + c + equipe(s) + (ouverte ? '' : porte)) + UI.ombres.plaque(s) + butin(s, z) + (battu && ouverte ? porte : '');
     },
     quai(s) {
       const z = s.chasse.zone, tech = armee(s), ouverte = C.porteOuverte(s, z), prete = tech && pleine(s), st = J.stats(s), t = D.familles[st.famille].technique; if (!tech && !ouverte) return '';
@@ -158,6 +158,7 @@
       technique(d, el) { if (!pleine(UI.s)) { KIT.choc(el); return; } const c = UI.s._c; KIT.etincelles(el, { n: 20 }); UI.vibre(30); if (c.phase === 'combat') UI.tente(C.technique(UI.s), el); else etat().lance = horloge(); },
       defier(d, el) { defier(el); },
       conseil(d) { if (d.id) UI.ouvrir('renforcer', { id: +d.id }) || UI.ouvrir('fiche', { id: +d.id }); else UI.aller('forge', 'enclume', { plan: JSON.parse(d.plan) }); },
+      relever(d, el) { UI.ombres.relever(d, el); },
       trouve() { const l = etat().plans, x = l && l.shift(); if (x) UI.aller('forge', 'enclume', { plan: x.plan }); },
       compagnie() { const a = J.acces(UI.s); if (J.guilde.fondee(UI.s)) UI.ouvrir('compagnons', {}); else if (a.guilde) UI.aller('guilde', 'salle'); else if (a.compagnie) UI.aller('cite', 'compagnie'); },
     },
@@ -165,8 +166,8 @@
     toucher(id, ev, s) { const m = /^ennemi:(\d+)$/.exec(id || ''), r = C.etincelle(s, m ? +m[1] : undefined); if (r.ok && ev) UI.vibre(8); },
     /* un plan arraché à un monstre : il se montre là où le butin tombe, et mène à l'enclume */
     sur() {
-      const l = etat().plans || [], x = l[0]; if (!x) return ''; if (horloge() - x.t > 5000) { l.shift(); if (l[0]) l[0].t = horloge(); return ''; }
-      return `<button class="k-papier av-trouve" data-k="plan${J.cle(x.plan.slot, x.plan.famille, x.plan.t)}" data-act="trouve">${UI.icoPlan(x.plan, 48)}<span><small>Plan trouvé</small><b>${UI.nomPlan(x.plan)}</b></span></button>`;
+      const l = etat().plans || [], x = l[0], o = UI.ombres.carte(UI.s); if (!x) return o; if (horloge() - x.t > 5000) { l.shift(); if (l[0]) l[0].t = horloge(); return o; }
+      return `${o}<button class="k-papier av-trouve" data-k="plan${J.cle(x.plan.slot, x.plan.famille, x.plan.t)}" data-act="trouve">${UI.icoPlan(x.plan, 48)}<span><small>Plan trouvé</small><b>${UI.nomPlan(x.plan)}</b></span></button>`;
     },
     evenement(e, s) {
       if (e.type === 'recette' && e.plan) { const m = /^(\D+)(\d+)$/.exec(e.plan), l = (etat().plans = etat().plans || []); if (m && m[1] !== 'arme') l.push({ t: horloge(), plan: { slot: m[1], t: +m[2] } }); }

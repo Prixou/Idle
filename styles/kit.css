@@ -16,7 +16,7 @@
   --t-mini: 15px; --t-petit: 16px; --t-corps: 18px; --t-nombre: 18.667px; --t-titre: 28px; --t-grand: 37.333px; --t-geant: 56px;
   --encre: #f5e8d0; --encre-2: #c4b6a6; --encre-3: #a1958a; --or: #ffd97a; --braise: #ff9c2e; --vert: #a8ea8a; --rouge: #ff9482; --noir: #07060a;
   --encre-papier: #35190f; --encre-papier-2: #63391f; --froid: #dff6ff; --froid-2: #8fd3ff;
-  --r0: #cfcfdb; --r1: #7cc0ff; --r2: #d3a2ff; --r3: #ffa765; --r4: #ffdb5c; --r5: #ff8a9f;
+  --r0: #cfcfdb; --r1: #7cc0ff; --r2: #d3a2ff; --r3: #ffa765; --r4: #ffdb5c; --r5: #ff8a9f; --r6: #8ff5e6;
   --contour: 2px 0 0 var(--noir), -2px 0 0 var(--noir), 0 2px 0 var(--noir), 0 -2px 0 var(--noir), 2px 2px 0 var(--noir), -2px 2px 0 var(--noir), 2px -2px 0 var(--noir), -2px -2px 0 var(--noir);
   --haut-sur: env(safe-area-inset-top, 0px); --bas-sur: env(safe-area-inset-bottom, 0px);
 }
@@ -38,7 +38,7 @@
 .k-grand { font: var(--t-grand)/38px var(--f-titre); color: var(--or); text-shadow: 0 2px 0 var(--noir); }
 .k-petit { font-size: var(--t-petit); color: var(--encre-2); }
 .t-or { color: var(--or) !important; } .t-vert { color: var(--vert) !important; } .t-rouge { color: var(--rouge) !important; } .t-2 { color: var(--encre-2) !important; }
-.r-0 { color: var(--r0); } .r-1 { color: var(--r1); } .r-2 { color: var(--r2); } .r-3 { color: var(--r3); } .r-4 { color: var(--r4); } .r-5 { color: var(--r5); }
+.r-0 { color: var(--r0); } .r-1 { color: var(--r1); } .r-2 { color: var(--r2); } .r-3 { color: var(--r3); } .r-4 { color: var(--r4); } .r-5 { color: var(--r5); } .r-6 { color: var(--r6); }
 .q-0 { --e1: #33343f; --e2: #5b5d6c; --e3: #8d90a0; --e4: #b8b8c8; --e5: #ececf4; } .q-1 { --e1: #0f2f66; --e2: #1d5cab; --e3: #4aa3ff; --e4: #93ccff; --e5: #e2f4ff; } .q-2 { --e1: #3d1669; --e2: #7132b4; --e3: #b56cff; --e4: #d9aeff; --e5: #f8ebff; }
 .q-3 { --e1: #6b2410; --e2: #b84a18; --e3: #ff8a3c; --e4: #ffb87a; --e5: #ffeed6; } .q-4 { --e1: #74440f; --e2: #c08617; --e3: #ffd23c; --e4: #ffe889; --e5: #fffbdd; } .q-5 { --e1: #70102e; --e2: #b91c48; --e3: #ff4d6d; --e4: #ff94a4; --e5: #ffe6e6; }
 .k-ligne { display: flex; align-items: center; gap: 6px; } .k-ligne > .k-suite, .k-suite { flex: 1; min-width: 0; }
@@ -219,7 +219,7 @@
 .k-pastille--or { background-image: var(--piece-pastille-or); color: #2c120b; text-shadow: none; }
 .k-etiq { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px 2px; border: 2px solid transparent; border-image: var(--cadre-etiquette) 5 / 10px repeat; background: var(--tex-parchemin) 0 0 / 132px 144px; background-clip: padding-box; font-size: var(--t-petit); line-height: 16px; color: var(--encre-papier); white-space: nowrap; }
 .k-banniere { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 26px 2px; border: 2px solid transparent; border-image: var(--cadre-banniere-0) 7 14 fill / 14px 28px repeat; font: var(--t-nombre)/18px var(--f-titre); color: #12070c; white-space: nowrap; }
-.k-banniere[data-r="1"] { border-image-source: var(--cadre-banniere-1); } .k-banniere[data-r="2"] { border-image-source: var(--cadre-banniere-2); } .k-banniere[data-r="3"] { border-image-source: var(--cadre-banniere-3); } .k-banniere[data-r="4"] { border-image-source: var(--cadre-banniere-4); } .k-banniere[data-r="5"] { border-image-source: var(--cadre-banniere-5); }
+.k-banniere[data-r="1"] { border-image-source: var(--cadre-banniere-1); } .k-banniere[data-r="2"] { border-image-source: var(--cadre-banniere-2); } .k-banniere[data-r="3"] { border-image-source: var(--cadre-banniere-3); } .k-banniere[data-r="4"] { border-image-source: var(--cadre-banniere-4); } .k-banniere[data-r="5"] { border-image-source: var(--cadre-banniere-5); } .k-banniere[data-r="6"] { border-image-source: var(--cadre-banniere-6); }
 .k-nom { display: inline-flex; align-items: center; height: 36px; padding: 0 28px 2px; border: 2px solid transparent; border-image: var(--cadre-nom) 7 14 fill / 14px 28px repeat; font: var(--t-nombre)/18px var(--f-titre); color: #2c120b; text-shadow: 0 2px 0 #ffe49a; white-space: nowrap; }
 .k-portrait { position: relative; flex: none; display: block; width: 72px; height: 72px; padding: 4px; }
 .k-portrait img { display: block; width: 64px; height: 64px; }
@@ -229,8 +229,8 @@
 /* ============================================================ cases d'objet */
 .k-grille { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-columns: repeat(5, round(down, calc((100% - 16px) / 5), 2px)); justify-content: space-between; gap: 4px; } /* cases de taille paire : le pixel reste entier */
 .k-case { position: relative; display: block; width: 100%; aspect-ratio: 1; border: 2px solid transparent; border-image: var(--cadre-case-0) 12 / 24px repeat; padding: 4px; background: var(--tex-case-0) left bottom / 16px 60px repeat-x, #121119; background-clip: content-box; }
-.k-case[data-r="1"] { border-image-source: var(--cadre-case-1); background-image: var(--tex-case-1); } .k-case[data-r="2"] { border-image-source: var(--cadre-case-2); background-image: var(--tex-case-2); } .k-case[data-r="3"] { border-image-source: var(--cadre-case-3); background-image: var(--tex-case-3); } .k-case[data-r="4"] { border-image-source: var(--cadre-case-4); background-image: var(--tex-case-4); } .k-case[data-r="5"] { border-image-source: var(--cadre-case-5); background-image: var(--tex-case-5); }
-.k-case[data-r="4"]::before, .k-case[data-r="5"]::before { content: ''; position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; background: var(--piece-eclat-4) 0 0 / 60px 60px; } .k-case[data-r="5"]::before { background-image: var(--piece-eclat-5); } .k-vitrine::before { display: none; } /* légendaire et mythique rayonnent, même dans le sac */
+.k-case[data-r="1"] { border-image-source: var(--cadre-case-1); background-image: var(--tex-case-1); } .k-case[data-r="2"] { border-image-source: var(--cadre-case-2); background-image: var(--tex-case-2); } .k-case[data-r="3"] { border-image-source: var(--cadre-case-3); background-image: var(--tex-case-3); } .k-case[data-r="4"] { border-image-source: var(--cadre-case-4); background-image: var(--tex-case-4); } .k-case[data-r="5"] { border-image-source: var(--cadre-case-5); background-image: var(--tex-case-5); } .k-case[data-r="6"] { border-image-source: var(--cadre-case-6); background-image: var(--tex-case-6); }
+.k-case[data-r="4"]::before, .k-case[data-r="5"]::before, .k-case[data-r="6"]::before { content: ''; position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; background: var(--piece-eclat-4) 0 0 / 60px 60px; } .k-case[data-r="5"]::before { background-image: var(--piece-eclat-5); } .k-case[data-r="6"]::before { background-image: var(--piece-eclat-6); } .k-vitrine::before { display: none; } /* légendaire et mythique rayonnent, même dans le sac */
 .k-case > .k-ico { position: absolute; inset: 0; margin: auto; }
 .k-case__n { position: absolute; right: 4px; top: 2px; font: var(--t-nombre)/18px var(--f-titre); color: #fff; text-shadow: var(--contour); }
 .k-case__porte { position: absolute; left: 4px; right: 4px; bottom: 2px; height: 18px; font-size: var(--t-mini); line-height: 14px; text-align: center; color: #fff0cf; text-shadow: 0 2px 0 #2a120c; border: 2px solid transparent; border-image: var(--cadre-ruban) 4 fill / 8px repeat; }

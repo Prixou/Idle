@@ -48,13 +48,13 @@
     guilde: { // docs/GUILDE.md, section 2
       fondee: 0, nom: '', blason: [0, 0, 0, 1], xp: 0, membres: {}, porte: [], porteT: 0, file: [], fileT: 0, econduits: {}, vus: {}, indices: {}, tableau: [], tableauT: 0, jour: { j: 0, faite: 0, m: null },
       encours: [], rapports: [], prochain: 1, sieges: [], titan: { sem: 0, id: '', pv: 0, max: 0, paliers: 0, assauts: {} }, groupes: {}, faits: {},
-      appel: { ouvert: 0, oboles: 0, n: 0, u: 0, l: 0, gu: 0, gl: 0, lauriers: 0, jour: 0, ech: 0, echJ: 0 }, // src/engine/appel.js : u et l, appels depuis le dernier Unique, le dernier Légendaire ; gu et gl, le prochain sera à l'honneur
+      appel: { ouvert: 0, oboles: 0, n: 0, u: 0, l: 0, d: 0, gu: 0, gl: 0, gd: 0, lauriers: 0, jour: 0, ech: 0, echJ: 0 }, ombres: { l: {}, file: [], garde: '' }, // src/engine/ombres.js ; src/engine/appel.js : u, l et d, appels depuis le dernier Unique, le dernier Légendaire, le dernier Divin ; gu, gl et gd, le prochain sera à l'honneur
     },
     batiments: {}, renom: 0, rang: { vaincus: {}, ligue: 0, essais: {}, suite: 0 }, avantPostes: [],
     arbre: {}, oeuvre: { points: 0, niveau: 0, verse: [] },
-    histoire: { faits: {}, file: [] }, titres: {}, livre: {}, visite: { t: 150, file: [] }, bonus: {},
+    histoire: { faits: {}, file: [] }, titres: {}, livre: {}, visite: { t: 150, file: [] }, bonus: {}, noms: {}, // noms[id] : le nom que le joueur a donné à ce personnage (src/engine/noms.js)
     options: { venteAuto: -1, techniqueAuto: true },
-    compteurs: { tues: 0, frappes: 0, parfaits: 0, rates: 0, sansFaute: 0, renforts: 0, renfortsRates: 0, parades: 0, paradesParfaites: 0, defaites: 0, vendus: 0, fondus: 0, orGagne: 0, expeditions: 0, duels: 0, pioche: 0, visites: 0, orAtelier: 0, orChasse: 0, orMain: 0, orCommandes: 0 },
+    compteurs: { tues: 0, frappes: 0, parfaits: 0, rates: 0, sansFaute: 0, renforts: 0, renfortsRates: 0, parades: 0, paradesParfaites: 0, defaites: 0, vendus: 0, fondus: 0, orGagne: 0, expeditions: 0, duels: 0, pioche: 0, visites: 0, orAtelier: 0, orChasse: 0, ombres: 0, orMain: 0, orCommandes: 0 },
   });
 
   // ------------------------------------------------------------------ objets
@@ -86,9 +86,9 @@
   J.bat = (s, k) => s.batiments[k] || 0;
   J.arb = (s, k) => s.arbre[k] || 0;
   J.cran = (s, id) => { const c = s.clients[id]; if (!c) return 0; let k = 0; while (k < R.confiance.length && c.n >= R.confiance[k]) k++; return k; };
-  J.faveur = (s, type) => { let v = 0; for (const id in s.clients) { const f = D.clients[id].faveur; if (f.id === type) v += f.v * J.cran(s, id); } return v; };
+  J.faveur = (s, type) => { let v = 0; for (const id in s.clients) { const f = D.clients[id].faveur; if (f.id === type) v += f.v * J.cran(s, id); } return v + (J.guilde ? J.guilde.bienfait(s, type) : 0); }; // les clients qui ont confiance, et les bienfaits des Divins
   J.nbTitres = (s) => Object.keys(s.titres).length;
-  J.talent = (s) => Math.floor((J.niveau(s) - 1) * R.talentNiveau + J.bat(s, 'fourneau') * 4 + (s.classe ? R.talentClasse : 0) + J.arb(s, 'oeil') * 6 + J.nbTitres(s) + Object.keys(s.livre).length * 0.25);
+  J.talent = (s) => Math.floor((J.niveau(s) - 1) * R.talentNiveau + J.bat(s, 'fourneau') * 4 + (s.classe ? R.talentClasse : 0) + J.arb(s, 'oeil') * 6 + J.nbTitres(s) + Object.keys(s.livre).length * 0.25 + J.faveur(s, 'talent'));
   J.oeuvreMult = (s) => { let m = 1, n = 0, besoin = R.lignee.palier[0]; for (; n < s.oeuvre.niveau; n++) { m *= 1 + besoin * R.lignee.oeuvreParPoint; besoin *= R.lignee.palier[1]; } return m * (1 + s.oeuvre.points * R.lignee.oeuvreParPoint); };
   J.oeuvreBesoin = (s) => R.lignee.palier[0] * Math.pow(R.lignee.palier[1], s.oeuvre.niveau);
   J.multStats = (s) => Math.pow(1.06, J.bat(s, 'garnison')) * (s.classe ? R.heros.classe : 1) * Math.pow(1.1, J.arb(s, 'poigne')) * J.oeuvreMult(s) * (1 + 0.005 * J.nbTitres(s));
@@ -110,12 +110,12 @@
     const f = D.familles[(eq.arme && eq.arme.famille) || 'lame'];
     // chaque compagnon de l'équipe couvre un peu le héros avec son armure
     for (const id of s.equipe) { const a = J.guilde.sur(s, id, 'armure'), v = a ? J.guilde.statMembre(s, a) : 0; def += D.guilde.duo.def * v; pv += D.guilde.duo.pv * v; }
-    atk *= m * (1 + J.faveur(s, 'atk'));
+    atk *= m * (1 + J.faveur(s, 'atk') + (J.ombres ? J.ombres.bonus(s) : 0));
     def *= m * (1 + pct('trempe'));
     pv *= m * (1 + pct('colosse') + (dons.montagne ? 0.25 : 0) + J.faveur(s, 'pv'));
     const st = {
       atk, def, pv, run, dons, eq, famille: (eq.arme && eq.arme.famille) || 'lame', armee: !!eq.arme,
-      periode: f.periode / (1 + pct('leger')), crit: Math.min(0.75, R.heros.crit + pct('precis')), critMult: R.heros.critMult + pct('cruel'),
+      periode: f.periode / (1 + pct('leger')), crit: Math.min(0.75, R.heros.crit + pct('precis') + J.faveur(s, 'crit')), critMult: R.heros.critMult + pct('cruel'),
       qArme: eq.arme ? eq.arme.q : 0,
       paradeAuto: Math.min(0.9, (R.boss.paradeAuto[0] + R.boss.paradeAuto[1] * (eq.armure ? eq.armure.q : 0) + pct('reflexe')) * (dons.montagne ? 2 : 1)),
     };

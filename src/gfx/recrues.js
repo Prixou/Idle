@@ -220,13 +220,13 @@ RIGMOD(function (root) {
     dans(P, T, () => { if (nuque) { if (d.nuque) d.nuque(P, q, g, o); return; } d.f(P, q, g, o); const c = d.casque || [.4, -9, 6.4, 0]; P.use(null); const v = d.oeil || [2.6, -7]; acc(P, g, q, 'visage', v[0], v[1], 0, 1); if (c[2]) coiffe(P, g, q, c[0], c[1], c[2], c[3] || 0); }); P.grains = G0; P.use(null);
   }
   /* queue et ailes, derrière le corps ; TT : repère du torse (bassin en bas, cou vers y = −17) */
-  function derriere(P, q, g, al, TT, c) { const G0 = P.grains; if (al.tete) P.grains = mue(al.tete); acc(P, g, q, 'sol', -20, 0); P.use(null); const S = QUEUES[al.queue], W = AILES[al.ailes]; if (W) dans(P, mul(TT, xf(-3, -14, 0, 1 / (c.sx || 1))), () => W(P, q, g, al)); if (S) dans(P, mul(TT, xf(-4, -1, 0)), () => S(P, q, g, al)); dans(P, mul(TT, xf(-3.4, -12.6, 0)), () => acc(P, g, q, 'dos', 0, 0, 0, 1)); P.grains = G0; P.use(null); }
+  function derriere(P, q, g, al, TT, c) { const G0 = P.grains; if (al.tete) P.grains = mue(al.tete); acc(P, g, q, 'sol', -20, 0); P.use(null); const S = QUEUES[al.queue], W = AILES[al.ailes]; if (W) dans(P, mul(TT, xf(-3, -14, 0, 1 / (c.sx || 1))), () => W(P, q, g, al)); if (S) dans(P, mul(TT, xf(-4, -1, 0)), () => S(P, q, g, al)); dans(P, mul(TT, xf(-3.4, -12.6, 0)), () => acc(P, g, q, 'dos', 0, 0, 0, 1)); P.grains = G0; P.use(null); P.derriere = P.order; }
 
   /* ================= D'UNE FICHE À UNE TENUE =================
      r : une fiche de src/data/recrues-*.js ; eq : { arme, famille, armure, casque } en numéros de métal (−1 : rien). Rend ce qu'attendent les gestes et Acteur. */
-  const kind = (r) => (r.e === 'gens' ? 'humain' : 'r-' + r.e);
+  const kind = (r) => (r.e === 'gens' ? 'humain' : r.e === 'image' ? 'r-image-' + r.o.img : 'r-' + r.e);
   function tenue(r, eq = {}, k) {
-    const g = { id: r.id, look: { e: r.e, o: r.o || {}, a: r.a || [] }, pal: r.p, famille: eq.famille || r.fam, arme: eq.arme == null ? -1 : eq.arme, armure: eq.armure == null ? -1 : eq.armure, casque: eq.casque == null ? -1 : eq.casque, k: (k || 1) * (r.k || 1), m: r.m };
+    const g = { id: r.id, look: { e: r.e, o: r.o || {}, a: r.a || [] }, pal: r.p, patine: r.r === 5 ? 1 : undefined, famille: eq.famille || r.fam, arme: eq.arme == null ? -1 : eq.arme, armure: eq.armure == null ? -1 : eq.armure, casque: eq.casque == null ? -1 : eq.casque, k: (k || 1) * (r.k || 1), m: r.m };
     if (eq.arme2 != null) { g.arme2 = eq.arme2; g.famille2 = eq.famille2 || g.famille; } // un corps à deux armes
     if (r.brut) { g.allure = r.o; g.pal = undefined; if (!r.a) g.look = undefined; } // quelqu'un que le jeu connaissait déjà : son allure telle quelle
     else if (r.e === 'gens') g.allure = Object.assign({ corps: 'normal', peau: 'A', teinte: 'B', couleur: 'C', coiffure: 'rase', tenue: 'cuir' }, r.o); return g;
@@ -245,6 +245,13 @@ RIGMOD(function (root) {
       const tient = () => min(L / f.w, H / f.h); if (tient() < 1) { k = max(.5, Math.floor(k0 * tient() * 20) / 20); f = une(g, k); for (let e = 0; e < 3 && tient() < 1 && k > .45; e++) { k -= .05; f = une(g, k); } } x = Math.round((L - f.w) / 2) + f.ax; y = H - f.h + f.ay;
     }
     const px = new Uint32Array(L * H); RIG.draw(px, L, H, f, x, y, { rim: [190, 215, 240], rimK: .3 }); return { w: L, h: H, px };
+  };
+
+  /* l'ombre relevée d'un monstre, pour l'interface : entière, noire, bordée de bleu ; o.vide : pas encore relevée, une simple tache */
+  RIG.JOBS.ombreDe = (kind, L, H, o = {}) => {
+    if (!RIG.CLIPS.ACTORS[kind]) kind = 'loup'; let k = 1, f = RIG.CLIPS.cel(kind, 'repos', { k }, 0); const tient = () => min((L - 2) / f.w, (H - 2) / f.h); if (tient() < 1) { k = Math.floor(tient() * 20) / 20; f = RIG.CLIPS.cel(kind, 'repos', { k }, 0); while (tient() < 1 && k > .15) { k -= .05; f = RIG.CLIPS.cel(kind, 'repos', { k }, 0); } }
+    const px = new Uint32Array(L * H), x = Math.round((L - f.w) / 2) + f.ax, y = H - f.h + f.ay - 1, bord = { flash: 1, flashC: o.vide ? [48, 50, 70] : [92, 124, 255] }; for (const [i, j] of [[-1, 0], [1, 0], [0, -1]]) RIG.draw(px, L, H, f, x + i, y + j, bord);
+    RIG.draw(px, L, H, f, x, y, o.vide ? { flash: 1, flashC: [20, 20, 30] } : { tint: [.17, .17, .36], rim: [96, 136, 255], rimK: .8 }); return { w: L, h: H, px };
   };
 
   /* la place que prend son corps au repos, sans arme : largeur, hauteur, origine */

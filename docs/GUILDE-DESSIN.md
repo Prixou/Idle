@@ -11,6 +11,10 @@ Modèles à imiter : `src/gfx/recrues-champignon.js` (une espèce complète) et 
 
 Une recrue = une espèce ou une tête + **cinq teintes** + des **choix** (`o`) + un ou deux **accessoires** (`a`). Une bonne espèce offre 4 à 8 variantes franches par ses choix (forme, objet porté, motif), pas seulement des couleurs.
 
+3. **Une image** (`e: 'image', o: { img: 'zeus' }`) : un personnage peint ailleurs, animé ici par `src/gfx/recrues-image.js`. Poser `nom.png` (fond transparent, sans agrandissement) dans `outils/images/`, écrire sa ligne dans `outils/images/liste.js` (les dieux) ou `ombres.js` (la Compagnie des Ombres) : taille, pieds, tête, zone du bras armé et son pivot, ce qui flotte ; puis `node outils/images.js`, qui écrit `src/gfx/recrues-images-*.js` (jamais à la main), et `node outils/livrer.js`. L'image garde son bras armé, sa cape, ses lueurs ; elle n'est jamais agrandie au-delà de ses propres pixels. Elle porte déjà ses armes : celles que l'on forge comptent, mais ne se voient pas sur elle. **Seulement des images dont on a les droits.**
+
+Les Divins dessinés au crayon reçoivent une patine (`RIG.patiner`) : couleurs éteintes, ombres froides, matière usée, pour aller avec les seize dieux de l'Olympe, qui sont des images.
+
 ## 2. Écrire une espèce
 
 ```js
@@ -111,7 +115,8 @@ Repère : regard vers la **droite**, origine au sol entre les pieds, y négatif 
 | `niveau n` · `membres n` · `groupe g n` · `espece e n` · `role r n` · `rarete r n` · `avec id…` | niveau de guilde (20 au plus) · nombre de membres · d'un groupe · d'une espèce · d'un rôle · d'une rareté · ces recrues sont là |
 | `expe n` · `expeZone z n` · `expeType type n` · `echecs n` · `trajet h` · `seul n` | expéditions réussies · dans cette zone · de ce genre (`recolte filon escorte noyaux fouille sauvetage contrebande reconnaissance siege titan`) · ratées · une expédition de h heures ou plus (1, 2, 4, 8, 12) · n missions réussies en solitaire |
 | `equipe id…` · `equipeEspece e n` · `equipeRole role n` | une expédition réussie avec ces membres ensemble · avec n membres de cette espèce · de ce rôle |
-| `econduits n` · `voeux n` · `vecu n` · `siege z` · `sieges n` · `titans n` · `bossAvec z id` | candidats éconduits · envies exaucées · une pièce à n % de vécu (30 au plus) · siège de cette zone gagné · n sièges · n Titans abattus · le boss de la zone z battu avec cette recrue dans l'équipe |
+| `ombres n` | n ombres relevées |
+| `econduits n` · `voeux n` · `vecu n` · `siege z` · `sieges n` · `titans n` · `bossAvec z id` | candidats éconduits · envies exaucées · une pièce à n % de vécu (30 au plus) · siège de cette zone gagné · n sièges · n Fléaux abattus · le boss de la zone z battu avec cette recrue dans l'équipe |
 | `heure a b` · `jour j` · `date 'MM-JJ' 'MM-JJ'` · `lune` · `treize` | entre a h et b h (peut passer minuit) · jour de la semaine (0 : dimanche) · entre deux dates, chaque année · nuit de pleine lune · un vendredi 13 |
 | `geste nom` · `nomme mot` | avoir touché beaucoup trop souvent, dans la Salle de la guilde, `enclume feu banniere porte chaise lustre` · la guilde porte ce mot dans son nom |
 
@@ -123,6 +128,10 @@ Soixante héros de seize mythologies : le groupe `mythes` (vingt Légendaires, t
 - Chacun a un **trait signature** (`signe: 1` dans `DATA.guilde.traits`), premier de sa liste `t`, que personne d'autre ne porte : le hasard de la deuxième étoile ne le donne jamais. Il lui faut trois phrases dans `src/data/voyages.js`.
 - Tenue `tunique` de l'acteur humain : bras et jambes nus, pour l'Antiquité. `o.habit` précise ce qu'une tenue a de particulier (jambe, botte, manche…).
 - `node outils/recrues.js mythes` et `node outils/recrues.js grece` vérifient tout cela.
+
+### Les Divins (`src/data/recrues-dieux.js`)
+Le sixième rang, `r: 5` : seize dieux de l'Olympe (images), huit Titans et premiers-nés, huit dieux d'ailleurs ; et des Légendaires promus (Prométhée, Horus). Chacun a un **bienfait** `b: [clé, valeur]` (voir `docs/GUILDE.md`, section 5), un trait signature et trois phrases de voyage. Même règle que pour les héros : les récits anciens, rien d'autre, et jamais une moquerie d'une croyance.
+- Dessins : `src/gfx/recrues-dieux2.js`, `recrues-dieux3.js` ; images : `src/gfx/recrues-images-dieux.js`.
 
 ### Le ton
 Celui de `src/data/recits.js` : phrases courtes, humour sec et absurde, tendresse sans le dire, une chute. Le monde : une forge endettée, un « système » qui affiche des fenêtres, des monstres, des clients qui paient mal. Ne pas répéter les mêmes ressorts (l'espèce ne fait pas toute la blague ; ils ont un métier, un passé, un défaut, une manie). Pas d'anglais, pas de jeu de mots par fiche. Typographie française : `’` courbe, `« »`, `…`, une espace avant `! ? : ; »` et après `«` (ordinaire : le chargement la rend insécable). Pas de tiret long.

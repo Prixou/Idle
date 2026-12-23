@@ -12,6 +12,8 @@
   /* les anneaux de parade : clair, moyen, sombre, trait. Un genre = une couleur ET une forme. */
   const ANNEAU = { normal: ['#fffbe0', '#ffd84a', '#e0902c', '#2a1008'], lourd: ['#fff4d8', '#ffb83c', '#c8601c', '#2a0c08'], sombre: ['#e4d4ff', '#a87cf0', '#5c38a8', '#0c0620'], feinte: ['#ffb8a8', '#f0384a', '#98142e', '#1c0410'], cible: ['#ffffff', '#f4e4c0', '#b89868', '#1a0c10'] };
   const ROLE = { bouclier: BLEU, soin: SOIN, seisme: ['#fff4d8', '#e0b070', '#9a6438', '#3a2018'], embuscade: NOIR, mecenat: OR, rune: ['#f4ffff', '#8ff4ff', '#36a8d8', '#1c3c7c'] };
+  /* les ombres relevées : noires, bordées de bleu froid ; seuls leurs yeux gardent leur couleur */
+  const NUIT = ['#c4d4ff', '#8fb4ff', '#4a5cf0', '#241c78'], NUIT_BORD = [[92, 124, 255], [66, 84, 224]], NUIT_TEINTE = [.17, .17, .36], NUIT_REFLET = [96, 136, 255];
   const HUMAIN = { front: 9, hit: [2, 27], reach: 26, shadow: [34, 7, 0], chips: ['#c8d0e0', '#6a7088'], cri: [-10, -40] };
 
   const droite = (kind) => kind === 'humain' || !!ACTORS[kind].recrue; // les gens et les recrues de la guilde regardent à droite ; les monstres, à gauche
@@ -28,13 +30,16 @@
   const CHEMIN = new Map(); // avance du corps pendant un geste, calée sur son impact
   function chemin(kind, clip, C, famille) { if (droite(kind) && C.path) return C.path; const k = kind + clip + (famille || ''); let p = CHEMIN.get(k); if (!p) { const h = C.hit || .4; p = h < .3 ? [[0, 0], [h, 1, 'i2'], [h + .34, 1], [.96, 0], [1, 0]] : [[0, 0], [h * .62, -.09, 'o'], [h * .96, 1, 'i2'], [Math.min(.8, h + .24), 1.02], [.96, 0], [1, 0]]; CHEMIN.set(k, p); } return p; }
   class Combattant extends Acteur {
-    constructor(kind, x, y, tenue) { super(kind, x, y, tenue); this.but = 0; this.tenir = 0; this.s = { t: 0, d: 0, x0: 0, y0: 0, x1: 0, y1: 0, h: 0 }; this.mortT = -1; this.vu = 1; this.retard = 1; this.place = x; this.allure = allureDe(kind, tenue); }
+    constructor(kind, x, y, tenue) { super(kind, x, y, tenue); this.nuit = !!(tenue && tenue.ombre); if (this.nuit) this.flip = true; this.but = 0; this.tenir = 0; this.s = { t: 0, d: 0, x0: 0, y0: 0, x1: 0, y1: 0, h: 0 }; this.mortT = -1; this.vu = 1; this.retard = 1; this.place = x; this.allure = allureDe(kind, tenue); }
     get f() { return ACTORS[this.kind].fight || HUMAIN; }
     get k() { return (this.tenue && this.tenue.k) || 1; }
     a(g) { return !!this.geste(g); }
-    geste(g) { return CLIPS.clipOf(this.kind, g, this.tenue); } // le même geste change avec l'arme tenue : durée, impact, traînée
+    /* un monstre n'a pas les gestes d'un compagnon : son ombre attaque, trotte et rugit à la place */
+    dit(g) { if (!this.nuit || CLIPS.clipOf(this.kind, g, this.tenue)) return g; return g === 'course' ? 'marche' : g === 'joie' ? 'rugit' : /^(coup\d|technique|role)$/.test(g) ? 'attaque' : g; }
+    get trotte() { return this.clip === this.dit('course'); }
+    geste(g) { return CLIPS.clipOf(this.kind, this.dit(g), this.tenue); } // le même geste change avec l'arme tenue : durée, impact, traînée
     get armeT() { return this.geste('coup1').hit * .64; } // en duel : l'arme levée, juste avant de partir
-    play(g, o) { this.but = 0; this.tenir = 0; return super.play(g, o); }
+    play(g, o) { g = this.dit(g); this.but = 0; this.tenir = 0; return super.play(g, o); }
     /* le geste g, dont l'impact tombera à l'heure « quand » du combat */
     viser(g, quand, reach = 0, depart = 0) { const C = this.geste(g); if (!C) return false; this.path = chemin(this.kind, g, C, this.tenue && this.tenue.famille); this.play(g, { reach, t: depart }); this.but = quand; return true; }
     /* l'impact est là : on est sur l'image du coup, quoi qu'il arrive */
@@ -47,7 +52,7 @@
       const s = this.s; if (s.d) { s.t += dt; const u = Math.min(1, s.t / s.d); this.x = lerp(s.x0, s.x1, u); this.y = lerp(s.y0, s.y1, u) - s.h * 4 * u * (1 - u); if (u >= 1) s.d = 0; }
     }
     /* là où il reçoit les coups, là où finit son corps */
-    get cx() { return this.sx + (droite(this.kind) ? (this.flip ? -1 : 1) : -1) * this.f.hit[0] * this.k; }
+    get cx() { return this.sx + (droite(this.kind) ? 1 : -1) * (this.flip ? -1 : 1) * this.f.hit[0] * this.k; }
     get cy() { return this.y - this.f.hit[1] * this.k; }
     get bord() { return this.x - this.f.front * this.k; }
     /* à l'assaut, chacun quitte le sol à sa façon : qui vole plonge, qui saute bondit, qui rampe reste collé par terre */
@@ -57,7 +62,7 @@
     }
     /* jusqu'où porte son coup : un bras et une lame ; pour les autres corps, l'endroit où est vraiment l'arme à l'impact */
     allonge(g) {
-      const k = this.k, L = RIG.ficheArme(this.tenue).L || 20; if (this.kind === 'humain') return (17 + L * .8) * k;
+      if (this.nuit) return this.f.front * this.k * .9; const k = this.k, L = RIG.ficheArme(this.tenue).L || 20; if (this.kind === 'humain') return (17 + L * .8) * k;
       const C = this.geste(g), i = Math.min(C.n - 1, Math.floor((C.hit || .4) * C.n)), m = RIG.SYNC || CLIPS.has(this.kind, g, this.tenue, i) ? CLIPS.get(this.kind, g, this.tenue, i).meta : null, q = m && (m.hand || m.mouth); if (!q) return (12 + L * .7) * k;
       return Math.max(8, q[0] + (this.tenue.arme >= 0 ? Math.cos(m.wa || 0) * (m.len || L) * .8 : 5) * k);
     }
@@ -73,7 +78,7 @@
   }
   function lameDe(a, seconde) { const k = (seconde ? '2' : '') + a.kind + a.clip + '|' + CLIPS.gk(a.tenue); let l = LAMES.get(k); if (!l) { if (a.kind !== 'humain') { l = lameAutre(a); if (!l) return null; } else { l = []; for (let i = 0; i <= NL; i++) l.push(CLIPS.bladeAt(a.clip, i / NL, a.tenue, seconde).map((v) => v * a.k)); } if (LAMES.size > 90) LAMES.clear(); LAMES.set(k, l); } return l; }
   /* quand la traînée paraît : le geste le dit, sinon elle suit l'impact */
-  const sillage = (a) => { const C = a.C; return !C || a.kind === 'humain' ? C && C.trail : !C.hit || C.loop ? null : a.clip === 'technique' || a.clip === 'role' ? [C.hit - .02, C.hit + .14] : [C.hit * .68, C.hit + .1]; };
+  const sillage = (a) => { const C = a.C; return a.nuit ? null : !C || a.kind === 'humain' ? C && C.trail : !C.hit || C.loop ? null : a.clip === 'technique' || a.clip === 'role' ? [C.hit - .02, C.hit + .14] : [C.hit * .68, C.hit + .1]; };
   const OMBRES = new Map(); function ombre(w, h) { const k = w * 100 + h; let c = OMBRES.get(k); if (!c) OMBRES.set(k, (c = toCanvas(RIG.DECOR.blobShadow(w, h)))); return c; }
   const TR = Array.from({ length: 15 }, () => [0, 0, 0, 0]);
 
@@ -121,11 +126,11 @@
     /* derrière Ilan, l'un après l'autre : le plus petit devant, tout près de lui, le plus gros au fond ; un corps large prend sa place */
     ranger() {
       const large = (a) => Math.max(13, a.f.shadow[0] * a.k * .42), l = this.amis.map((a, i) => ({ a, v: large(a), i })).sort((p, q) => (Math.abs(p.v - q.v) > 2 ? p.v - q.v : p.i - q.i)), n = l.length > 2 ? .72 : .86; let d = 7;
-      l.forEach((e, i) => { d += i ? (l[i - 1].v + e.v) * n : e.v; this.rangs[i] = d * (this.big ? .82 : 1); e.a.i = i; e.a.fond = [0, 5, 9][i]; e.a.y = this.GY - e.a.fond; }); this.recul = l.length ? this.rangs[l.length - 1] : 0; this.amis = l.map((e) => e.a).reverse(); // du fond vers l'avant : l'ordre du dessin
+      l.forEach((e, i) => { d += i ? (l[i - 1].v + e.v) * n : e.v; this.rangs[i] = d * (this.big ? .82 : 1); e.a.i = i; e.a.fond = [0, 5, 9, 13][i]; e.a.y = this.GY - e.a.fond; }); this.recul = l.length ? this.rangs[l.length - 1] : 0; this.amis = l.map((e) => e.a).reverse(); // du fond vers l'avant : l'ordre du dessin
     }
     /* ceux qui se battent avec Ilan, chacun avec son corps à lui ; en cours de combat, un nouveau venu arrive en courant, celui qui part laisse un nuage */
     rassembler(c, tous) {
-      const avant = this.amis; this.cA = c.amis; this.amis = c.amis.slice(0, 3).map((a, i) => {
+      const avant = this.amis; this.cA = c.amis; this.amis = c.amis.slice(0, 4).map((a, i) => {
         let x = avant.find((q) => q.id === a.id); if (!x) { x = new Combattant(RIG.genreMembre(a.id), -34, 0, RIG.tenueAmi(this.s, a.id)); x.id = a.id; x.ph = i; x.gk = CLIPS.gk(x.tenue); x.prepare(['repos', 'course', 'coup1', 'coup2']); if (this.big) x.prepare(['joie', x.a('role') ? 'role' : 'technique']); }
         return x; }); this.ranger();
       for (const x of avant) if (!this.amis.includes(x)) { this.poussiere(x.x, 12, { w: 12, r: 1.3 }); this.oublier(x, x.gk); } if (!tous) for (const a of this.amis) if (!avant.includes(a)) a.play('course');
@@ -152,13 +157,30 @@
       }
       if (dc) { this.cam += dc; for (const a of this.morts) a.x -= dc; for (const q of this.fx.p) if (!q.to || !(q.t > q.delay)) { q.x -= dc; } }
       if (c.phase === 'repli') this.reculer(dt, t); if (this.big) this.grand(c, dt, reel, now, t);
-      const fuit = c.phase === 'fini' && this.fini && this.fuite; for (const a of this.amis) { if (fuit) { a.flip = true; if (a.clip !== 'course') a.play('course'); } else if (c.phase === 'marche' && t > .16) { if (a.clip !== 'course') a.play('course', { t: a.i * .3 }); } else if (a.clip === 'course' && c.phase !== 'repli' && a.x > this.placeAmi(a.i) - 9) a.play('repos'); a.x += (this.placeAmi(a.i) - (this.repli ? 30 : fuit ? 110 : 0) - a.x) * fonte(dt * 4); a.avancer(dt, reel, now); if (a.allure === 'rampe' && a.reach > 14 && a.but && this.img % 3 === 0) this.poussiere(a.sx - 10, 1); }
+      const fuit = c.phase === 'fini' && this.fini && this.fuite; for (const a of this.amis) { if (fuit) { a.flip = !a.nuit; if (!a.trotte) a.play('course'); } else if (c.phase === 'marche' && t > .16) { if (!a.trotte) a.play('course', { t: a.i * .3 }); } else if (a.trotte && c.phase !== 'repli' && a.x > this.placeAmi(a.i) - 9) a.play('repos'); a.x += (this.placeAmi(a.i) - (this.repli ? 30 : fuit ? 110 : 0) - a.x) * fonte(dt * 4); a.avancer(dt, reel, now); if (a.allure === 'rampe' && a.reach > 14 && a.but && this.img % 3 === 0) this.poussiere(a.sx - 10, 1); }
+      if (this.tiree) this.hisser(reel); for (const a of this.amis) if (a.nuit) { const l = this.tiree, la = !!l && l.ok && a.id === 'ombre:' + l.k; if (a.hidden && !la) a.x = Math.round(this.W * .52); a.hidden = la; this.brume(a, dt); } // celle qui vient de se relever rejoint sa place en courant
       h.avancer(dt, reel, now); if (this.boss) this.boss.avancer(dt, reel, now);
       for (const a of this.ennemis) this.vivre(a, dt, reel, now); let w = 0; for (const a of this.morts) { this.vivre(a, dt, reel, now); if (!a.hidden) this.morts[w++] = a; } this.morts.length = w;
       this.bouclier = Math.max(0, c.h.bouclier || 0); this.rouge = Math.max(0, this.rouge - reel * 1.7); this.sombre += ((this.repli ? .5 : 0) - this.sombre) * fonte(reel * 3); if (this.lignes > 0) this.lignes -= reel; this.fl.a = Math.max(0, this.fl.a - reel * 4.5); this.focus += ((this.ch || this.lames ? 1 : 0) - this.focus) * fonte(reel * 6); if (dt < reel) for (const q of this.fx.n) if (!(q.wait > 0)) q.t += reel - (dt || reel * .25); // les chiffres vivent en temps réel
      
       const M = this.monde.M; this.air.regler(M, this.W, this.H); this.air.bouger(dt, dc); for (const f of this.fant) f.t += reel; while (this.fant.length && this.fant[0].t > .2) this.fant.shift();
       if (this.apres > 0 && (this.apres -= dt) <= 0) h.sauter(this.lames ? this.HR : this.HX, this.GY, .2, 9);
+    }
+    /* une ombre fume un peu, tout le temps */
+    brume(a, dt) { if (a.hidden || this.calme || Math.random() > dt * 9) return; const q = a.frame; if (q.w) this.fx.flamme(a.sx + rnd(-.32, .32) * q.w, a.y - rnd(.15, .9) * q.h, { cols: NUIT, vy: rnd(-26, -10), life: rnd(.3, .6), r: rnd(1.2, 2.6) }); }
+    /* relever une ombre : le sol devient noir, elle monte en frémissant ; réussi, elle se redresse et passe de notre côté ; raté, elle retombe */
+    sur_ombre_levee(e) { this.surgir(e, 1); }
+    sur_ombre_rate(e) { this.surgir(e, 0); }
+    surgir(e, ok) {
+      if (this.big) return; const k = this.genre(e.k, !!root.DATA.boss[e.k]), a = new Combattant(k, Math.round(this.W * .52), this.GY, RIG.tenueNuit(e.k)); a.flip = false; a.prepare(['repos', a.dit('joie'), 'attaque', a.dit('course')]);
+      this.tiree = { a, k: e.k, t: 0, ok, h: Math.max(24, this.hauteur(a)), grand: !!root.DATA.boss[e.k], cri: 0 }; this.poussiere(a.x, 14, { w: 22, r: 1.4 }); this.fx.ring(a.x, this.GY, 40, NUIT, { sq: .22, life: .55 }); this.fx.fissure(a.x + 4, this.GY, 34, NUIT, { life: 1.4 }); this.fx.fissure(a.x - 4, this.GY, -34, NUIT, { life: 1.4 }); if (e.neuve || root.DATA.boss[e.k]) this.choc(.5, '#4a5cf0', a.x, this.GY - 20, 16);
+    }
+    hisser(dt) {
+      const l = this.tiree, a = l.a, t = (l.t += dt), M = l.grand ? 1.15 : .8; let u; if (l.ok) u = clamp(t / M, 0, 1) ** .8; else u = t < .5 ? Math.sin(t / .5 * 1.57) * .42 : .42 * (1 - clamp((t - .62) / .35, 0, 1) ** 2);
+      l.sous = Math.round(l.h * (1 - u)); a.y = this.GY + l.sous; a.x = Math.round(this.W * .52) + (u < 1 && !this.calme ? (Math.floor(t * 30) & 1) : 0); a.avancer(dt, dt, 0); this.lueur(a.x, this.GY - 12, '#5a78ff', l.ok ? 1.5 : .8, 54, .12);
+      if (u < 1 || t < M + .3) for (let i = 0; i < (this.calme ? 1 : 3); i++) this.fx.flamme(a.x + rnd(-24, 24), this.GY - rnd(2, 6 + (l.h - l.sous) * .9), { cols: NUIT, vy: rnd(-80, -26), life: rnd(.3, .7), r: rnd(1.6, 3.8) });
+      if (l.ok && u >= 1 && !l.cri) { l.cri = 1; if (a.a('joie')) a.play('joie', { fin: () => a.play('repos') }); else a.play('attaque', { fin: () => a.play('repos') }); this.secouer(l.grand ? 6 : 3); this.fx.ring(a.x, this.GY - l.h * .5, l.grand ? 72 : 44, NUIT, { life: .5 }); this.fx.sparks(a.x, this.GY - 8, 18, NUIT, { v1: 150, floor: this.GY }); }
+      if (l.ok && t > M + 1.1) { a.flip = true; if (!this.amis.some((x) => x.id === 'ombre:' + l.k)) a.dissolve = clamp((t - M - 1.1) / .5, 0, 1); } if (t > (l.ok ? M + (a.dissolve ? 1.6 : 1.15) : 1.1)) this.tiree = null;
     }
     /* un monstre : ses maux, sa barre, sa fin */
     vivre(a, dt, reel, now) {
@@ -364,6 +386,7 @@
       st.clear(); this.air.dessiner(px, W, H, ox, oy);
       for (const f of this.fant) { if (f.t < 0) continue; o.flash = 1; o.flashC = hex(this.cols[f.t < .08 ? 1 : 2]); o.dissolve = .25 + f.t * 2.6; o.dissolveC = o.flashC; o.flip = f.flip; RIG.draw(px, W, H, f.f, f.x + ox, f.y + oy, o); }
       for (const a of this.morts) this.poser(a, o, ox, oy); for (const a of this.amis) if (a.fond) this.poser(a, o, ox, oy); for (const a of this.ennemis) if (a.fond) this.poser(a, o, ox, oy); for (const a of this.ennemis) if (!a.fond) this.poser(a, o, ox, oy); if (b) this.poser(b, o, ox, oy); for (const a of this.amis) if (!a.fond) this.poser(a, o, ox, oy); this.poser(h, o, ox, oy);
+      if (this.tiree) { o.clipY = this.GY + oy + 1; this.poser(this.tiree.a, o, ox, oy); o.clipY = H; }
       for (const a of this.amis) this.trainee(a, ox, oy); if (b && b.kind === 'humain') this.trainee(b, ox, oy); this.trainee(h, ox, oy); fx.leafC = M.litter; if (this.bouclier) this.dome(px, W, H, h, ox, oy); fx.draw(px, W, H, ox, oy); st.flush();
       // additif
       this.air.halos(st, ox, oy); ctx.globalCompositeOperation = 'lighter'; if (lame) ctx.drawImage(glow(15, this.cols[1], .34), Math.round(lh.x) - 15 + ox, Math.round(lh.y) - 15 + oy); if (feu && feu[4] > .1) { ctx.globalAlpha = Math.min(1, feu[4]); ctx.drawImage(glow(26, feu[2], .3), Math.round(porteur.sx + feu[0]) - 26 + ox, Math.round(porteur.y + feu[1]) - 26 + oy); ctx.globalAlpha = 1; }
@@ -382,6 +405,9 @@
       if (a.hidden) return; const { px } = this.st, { W, H } = this, x = a.sx + ox, y = a.y + a.hop + oy, f = a.frame; const P = this.LP; P.length = 0; for (const l of this.L) if (Math.abs(l.x - x) < l.r * 2 + f.w * .5 && l.i > .1) P.push(l); o.lights = P; // seulement ce qui l'éclaire vraiment
       o.flip = a.flip; o.dissolve = a.dissolve; o.dissolveC = [255, 176, 70]; o.tint = null;
       if (a.m && a.m.elite) { o.flash = 1; o.flashC = this.img % 40 < 20 ? [255, 176, 64] : [255, 122, 48]; const l = o.lights; o.lights = null; RIG.draw(px, W, H, f, x - 1, y, o); RIG.draw(px, W, H, f, x + 1, y, o); RIG.draw(px, W, H, f, x, y - 1, o); o.lights = l; } // liseré de braise
+      if (a.nuit) { // noire, un liseré froid tout autour, un reflet bleu là où la lumière la touche
+        const l = o.lights, rim = o.rim; o.lights = null; o.flash = 1; o.flashC = NUIT_BORD[this.img % 36 < 18 ? 0 : 1]; RIG.draw(px, W, H, f, x - 1, y, o); RIG.draw(px, W, H, f, x + 1, y, o); RIG.draw(px, W, H, f, x, y - 1, o); o.flash = Math.min(.5, a.flash * .5); o.tint = NUIT_TEINTE; o.rim = NUIT_REFLET; o.rimK = .8; RIG.draw(px, W, H, f, x, y, o); o.lights = l; o.rim = rim; o.rimK = .46; o.tint = null; return;
+      }
       const allie = !a.boss && droite(a.kind); o.flash = this.calme ? a.flash * .3 : Math.min(a.boss ? (a.fort ? .46 : .22) : allie ? .6 : .58, a.flash * (allie ? .85 : 1.1)); o.flashC = allie ? [255, 120, 100] : [255, 255, 255]; if (a.boss && this.noir > .1) { const v = 1 - this.noir * .92; o.tint = this.tb || (this.tb = [1, 1, 1]); o.tint[0] = v; o.tint[1] = v * .9; o.tint[2] = v; o.rimK = .46 + this.noir * .4; } else o.rimK = .46; if (allie && a !== this.heros) { const v = this.big ? .74 - .24 * this.focus : .9 - .02 * (a.fond || 0); o.tint = this.ta || (this.ta = [1, 1, 1]); o.tint[0] = v; o.tint[1] = v; o.tint[2] = Math.min(1, v * 1.2); } RIG.draw(px, W, H, f, x, y, o); o.tint = null;
     }
     trainee(a, ox, oy) {

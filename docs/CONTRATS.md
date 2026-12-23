@@ -54,7 +54,7 @@ Charger le moteur dans Node : `const J = require('./tests/moteur.js')`. Joueur s
   batiments:{ fourneau:3 }, renom, rang:{ vaincus:{ navet:1 }, suite }, avantPostes:[],
   arbre:{}, oeuvre:{ points, niveau, verse:[] },
   grave,                                           // regravure payée dont le choix attend encore (fermer la page ne la perd pas)
-  histoire:{ faits:{}, file:[ids de scènes à lire], dague }, titres:{}, livre:{}, visite:{ t, file:[ids] }, bonus:{},
+  histoire:{ faits:{}, file:[ids de scènes à lire], dague }, titres:{}, livre:{}, visite:{ t, file:[ids] }, bonus:{}, noms:{ zeus:'Jupin' },   // les noms changés par le joueur
   options:{ venteAuto, techniqueAuto }, compteurs:{ … } }
 ```
 
@@ -79,6 +79,7 @@ Toutes les actions rendent `{ ok:true, … }` ou `{ ok:false, raison, manque? }`
 | Combat | `J.combat.etat / aller(s, z, e, fixe) / fixer(s, oui) / techniqueAuto(s, oui) / porteOuverte / defier(s, z) / abandonner / technique / etincelle(s, index) / parer(s, decalage) / instant(s) / serieux / pretBoss / pretRival / statsBoss / statsRival / tenue / besoinPoste`, drapeaux `J.combat.direct` (le joueur regarde) et `J.combat.assiste` |
 | Mine, atelier | `J.mine.cout / debit / embaucher / piocher`, `J.reserve(s, t)`, `J.atelier.max / coutEtabli / cout / ouvrirEtabli / ameliorer / affecter / repartir / revenu / plansConnus` |
 | Cité | `J.commandes.candidats / paie / livrer / refuser / delai`, `J.equipe.peut / basculer`, `J.expeditions.places / libres / partir / recolter / ratio / butin(s, id, z, duree)`, `J.batir.cout / faire`, `J.dette.reste / payer`, `J.duels.liste / rang / prochain / peut / defier` |
+| Ombres, noms | `J.ombres` et `J.noms` : docs/GUILDE.md, sections 13 et 14 |
 | Lignée | `J.lignee.ouverte / gains / renaitre / coutArbre / acheter`, `J.oeuvreMult`, `J.oeuvreBesoin` |
 | Histoire | `J.histoire.lire(s, id)`, `J.histoire.objectif(s)`, `J.guide(s)` (la suite proposée), `J.acces(s)` (ce qui est ouvert), `J.pastilles(s)`, `J.conseils(s, z, n)`, `J.visites.repondre(s, id, choix, n)`, `J.ardents.max / delai` |
 
@@ -116,6 +117,7 @@ Chaque événement est un objet `{ type, … }`. L'interface les reçoit une seu
 | `mineur`, `pioche`, `etabli`, `etabli:niveau`, `piece`, `exception`, `avantposte` | la mine et l'atelier |
 | `commande`, `livraison`, `confiance`, `client`, `equipe` | le comptoir |
 | `expedition:depart`, `expedition:retour`, `expedition:butin` | `qui`, `zone`, `gains` |
+| `ombre:reste`, `ombre:levee`, `ombre:rate`, `ombre:garde` | docs/GUILDE.md, section 13 |
 | `batiment`, `scelle`, `rang`, `renaissance`, `arbre`, `classe`, `titre`, `scene`, `objectif`, `visite`, `visite:fin` | grands moments |
 
 ## 6. Les textes (`DATA.textes`)

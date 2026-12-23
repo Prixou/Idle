@@ -21,18 +21,24 @@
   U.ouverte = (s) => s.guilde.fondee > 0 || s.chasse.zoneMax >= 2 || s.vie > 1;
   U.fondee = (s) => s.guilde.fondee > 0;
   U.est = (s, id) => a(s.guilde.membres, id);
-  const oublie = (s) => { s.guilde._n = null; }; // à appeler quand la liste des membres change
+  const oublie = (s) => { s.guilde._n = null; }, r_b = (id) => !!(rec(id) || {}).b; // à appeler quand la liste des membres change
   const compte = (s) => { // les effectifs, comptés une fois pour toutes entre deux arrivées
-    const g = s.guilde; if (g._n) return g._n; const c = { liste: Object.keys(g.membres), g: {}, e: {}, role: {}, r: [0, 0, 0, 0, 0] };
-    for (const id of c.liste) { const r = rec(id); if (!r) continue; c.g[r.g] = (c.g[r.g] || 0) + 1; c.e[r.e] = (c.e[r.e] || 0) + 1; c.role[r.role] = (c.role[r.role] || 0) + 1; c.r[r.r]++; } return (g._n = c);
+    const g = s.guilde; if (g._n) return g._n; const c = { liste: Object.keys(g.membres), g: {}, e: {}, role: {}, r: G.raretes.map(() => 0), b: {}, dieux: [] };
+    for (const id of c.liste) { const r = rec(id); if (!r) continue; c.g[r.g] = (c.g[r.g] || 0) + 1; c.e[r.e] = (c.e[r.e] || 0) + 1; c.role[r.role] = (c.role[r.role] || 0) + 1; c.r[r.r]++; if (r.b) { c.dieux.push(id); c.b[r.b[0]] = (c.b[r.b[0]] || 0) + U.valeurBienfait(id, g.membres[id].et); } } return (g._n = c);
   };
+  /* les bienfaits : ce qu'un Divin apporte à toute la forge du seul fait d'être là ; plus fort à chaque étoile */
+  U.valeurBienfait = (id, et) => { const r = rec(id), t = r && r.b && G.bienfaits[r.b[0]]; if (!t) return 0; const v = r.b[1] * (1 + G.bienfaitEtoile * (et || 0)); return t.u ? Math.floor(v + 1e-9) : v; };
+  U.bienfait = (s, type) => compte(s).b[type] || 0;
+  const dire1 = (type, v) => { const t = G.bienfaits[type]; return fr(t.texte.replace('{v}', t.u === 'ms' ? `${Math.floor(v + 1e-9)} millisecondes` : t.u === 'n' ? String(Math.floor(v + 1e-9)) : t.points ? `${String(Math.round(v * 1000) / 10).replace('.', ',')} points` : `${String(Math.round(v * 1000) / 10).replace('.', ',')} %`)); };
+  U.direBienfait = (id, et) => { const r = rec(id); return r && r.b ? dire1(r.b[0], U.valeurBienfait(id, et)) : ''; };
+  U.bienfaits = (s) => { const c = compte(s); return { dieux: c.dieux.slice(), liste: Object.keys(G.bienfaits).filter((k) => c.b[k]).map((k) => ({ type: k, nom: G.bienfaits[k].nom, v: c.b[k], texte: dire1(k, c.b[k]) })) }; };
   U.liste = (s) => compte(s).liste.slice(); // dans l'ordre d'arrivée
-  U.nb = (s) => compte(s).liste.length;
+  U.nb = (s) => compte(s).liste.length; U.nbGroupe = (s, g) => compte(s).g[g] || 0;
   const route = (s, id) => s.guilde.encours.find((e) => e.qui.includes(id)), enRoute = (s) => { const pris = new Set(); for (const e of s.guilde.encours) for (const id of e.qui) pris.add(id); return pris; };
   U.etat = (s, id) => { const m = fiche(s, id), e = m && route(s, id); if (!m) return { etat: 'inconnu', reste: 0 }; if (e) return { etat: 'voyage', reste: Math.max(0, e.reste || 0) }; if (s.equipe.includes(id)) return { etat: 'equipe', reste: m.rep }; return m.rep > 0 ? { etat: 'repos', reste: m.rep } : { etat: 'libre', reste: 0 }; };
   U.libres = (s) => { const pris = enRoute(s); for (const id of s.equipe) pris.add(id); return compte(s).liste.filter((id) => !pris.has(id) && !(s.guilde.membres[id].rep > 0)); };
   U.portees = (s) => { const l = []; for (const id of compte(s).liste) for (const o of s.guilde.membres[id].e) if (o) l.push(o); return l; }; // toutes les pièces que la guilde a sur le dos
-  U.personne = (s, id) => { const r = rec(id), c = D.clients[id], role = r ? r.role : c ? c.role : 'bouclier', arme = U.sur(s, id, 'arme'); return { id, nom: r ? r.nom : c ? c.nom : id, court: c ? c.court : r ? r.nom : id, role, cadence: G.roles[role].cadence, texte: G.roles[role].texte, famille: arme ? arme.famille : r ? r.fam : c ? c.famille : 'lame' }; };
+  U.personne = (s, id) => { if (J.ombres && J.ombres.espece(id)) return J.ombres.personne(id); const r = rec(id), c = D.clients[id], role = r ? r.role : c ? c.role : 'bouclier', arme = U.sur(s, id, 'arme'); return { id, nom: r ? r.nom : c ? c.nom : id, court: c ? c.court : r ? r.nom : id, role, cadence: G.roles[role].cadence, texte: G.roles[role].texte, famille: arme ? arme.famille : r ? r.fam : c ? c.famille : 'lame' }; };
 
   // ------------------------------------------------------------------ niveaux : la guilde
   const EFFETS = (() => { const e = { equipe: 0, voyages: 0, porte: G.porte.places, compagnons: 0, salle: 0 }; return G.niveaux.map((n, i) => { for (const k in e) e[k] += n[k] || 0; return Object.freeze(Object.assign({ force: 1 + G.niveauForce * i }, e)); }); })();
@@ -52,7 +58,7 @@
   U.niveauMembre = (s, id) => { const m = fiche(s, id); return m ? niveauDe(m.xp, plafond(id)) : 1; };
   U.xpMembre = (s, id) => { const m = fiche(s, id), max = plafond(id), niv = U.niveauMembre(s, id); return { niv, xp: m ? Math.floor(Math.min(m.xp, SEUILS[max])) : 0, de: SEUILS[niv], a: SEUILS[Math.min(max, niv + 1)], max }; }; // au dernier niveau, a vaut de
   U.former = (s, id, xp) => {
-    const m = fiche(s, id); if (!m || !(xp > 0)) return 0; const av = U.niveauMembre(s, id); m.xp = Math.min(SEUILS[plafond(id)], m.xp + xp); const ap = U.niveauMembre(s, id);
+    const m = fiche(s, id); if (!m || !(xp > 0)) return 0; xp *= 1 + U.bienfait(s, 'xpMembres'); const av = U.niveauMembre(s, id); m.xp = Math.min(SEUILS[plafond(id)], m.xp + xp); const ap = U.niveauMembre(s, id);
     if (ap > av) { if (s.equipe.includes(id)) J.touche(s); ev(s, 'guilde:membre', { id, niv: ap }); } return ap - av;
   };
 
@@ -75,7 +81,7 @@
   };
   const groupeForce = (s, id) => 1 + G.groupe.force[J.borne(s.guilde.groupes[rec(id).g] || 0, 0, 2)];
   /* tout ce qui multiplie l'équipement ; l : ses pièces (certains traits les regardent) */
-  const carrure = (s, id, l) => { const m = fiche(s, id); return M.base * G.raretes[rec(id).r].nature * (1 + M.niveau * (U.niveauMembre(s, id) - 1)) * (1 + M.etoile * (m ? m.et : 0)) * permanents(s, id, l) * groupeForce(s, id) * U.effets(s).force * (1 + D.appel.grave.force * (m ? m.copies || 0 : 0)); };
+  const carrure = (s, id, l) => { const m = fiche(s, id); return M.base * G.raretes[rec(id).r].nature * (1 + M.niveau * (U.niveauMembre(s, id) - 1)) * (1 + M.etoile * (m ? m.et : 0)) * permanents(s, id, l) * groupeForce(s, id) * U.effets(s).force * (1 + U.bienfait(s, 'guilde')) * (1 + D.appel.grave.force * (m ? m.copies || 0 : 0)); };
   const forceDe = (s, id, l) => carrure(s, id, l) * habits(s, id, l);
   U.force = (s, id) => { if (!rec(id)) return 0; const m = fiche(s, id); return Math.max(1, Math.round(forceDe(s, id, m ? m.e : nu(id)))); };
   U.forceSi = (s, id, i, piece) => { const l = U.pieces(s, id); l[i] = piece || null; return Math.max(1, Math.round(forceDe(s, id, l))); };
@@ -137,7 +143,7 @@
     if (!l.length) return; l.sort((x, y) => x.d - y.d); m.env = l[0].v; m.prog = 0; ev(s, 'guilde:envie', { id }); combler(s, id);
   }
   function combler(s, id) { // vrai si une envie vient d'être exaucée
-    const m = fiche(s, id), v = m && m.env; if (!v || !m.e.some((o) => comble(v, o))) return false; m.env = null; m.prog = 0; m.et = Math.min(3, m.et + 1); plus(s, 'voeux'); if (s.equipe.includes(id)) J.touche(s);
+    const m = fiche(s, id), v = m && m.env; if (!v || !m.e.some((o) => comble(v, o))) return false; m.env = null; m.prog = 0; m.et = Math.min(3, m.et + 1); plus(s, 'voeux'); if (r_b(id)) oublie(s); if (s.equipe.includes(id) || r_b(id)) J.touche(s);
     ev(s, 'guilde:etoile', { id, et: m.et, trait: m.et === 2 ? U.traitOffert(id) : null }); U.gagner(s, G.xp.envie[m.et - 1]); return true;
   }
 
@@ -177,7 +183,7 @@
   function entrer(s, id, via, pieces) {
     const g = s.guilde, r = rec(id), P = places(id), m = (g.membres[id] = { d: Math.max(1, s.vu), xp: 0, e: P.map(() => null), et: 0, env: null, prog: 0, rep: 0, n: 0, rate: 0, copies: 0, ap: 0 }); // copies : son nom regravé par l'Appel ; ap : il est venu par l'Appel
     for (const o of pieces) { if (!o) continue; const i = P.findIndex((k, j) => k === o.slot && !m.e[j]); if (i >= 0) { m.e[i] = o; o.neuf = false; } else s.objets.push(o); }
-    g.porte = g.porte.filter((x) => x.id !== id); g.file = g.file.filter((x) => x !== id); delete g.econduits[id]; g.vus[id] = 1; oublie(s); if (s.equipe.includes(id)) J.touche(s);
+    g.porte = g.porte.filter((x) => x.id !== id); g.file = g.file.filter((x) => x !== id); delete g.econduits[id]; g.vus[id] = 1; oublie(s); if (s.equipe.includes(id) || r.b) J.touche(s);
     ev(s, 'guilde:recrue', { id, objet: pieces[0] || null, via }); U.gagner(s, G.xp.recrue[r.r]); paliers(s, r.g); g._v = 9; return m;
   }
   function paliers(s, gr) { // le Registre : un groupe à moitié, un groupe complet, puis le nombre de tous
@@ -194,10 +200,10 @@
 
   // ------------------------------------------------------------------ la porte : qui vient, et quand
   const pleine = (s) => s.guilde.porte.length >= U.effets(s).porte, aLaPorte = (s, id) => s.guilde.porte.some((c) => c.id === id);
-  const delai = (s) => { const l = G.porte.delais, n = s.guilde.faits.venus || 0; return 60 * (n < l.length ? l[n] : G.porte.fin) * (1 - G.porte.vite * (U.niveau(s) - 1)); };
+  const delai = (s) => { const l = G.porte.delais, n = s.guilde.faits.venus || 0; return 60 * (n < l.length ? l[n] : G.porte.fin) * (1 - G.porte.vite * (U.niveau(s) - 1)) / (1 + U.bienfait(s, 'porte')); };
   function vivier(s, coin, rare) { // ceux que rien n'amène en particulier : ni voie spéciale, ni client du comptoir ; les éconduits seulement s'il n'y a plus personne d'autre
-    const g = s.guilde, z = s.chasse.zoneMax, c = compte(s), L = [[], [], [], [], []], tard = []; let n = 0;
-    for (const r of D.recrues) { if (r.v || r.z > z || r.r > (rare === undefined ? 4 : rare) || D.clients[r.id] || a(g.membres, r.id) || aLaPorte(s, r.id)) continue; if (g.econduits[r.id]) tard.push(r); else { L[r.r].push(r); n++; } }
+    const g = s.guilde, z = s.chasse.zoneMax, c = compte(s), L = G.raretes.map(() => []), tard = []; let n = 0;
+    for (const r of D.recrues) { if (r.v || r.z > z || r.r > (rare === undefined ? 9 : rare) || D.clients[r.id] || a(g.membres, r.id) || aLaPorte(s, r.id)) continue; if (g.econduits[r.id]) tard.push(r); else { L[r.r].push(r); n++; } }
     if (!n) { for (const r of tard) L[r.r].push(r); n = tard.length; } if (!n) return null; const niv = U.niveau(s) - 1, l = L[J.tirage(L.map((x, i) => (x.length ? G.porte.poids[i] * (1 + 0.04 * i * niv) : 0)))];
     return l[J.tirage(l.map((r) => (coin !== undefined && r.z === coin ? 4 : 1) / (1 + (c.e[r.e] || 0))))]; // l'espèce la moins représentée d'abord
   }
@@ -230,7 +236,7 @@
   const c = (s, k) => s.compteurs[k] || 0, somme = (l) => l.reduce((x, y) => x + (y || 0), 0), un = () => 1, tel = (n) => n, second = (x, n) => n, date = (s) => new Date(s.vu), memo = (s, k, f) => { const m = s.guilde._m; if (!m) return f(); if (m[k] === undefined) m[k] = f(); return m[k]; };
   const vaincu = (s, z) => J.lire(s.chasse.boss, z) > 0 || Math.max(s.chasse.zoneMax, s.chasse.record || 0) > z, sans = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const LIEU = ['à la Carrière abandonnée', 'au Bois des Crocs', 'dans les Galeries noyées', 'aux Ruines de Vaur', 'à la Forteresse noire', 'au Nid du Ver-Étoile', 'au fond du Puits'], DE = ['de la Carrière', 'du Bois des Crocs', 'des Galeries', 'de Vaur', 'de la Forteresse', 'du Nid', 'du Puits'], JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-  const TYPE = { recolte: ['une récolte', 'récoltes'], filon: ['un filon', 'filons'], escorte: ['une escorte', 'escortes'], noyaux: ['une chasse aux noyaux', 'chasses aux noyaux'], fouille: ['une fouille', 'fouilles'], sauvetage: ['un sauvetage', 'sauvetages'], contrebande: ['une contrebande', 'contrebandes'], reconnaissance: ['une reconnaissance', 'reconnaissances'], siege: ['un siège', 'sièges'], titan: ['un assaut contre un Titan', 'assauts contre un Titan'] };
+  const TYPE = { recolte: ['une récolte', 'récoltes'], filon: ['un filon', 'filons'], escorte: ['une escorte', 'escortes'], noyaux: ['une chasse aux noyaux', 'chasses aux noyaux'], fouille: ['une fouille', 'fouilles'], sauvetage: ['un sauvetage', 'sauvetages'], contrebande: ['une contrebande', 'contrebandes'], reconnaissance: ['une reconnaissance', 'reconnaissances'], siege: ['un siège', 'sièges'], titan: ['un assaut contre un Fléau', 'assauts contre un Fléau'] };
   const SLOT = { arme: ['une arme', 'armes'], armure: ['une armure', 'armures'], casque: ['un casque', 'casques'], anneau: ['un anneau', 'anneaux'] }, GESTE = { enclume: 'l’enclume', feu: 'le feu', banniere: 'la bannière', porte: 'la porte', chaise: 'la chaise vide', lustre: 'le lustre' }, BAT = { fourneau: 'le Haut fourneau', comptoir: 'le Comptoir', galerie: 'la Galerie de mine', garnison: 'la Garnison', foyer: 'le Foyer', auberge: 'l’Auberge' };
   const des = (n, seul, plusieurs) => (n > 1 ? `${nombre(n)} ${plusieurs}` : seul), nomDe = (id) => (rec(id) || D.rivaux.find((r) => r.id === id) || { nom: id }).nom, et = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0]), quand = (mj) => { const [m, j] = mj.split('-').map(Number); return `${j === 1 ? '1er' : j} ${MOIS[m - 1]}`; }, espece = (e) => ((D.especes[e] || {}).nom || e).toLowerCase(), QUAL = (q) => D.qualites[q].f, fam1 = (f) => (f === 'jumelles' ? 'des dagues' : `${f === 'masse' ? 'un' : 'une'} ${D.familles[f].nom.toLowerCase()}`);
   U.pleineLune = (ms) => { const T = 29.530588853, p = ((((ms - 947182440000) / 86400000) % T) + T) % T; return Math.abs(p - T / 2) <= 1; }; // depuis la nouvelle lune du 6 janvier 2000 à 18 h 14 (temps universel), à un jour près
@@ -296,7 +302,7 @@
     voeux: K((s) => fait(s, 'voeux'), tel, (n) => `Exaucer ${des(n, 'une envie', 'envies')}`),
     siege: ETAT((s, z) => s.guilde.sieges[z], (z) => `Gagner le siège ${DE[z]}`),
     sieges: K((s) => somme(s.guilde.sieges), tel, (n) => `Gagner ${des(n, 'un siège', 'sièges')}`),
-    titans: K((s) => fait(s, 'titans'), tel, (n) => `Abattre ${des(n, 'un Titan', 'Titans')}`),
+    titans: K((s) => fait(s, 'titans'), tel, (n) => `Abattre ${des(n, 'un Fléau', 'Fléaux')}`),
     vecu: K((s) => fait(s, 'vecu'), tel, (n) => `Avoir une pièce à ${n} % de vécu`),
     bossAvec: ETAT((s, z, id) => fait(s, `boss-${z}-${id}`), (z, id) => `Vaincre le gardien ${DE[z]} avec ${nomDe(id)} aux côtés d’Ilan`),
     // le calendrier et les secrets
@@ -311,6 +317,7 @@
     nomme: ETAT((s, x) => sans(s.guilde.nom).includes(sans(x)), (x) => `Avoir le mot « ${x} » dans le nom de la guilde`),
     appels: K((s) => s.guilde.appel.n, tel, (n) => `Faire ${nombre(n)} appels à l’enclume noire`),
     oboles: K((s) => s.guilde.appel.oboles, tel, (n) => `Avoir ${nombre(n)} oboles en poche, sans les dépenser`),
+    ombres: K((s) => c(s, 'ombres'), tel, (n) => `Relever ${des(n, 'une ombre', 'ombres')}`),
     enigmes: K((s) => memo(s, 'enigmes', () => compte(s).liste.reduce((n, id) => n + (rec(id) && rec(id).v && !s.guilde.membres[id].ap ? 1 : 0), 0)), tel, (n) => `Résoudre ${nombre(n)} énigmes de la guilde`),
   };
   const remplie = (s, [cle, ...x]) => { const k = U.CONDITIONS[cle]; return !!k && k.n(s, ...x) >= k.but(...x); };
@@ -379,7 +386,7 @@
     // les voyages : personne à deux endroits à la fois. Le détail des missions est contrôlé par J.missions.relire.
     const partis = new Set(); g.encours = g.encours.filter((e) => objet(e) && objet(e.m) && Array.isArray(e.qui)); for (const e of g.encours) { e.qui = e.qui.filter((id) => typeof id === 'string' && a(g.membres, id) && !partis.has(id) && !!partis.add(id)); e.reste = fini(e.reste, 0, 0, 1e6); } g.encours = g.encours.filter((e) => e.qui.length);
     g.rapports = g.rapports.filter((r) => objet(r) && objet(r.m) && Array.isArray(r.qui)); for (const r of g.rapports) r.qui = r.qui.filter((id) => typeof id === 'string' && a(g.membres, id)); g.tableau = g.tableau.filter(objet); g.tableauT = fini(g.tableauT, 0, 0, 1e6); g.prochain = ent(g.prochain, 1, 1, 1e12); g.sieges = Array.from({ length: Math.min(6, g.sieges.length) }, (_, z) => (g.sieges[z] ? 1 : 0));
-    J.appel.relire(s); g.titan.assauts = tri(g.titan.assauts, (id, v) => (a(g.membres, id) ? fini(v, 0, 0, 1e6) : undefined)); if (J.missions.reparer) J.missions.reparer(s); s.equipe = equipiers(s); for (const id of D.ordreClients) U.client(s, id);
+    J.appel.relire(s); J.ombres.relire(s); g.titan.assauts = tri(g.titan.assauts, (id, v) => (a(g.membres, id) ? fini(v, 0, 0, 1e6) : undefined)); if (J.missions.reparer) J.missions.reparer(s); s.equipe = equipiers(s); for (const id of D.ordreClients) U.client(s, id);
   };
   const equipiers = (s) => { const pris = enRoute(s); return [...new Set(s.equipe)].filter((id) => typeof id === 'string' && (rec(id) || D.clients[id]) && J.equipe.peut(s, id) && !pris.has(id)).slice(0, J.equipe.max(s)); };
   /* une partie d'avant la guilde : ce qu'on y a déjà fait compte, à peu près (la maîtrise dit quels plans ont le plus servi) */

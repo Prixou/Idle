@@ -199,8 +199,8 @@
     if (txt) { try { s = J.relire(txt, Date.now()); } catch (e) { console.error(e); } if (s && !/"v":2/.test(txt.slice(0, 40)) && !memoire.lire('enclume-v1')) memoire.ecrire('enclume-v1', txt); if (s) memoire.ecrire(SECOURS, txt); else { memoire.ecrire('enclume-illisible', txt); const sec = memoire.lire(SECOURS); if (sec) try { s = J.relire(sec, Date.now()); } catch (e) { console.error(e); } } }
     return s;
   }
-  UI.prendre = (s) => { UI.s = s; if (s.enclume && s.enclume.phase === 'fini') J.forge.ranger(s); E.sections = {}; E.lieu = 'forge'; for (const k in E) if (!['lieu', 'sections', 'mode', 'feuilles'].includes(k)) delete E[k]; orVu = null; guide = null; file.length = 0; if (vue) vue.etat(s); if (UI.apresPrise) UI.apresPrise(s); sale = true; };
-  UI.recommencer = () => { UI.reglages.vus = {}; UI.garderReglages(); UI.prendre(J.nouvelle(Date.now())); UI.sauver(); };
+  UI.prendre = (s) => { UI.s = s; J.noms.appliquer(s); if (s.enclume && s.enclume.phase === 'fini') J.forge.ranger(s); E.sections = {}; E.lieu = 'forge'; for (const k in E) if (!['lieu', 'sections', 'mode', 'feuilles'].includes(k)) delete E[k]; orVu = null; guide = null; file.length = 0; if (vue) vue.etat(s); if (UI.apresPrise) UI.apresPrise(s); sale = true; };
+  UI.recommencer = () => { UI.reglages.vus = {}; UI.garderReglages(); const n = J.nouvelle(Date.now()); if (UI.s) n.noms = UI.s.noms; UI.prendre(n); UI.sauver(); }; // les noms choisis restent
   /* le jeu ouvert dans deux onglets : celui qu'on regarde reprend toujours la partie la plus récente */
   function ailleurs() { if (UI.sansSauver) return; const txt = memoire.lire(CLE); if (!txt || txt === ecrit) return; try { const s = J.relire(txt, Date.now()); if (s && s.vu >= UI.s.vu) { if (E.mode) UI.sortir(); UI.fermerTout(); ecrit = txt; UI.prendre(s); } } catch (e) { console.error(e); } }
   /* le temps passé ailleurs : quelques instants se rejouent, une vraie absence se raconte. Un boss ou un rival, lui, attend sans frapper. */

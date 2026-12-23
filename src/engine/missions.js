@@ -1,8 +1,8 @@
-/* Moteur, missions : le tableau, les chances, les voyages, les rapports, les sièges, le Titan de la semaine, les journaux. Contrat : docs/GUILDE.md, sections 6 à 8 ; nombres et mots : src/data/missions.js.
+/* Moteur, missions : le tableau, les chances, les voyages, les rapports, les sièges, le Fléau de la semaine, les journaux. Contrat : docs/GUILDE.md, sections 6 à 8 ; nombres et mots : src/data/missions.js.
    Précisions utiles aux autres fichiers :
    · mission : { id, type, z, d, diff, max, roles, jour?, qui? }. Partout où l'on attend une mission, son id suffit ; titre(m) et ligne(m) la racontent. Celle du jour a aussi fin : secondes avant minuit.
    · gains : { or, eclats, ardents, composants: { zone: n }, noyaux: { zone: n }, minerai: { métal: n }, objet (chances de trouver une pièce), porte (secondes gagnées sur le prochain candidat), qui (à ramener), xp (par membre) } ; estimés dans calcul, versés dans un rapport ouvert.
-   · calcul : chances et grande vont de 0 à 1 (grande est comprise dans chances) ; force et besoin se comparent ; echec : part des gains sauvée si c'est raté ; degats (contre un Titan) : la moyenne attendue ; bonus : { qui, texte, v, sur: 'force' | 'duree' | 'or'… }.
+   · calcul : chances et grande vont de 0 à 1 (grande est comprise dans chances) ; force et besoin se comparent ; echec : part des gains sauvée si c'est raté ; degats (contre un Fléau) : la moyenne attendue ; bonus : { qui, texte, v, sur: 'force' | 'duree' | 'or'… }.
    · voyage : { id, m, qui, reste, d } (son issue n'est jamais montrée) ; rapport ouvert : { id, m, qui, issue, gains, xp, niveaux, rencontre, trouvaille (la pièce ; trouvaille.eclats si le sac était plein), titan: { degats, paliers (combien de quarts franchis), abattu }, graine }.
    · titan(s) : part : ce qu'il a déjà perdu, de 0 à 1 ; fin : secondes avant lundi ; libres : combien de membres peuvent frapper, ids : lesquels. sieges(s) : raison est une phrase toute faite, cle : 'fermeBoss' | 'fermeNiveau' | 'route' | 'rapport'.
    · un lingot ardent qui ne tient pas au foyer attend au chaud (faits.ardents) et rejoint la réserve dès qu'une place se libère. */
@@ -85,6 +85,7 @@
       if (!l.some((y) => y.role === r)) continue; const e = G.roles[r].effet || {}, de = G.roles[r].nom; if (e.duree) { duree += e.duree; note('duree', -e.duree, 'duree', null, de); } if (e.butin) { k.composants += e.butin; if (T.composants) note('composants', e.butin, 'composants', null, de); } if (e.or) { k.or += e.or; if (T.or) note('or', e.or, 'or', null, de); }
       if (e.noyau) { k.noyaux += e.noyau; if (T.noyaux) note('noyaux', e.noyau, 'noyaux', null, de); } if (e.repos) { repos *= 1 - e.repos; note('repos', -e.repos, 'repos', null, de); } if (e.echec && !titan) { sauve += e.echec; note('echec', e.echec, 'echec', null, de); }
     }
+    const bd = U.bienfait(s, 'duree'), br = U.bienfait(s, 'repos'); if (bd && n) { duree += bd; note('duree', -bd, 'duree', null, 'Bienfait divin'); } if (br && n) { repos *= 1 - br; note('repos', -br, 'repos', null, 'Bienfait divin'); }
     for (const c in k) k[c] = Math.max(0.2, k[c]); const p = titan ? (n ? 1 : 0) : chances(x.r), C = E.grande, d = Math.max(1, Math.round(m.d * Math.max(E.seulement, 1 - duree))), g = gainsDe(s, m, k), rep = Math.min(G.membre.reposMax, G.membre.repos * d) * repos, dort = {}, xp = {};
     gens.forEach((id, i) => { let y = 1, z = rep; for (const t of traits[i]) { y += t.xp || 0; z *= 1 - (t.repos || 0); } traits.forEach((o, j) => { if (j !== i) for (const t of o) y += t.xpEquipe || 0; }); xp[id] = g.xp * y; dort[id] = Math.round(z); });
     return { gens, r: x.r, force: x.r * b, besoin: titan ? 0 : b, chances: p, grande: titan || !n ? 0 : Math.max(0, Math.min(p, C.tout, J.borne(C.base + C.pente * (x.r - 1), C.min, C.max) + chance)), d, k, gains: g, repos: dort, rep, xp, notes, rencontre, echec: Math.min(E.echecMax, E.issues.echec * prudence + sauve), roles: m.roles.map((role) => ({ role, ok: l.some((y) => y.role === role) })) };
@@ -162,7 +163,7 @@
   function perdu(s, g, z, diff) { // quelqu'un à ramener : du coin de préférence, sans voie spéciale, et que personne d'autre ne cherche déjà
     const pris = new Set(); for (const m of [g.jour.m, ...g.tableau, ...g.encours.map((e) => e.m), ...g.rapports.map((r) => (r.lu ? null : r.m))]) if (m && m.qui) pris.add(m.qui);
     let l = D.recrues.filter((r) => !r.v && !D.clients[r.id] && r.z <= s.chasse.zoneMax && !pris.has(r.id) && aSauver(s, g, r.id)); const neufs = l.filter((r) => !g.econduits[r.id]); if (neufs.length) l = neufs; // ceux que l'on a renvoyés de la porte, seulement s'il ne reste qu'eux
-    const L = [0, 1, 2, 3, 4].map((k) => l.filter((r) => r.r === k)), w = L.map((x, i) => (x.length ? E.sauves[diff][i] : 0)), i = w.some((p) => p) ? J.tirage(w) : L.findIndex((x) => x.length);
+    const L = E.sauves[diff].map((x, k) => k).map((k) => l.filter((r) => r.r === k)), w = L.map((x, i) => (x.length ? E.sauves[diff][i] : 0)), i = w.some((p) => p) ? J.tirage(w) : L.findIndex((x) => x.length);
     return i < 0 ? null : L[i][J.tirage(L[i].map((r) => (r.z === niche(z) ? 5 : 1)))].id;
   }
   /* Une mission neuve. o : { temps: 'courte' | 'longue', force: 'facile' | 'reve', jour: genre, sauf: mission à ne pas reproposer tout de suite }.
@@ -203,7 +204,7 @@
   const sieges = (s) => { const g = etat(s); return !g ? [] : D.zones.map((_, z) => { const c = etatSiege(s, g, z), ferme = c === 'fermeBoss' || c === 'fermeNiveau'; return { z, etat: c === 'gagne' ? c : ferme ? 'ferme' : 'ouvert', cle: c, raison: c && c !== 'gagne' ? phrase(c, { n: G.sieges[z] }) : '', niveau: G.sieges[z], mission: ferme || c === 'gagne' ? null : habille(s, missionSiege(g, z)) }; }); };
   const siege = (s, z) => (sieges(s)[z] || { mission: null }).mission;
 
-  // ------------------------------------------------------------------ le Titan de la semaine
+  // ------------------------------------------------------------------ le Fléau de la semaine
   const missionTitan = (t) => ({ id: 't' + t.sem, type: 'titan', z: zoneTitan(t.id), d: E.titan.duree, diff: 3, max: E.titan.places, roles: [], n: 0, titan: t.id });
   function leTitan(s, g) { // il change le lundi quoi qu'il arrive ; mais les assauts partis avant minuit touchent encore l'ancien (une heure au plus)
     if (U.niveau(s) < G.titanNiveau) return null; const sem = semaine(numJour(s)), t = g.titan; if (t.sem === sem || g.encours.some((e) => e.m.type === 'titan')) return t.max ? t : null;
@@ -220,7 +221,7 @@
 
   // ------------------------------------------------------------------ partir
   const places = (s) => (U.fondee(s) ? U.effets(s).voyages + J.bat(s, 'auberge') : 0);
-  function trouver(s, g, x) { // une mission d'après son numéro : du tableau, du jour, du tableau d'avant (tant que la page est ouverte), un siège « s3 », le Titan « t202653 »
+  function trouver(s, g, x) { // une mission d'après son numéro : du tableau, du jour, du tableau d'avant (tant que la page est ouverte), un siège « s3 », le Fléau « t202653 »
     const id = objet(x) ? x.id : x; if (typeof id === 'string') { const z = +id.slice(1); if (id[0] === 's') return z in D.zones && !/^ferme|^gagne/.test(etatSiege(s, g, z)) ? missionSiege(g, z) : null; const t = id[0] === 't' && leTitan(s, g); return t && t.sem === z ? missionTitan(t) : null; }
     return (g.jour.m && !g.jour.faite && g.jour.m.id === id && g.jour.m) || g.tableau.find((m) => m.id === id) || (g._vieux || []).find((m) => m.id === id && m.z <= derniere(s) && (!m.qui || aSauver(s, g, m.qui))) || null;
   }
@@ -259,7 +260,7 @@
   function chaud(s, g) { const r = Math.floor(pos(g.faits.ardents)), n = s.classe ? Math.min(r, J.ardents.max(s) - s.ardents) : 0; if (n > 0) { s.ardents += n; g.faits.ardents = r - n; ev(s, 'ardent', { n: s.ardents }); } } // les lingots gardés au chaud par la guilde
   function avancer(s, dt) { // appelé à chaque image, et d'un coup après une absence : ne travaille qu'une fois par seconde
     const g = s.guilde; if (!g || !(g.fondee > 0) || !(dt > 0)) return; g._mt = (g._mt || 0) + dt; if (g._mt < 1) return; const d = g._mt, l = g.titan.assauts; g._mt = 0; if (!g._net) relire(s);
-    for (const e of g.encours.slice()) { e.reste -= d; if (e.reste <= 0) rentrer(s, g, e, -e.reste); } for (const id in l) if ((l[id] -= d) <= 0) delete l[id]; // d'abord les retours : un assaut parti dimanche soir touche encore le Titan de sa semaine
+    for (const e of g.encours.slice()) { e.reste -= d; if (e.reste <= 0) rentrer(s, g, e, -e.reste); } for (const id in l) if ((l[id] -= d) <= 0) delete l[id]; // d'abord les retours : un assaut parti dimanche soir touche encore le Fléau de sa semaine
     etat(s); leTitan(s, g); chaud(s, g); g.tableauT -= d; if (g.tableauT <= 0) { g.faits.tableaux = 0; neuf(s, g); } // après dix jours, un seul tableau neuf suffit
   }
   function rentrer(s, g, e, trop) { // trop : ce qui s'est écoulé depuis leur retour. Le repos commence, le rapport attend ; rien n'est encore versé
@@ -326,7 +327,7 @@
         const [sorte, qui] = c[J.tirage(c.map((o) => B[o[0]] * (pris[o[0]] ? 0.3 : 1)))]; pris[sorte] = 1; if (!qui) return dire(V[sorte], 3); const x = moins(qui); return dire(de[sorte](x), 3, [x]);
       };
       const lieu = () => dire((V.lieu || {})[niche(m.z)], 0), genre = () => dire((V.type || {})[m.type], 2), faits = (r.trouvaille ? 1 : 0) + (r.rencontre && !m.qui ? 1 : 0), long = Math.max(3 + J.tirage(B.longueur), 3 + faits), debout = m.type === 'titan' && !(r.titan && r.titan.abattu);
-      if (debout) dire((V.type || {}).titan, 9); else dire(V[m.type === 'titan' ? 'grande' : r.issue], 9); /* la chute ; un Titan encore debout n'est pas une victoire */ portrait(); if (r.trouvaille) dire(V.trouvaille, 5); if (r.rencontre && !m.qui) dire(V.rencontre, 6); if (J.h() < 0.5 ? !lieu() : !genre()) if (!genre()) lieu();
+      if (debout) dire((V.type || {}).titan, 9); else dire(V[m.type === 'titan' ? 'grande' : r.issue], 9); /* la chute ; un Fléau encore debout n'est pas une victoire */ portrait(); if (r.trouvaille) dire(V.trouvaille, 5); if (r.rencontre && !m.qui) dire(V.rencontre, 6); if (J.h() < 0.5 ? !lieu() : !genre()) if (!genre()) lieu();
       const l = [[B.lieu, lieu], [B.type, genre], [B.portrait, portrait]], monte = gens.filter((x) => (r.niv || {})[x.id]), use = r.vecu && gens.find((x) => x.id === r.vecu.id); if (page.some((x) => x.place < 1)) l.shift(); else if (page.some((x) => x.place < 3)) l.splice(1, 1);
       if (monte.length) l.push([B.niveau, () => { const x = J.parmi(monte); return dire(V.niveau, 7, [x], r.niv[x.id]); }]); if (use) l.push([B.vecu, () => dire(liste(V.vecu).filter((t) => r.vecu.arme || !arme(t)), 7, [use], r.vecu.n)]);
       while (page.length < long && l.length) { const i = J.tirage(l.map((x) => x[0])), x = l[i]; if (!x[1]() || x[1] !== portrait) l.splice(i, 1); } return page.sort((x, y) => x.place - y.place).slice(0, 5);

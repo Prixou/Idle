@@ -21,11 +21,11 @@
 
   // ------------------------------------------------------------------ retour après une absence
   J.absence = (s, secondes) => {
-    if (!(secondes > R.absence.minimum)) return null; const max = R.absence.max + 7200 * J.arb(s, 'veille'), t = Math.min(secondes, max), bonus = J.stats(s).dons.veilleuse ? 1.3 : 1;
+    if (!(secondes > R.absence.minimum)) return null; const max = R.absence.max + 7200 * J.arb(s, 'veille'), t = Math.min(secondes, max), bonus = (J.stats(s).dons.veilleuse ? 1.3 : 1) * (1 + J.faveur(s, 'absence'));
     const av = { or: s.or, minerai: s.minerai.slice(), composants: s.composants.slice(), ardents: s.ardents, commandes: s.commandes.length, exceptions: s.exceptions.length, tues: s.compteurs.tues, maitrise: Object.assign({}, s.maitrise), rapports: J.missions.rentres ? J.missions.rentres(s).length : 0, porte: s.guilde.porte.length }; const file = s._ev; s._ev = [];
     const r = { duree: secondes, compte: t, plein: secondes > max, pieces: 0, recettes: [] };
     if (s.chasse.ouverte) {
-      const m = J.combat.mesurer(s), k = bonus * t; J.gagne(s, m.or * k * R.absence.or, 'orChasse'); J.ajoute(s.composants, m.zone, Math.floor(m.composants * k * R.absence.composants)); const tues = Math.floor(m.tues * k * R.absence.or); s.compteurs.tues += tues;
+      const m = J.combat.mesurer(s), k = bonus * t; J.gagne(s, m.or * k * R.absence.or, 'orChasse'); J.ajoute(s.composants, m.zone, Math.floor(m.composants * k * R.absence.composants)); const tues = Math.floor(m.tues * k * R.absence.or); s.compteurs.tues += tues; J.ombres.absence(s, m.zone, tues);
       let n = Math.floor(tues / R.butin.pitie); while (n-- > 0) { const l = J.combat.recettes(s, m.zone); if (!l.length) break; const x = J.parmi(l); J.combat.apprendre(s, x); r.recettes.push(x); }
     }
     for (let x = t; x > 0; x -= 120) { const d = Math.min(120, x); miner(s, d * bonus); if (s.etablis.length) { s._planT = 0; r.pieces += J.atelier.produire(s, d * bonus).pieces; for (let y = 0; y < d; y += 60) J.atelier.exception(s, 60); } }

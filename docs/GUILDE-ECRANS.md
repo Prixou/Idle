@@ -8,13 +8,15 @@
 |---|---|---|
 | `src/ui/ecran-guilde.js`, `styles/guilde.css` | l'onglet : fondation, Salle, Membres, Registre ; feuilles `membre`, `membre-piece`, `registre` ; l'arrivée d'une recrue ; l'intégration dans la coque | `gu-` |
 | `src/ui/ecran-appel.js`, `styles/appel.css`, `src/gfx/scene-appel.js` | la section Appel, le mode `appel` (le rituel), les cartes, les feuilles `appel-heros` et `appel-regles` | `ap-` |
-| `src/ui/ecran-missions.js`, `styles/missions.css` | la section Expéditions, les modes `mission` et `rapport`, le siège, le Titan | `ms-` |
+| `src/ui/ecran-missions.js`, `styles/missions.css` | la section Expéditions, les modes `mission` et `rapport`, le siège, le Fléau | `ms-` |
+| `src/ui/ecran-ombres.js`, `styles/ombres.css` | les ombres : la carte « Relever » sur la scène de l'Aventure, la plaque (Aventure et Salle), la feuille `ombres` | `om-` |
+| `src/ui/ecran-noms.js`, `styles/noms.css` | les noms : feuilles `nom` (un personnage) et `noms` (la liste, depuis les réglages) | `no-` |
 | `src/gfx/vignettes.js` (fait) | `Recrues.img(id, taille, o)`, `Recrues.vivant(el, id, o)` | |
 
 `ecran-guilde.js` déclare `UI.ecran('guilde', …)`. Pour la section `expeditions`, il délègue tout à `UI.missions` : `{ scene(s), rendre(s), quai(s), sur(s), actions, evenement(e, s), entrer(s, o), toucher(id, ev, s) }`, fourni par `ecran-missions.js`.
 
 ### Morceaux communs (dans `ecran-guilde.js`, posés sur `UI`)
-- `UI.recrue(id, px, o)` : une case de recrue : fond et liseré à la couleur de sa rareté (`r-0` à `r-4`), image `Recrues.img`, et selon `o` : `niv` (niveau en bas à gauche), `et` (étoiles), `etat` (petite icône : `route`, `repos`, `duo` avec Ilan), `mieux` (flèche verte), `envie` (bulle), `ombre` (silhouette), `act`, `d`, `choisi`, `nom` (sous la case). Cible d'au moins 44 px. Dans les grilles : `{ s, arme: px >= 80 }`.
+- `UI.recrue(id, px, o)` : une case de recrue : fond et liseré à la couleur de sa rareté (`UI.ton(r)` : 0 à 4, et 6 pour un Divin), image `Recrues.img`, et selon `o` : `niv` (niveau en bas à gauche), `et` (étoiles), `etat` (petite icône : `route`, `repos`, `duo` avec Ilan), `mieux` (flèche verte), `envie` (bulle), `ombre` (silhouette), `act`, `d`, `choisi`, `nom` (sous la case). Cible d'au moins 44 px. Dans les grilles : `{ s, arme: px >= 80 }`.
 - `UI.nomRecrue(id)`, `UI.roleRecrue(id, px)` (icône `role-<role>`), `UI.traits(s, id)`.
 - `UI.arrivee(id, via)` → promesse : la grande entrée (§ 6).
 
@@ -62,7 +64,7 @@ La pièce portée, puis les pièces du sac, meilleures d'abord, chacune avec l'�
 
 ### Section Appel (`UI.appel`)
 
-- Scène : l'enclume en feu devant un temple (Grèce) ou un port à l'aube (monde), un héros à l'honneur au milieu, son nom dessous. Panneau : les deux bannières, les visages à l'honneur (un toucher ouvre la fiche ou l'énigme), les deux garanties en clair, oboles et lauriers, puis « Les chances, et comment gagner des oboles ». Quai : `Un appel`, `Dix appels`.
+- Scène : l'enclume en feu devant un temple (Grèce, dieux, Ombres) ou un port à l'aube (monde), un héros à l'honneur au milieu, son nom dessous. Panneau : les quatre bannières, les visages à l'honneur (un toucher ouvre la fiche ou l'énigme), les trois garanties en clair, oboles et lauriers, puis « Les chances, et comment gagner des oboles ». Quai : `Un appel`, `Dix appels`.
 - Un tirage : le feu prend la couleur de la plus belle rareté, puis dix cartes se retournent une à une ; un héros a droit à son grand moment. Un toucher abrège, `Tout retourner` montre tout, Échap ferme. En mode calme, le bilan vient tout de suite.
 - **Ne rien dire avant les cartes** : le panneau reste figé et les avis attendent pendant un tirage.
 
@@ -84,7 +86,7 @@ Quai : `Lire le rapport` ; sinon `Envoyer l'équipe conseillée` sur la mission 
 La scène `voyage` en `depart` : l'équipe se met en rang à mesure qu'on la choisit. Dessous : nom, lieu, durée ; les places (cases pleines ou creuses) ; les rôles demandés avec une coche ; la **chance** en gros, sa jauge et son mot (`Folie` < 35 %, `Risqué` < 60 %, `Jouable` < 85 %, `Sûr`), les bonus en petites lignes (« Chez lui : Gustave +20 % ») ; les gains attendus ; puis les membres libres, meilleurs pour cette mission d'abord, en cases de 64 px qu'un toucher ajoute ou retire. Quai : `Partir` et, à côté, `Équipe conseillée`.
 ### Mode `rapport`
 La scène `voyage` en `retour`. Un parchemin : le titre, le **journal** qui s'écrit ligne à ligne (0,9 s chacune ; un toucher montre tout), puis le tampon (`RÉUSSI`, `GRANDE RÉUSSITE`, `RATÉ`), les gains qui tombent un à un, l'expérience de chacun (jauges, « niveau 7 ! »), une trouvaille, puis la rencontre : une silhouette, puis `UI.arrivee`. Quai : `Repartir` (même équipe, même mission, chance affichée) et `Continuer`. S'il reste des rapports : `Suivant`.
-### Le Titan (mode `mission` avec { titan: 1 })
+### Le Fléau (mode `mission` avec { titan: 1 })
 Portrait géant, vie et paliers, faiblesse, combien de temps il reste, qui peut encore attaquer aujourd'hui, dégâts estimés.
 
 ## 8. Ailleurs

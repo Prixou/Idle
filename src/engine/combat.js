@@ -13,8 +13,9 @@
     const st = J.stats(s);
     return { pv: st.pv, max: st.pv, cd: 0.35, elan: false, ferveur: 0, faim: 0, frappes: 0, rempart: st.run.rempart || 0, souffle: true, phenix: !!st.dons.phenix, bouclier: 0, englue: 0, ouverture: true, verrou: 0, foudre: 0 };
   }
-  const amis = (s) => s.equipe.filter((id) => J.guilde.compagnon(s, id)).map((id, i) => ({ id, cd: 0.7 + 0.4 * i, elan: false, role: 3 + 2.5 * i }));
-  C.ami = (s, id) => { const st = J.stats(s), l = st.amis || (st.amis = {}); return l[id] || (l[id] = J.guilde.bataille(s, id)); }; // { atk, role, cadence, famille, k }, calculé une fois par état des statistiques
+  const amis = (s) => { const l = s.equipe.filter((id) => J.guilde.compagnon(s, id)), o = J.ombres && J.ombres.idGarde(s); if (o) l.push(o); return l.map((id, i) => ({ id, cd: 0.7 + 0.4 * i, elan: false, role: 3 + 2.5 * i })); }; // ses compagnons, puis l'ombre qui veille
+  C.rappeler = (s) => { const c = s._c; if (c && c.mode !== 'duel' && c.phase !== 'fini') c.amis = amis(s); }; // l'équipe a changé en plein combat
+  C.ami = (s, id) => { const st = J.stats(s), l = st.amis || (st.amis = {}); return l[id] || (l[id] = J.ombres && J.ombres.espece(id) ? J.ombres.bataille(s, id) : J.guilde.bataille(s, id)); }; // { atk, role, cadence, famille, k }, calculé une fois par état des statistiques
   C.atkAmi = (s, id) => C.ami(s, id).atk;
 
   function vague(s, c) { // compose la vague suivante
@@ -142,7 +143,7 @@
   function meurt(s, c, e) {
     const st = J.stats(s); s.compteurs.tues++; c.h.faim = Math.min(20, c.h.faim + 1);
     if (st.run.brasier && e.feuT > 0) { const n = vivants(c)[0]; if (n) { n.feu = Math.max(n.feu, e.feu); n.feuT = 3; } }
-    if (c.boss) return; butin(s, c, e);
+    if (c.boss) return; butin(s, c, e); if (J.ombres) J.ombres.tombe(s, e.k, e.elite);
   }
   C.orParTete = (s, z, e) => { const o = R.butin.or; return o[0] * Math.pow(o[1], z) * Math.pow(o[2], e - 1) * J.multVente(s); };
   const banniere = (s, z) => (J.missions && J.missions.banniere ? J.missions.banniere(s, z) : 1); // là où la guilde a gagné un siège, on rapporte un peu plus
@@ -166,8 +167,8 @@
     J.gagne(s, g.or, 'orChasse'); J.ajoute(s.noyaux, z, g.noyaux); J.ajoute(s.composants, z, g.composants); C.apprendre(s, { plan: 'arme' + (z + 1), slot: 'arme', t: z + 1 }); if (z === 0) C.apprendre(s, { famille: 'masse' });
     for (const o of J.portes(s)) if (o.q >= 3 && prem) { o.chronique = o.chronique || []; if (o.chronique.length < 6) o.chronique.push({ c: 'boss', z, jour: J.jour(s), vie: s.vie }); }
     if (prem) { q.zoneMax = Math.max(q.zoneMax, z + 1); while (q.sommet.length <= z + 1) q.sommet.push(1); s.renom += 5 * (z + 1); J.touche(s); J.appel.exploit(s, 'boss', z + 1); /* le métal suivant se réveille au dos des compagnons */ }
-    if (!c.bilan.encaisses && c.bilan.parfaits + c.bilan.bons > 0) s.compteurs.exploits = (s.compteurs.exploits || 0) + 1; if (!s._muet) for (const a of c.amis) s.guilde.faits[`boss-${Math.min(6, z)}-${a.id}`] = 1;
-    c.phase = 'fini'; c.issue = 'victoire'; c.t = 2.6; c.premiere = prem; q.bloque = null; ev(s, 'boss:fin', { gagne: true, id: c.boss.id, zone: z, premiere: prem, gains: g, bilan: c.bilan });
+    if (!c.bilan.encaisses && c.bilan.parfaits + c.bilan.bons > 0) s.compteurs.exploits = (s.compteurs.exploits || 0) + 1; if (!s._muet) for (const a of c.amis) if (!J.ombres.espece(a.id)) s.guilde.faits[`boss-${Math.min(6, z)}-${a.id}`] = 1;
+    c.phase = 'fini'; c.issue = 'victoire'; c.t = 2.6; c.premiere = prem; q.bloque = null; ev(s, 'boss:fin', { gagne: true, id: c.boss.id, zone: z, premiere: prem, gains: g, bilan: c.bilan }); J.ombres.tombe(s, c.boss.id);
   }
   function defaite(s, c, fuite) {
     if (c.mode === 'chasse') {

@@ -28,7 +28,7 @@
   // noms propres au jeu
   UI.nomPlan = (p) => UI.txt(J.nomPlan(p.slot, p.famille, p.t).complet);
   UI.nomObjet = (o) => UI.txt(J.nomObjet(o));
-  UI.nomGens = (id) => { const c = D.clients[id], r = D.rivaux && (D.rivaux[id] || (D.rivaux.find && D.rivaux.find((x) => x.id === id))); return UI.txt(c ? c.court : r ? r.nom : { ilan: 'Ilan', gaspard: 'Gaspard', suie: 'Suie', orvane: 'Orvane', systeme: 'SYSTÈME', recit: '' }[id] || (D.recrue && D.recrue[id] ? D.recrue[id].nom : UI.maj(id))); };
+  UI.nomGens = (id) => { const c = D.clients[id], r = D.rivaux && (D.rivaux[id] || (D.rivaux.find && D.rivaux.find((x) => x.id === id))); return UI.txt(J.noms.court(id) || (c ? c.court : r ? r.nom : { ilan: 'Ilan', gaspard: 'Gaspard', suie: 'Suie', orvane: 'Orvane', systeme: 'SYSTÈME', recit: '' }[id] || (D.recrue && D.recrue[id] ? D.recrue[id].nom : UI.maj(id)))); };
   UI.nomMatiere = (type, i) => { if (type === 'minerai') return J.metal(i).nom; const z = J.zone(i); return z[type === 'noyau' || type === 'noyaux' ? 'noyau' : 'composant'].nom; };
   UI.duMatiere = (type, i) => { if (type === 'minerai') { const m = J.metal(i), n = m.nom.charAt(0).toLowerCase() + m.nom.slice(1); return (/^[aeiouéh]/.test(n) ? 'de l’' : m.id === 'selenite' ? 'de la ' : 'du ') + n; } const x = J.zone(i)[type === 'noyau' || type === 'noyaux' ? 'noyau' : 'composant'].pluriel; return 'des ' + x.charAt(0).toLowerCase() + x.slice(1); }; // « du fer », « des yeux nocturnes »
   UI.icoMatiere = (type, i) => (type === 'minerai' ? 'minerai-' : type === 'noyau' || type === 'noyaux' ? 'noyau-' : 'composant-') + (type === 'minerai' ? Math.min(i, 9) : Math.min(i, 6));

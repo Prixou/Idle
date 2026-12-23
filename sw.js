@@ -1,6 +1,6 @@
 /* Jeu installable et jouable hors ligne. Fabriqué par outils/livrer.js : ne pas modifier à la main.
    Toute la version est mise de côté d'un coup, puis servie telle quelle : jamais un mélange d'ancien et de nouveau. */
-const CACHE = 'enclume-2-0e02d9b568';
+const CACHE = 'enclume-2-3e5a5a762f';
 const FILES = [
  "./",
  "index.html",
@@ -19,10 +19,12 @@ const FILES = [
  "styles/cite.css",
  "styles/guilde.css",
  "styles/appel.css",
+ "styles/ombres.css",
  "styles/missions.css",
  "styles/feuilles.css",
  "styles/moments.css",
  "styles/reglages.css",
+ "styles/noms.css",
  "src/data/regles.js",
  "src/data/objets.js",
  "src/data/monde.js",
@@ -43,21 +45,26 @@ const FILES = [
  "src/data/recrues-legendes2.js",
  "src/data/recrues-grecs.js",
  "src/data/recrues-mythes.js",
+ "src/data/recrues-dieux.js",
+ "src/data/recrues-ombres.js",
  "src/data/manieres.js",
  "src/data/voyages.js",
  "src/data/textes.js",
  "src/data/recits.js",
+ "src/data/noms.js",
  "src/engine/base.js",
  "src/engine/forge.js",
  "src/engine/combat.js",
  "src/engine/monde.js",
  "src/engine/guilde.js",
  "src/engine/appel.js",
+ "src/engine/ombres.js",
  "src/engine/missions.js",
  "src/engine/temps.js",
  "src/engine/visites.js",
  "src/engine/histoire.js",
  "src/engine/acces.js",
+ "src/engine/noms.js",
  "src/engine/sauvegarde.js",
  "src/gfx/atelier.js",
  "src/gfx/crayon.js",
@@ -92,6 +99,11 @@ const FILES = [
  "src/gfx/recrues-grecs1.js",
  "src/gfx/recrues-grecs2.js",
  "src/gfx/recrues-grecs3.js",
+ "src/gfx/recrues-dieux2.js",
+ "src/gfx/recrues-dieux3.js",
+ "src/gfx/recrues-image.js",
+ "src/gfx/recrues-images-dieux.js",
+ "src/gfx/recrues-images-ombres.js",
  "src/gfx/betes-carriere.js",
  "src/gfx/betes-bois.js",
  "src/gfx/betes-galeries.js",
@@ -145,6 +157,7 @@ const FILES = [
  "src/ui/sons.js",
  "src/ui/ecran-forge.js",
  "src/ui/mode-frappe.js",
+ "src/ui/ecran-ombres.js",
  "src/ui/ecran-aventure.js",
  "src/ui/mode-combat.js",
  "src/ui/ecran-heros.js",
@@ -155,6 +168,7 @@ const FILES = [
  "src/ui/ecran-missions.js",
  "src/ui/feuilles.js",
  "src/ui/moments.js",
+ "src/ui/ecran-noms.js",
  "src/ui/reglages.js",
  "src/depart.js",
  "assets/fonts/jersey-15-latin-400-normal.woff2",
@@ -173,9 +187,15 @@ self.addEventListener('activate', (e) => {
     .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && /^(enclume|pokemon-tycoon)-/.test(k)).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+// La liste des noms de personnages se change sans refaire toute la version : la plus récente d'abord, celle mise de côté si le réseau tarde.
+async function noms(req) {
+  const c = await caches.open(CACHE), garde = await c.match('src/data/noms.js'), frais = fetch('src/data/noms.js', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw r; c.put('src/data/noms.js', r.clone()); return r; }); frais.catch(() => {});
+  return garde ? Promise.race([frais, new Promise((ok) => setTimeout(ok, 1500, garde))]).catch(() => garde) : frais;
+}
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (req.url.split('?')[0].endsWith('src/data/noms.js')) { e.respondWith(noms(req)); return; }
   e.respondWith(caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || fetch(req)
     .catch(() => (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
 });

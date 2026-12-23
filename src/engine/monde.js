@@ -9,7 +9,7 @@
   const M = (J.mine = {
     ouverte: (s) => s.dette.atelier,
     cout: (s, t) => Math.round(R.mineurs.cout[0] * Math.pow(R.mineurs.cout[1], t) * Math.pow(R.mineurs.cout[2], J.lire(s.mineurs, t))),
-    mult: (s) => Math.pow(1.15, J.bat(s, 'galerie')) * Math.pow(1.25, J.arb(s, 'veine')) * (J.bonus && J.bonus(s, 'mine') || 1),
+    mult: (s) => Math.pow(1.15, J.bat(s, 'galerie')) * Math.pow(1.25, J.arb(s, 'veine')) * (J.bonus && J.bonus(s, 'mine') || 1) * (1 + J.faveur(s, 'mine')),
     debit: (s, t) => J.lire(s.mineurs, t) * R.mineurs.debit * M.mult(s),
     embaucher: (s, t, n) => {
       if (!M.ouverte(s)) return non('ferme'); if (t > s.chasse.zoneMax) return non('zone'); let k = 0, or = 0;
@@ -25,7 +25,7 @@
     max: (s) => (s.dette.atelier ? 1 + Math.min(3, s.chasse.zoneMax) : 0) + J.arb(s, 'etabli'),
     coutEtabli: (s) => R.etablis.cout[0] * Math.pow(R.etablis.cout[1], s.etablis.length),
     cout: (s, i) => Math.round(R.etablis.cout[0] * Math.pow(R.etablis.cout[1], i) * Math.pow(R.etablis.cout[2], s.etablis[i].niv)),
-    vitesse: (s, b) => (1 + R.etablis.vitesse * (b.niv - 1)) * Math.pow(1.25, J.arb(s, 'cadence')) * (J.bonus && J.bonus(s, 'atelier') || 1),
+    vitesse: (s, b) => (1 + R.etablis.vitesse * (b.niv - 1)) * Math.pow(1.25, J.arb(s, 'cadence')) * (J.bonus && J.bonus(s, 'atelier') || 1) * (1 + J.faveur(s, 'atelier')),
     duree: (s, b, p) => (R.etablis.duree[0] * D.emplacements[p.slot].minerai * Math.pow(R.etablis.duree[1], p.t)) / A.vitesse(s, b),
     prix: (s, p) => J.prixPlan(s, p.slot, p.famille, p.t) * J.multVente(s) * qMoy(s, p.t) * (s.vogue > 0 ? R.commandes.vogueMult : 1),
     plansConnus: (s) => { const l = []; for (let t = 0; t <= s.chasse.zoneMax; t++) for (const k of D.ordre) if (s.plans[k + t]) for (const f of k === 'arme' ? D.ordreFamilles.filter((x) => s.familles[x]) : [undefined]) l.push({ slot: k, famille: f, t }); return l; },
@@ -99,7 +99,7 @@
     peut: (s, id) => J.guilde.compagnon(s, id),
     basculer: (s, id) => {
       if (C.serieux(s)) return non('combat'); const i = s.equipe.indexOf(id); if (i >= 0) s.equipe.splice(i, 1); else { if (!E.peut(s, id)) return non('confiance'); if (J.guilde.etat(s, id).etat === 'voyage') return non('expedition'); while (s.equipe.length >= E.max(s)) s.equipe.shift(); s.equipe.push(id); }
-      J.touche(s); if (s._c) s._c.amis = s.equipe.map((x, k) => ({ id: x, cd: 0.7 + 0.4 * k, elan: false, role: 4 + 2 * k })); ev(s, 'equipe', {}); return { ok: true };
+      J.touche(s); J.combat.rappeler(s); ev(s, 'equipe', {}); return { ok: true };
     },
   });
 
@@ -130,7 +130,7 @@
     ouverte: (s) => s.classe && s.chasse.zoneMax >= 4,
     gains: (s) => { const e = J.portes(s).map((o) => ({ o, v: J.valeurEclats(o) * (1 + o.plus / 10) })).sort((a, b) => b.v - a.v), boss = Math.max(0, s.chasse.zoneMax - (s.chasse.depart || 0)); const pour = e[0] || null; return { oeuvre: pour ? pour.v : 0, objet: pour ? pour.o : null, braises: Math.floor(e.slice(1).reduce((a, x) => a + x.v, 0) / 2 + R.lignee.braiseBoss * boss) }; },
     renaitre: (s, maintenant) => {
-      if (!L.ouverte(s)) return non('ferme'); if (C.serieux(s)) return non('combat'); const g = L.gains(s), n = J.nouvelle(s.cree), garde = ['v', 'cree', 'vu', 'joue', 'eclats', 'braises', 'braisesTotal', 'plans', 'familles', 'maitrise', 'xp', 'forges', 'parQualite', 'dernierPlan', 'guigne', 'coups', 'classe', 'dette', 'livraisons', 'renom', 'rang', 'avantPostes', 'arbre', 'oeuvre', 'histoire', 'titres', 'livre', 'options', 'compteurs', 'ardents', 'ardentT', 'visite', 'guilde']; for (const k of garde) n[k] = s[k]; // ce qui est gravé sur l'enclume noire ne s'oublie pas : la guilde reste, avec ses pièces
+      if (!L.ouverte(s)) return non('ferme'); if (C.serieux(s)) return non('combat'); const g = L.gains(s), n = J.nouvelle(s.cree), garde = ['v', 'cree', 'vu', 'joue', 'eclats', 'braises', 'braisesTotal', 'plans', 'familles', 'maitrise', 'xp', 'forges', 'parQualite', 'dernierPlan', 'guigne', 'coups', 'classe', 'dette', 'livraisons', 'renom', 'rang', 'avantPostes', 'arbre', 'oeuvre', 'histoire', 'titres', 'livre', 'options', 'compteurs', 'ardents', 'ardentT', 'visite', 'guilde', 'noms']; for (const k of garde) n[k] = s[k]; // ce qui est gravé sur l'enclume noire ne s'oublie pas : la guilde reste, avec ses pièces
       if (J.visites) n.visite.file = n.visite.file.filter((k) => { const v = J.visites.liste[k]; return v && (!v.si || v.si(n)); }); // qui n'a plus rien à faire ici repart sans bruit
       n.prochain = s.prochain; n.vie = s.vie + 1; n.braises += g.braises; n.braisesTotal += g.braises; n.or = R.lignee.or; for (const id in s.clients) n.clients[id] = { n: s.clients[id].n, arme: null, armure: null }; n.equipe = s.equipe.slice();
       if (g.objet) { n.oeuvre.verse.push({ nom: J.nomObjet(g.objet), q: g.objet.q, t: g.objet.t, slot: g.objet.slot, famille: g.objet.famille, v: Math.round(g.oeuvre) }); n.oeuvre.points += g.oeuvre; let up = 0; while (n.oeuvre.points >= J.oeuvreBesoin(n)) { n.oeuvre.points -= J.oeuvreBesoin(n); n.oeuvre.niveau++; up++; } g.niveaux = up; }

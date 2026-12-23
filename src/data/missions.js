@@ -1,5 +1,5 @@
 /* Les missions de la guilde : leurs chiffres et leurs mots. Contrat : docs/GUILDE.md, sections 6 et 7.
-   Le moteur (src/engine/missions.js) ne contient que les formules. Ce qui touche aux membres (traits, rôles, repos, niveaux de guilde, Titans) est dans src/data/guilde.js. */
+   Le moteur (src/engine/missions.js) ne contient que les formules. Ce qui touche aux membres (traits, rôles, repos, niveaux de guilde, Fléaux) est dans src/data/guilde.js. */
 (function (root) {
   'use strict';
   const G = root.DATA.guilde;
@@ -59,7 +59,7 @@
       roles: [['bouclier', 'seisme'], ['embuscade', 'soin'], ['soin', 'rune'], ['seisme', 'rune', 'bouclier'], ['bouclier', 'embuscade', 'mecenat'], ['bouclier', 'soin', 'rune']],
     },
 
-    // ---------------------------------------------------------------- le Titan de la semaine (allures : G.titans ; expérience : G.xp.titan)
+    // ---------------------------------------------------------------- le Fléau de la semaine (allures : G.titans ; expérience : G.xp.titan)
     titan: {
       duree: 3600, places: 5, repos: 72000, vie: 14, coup: [0.9, 1.2], faible: 0.5, // un assaut ; chacun une fois par 20 h ; vie : 14 × la force des cinq meilleurs ; dégâts : force × 0,9 à 1,2 ; +50 % pour qui touche sa faiblesse
       paliers: [{ part: 0.25, eclats: 6 }, { part: 0.5, eclats: 8, ardents: 1 }, { part: 0.75, eclats: 10, noyaux: 3 }, { part: 1, eclats: 20, noyaux: 3, ardents: 2, trophee: 1 }], // éclats × (dernière zone + 1)
@@ -167,7 +167,7 @@
       [['Relever la garde', 'Dire « repos » à chacun, un par un. Ils sont quatre cents.'], ['Relever la garde, plus poliment', 'On a répété le salut. C’était de l’autre main.']],
       [['Planter un drapeau au cratère', 'Il prend feu. On en emporte neuf.'], ['Le dixième drapeau', 'Celui-ci est en pierre.']],
     ],
-    // un assaut, par Titan (G.titans)
+    // un assaut, par Fléau (G.titans)
     titan: {
       gelee: [['Entrer dans la Gelée-Mère', 'Viser le noyau. Retenir sa respiration.']], loup: [['Brosser le Loup à rebours', 'Approcher par-derrière. Il a mille hivers, il entend mal.']], nuit: [['Éclairer la Grande Nuit', 'Chacun sa lampe. Personne ne lâche la sienne.']],
       pierre: [['Chercher la fente du Colosse', 'Il n’y en a pas. On va en faire une.']], serment: [['Demander son nom au Général', 'Poliment d’abord. Ensuite, avec les lances.']], ver: [['Se lever avant le Ver du Matin', 'Il se lève tôt. On part la veille.']],

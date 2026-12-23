@@ -4,6 +4,7 @@
      o.arme : false → sans son arme (petites cases) ; o.classe : classes en plus ; o.geste, o.i : une autre pose
    Recrues.vivant(el, id, o)    → la recrue en grand, animée, posée dans el (taille prise à el) ; rend { play(geste), stop() }.
      o.s comme plus haut ; o.k : taille des pixels au plus, en doubles pixels d'écran (2 ; réduite s'il le faut pour le montrer en entier) ; o.y : hauteur du sol sous ses pieds, en pixels de dessin (6). Rappeler avec le même el suffit à la mettre à jour.
+   Recrues.ombre(espèce, taille, vide) → l'ombre d'un monstre, relevée ou (vide) pas encore.
    Recrues.prepare(ids, taille, o) → cuit d'avance. Une silhouette se fait en CSS (classe gu-ombre). */
 (function (root) {
   'use strict';
@@ -29,12 +30,17 @@
     return `<img class="ico${o.classe ? ' ' + o.classe : ''}" alt="" draggable="false" width="${L}" height="${H}" data-recrue="${ECHAPPE(k)}" src="${u || VIDE}">`;
   }
 
+  function ombreDe(esp, taille = 96, vide) {
+    const [L, H] = art(taille), k = ['nuit', esp, L, H, vide ? 1 : 0].join('|'), T = Array.isArray(taille) ? taille : [taille, taille]; if (!URLS.has(k)) { URLS.set(k, ''); RIG.ask('ombreDe', [esp, L, H, { vide: vide ? 1 : 0 }], (f) => { URLS.set(k, toCanvas(f).toDataURL('image/png')); remplis(k); for (const t of [40, 400]) setTimeout(remplis, t, k); }, { front: true }); }
+    return `<img class="ico" alt="" draggable="false" width="${T[0]}" height="${T[1]}" data-recrue="${ECHAPPE(k)}" src="${URLS.get(k) || VIDE}">`;
+  }
+
   /* ---------- en grand, vivante ---------- */
   let boucle = 0, dernier = 0;
   const oublie = (a) => { if (!a.act) return; const t = '|' + a.act.kind + '|' + CLIPS.gk(a.act.tenue); for (const b of VIVANTS.values()) if (b.act && b.act !== a.act && '|' + b.act.kind + '|' + CLIPS.gk(b.act.tenue) === t) return; for (const k of [...CLIPS.STORE.keys()]) if (k.endsWith(t)) CLIPS.STORE.delete(k); RIG.drop((x) => '|' + x === t); }; // les grands dessins pèsent : on ne garde que ceux que l'on voit
   /* sa taille : on la demande une fois à l'arrière-plan, puis on choisit les plus gros pixels qui le montrent en entier, avec un peu d'air au-dessus : il saute de joie.
      Le dessin, lui, n'est jamais grossi : un pixel reste un pixel, plus ou moins gros à l'écran. On ne réduit que ce qui ne tient vraiment pas */
-  const TAILLES = new Map(), cadre = (a) => { const [w, h, ax, ay] = TAILLES.get(a.mesure), tient = (z) => Math.min((a.hpx / z - a.y0 * 2 / z - 3) * .94 / h, a.lpx / z / w); let z = a.zMax; while (z > 2 && tient(z) < 1) z--; return { z, k: Math.max(.6, Math.floor(Math.min(1, tient(z)) * 20) / 20), w, h, ax, ay }; };
+  const TAILLES = new Map(), cadre = (a) => { const [w, h, ax, ay] = TAILLES.get(a.mesure), tient = (z) => Math.min((a.hpx / z - a.y0 * 2 / z - 3) * .94 / h, a.lpx / z / w); const e = RIG.echelleImage ? RIG.echelleImage(a.mesure.split('|')[0]) : 1; let z = a.zMax; while (z > 2 && tient(z) < (e > 1 ? e : 1)) z--; const t = tient(z), k = t >= e ? e : Math.floor(t * 20) / 20; return { z, k: Math.max(.6, k), /* une image montre alors tous ses pixels d'origine */ w, h, ax, ay }; };
   function toile(a, z) { const W = Math.max(30, Math.round(a.lpx / z)), H = Math.max(30, Math.round(a.hpx / z)); a.z = z; a.sol = Math.round(a.y0 * 2 / z); if (a.W === W && a.H === H) return; a.W = a.cv.width = W; a.H = a.cv.height = H; a.img = a.g.createImageData(W, H); a.px = new Uint32Array(a.img.data.buffer); a.vu = null; }
   function vivant(el, id, o = {}) {
     if (!fiche(id)) return null; let a = VIVANTS.get(el); const l = el.clientWidth || 200, h = el.clientHeight || 200;
@@ -61,5 +67,5 @@
     const dt = dernier ? Math.min(.1, (t - dernier) / 1000) : 0; dernier = t; let n = 0;
     VIVANTS.forEach((a, el) => { if (!el.isConnected || a.cv.parentNode !== el) { VIVANTS.delete(el); oublie(a); return; } n++; peint(a, dt); }); boucle = n ? requestAnimationFrame(tour) : 0;
   }
-  root.Recrues = { img, vivant, prepare: (ids, taille, o) => { for (const id of ids) if (fiche(id)) url(id, taille, o); }, get taille() { return URLS.size; } };
+  root.Recrues = { img, vivant, ombre: ombreDe, prepare: (ids, taille, o) => { for (const id of ids) if (fiche(id)) url(id, taille, o); }, get taille() { return URLS.size; } };
 })(window);

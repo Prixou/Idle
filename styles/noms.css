@@ -1,0 +1,6 @@
+/* changer les noms des personnages : un seul, ou toute la liste */
+.no-mot { margin: 0; font-size: var(--t-petit); line-height: 19px; color: var(--encre-2); }
+.no-tete { display: grid; place-items: center; background: #12121f; box-shadow: inset 0 0 0 2px #05050c, inset 0 0 0 4px #2b2d49; } .no-tete[data-r="4"] { box-shadow: inset 0 0 0 2px #05050c, inset 0 0 0 4px #c08617; } .no-tete[data-r="6"] { box-shadow: inset 0 0 0 2px #05050c, inset 0 0 0 4px #3fb8a8; }
+.no-seul { display: grid; justify-items: center; gap: 12px; padding-top: 8px; } .no-seul .no-tete { width: 128px; height: 128px; } .no-seul .k-champ { width: 100%; } .no-seul .no-mot { text-align: center; max-width: 34ch; } .no-apercu { margin: 0; font: var(--t-titre)/30px var(--f-titre); color: var(--or); text-shadow: 0 2px 0 var(--noir); }
+.no-lignes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; } .no-lignes li { display: grid; grid-template-columns: 72px minmax(0, 1fr) 44px; align-items: center; gap: 10px; } .no-lignes .no-tete { width: 72px; height: 72px; } .no-lignes .k-champ > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .no-lignes .is-change .k-champ > span { color: var(--or); } .no-lignes .k-btn { min-width: 44px; padding: 0; }
+.no-liste textarea { height: 130px; line-height: 20px; }

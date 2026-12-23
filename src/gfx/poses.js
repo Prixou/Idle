@@ -20,9 +20,10 @@ RIGMOD(function (root) {
   /* une image : pose, dessin, finitions. Fonction pure, donc confiée à l'arrière-plan.
      tenue.k : grossissement (élite 1.25, grand Ilan de l'écran Héros 2) ; le trait reste d'un pixel. */
   function cel(kind, name, g, i) {
-    const A = ACTORS[kind], C = clipOf(kind, name, g), k = (g && g.k) || 1, c = '_P' + k, P = A[c] || (A[c] = new Pen(...A.pen.map((v) => Math.ceil(v * k)))), t = C.loop ? i / C.n : i / (C.n - 1); P.fin = k >= 1.5; P.clear().light(...A.light); P.base(RIG.xf(0, 0, 0, k));
+    const A = ACTORS[kind], C = clipOf(kind, name, g), k = (g && g.k) || 1, t = C.loop ? i / C.n : i / (C.n - 1); if (A.cuire) return A.cuire(name, t, C.pose(t, g), k); // une recrue en image : recrues-image.js
+    const c = '_P' + k, P = A[c] || (A[c] = new Pen(...A.pen.map((v) => Math.ceil(v * k)))); P.fin = k >= 1.5; P.derriere = 0; P.taille = null; P.clear().light(...A.light); P.base(RIG.xf(0, 0, 0, k)); P.taille = k === 1 ? null : RIG.xf(0, 0, 0, k); // un dessin qui pose lui-même son repère garde la taille demandée
     const m = A.draw(P, C.pose(t, g), g) || {}, meta = {}; for (const n in m) meta[n] = Array.isArray(m[n]) ? m[n].map((v, j) => (j < 2 ? v * k : v)) : m[n];
-    if (P.fin) P.ombres(); P.penombre(); P.finish({ rim: A.rim }); return P.frame(g && g.pal ? { meta, pal: g.pal } : { meta });
+    if (P.fin) P.ombres(); P.penombre(); P.finish({ rim: A.rim }); const f = P.frame(g && g.pal ? { meta, pal: g.pal } : { meta }); return g && g.patine && RIG.patiner ? RIG.patiner(f, P, k) : f;
   }
   RIG.JOBS.cel = cel;
   /* quatre cents personnages ne tiennent pas tous en mémoire : au-delà de PLEIN bandes, on oublie celles qu'on n'a pas regardées depuis longtemps (jamais une bande en cours de dessin) */
