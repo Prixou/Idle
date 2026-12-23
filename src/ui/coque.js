@@ -50,6 +50,8 @@
   /* Grand écran : la scène à gauche, le lieu à droite, les lieux en colonne. Un téléphone couché n'est pas un grand écran. */
   const GRAND = root.matchMedia ? root.matchMedia('(min-width: 900px) and (min-height: 480px)') : { matches: false };
   UI.large = () => GRAND.matches;
+  /* le bouton chaud d'un mode, pour la barre d'espace ; chaudT dit depuis quand il est là, qu'un dernier coup de marteau ne le presse pas tout seul */
+  let chaudB = null, chaudT = 0; const chaud = () => { const b = [...Z.mode.querySelectorAll('.k-btn--chaud')].find((x) => x.offsetParent && !x.disabled) || null; if (b !== chaudB) { chaudB = b; chaudT = performance.now(); } return b; };
   UI.mesurer = () => mesurer(); // un mode qui veut changer la hauteur de sa scène en route
   /* Au début, un lieu a peu à dire et l'écran est grand : la scène prend la place vide. Décidé en arrivant ; ensuite elle ne fait que rendre ce qu'il faut. */
   const amples = {}, base = (e, H) => (H < 620 ? (e && e.petit) || 120 : Math.min(300, H * ((e && e.part) || 0.31))), hauteurLieu = (e, H) => base(e, H) + (H < 620 ? 0 : amples[Object.keys(ecrans).find((l) => ecrans[l] === e)] || 0); let arrive = true;
@@ -60,7 +62,7 @@
   }
   let enPlace = false; // au tout premier affichage, l'écran titre est déjà à sa taille : rien ne grandit
   function mesurer(muet) { // muet : la vue prendra sa hauteur avec sa prochaine scène, au rendu qui suit
-    const H = app.clientHeight || 700, m = E.mode; let h = m ? (m.def.hauteur ? m.def.hauteur(H, m.params) : H * 0.6) : hauteurLieu(ecrans[E.lieu], H); if (UI.large()) h = H - (m ? 0 : 48); app.classList.toggle('j-large', UI.large()); h = Math.round(h / 2) * 2;
+    const H = app.clientHeight || 700, m = E.mode; let h = m ? (m.def.hauteur ? m.def.hauteur(H, m.params) : H * 0.6) : hauteurLieu(ecrans[E.lieu], H); if (UI.large()) h = H - (!m ? 48 : m.nom === 'recit' ? 184 : 0); app.classList.toggle('j-large', UI.large()); h = Math.round(h / 2) * 2;
     if (h !== hScene) { Z.scene.style.transition = !enPlace || h < hScene ? 'none' : ''; hScene = h; Z.scene.style.height = h + 'px'; app.style.setProperty('--scene', h + 'px'); } if (vue && !muet) vue.hauteur(h);
   }
 
@@ -82,8 +84,8 @@
   let guide = null, guideT = -1e9;
   UI.guide = () => { const t = cadre; if (!guide || t - guideT > 500 || t < guideT) { guide = J.guide(UI.s); guideT = t; } return guide; };
   function rendre() {
-    sale = false; const s = UI.s; if (!s || !app) return; const m = E.mode, e = ecrans[E.lieu]; app.dataset.mode = m ? m.nom : ''; app.dataset.lieu = E.lieu; app.classList.toggle('j-plein', !!m && !(m.def.rendre && m.def.rendre(s, m.params)));
-    if (m) { zone('mode', m.def.rendre ? m.def.rendre(s, m.params) : ''); zone('sur', m.def.sur ? m.def.sur(s, m.params) : ''); } else if (e) {
+    sale = false; const s = UI.s; if (!s || !app) return; const m = E.mode, e = ecrans[E.lieu]; app.dataset.mode = m ? m.nom : ''; app.dataset.lieu = E.lieu;
+    if (m) { zone('mode', m.def.rendre ? m.def.rendre(s, m.params) : ''); chaud(); const plein = Z.mode.hidden; if (app.classList.contains('j-plein') !== plein) { app.classList.toggle('j-plein', plein); if (UI.large()) mesurer(); } zone('sur', m.def.sur ? m.def.sur(s, m.params) : ''); } else if (e) {
       const acces = J.acces(s), p = J.pastilles(s), sec = section(), l = e.sections ? e.sections(s) : []; UI.poser(Z.haut, haut(s)); zone('mode', '');
       const g = UI.guide(); zone('fil', g ? `<button class="k-enseigne j-guide" data-act="suivre"><span>${UI.phraseGuide(g)}</span></button>${s.histoire.faits.intro ? `<button class="j-histoire" data-act="histoire" aria-label="L’histoire">${UI.ico('parchemin', 32)}</button>` : ''}` : '');
       zone('sections', l.length > 1 ? `<div class="k-puces" role="tablist">${l.map(([id, nom, n]) => `<button class="k-puce" role="tab" data-k="${id}" data-act="section" data-section="${id}" aria-pressed="${id === sec}">${nom}${n && id !== sec ? `<em class="k-pastille k-pastille--or">${n}</em>` : ''}</button>`).join('')}</div>` : '');
@@ -150,11 +152,11 @@
     });
     // le son ne se débloque, sur téléphone, qu'au doigt relevé ; au clavier, espace et entrée frappent comme le doigt
     for (const n of ['pointerup', 'touchend', 'click', 'keydown']) root.addEventListener(n, () => { if (SON) SON.unlock(); }, { passive: true });
-    doc.addEventListener('keydown', (e) => { const m = E.mode; if (!m || !m.def.pointe || e.repeat || ![' ', 'Enter'].includes(e.key) || e.target.closest('button, input, textarea, .k-modale, .k-tiroir')) return; e.preventDefault(); m.def.pointe(e, UI.s, m.params); sale = true; });
+    doc.addEventListener('keydown', (e) => { const m = E.mode; if (!m || !m.def.pointe || e.repeat || ![' ', 'Enter'].includes(e.key) || e.target.closest('button, input, textarea, .k-modale, .k-tiroir')) return; e.preventDefault(); const b = chaud(); if (b) { if (performance.now() - chaudT > 450) b.click(); return; } m.def.pointe(e, UI.s, m.params); sale = true; });
     /* clavier : 1 à 6 les lieux, ← → les sections, espace le bouton chaud, Échap ferme ce qui est ouvert */
     doc.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented || e.target.closest('input, textarea, select') || app.querySelector('.k-modale:not(.sort)')) return; const clic = (el) => { if (!el || el.disabled) return; e.preventDefault(); if (el.dataset.maintien) KIT.choc(el); else if (el.dataset.tenir) UI.agir(el.dataset.tenir, Object.assign({}, el.dataset), el, null); else el.click(); };
-      if (e.key === 'Escape') { if (E.feuilles.length) { e.preventDefault(); UI.fermer(); } return; } if (E.mode) return;
+      if (e.key === 'Escape') { if (E.feuilles.length) { e.preventDefault(); UI.fermer(); } return; } if (E.mode) { if (/^t$/i.test(e.key)) clic(Z.mode.querySelector('[data-act=technique]')); else if (e.key === ' ' || e.key === 'Enter') clic(chaud()); return; }
       if (e.key === ' ' && !e.target.closest('button')) return clic([...(E.feuilles.length ? E.feuilles[E.feuilles.length - 1].el : app).querySelectorAll('.k-btn--chaud')].find((b) => b.offsetParent && !b.disabled)); if (E.feuilles.length) return;
       const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) return clic(Z.nav.querySelector(`[data-touche="${n[1]}"]`));
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const l = [...Z.sections.querySelectorAll('.k-puce')], i = l.findIndex((b) => b.getAttribute('aria-pressed') === 'true'); if (i >= 0) clic(l[(i + (e.key === 'ArrowRight' ? 1 : l.length - 1)) % l.length]); }

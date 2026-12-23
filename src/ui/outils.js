@@ -109,8 +109,12 @@
     while (x) { const n = x.nextSibling; a.removeChild(x); x = n; }
   }
   /* pose du HTML dans un élément, sans rien reconstruire pour rien */
-  UI.poser = (el, html) => { if (el._h === html) return false; el._h = html; gab.innerHTML = html; enfants(el, gab.content); return true; };
-  UI.cree = (html) => { gab.innerHTML = html.trim(); return gab.content.firstElementChild.cloneNode(true); };
+  /* à la souris, les consignes parlent de clic et de barre d'espace, pas de doigt */
+  const SOURIS = root.matchMedia ? root.matchMedia('(hover: hover) and (pointer: fine)') : { matches: false };
+  const MOTS = [[/Touche (?=un |une |quelqu)/g, 'Clique sur '], [/touche au bon moment/g, 'clique (ou Espace) au bon moment'], [/Touche quand/g, 'Clique (ou Espace) quand'], [/arde le doigt deux/g, 'arde le clic deux'], [/arde le doigt/g, 'arde le clic'], [/Toucher l’enclume/g, 'Frapper l’enclume']];
+  const parler = (h) => { if (SOURIS.matches && /ouche |arde le doigt|Toucher l’/.test(h)) for (const [a, b] of MOTS) h = h.replace(a, b); return h; };
+  UI.poser = (el, html) => { if (el._h === html) return false; el._h = html; gab.innerHTML = parler(html); enfants(el, gab.content); return true; };
+  UI.cree = (html) => { gab.innerHTML = parler(html.trim()); return gab.content.firstElementChild.cloneNode(true); };
   UI.calme = () => (root.RIG && root.RIG.reduced ? root.RIG.reduced() : false);
   UI.KIT = KIT;
 })(typeof window !== 'undefined' ? window : globalThis);
