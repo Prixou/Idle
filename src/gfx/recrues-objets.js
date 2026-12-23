@@ -14,7 +14,7 @@ RIGMOD(function (root) {
   const clous = (P, l, m = 'gold', t = .9) => { for (const [x, y] of l) P.dot(x, y, m, t); };
 
   /* ce qu'on porte sur la tête, posé sur un dessus plat en (x, y) : casque forgé (e : de combien il s'enfonce), ou accessoire */
-  const chef = (P, g, p, x, y, r = 6, a = 0, e = 0) => { if (g.casque >= 0) RC.coiffe(P, g, p, x, y - r * (.3 - e), r, a); else RC.acc(P, g, p, 'tete', x, y, a, r / 6.4); };
+  const chef = (P, g, p, x, y, r = 6, a = 0, e = 0) => { RC.acc(P, g, p, 'tete', x, y, a, r / 6.4); RC.port(P, g, p, x, y + r * (.2 + e), r, a); };
   /* un ruban plat le long d'une chaîne c, de demi-largeur r(i) : langue, cravate, ficelle */
   const lame = (c, r) => { const G = [], D = []; c.forEach(([x, y, w], i) => { const q = r(i); G.push([x - sin(w) * q, y + cos(w) * q]); D.unshift([x + sin(w) * q, y - cos(w) * q]); }); return [G, D]; };
 
@@ -501,7 +501,7 @@ RIGMOD(function (root) {
         for (const d of [-1, 1]) { bo(P, d * 7.4, -28, 2.8, 1.8, 'gold'); for (let i = -1; i < 2; i++) P.dot(d * 7.4 + i * 2, -25.8, 'gold', .6); } pl(P, [[-3, -31], [3.6, -31], [3.6, -28.6], [-3, -28.6]], 'gold', .8);
         bo(P, 1, -35, 5.8, 5.4, 'hPale'); for (const x of [-.4, 5.4]) { P.dot(x, -32.6, 'scar', .8); P.dot(x + 1, -32.6, 'scar', .8); } RC.yeux(P, 'grand', 1.4, -34.4, p.oeil, { e: 4.4, s: ['ink', .1], c: ['iris', .4] }); if (p.bouche) RC.bouche(P, 'trait', 3.4, -30.6, p.bouche); P.begin().lock(3.6, -32.4, -4.4, .4, 2, -.8).lock(3.6, -32.4, 4, .4, 1.8, .8).commit('ink', { edge: 0, bias: .3 }); RC.acc(P, g, p, 'visage', 3.4, -34.4, 0, .85);
         // le shako, cabossé
-        if (g.casque >= 0) RC.coiffe(P, g, p, .6, -38, 6.4, 0); else RC.dans(P, xf(.4, -38, -.05), () => { pl(P, [[-6.4, .6], [-6.8, -6], [-5, -8], [-6.4, -12.6], [6.4, -13], [6, -6], [6.4, .4]], 'ink', 2, { bias: .3 }); pl(P, [[-7, -13.6], [7, -14], [7, -11.6], [-7, -11.4]], 'gold', .8); co(P, [[-6.6, .4], [0, 1], [7.4, .4], [10, 2.4], [2, 2.6], [-6, 2]], 'ink', .8, { bias: .4 }); RC.poser(P, ['.d.', 'ddd', '.d.', 'd.d'], .4, -7.6, { d: ['gold', .85] }); P.path([[-6, -3], [0, -1], [6.4, -3.4]], 'gold', .75); for (const [h, w] of [[8, 4.4], [6, 3]]) P.begin().lock(0, -13, -2 - p.v * 3, -h, w, -1.6).commit(h > 7 ? 'Al' : 'fang', { edge: 1 }); RC.acc(P, g, p, 'tete', 0, -14, 0, .9); });
+        RC.dans(P, xf(.4, -38, -.05), () => { pl(P, [[-6.4, .6], [-6.8, -6], [-5, -8], [-6.4, -12.6], [6.4, -13], [6, -6], [6.4, .4]], 'ink', 2, { bias: .3 }); pl(P, [[-7, -13.6], [7, -14], [7, -11.6], [-7, -11.4]], 'gold', .8); co(P, [[-6.6, .4], [0, 1], [7.4, .4], [10, 2.4], [2, 2.6], [-6, 2]], 'ink', .8, { bias: .4 }); RC.poser(P, ['.d.', 'ddd', '.d.', 'd.d'], .4, -7.6, { d: ['gold', .85] }); P.path([[-6, -3], [0, -1], [6.4, -3.4]], 'gold', .75); for (const [h, w] of [[8, 4.4], [6, 3]]) P.begin().lock(0, -13, -2 - p.v * 3, -h, w, -1.6).commit(h > 7 ? 'Al' : 'fang', { edge: 1 }); RC.acc(P, g, p, 'tete', 0, -14, 0, .9); }); RC.port(P, g, p, .6, -38, 6.4, 0);
         for (const [x, y] of [[-5, -18], [-4, -19], [5, -24], [6, -14]]) P.dot(x, y, 'm1', .8); // la peinture s'écaille
       },
     },
@@ -606,7 +606,7 @@ RIGMOD(function (root) {
         for (const d of [-1, 1]) { bo(P, d * 10, -26, 3.8, 2.2, 'Dm'); for (let i = -2; i < 3; i++) P.line(d * 10 + i * 1.5, -24.4, d * 10 + i * 1.6, -22.6, 'Dm', .7); }
         const h = bo(P, .6, -33, 8, 7.6, 'hPale'); for (const x of [-3, 7]) { P.dot(x, -30, 'scar', .8); P.dot(x + 1, -30, 'scar', .8); P.dot(x, -29.4, 'scar', .8); } bo(P, 4.6, -31.4, 2.1, 1.8, 'hPale', { bias: .06 }); RC.yeux(P, 'lourd', 1.4, -33.6, p.oeil, { e: 6, c: ['iris', .5], p: ['hPale', .3], s: ['fang', .8] });
         if (p.bouche) RC.bouche(P, 'large', 4, -26.6, p.bouche); const m = sin(p.ph * TAU) * .5 + (p.bouche === 'yell' ? -1.6 : 0); P.begin().lock(4, -29.6, -8, -1 + m, 4.4, -2.4).lock(4.4, -29.6, 7.4, -1.4 + m, 4, 2.4).commit('fang', { bias: .04 }); for (const x of [-5.6]) P.begin().lock(x, -36, -1.6, 6, 3.4, .6).commit('fang'); RC.acc(P, g, p, 'visage', 4, -33.6, 0, 1);
-        if (g.casque >= 0) RC.coiffe(P, g, p, .6, -37, 7.6, 0); else if (!RC.porte(g, 'tete')) { co(P, [[-12, -37], [-9, -42], [0, -46.6], [9, -42.6], [13, -37.6], [0, -39]], 'ink', 2.4, { bias: .32 }); P.path([[-11.4, -37.4], [0, -39.4], [12.4, -38]], 'Dm', .85); bo(P, 1, -42, 2, 2, 'C', { edge: 1 }); P.dot(1, -42, 'fang', .9); P.begin().lock(-7, -41, -6 - p.v * 3, -4, 5, -2).commit('fang'); } else RC.acc(P, g, p, 'tete', .6, -40, 0, 1.05);
+        if (!RC.porte(g, 'tete')) { co(P, [[-12, -37], [-9, -42], [0, -46.6], [9, -42.6], [13, -37.6], [0, -39]], 'ink', 2.4, { bias: .32 }); P.path([[-11.4, -37.4], [0, -39.4], [12.4, -38]], 'Dm', .85); bo(P, 1, -42, 2, 2, 'C', { edge: 1 }); P.dot(1, -42, 'fang', .9); P.begin().lock(-7, -41, -6 - p.v * 3, -4, 5, -2).commit('fang'); } else RC.acc(P, g, p, 'tete', .6, -40, 0, 1.05); RC.port(P, g, p, .6, -37, 7.6, 0);
       },
     },
   };
@@ -672,7 +672,7 @@ RIGMOD(function (root) {
               pl(P, [[-4, -27], [5.6, -27.4], [5, -32 + (i ? 0 : 1.6)], [1, -33.4], [-3, -31]], i ? 'C' : 'D', 1, { bias: -.1 + b }); // la languette, ou la chaussette
               co(P, [[-5, .8], [-5.6, -8], [-6, -18], [-6.4, -27], [0, -26.4], [7, -28], [6.6, -18], [6, -11], [8.4, -8], [11.6, -5.6], [12.6, -2], [12, .8], [4, 1.4]], 'A', 3, { cv: .4, bias: b }); pl(P, [[-7, -28.6], [0, -27.4], [7.6, -29], [7.4, -25.4], [0, -23.8], [-6.8, -25]], 'B', 1.2, { bias: b, shadow: [0, 1, .2] }); P.path([[-5, -5], [-1.6, -6], [0, -2], [-.4, 1]], null, -.22, { on: true });
               if (g.armure >= 0) { RC.plaque(P, g, [[-5.4, -13.4], [.6, -12], [6, -13.6], [6, -8], [2.4, -4], [-3.6, -4], [-5.4, -8]], { lisse: false, bv: 1.6, cv: .3, filet: [[-2.6, -10], [.6, -6.4], [3.6, -10.2]] }); RC.plaque(P, g, [[6, -7.6], [10.6, -5.8], [12.6, -2], [12, .8], [5.6, 1]], { bv: 1.4, cv: .3, bias: b }); } else { P.line(-4, -2, 4, -2.2, 'B', .7); P.path([[7.4, -6.8], [6.6, -3], [7, 1]], null, -.24, { on: true }); for (let j = 0; j < 3; j++) { P.line(-1.6, -12 + j * 2.6, 3, -11 + j * 2.6, 'C', .85); P.dot(-2.2, -12 + j * 2.6, 'Dm', .9); P.dot(3.6, -11 + j * 2.6, 'Dm', .9); } }
-              RC.yeux(P, i ? 'lourd' : 'rond', i ? -1.8 : -.6, -18, yeux, { e: 5.6, c: ['iris', i ? .3 : .6], p: ['A', .3], s: ['ink', .1] }); if (i) { if (g.casque >= 0) RC.coiffe(P, g, p, 0, -30, 6.4, 0); } else { RC.acc(P, g, p, 'visage', 1, -18, 0, .85); if (!(g.casque >= 0)) RC.acc(P, g, p, 'tete', 0, -31, 0, .9); }
+              RC.yeux(P, i ? 'lourd' : 'rond', i ? -1.8 : -.6, -18, yeux, { e: 5.6, c: ['iris', i ? .3 : .6], p: ['A', .3], s: ['ink', .1] }); if (i) { RC.port(P, g, p, 0, -30, 6.4, 0); } else { RC.acc(P, g, p, 'visage', 1, -18, 0, .85); if (!(g.casque >= 0)) RC.acc(P, g, p, 'tete', 0, -31, 0, .9); }
             });
           });
         } P.use(null);
@@ -734,7 +734,7 @@ RIGMOD(function (root) {
         RC.dans(P, xf(0, -22.4 + v, p.tilt * .6), () => {
           const f = p.oeil, z = f === 'open' || f === 'angry' || f === 'wide'; bo(P, 5, -6, 3.2, 3.2, 'gold'); bo(P, 5, -6, 2.2, 2.2, 'j5', { edge: 0, bias: z ? .1 : -.2 }); P.line(3.8, -5.2, 5.8, -7.4, 'eyewhite', 1); corde(P, pendu([6.6, -3.8], [5.4, 6 - v], -3.4, 5), .5, 'gold', { edge: 0 }); if (f === 'angry') { P.line(-2.4, -10.4, 1, -8.6, 'hBlanc', .9); P.line(3.6, -9.6, 7.4, -11, 'hBlanc', .9); } else { const y = z ? (f === 'wide' ? -12.4 : -10.4) : -9; P.path([[-2.6, y + .8], [-.6, y], [1, y + .4]], 'hBlanc', .9); P.path([[3.6, y], [5.4, y - .6], [7.4, y + .4]], 'hBlanc', .9); }
           const m = p.bouche === 'yell' ? -1 : p.bouche ? .6 * sin(p.ph * 50) : 0; P.begin().lock(2.6, -1.8, -6.6, -.6 + m, 3.4, -2).lock(2.8, -1.8, 6.6, -1 + m, 3.2, 2).commit('hBlanc', { bias: .06 }); RC.acc(P, g, p, 'visage', 3, -6, 0, .9); if (p.bouche === 'yell' || p.bouche === 'talk') RC.poser(P, ['.w.w', 'w..w'], 10, -4, { w: ['eyewhite', .9] });
-          if (g.casque >= 0) RC.coiffe(P, g, p, .6, -12.6 - v * .6, 6.6, 0); else if (RC.porte(g, 'tete')) RC.acc(P, g, p, 'tete', .4, -13 - v * .6, 0, 1); else RC.dans(P, xf(0, -12.6 - v * .8, -.06), () => { co(P, [[-5.6, .4], [-5.8, -4], [-3, -7.6], [3.4, -7.8], [6.4, -4], [6.4, .2]], 'A', 2.6, { cv: .5 }); pl(P, [[-5.8, -2.4], [6.6, -2.6], [6.6, .2], [-5.8, .4]], 'C', .6); co(P, [[-9, -.6], [0, 1], [10, -.8], [8.6, 1.8], [0, 2.8], [-8, 1.8]], 'A', 1, { bias: .12 }); });
+          if (RC.porte(g, 'tete')) RC.acc(P, g, p, 'tete', .4, -13 - v * .6, 0, 1); else RC.dans(P, xf(0, -12.6 - v * .8, -.06), () => { co(P, [[-5.6, .4], [-5.8, -4], [-3, -7.6], [3.4, -7.8], [6.4, -4], [6.4, .2]], 'A', 2.6, { cv: .5 }); pl(P, [[-5.8, -2.4], [6.6, -2.6], [6.6, .2], [-5.8, .4]], 'C', .6); co(P, [[-9, -.6], [0, 1], [10, -.8], [8.6, 1.8], [0, 2.8], [-8, 1.8]], 'A', 1, { bias: .12 }); }); RC.port(P, g, p, .6, -12.6 - v * .6, 6.6, 0);
         });
       },
     },

@@ -22,7 +22,7 @@ RIGMOD(function (root) {
   function cel(kind, name, g, i) {
     const A = ACTORS[kind], C = clipOf(kind, name, g), k = (g && g.k) || 1, c = '_P' + k, P = A[c] || (A[c] = new Pen(...A.pen.map((v) => Math.ceil(v * k)))), t = C.loop ? i / C.n : i / (C.n - 1); P.fin = k >= 1.5; P.clear().light(...A.light); P.base(RIG.xf(0, 0, 0, k));
     const m = A.draw(P, C.pose(t, g), g) || {}, meta = {}; for (const n in m) meta[n] = Array.isArray(m[n]) ? m[n].map((v, j) => (j < 2 ? v * k : v)) : m[n];
-    if (P.fin) P.ombres(); P.penombre(); P.finish({ rim: A.rim }); return P.frame(g && g.pal ? { meta, sombre: 1, pal: g.pal } : { meta, sombre: 1 });
+    if (P.fin) P.ombres(); P.penombre(); P.finish({ rim: A.rim }); return P.frame(g && g.pal ? { meta, pal: g.pal } : { meta });
   }
   RIG.JOBS.cel = cel;
   /* quatre cents personnages ne tiennent pas tous en mémoire : au-delà de PLEIN bandes, on oublie celles qu'on n'a pas regardées depuis longtemps (jamais une bande en cours de dessin) */

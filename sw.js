@@ -1,6 +1,6 @@
 /* Jeu installable et jouable hors ligne. Fabriqué par outils/livrer.js : ne pas modifier à la main.
    Toute la version est mise de côté d'un coup, puis servie telle quelle : jamais un mélange d'ancien et de nouveau. */
-const CACHE = 'enclume-2-ee02ecce48';
+const CACHE = 'enclume-2-f39ae532cf';
 const FILES = [
  "./",
  "index.html",
@@ -43,6 +43,7 @@ const FILES = [
  "src/data/recrues-legendes2.js",
  "src/data/recrues-grecs.js",
  "src/data/recrues-mythes.js",
+ "src/data/manieres.js",
  "src/data/voyages.js",
  "src/data/textes.js",
  "src/data/recits.js",
@@ -67,6 +68,9 @@ const FILES = [
  "src/gfx/poses.js",
  "src/gfx/armes.js",
  "src/gfx/armures.js",
+ "src/gfx/formes.js",
+ "src/gfx/ports.js",
+ "src/gfx/manieres.js",
  "src/gfx/humain.js",
  "src/gfx/gestes.js",
  "src/gfx/regards.js",

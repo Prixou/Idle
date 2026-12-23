@@ -121,10 +121,14 @@ RIGMOD(function (root) {
   const genre = (g) => (g && g.arme >= 0 ? g.famille || 'lame' : 'nu');
   /* l'arme tenue : main en (x, y), angle a, dans le repère en cours. o : { k: taille, seconde: [x, y, a] pour les jumelles } */
   function arme(P, g, x, y, a, o = {}) {
-    if (!(g.arme >= 0)) return; const k = o.k || 1, f = g.famille || 'lame'; if (f === 'jumelles' && o.seconde) dans(P, xf(o.seconde[0], o.seconde[1], o.seconde[2], k), () => ARMES.dessin(P, f, g.arme, null)); dans(P, xf(x, y, a, k), () => ARMES.dessin(P, f, g.arme, null));
+    if (!(g.arme >= 0)) return; const k = o.k || 1, f = g.famille || 'lame'; if (f === 'jumelles' && o.seconde) dans(P, xf(o.seconde[0], o.seconde[1], o.seconde[2], k), () => RIG.armer(P, g, null)); dans(P, xf(x, y, a, k), () => RIG.armer(P, g, null));
   }
-  /* le casque sur une tête de centre (x, y) et de rayon r, inclinée de a. Rend vrai s'il y en a un ; sinon pose l'accessoire de tête */
-  function coiffe(P, g, p, x, y, r, a = 0) { if (g.casque >= 0) { dans(P, mul(xf(x, y, a, r / 6.4), xf(-.6, 8.4)), () => ARMURES.casque(P, g.casque, null)); return true; } acc(P, g, p, 'tete', x + sin(a) * r, y - cos(a) * r, a, r / 6.4); return false; }
+  /* le casque sur une tête de centre (x, y) et de rayon r, inclinée de a : l'accessoire de tête reste, le métal s'y ajoute à la manière de la personne (ports.js).
+     Rend vrai si un vrai casque cache tout (quelqu'un sans manière). port : la pièce de métal seule, pour les têtes qui posent leur accessoire ailleurs.
+     Une personne qui a sa manière est dessinée avec g.casque = −1 (rien ne lui cache la tête) et g.cq = le métal de sa coiffe. */
+  const port = (P, g, p, x, y, r, a = 0) => { if (g.cq >= 0) dans(P, mul(xf(x, y, a, r / 6.4), xf(-.6, 8.4)), () => RIG.poserPort(P, 'tete', g, g.cq, p.v, p)); else if (g.casque >= 0) coiffe(P, g, p, x, y, r, a); };
+  const nuTete = (g) => (g.cq == null && RIG.maniere(g) ? Object.assign({}, g, { casque: -1, cq: g.casque }) : g);
+  function coiffe(P, g, p, x, y, r, a = 0) { if (g.cq >= 0) { acc(P, g, p, 'tete', x + sin(a) * r, y - cos(a) * r, a, r / 6.4); port(P, g, p, x, y, r, a); return false; } if (g.casque >= 0) { dans(P, mul(xf(x, y, a, r / 6.4), xf(-.6, 8.4)), () => ARMURES.casque(P, g.casque, null)); return true; } acc(P, g, p, 'tete', x + sin(a) * r, y - cos(a) * r, a, r / 6.4); return false; }
   const rang = (g) => (g.armure >= 0 ? ARMURES.FORME[g.armure] : -1), metal = (g) => (g.armure >= 0 ? METALS[g.armure] : null);
   /* une plaque d'armure ; ne fait rien sans armure. o : { lisse, bv, cv, bias, filet: [[x, y], …] gravé qui luit dès le mithril, sh, only } */
   function plaque(P, g, pts, o = {}) {
@@ -133,7 +137,7 @@ RIGMOD(function (root) {
   }
   /* l'ornement qui dit le métal, à poser sur une plaque ou une épaule : rivet, clous, plumet, aile, épines, étoile. a : direction où il pointe (0 : vers le haut) */
   function ornement(P, g, x, y, a = 0, k = 1) {
-    if (!(g.armure >= 0)) return; const m = METALS[g.armure], q = GLOWS[g.armure], f = rang(g);
+    if (!(g.armure >= 0)) return; const m = METALS[g.armure], q = GLOWS[g.armure], M = RIG.maniere(g), f = M ? -1 : rang(g); if (M) { if (M.epaule && M.epaule !== 'bande') dans(P, xf(x, y, a, k * .72), () => RIG.poserPort(P, 'epaule', g, g.armure, 0, null)); return; } // son épaule à lui
     dans(P, xf(x, y, a, k), () => {
       if (f === 0) P.begin().ball(0, 0, 1.4).commit(m, { edge: 1 }); else if (f === 1) { P.dot(-2, 0, m, .95); P.dot(0, -.6, m, .95); P.dot(2, 0, m, .95); } else if (f === 2) { P.begin().lock(0, 0, -4, -7, 3, -1.6).commit('cloth'); P.begin().ball(0, 0, 1.3).commit('gold', { edge: 1 }); }
       else if (f === 3) for (const [X, Y, w] of [[-7, -3, 3], [-5.6, -6, 3], [-2.6, -8, 3]]) P.begin().lock(0, 0, X, Y, w, -1).commit(m, { bias: .06 }); else if (f === 4) for (const [X, Y] of [[-6, -4], [-1.4, -8.4], [3.6, -5]]) P.begin().poly([[X * .2 - 1.6, 0], [X, Y], [X * .2 + 1.6, 0]], { bevel: 1.2 }).commit(m, { bias: .06 });
@@ -164,6 +168,8 @@ RIGMOD(function (root) {
     nu: [[[-5, -3, 0], [9, -1, 0]], [[-6, 2, 0], [9, -4, 0]]], lame: [[[-6, -9, -2.5], [7, 2, .42]], [[-7, 3, 1.15], [7, -6, -.72]]], masse: [[[-5, -11, -2.95], [8, 3, .5]], [[-7, -5, -2.5], [9, 0, .12]]], jumelles: [[[-6, -5, -1.7], [8, 0, .28]], [[-4, 3, .9], [9, -4, -.5]]], lance: [[[-9, 1, -.12], [11, 0, -.02]], [[-8, -5, .16], [11, 2, .16]]],
   };
   const boucle = (n, fps, f, o) => Object.assign({ n, fps, loop: true, pose: (t, g) => Object.assign({}, BASE, { wa: GARDE[genre(g)], wb: GARDE2, ph: t }, f(t, g)) }, o);
+  /* sa façon de se tenir, ajoutée à la pose tant qu'il ne frappe pas */
+  const tient = (p, g) => { const A = RIG.attitude(g), b = A && A.bete; if (!b || p.dort || p.fx > 0 || p.oeil === 'hurt') return p; p.lean += b.lean || 0; p.tilt += b.tilt || 0; if (b.wa && g.arme >= 0) p.wa += b.wa * .7; return p; };
   const cligne = (t, a = .86) => (t > a && t < a + .09 ? 'blink' : 'open');
   function coup(i, o) { // i : 0 ou 1, le premier ou le second coup
     const h = .4, H = .56; return Object.assign({ n: 20, fps: 28, hit: h, next: 'repos', pose(t, g) {
@@ -198,7 +204,7 @@ RIGMOD(function (root) {
   const NU = { look: { o: {}, a: [] }, arme: -1, armure: -1, casque: -1 };
   function espece(id, d) {
     ACTORS['r-' + id] = { recrue: true, pen: d.pen || [150, 120, 64, 104], light: [.5, -.7, .55], rim: [-1, -1], fight: Object.assign({ front: 9, hit: [2, 20], reach: 26, shadow: [30, 6, 0], chips: ['#d8dce8', '#6a7088'] }, d.fight), clips: Object.assign(gestes(d.allure, d), d.clips),
-      draw(P, p, g) { g = g && g.look ? g : NU; P.grains = GRAINS[id] || null; const F = this.fight; acc(P, g, p, 'sol', -F.shadow[0] * .5 - 7, 0); P.use(null); const r = d.dessin(P, p, g, g.look.o || {}) || {}; P.use(null); const c = r.chest || [0, -F.hit[1]]; acc(P, g, p, 'autour', c[0], c[1]); P.use(null); if (r.hand) r.wa = r.wa == null ? p.wa : r.wa; r.len = g.arme >= 0 ? ARMES.fiche(g.famille || 'lame', g.arme).L * (r.k || 1) : 10; return r; } };
+      draw(P, p, g) { g = nuTete(g && g.look ? g : NU); P.grains = GRAINS[id] || null; const F = this.fight; acc(P, g, p, 'sol', -F.shadow[0] * .5 - 7, 0); P.use(null); tient(p, g); const r = d.dessin(P, p, g, g.look.o || {}) || {}; P.use(null); const c = r.chest || [0, -F.hit[1]]; acc(P, g, p, 'autour', c[0], c[1]); P.use(null); if (r.hand) r.wa = r.wa == null ? p.wa : r.wa; r.len = g.arme >= 0 ? RIG.ficheArme(g).L * (r.k || 1) : 10; return r; } };
   }
 
   /* ================= LES GENS À TÊTE D'AUTRE CHOSE =================
@@ -210,7 +216,7 @@ RIGMOD(function (root) {
   const poseDe = (p) => { const S = p.scarf || { ph: 0 }; return { x: 0, y: 0, s: 1, m: 0, ma: 0, ph: ((S.ph / TAU) % 1 + 1) % 1, v: clamp(max(p.wind || 0, (p.sway || 0) * .7), -1, 1.2), oeil: p.eye || 'open', bouche: p.mouth || '', fx: 0, tilt: p.tilt || 0, lean: p.lean || 0 }; };
   /* repère de la tête : origine au menton, crâne centré en (.8, −8.6) de rayon 6, regard vers +x. d = { f(P, p, g, o), nuque(P, p, g, o), casque: [x, y, rayon, angle] } */
   function tete(P, T, p, g, nuque) {
-    const d = TETES[g.allure.tete]; if (!d) throw new Error('tête inconnue : ' + g.allure.tete); const q = poseDe(p), o = g.allure, G0 = P.grains; P.grains = mue(o.tete);
+    g = nuTete(g); const d = TETES[g.allure.tete]; if (!d) throw new Error('tête inconnue : ' + g.allure.tete); const q = poseDe(p), o = g.allure, G0 = P.grains; P.grains = mue(o.tete);
     dans(P, T, () => { if (nuque) { if (d.nuque) d.nuque(P, q, g, o); return; } d.f(P, q, g, o); const c = d.casque || [.4, -9, 6.4, 0]; P.use(null); const v = d.oeil || [2.6, -7]; acc(P, g, q, 'visage', v[0], v[1], 0, 1); if (c[2]) coiffe(P, g, q, c[0], c[1], c[2], c[3] || 0); }); P.grains = G0; P.use(null);
   }
   /* queue et ailes, derrière le corps ; TT : repère du torse (bassin en bas, cou vers y = −17) */
@@ -220,7 +226,7 @@ RIGMOD(function (root) {
      r : une fiche de src/data/recrues-*.js ; eq : { arme, famille, armure, casque } en numéros de métal (−1 : rien). Rend ce qu'attendent les gestes et Acteur. */
   const kind = (r) => (r.e === 'gens' ? 'humain' : 'r-' + r.e);
   function tenue(r, eq = {}, k) {
-    const g = { id: r.id, look: { e: r.e, o: r.o || {}, a: r.a || [] }, pal: r.p, famille: eq.famille || r.fam, arme: eq.arme == null ? -1 : eq.arme, armure: eq.armure == null ? -1 : eq.armure, casque: eq.casque == null ? -1 : eq.casque, k: (k || 1) * (r.k || 1) };
+    const g = { id: r.id, look: { e: r.e, o: r.o || {}, a: r.a || [] }, pal: r.p, famille: eq.famille || r.fam, arme: eq.arme == null ? -1 : eq.arme, armure: eq.armure == null ? -1 : eq.armure, casque: eq.casque == null ? -1 : eq.casque, k: (k || 1) * (r.k || 1), m: r.m };
     if (eq.arme2 != null) { g.arme2 = eq.arme2; g.famille2 = eq.famille2 || g.famille; } // un corps à deux armes
     if (r.brut) { g.allure = r.o; g.pal = undefined; if (!r.a) g.look = undefined; } // quelqu'un que le jeu connaissait déjà : son allure telle quelle
     else if (r.e === 'gens') g.allure = Object.assign({ corps: 'normal', peau: 'A', teinte: 'B', couleur: 'C', coiffure: 'rase', tenue: 'cuir' }, r.o); return g;
@@ -244,5 +250,5 @@ RIGMOD(function (root) {
   /* la place que prend son corps au repos, sans arme : largeur, hauteur, origine */
   RIG.JOBS.tailleRecrue = (kind, g) => { const f = RIG.CLIPS.cel(kind, 'repos', Object.assign({}, g, { arme: -1, arme2: -1 }), 0); return [f.w, f.h, f.ax, f.ay]; };
 
-  root.RIG.RC = { GRAINS, grains, GALBE, TEINTES, teinte, dans, gros, poser, ENCRE, yeux, OEIL, bouche, BOUCHE, bras, pas, jambe, arme, coiffe, plaque, ornement, rang, metal, ACC, accessoire, acc, porte, BASE, GARDE, COUPS, boucle, cligne, coup, gestes, espece, genre, nette, TETES, QUEUES, AILES, teteDe: inscrire(TETES, 'tête'), queueDe: inscrire(QUEUES, 'queue'), ailesDe: inscrire(AILES, 'ailes'), tete, poseDe, derriere, kind, tenue };
+  root.RIG.RC = { GRAINS, grains, GALBE, TEINTES, teinte, dans, gros, poser, ENCRE, yeux, OEIL, bouche, BOUCHE, bras, pas, jambe, arme, coiffe, port, plaque, ornement, rang, metal, ACC, accessoire, acc, porte, BASE, GARDE, COUPS, boucle, cligne, coup, gestes, espece, genre, nette, TETES, QUEUES, AILES, teteDe: inscrire(TETES, 'tête'), queueDe: inscrire(QUEUES, 'queue'), ailesDe: inscrire(AILES, 'ailes'), tete, poseDe, derriere, kind, tenue };
 });

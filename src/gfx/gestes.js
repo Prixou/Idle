@@ -3,7 +3,7 @@
    Il part de la garde de l'arme et y revient. L'écharpe, le tablier et les cheveux suivent le corps tout seuls, en retard (traine). */
 RIGMOD(function (root) {
   'use strict';
-  const RIG = root.RIG, { HUMAIN, ARMES, CLIPS, lerp, clamp, xf, mul, ap } = RIG, { K, ACTORS } = CLIPS, PI = Math.PI, TAU = PI * 2, { sin, cos, min, max, abs } = Math;
+  const RIG = root.RIG, { HUMAIN, CLIPS, lerp, clamp, xf, mul, ap } = RIG, { K, ACTORS } = CLIPS, PI = Math.PI, TAU = PI * 2, { sin, cos, min, max, abs } = Math;
 
   /* ================= LES GARDES ================= */
   // x, y : bassin ; hR, wa : main de l'arme et son angle ; hL, wb : l'autre main ; prise : 1 quand elle tient le manche, à « two » de la première
@@ -23,21 +23,25 @@ RIGMOD(function (root) {
     jumelles: () => ({ hR: [-3.4, -19.6], wa: 2.3, hL: [7.6, -20], wb: 1.9 }),
     lance: () => ({ hR: [11.4, -26], wa: -1.5, hL: [5.4, -20] }),
   };
-  const poser = (T, sus, deux) => { const M = new Map(); return (g) => { const k = g.arme < 0 ? 'nu' : g.famille + g.arme; let s = M.get(k); if (!s) { const f = ARMES.fiche(g.famille, g.arme); s = Object.assign({}, BASE, sus, T[g.arme < 0 ? 'nu' : g.famille || 'lame'](f), { L: f.L, two: g.arme < 0 ? 0 : f.two, fam: g.arme < 0 ? 'nu' : g.famille || 'lame' }); if (deux && s.two) { s.prise = 1; s.hL = [s.hR[0] + cos(s.wa) * s.two, s.hR[1] + sin(s.wa) * s.two]; } M.set(k, s); } return s; }; };
-  const garde = poser(GARDE, {}, true), port = poser(PORT, { y: .2, lean: .05, eye: 'open', fR: [-5, 0, 0], fL: [4, 0, 0] }), forgeron = () => FORGERON;
+  /* ce qui distingue deux tenues pour les gestes : l'arme, sa forme, l'attitude de la personne */
+  const cleDe = (g) => { const m = RIG.maniere(g); return (g.arme < 0 ? 'nu' : g.famille + g.arme + RIG.formeDe(g)) + (m ? '~' + m.att : ''); };
+  const poser = (T, sus, deux, quoi) => { const M = new Map(); return (g) => { const k = cleDe(g); let s = M.get(k); if (!s) { const f = RIG.ficheArme(g), fam = g.arme < 0 ? 'nu' : g.famille || 'lame', A = RIG.attitude(g), nu = fam === 'nu', plus = A && A[quoi]({ L: f.L, two: f.two, fam }); if (plus && nu && quoi === 'garde') { plus.hR = [plus.hR[0], Math.min(-19.6, plus.hR[1])]; plus.behind = false; } s = Object.assign({}, BASE, sus, T[fam](f), plus, { L: f.L, two: nu ? 0 : f.two, fam, vie: A && A.vie, soi: !!A }); if (deux && s.two && !(plus && plus.prise === 0)) { s.prise = 1; s.hL = [s.hR[0] + cos(s.wa) * s.two, s.hR[1] + sin(s.wa) * s.two]; } M.set(k, s); } return s; }; };
+  const garde = poser(GARDE, {}, true, 'garde'), port = poser(PORT, { y: .2, lean: .05, eye: 'open', fR: [-5, 0, 0], fL: [4, 0, 0] }, false, 'port'), forgeron = () => FORGERON;
   const FORGERON = Object.assign({}, BASE, { y: 1, lean: .2, noHammer: true, L: 14, two: 0, fam: 'nu' });
 
   const MINEUR = Object.assign({}, FORGERON, { two: 6.4, prise: 1 });
 
   /* ================= LE MÉTIER ================= */
-  const VOIES = ['x', 'y', 'lean', 'twist', 'tilt', 'head', 'hR', 'wa', 'hL', 'wb', 'prise', 'fR', 'fL', 'fa', 'wind', 'ecart'], MOTS = ['eye', 'mouth', 'behind', 'farFront', 'bR', 'bL', 'tool', 'farTool', 'noHammer'];
+  const VOIES = ['x', 'y', 'lean', 'twist', 'tilt', 'head', 'hR', 'wa', 'hL', 'wb', 'prise', 'fR', 'fL', 'fa', 'wind', 'ecart'], MOTS = ['eye', 'mouth', 'behind', 'farFront', 'bR', 'bL', 'tool', 'farTool', 'noHammer', 'dos'];
   /* anime(images, images par seconde, options, clés(s, tenue), après(pose, t, s)) ; options.de : la tenue de départ */
   function anime(n, fps, o, cles, apres) {
     const M = new Map(), de = o.de || garde;
     const pistes = (g) => {
-      const s = de(g), k = (g.arme < 0 ? 'nu' : g.famille + g.arme) + (g.allure && g.allure.accessoire); let P = M.get(k); if (P) return P; P = { s, mots: [], voies: [] };
+      const s = de(g), k = cleDe(g) + (g.allure && g.allure.accessoire); let P = M.get(k); if (P) return P; P = { s, mots: [], voies: [] };
       const L = cles(s, g).slice().sort((a, b) => a[0] - b[0]);
-      for (const v of VOIES) { if (s[v] == null && !L.some((c) => c[1][v] != null)) continue; const l = L.filter((c) => c[1][v] != null).map((c) => [c[0], c[1][v], c[2]]); if (s[v] != null) { if (!l.length || l[0][0] > 0) l.unshift([0, s[v]]); if (!o.hold && l[l.length - 1][0] < 1) l.push([1, s[v]]); } P.voies.push([v, l]); P[v] = l; }
+      if (s.dos && de === garde && !o.loop) L.push([.06, { dos: null }], ...(o.hold ? [] : [[.95, { dos: s.dos }]]));
+      if (s.soi && !o.loop && !o.hold && de === garde) { if (s.two && !s.prise && !L.some((c) => c[1].prise != null)) L.push([.1, { prise: 1 }], [.84, { prise: 1 }]); L.push([.94, { behind: !!s.behind }]); } // il quitte sa pose à lui pour frapper à deux mains, et la reprend
+      for (const v of VOIES) { if (s[v] == null && !L.some((c) => c[1][v] != null)) continue; const l = L.filter((c) => c[1][v] != null).map((c) => [c[0], c[1][v], c[2]]); if (s[v] != null) { const pres = (x) => (s.soi && (v === 'wa' || v === 'wb') && l.length ? s[v] + TAU * Math.round((x - s[v]) / TAU) : s[v]), fin = l.length && l[l.length - 1][1]; if (!l.length || l[0][0] > 0) l.unshift([0, pres(l.length && l[0][1])]); if (!o.hold && l[l.length - 1][0] < 1) l.push([1, pres(fin)]); } P.voies.push([v, l]); P[v] = l; }
       for (const m of MOTS) { const l = L.filter((c) => c[1][m] !== undefined).map((c) => [c[0], c[1][m]]); if (s[m] !== undefined || l.length) P.mots.push([m, [[-1, s[m]]].concat(l)]); }
       M.set(k, P); return P;
     };
@@ -210,15 +214,15 @@ RIGMOD(function (root) {
   /* ================= TOUS LES GESTES ================= */
   const calme = (n, fps, o, cles, apres) => anime(n, fps, Object.assign({ de: port, next: 'repos' }, o), cles, apres), CLIN = (a) => [[a, { eye: 'blink' }], [a + .07, { eye: 'open' }]];
   const GESTES = {
-    repos: anime(18, 11, { loop: true }, () => [[.58, { eye: 'blink' }], [.66, { eye: 'angry' }]], (p, t, s) => { const a = t * TAU, b = sin(a), c = sin(a - .7), j = s.fam === 'jumelles' ? 1.8 : 1; p.y += .5 * b * j; p.lean += .014 * b; p.head = [0, .4 * c]; p.hR[0] += .3 * c; p.hR[1] += .9 * c; p.wa += (s.fam === 'masse' ? .02 : .035) * c; p.hL[1] += .8 * sin(a - 1.2) * j; p.wb += .06 * sin(a - 1.4); p.sway = .06 * sin(a - 1); }),
+    repos: anime(18, 11, { loop: true }, (s) => (s.eye === 'closed' ? [] : [[.58, { eye: 'blink' }], [.66, { eye: s.eye }]]), (p, t, s) => { const a = t * TAU, b = sin(a), c = sin(a - .7), j = s.fam === 'jumelles' ? 1.8 : 1; if (s.vie) s.vie(p, t, b); p.y += .5 * b * j; p.lean += .014 * b; p.head = [0, .4 * c]; p.hR[0] += .3 * c; p.hR[1] += .9 * c; p.wa += (s.fam === 'masse' ? .02 : .035) * c; p.hL[1] += .8 * sin(a - 1.2) * j; p.wb += .06 * sin(a - 1.4); p.sway = .06 * sin(a - 1); }),
     // course : une foulée avance de 62 px en .59 s
-    course: anime(10, 17, { loop: true, vitesse: 105, onde: 2 }, (s) => (s.fam === 'masse' ? [] : [[0, { behind: false }]]), (p, t, s) => {
+    course: anime(10, 17, { loop: true, vitesse: 105, onde: 2 }, (s) => [[0, { dos: null, behind: s.fam === 'masse', farFront: false, eye: 'angry', mouth: '', head: [0, 0] }]], (p, t, s) => {
       const a = t * TAU, b = abs(sin(a + .5)), f = (q) => { const c = cos(q), n = sin(q); return [1 + c * 10.5, -max(0, n) * 8.4, n > 0 ? .5 * c + .35 * n : -.1 * c]; };
-      p.x = 1; p.y = 1.6 - b * 3; p.lean = .34; p.tilt = -.1; p.fR = f(a); p.fL = f(a + PI); p.twist = -cos(a) * .8; COURSE[s.fam](p, a, s); p.hR[1] += b; Object.assign(p.scarf, { ang: PI, bend: .1, amp: .3, len: 25 }); p.sway = .75 + .2 * sin(a * 2); p.wind = 2;
+      p.x = 1; p.y = 1.6 - b * 3; p.lean = .34; p.tilt = -.1; p.fR = f(a); p.fL = f(a + PI); p.twist = -cos(a) * .8; if (s.two) p.prise = 1; COURSE[s.fam](p, a, s); p.hR[1] += b; Object.assign(p.scarf, { ang: PI, bend: .1, amp: .3, len: 25 }); p.sway = .75 + .2 * sin(a * 2); p.wind = 2;
     }),
     // marche : en ville, sans hâte
     marche: anime(16, 15, { loop: true, de: port, vitesse: 24 }, () => [[.4, { eye: 'blink' }], [.47, { eye: 'open' }]], (p, t, s) => {
-      const a = t * TAU, c = cos(a - .3), b = cos(a * 2 + .5); p.fR = pas(t, 0); p.fL = pas(t, .5); p.y = 1 + .8 * b; p.x = .4; p.lean = .07 + .012 * b; p.twist = -c * .55; p.head = [0, .3 * sin(a * 2)]; p.sway = .16 + .16 * sin(a * 2 - .8);
+      const a = t * TAU, c = cos(a - .3), b = cos(a * 2 + .5); p.fR = pas(t, 0); p.fL = pas(t, .5); p.y = 1 + .8 * b; p.x = .4; p.lean = .07 + .012 * b + (s.soi ? (s.lean - .05) * .8 : 0); p.twist = -c * .55; p.head = [0, .3 * sin(a * 2)]; p.sway = .16 + .16 * sin(a * 2 - .8);
       p.hL = [4.6 + c * 6.4, -20.4 - abs(c) * 1.2]; if (s.behind) p.hR[1] += .5 * b; else if (s.fam === 'lance') { p.hR = [11 - c * 1.6, -26 + .7 * b]; p.wa = -1.5 + c * .06; } else { p.hR = [-2.4 - c * 6.4, -20.2 - abs(c) * 1.2]; p.wa = 2.2 + c * .3; p.wb = 1.9 - c * .3; } p.scarf.ang += .05 + .04 * b;
     }),
     coup1: parFamille({ lame: LAME.coup1, masse: MASSE.coup1, jumelles: JUMELLES.coup1, lance: LANCE.coup1 }),
@@ -232,7 +236,7 @@ RIGMOD(function (root) {
       [.02, { behind: false }], [.8, { behind: s.behind }], [.24, { eye: 'closed', mouth: 'grin' }], [.36, { eye: 'angry' }], [.7, { mouth: '' }],
       [.17, Object.assign({ x: 3.6, y: 2.4, lean: .3, twist: .7, fL: [10, 0, 0] }, z(1, 0, 0)), 'o'], [.3, Object.assign({ x: -4, y: 6, lean: -.1, twist: -.3, tilt: .12, fR: [-13, 0, 0], fL: [7, -.6, -.2] }, z(-5, 2, -.3)), 'o'], [.42, Object.assign({ x: -6.4, y: 6.4, lean: .06 }, z(-6, 3, -.22)), 'o'], [.62, Object.assign({ x: -5.6, y: 5, lean: .14, tilt: 0, fR: [-13, 0, 0], fL: [3, 0, 0] }, z(-5, 3, -.1))], [.84, { fR: [-9, -1.8, .1] }]]; }, (p, t) => { if (t > .24 && t < .6) p.hR[0] += sin(t * 130) * (.6 - t) * 3; }),
     // garde : ramassé derrière l'avant-bras
-    garde: anime(14, 14, { loop: true, onde: 2 }, (s) => [[0, { farFront: !s.two, eye: 'hurt', behind: s.behind }]], (p, t, s) => { const a = t * TAU, q = sin(a * 3) * .4; p.x = -3; p.y = 5.4 + q * .4; p.lean = .1; p.tilt = .22; p.twist = -.5; p.fR = [-12, 0, 0]; p.fL = [7, 0, 0]; p.hR = s.two ? [11 + q * .4, -33] : [2 + q * .3, -24]; if (s.two) { p.wa = s.fam === 'lame' ? -1.3 : -1.15; p.behind = false; } p.hL = [13 + q * .4, -43 + q * .4]; p.bL = 1; p.wb = -1.2; Object.assign(p.scarf, { ang: PI, bend: .1, amp: .34, len: 25 }); p.sway = .7 + q * .3; p.wind = 2.4; }),
+    garde: anime(14, 14, { loop: true, onde: 2 }, (s) => [[0, { dos: null, farFront: !s.two, eye: 'hurt', behind: s.behind }]], (p, t, s) => { const a = t * TAU, q = sin(a * 3) * .4; p.x = -3; p.y = 5.4 + q * .4; p.lean = .1; p.tilt = .22; p.twist = -.5; p.fR = [-12, 0, 0]; p.fL = [7, 0, 0]; p.hR = s.two ? [11 + q * .4, -33] : [2 + q * .3, -24]; if (s.two) { p.wa = s.fam === 'lame' ? -1.3 : -1.15; p.behind = false; } p.hL = [13 + q * .4, -43 + q * .4]; p.bL = 1; p.wb = -1.2; Object.assign(p.scarf, { ang: PI, bend: .1, amp: .34, len: 25 }); p.sway = .7 + q * .3; p.wind = 2.4; }),
     joie: anime(26, 16, { next: 'repos' }, (s) => [[.26, { eye: 'happy', mouth: 'grin' }], [.86, { eye: 'angry', mouth: '' }], [.2, { behind: true }], [.86, { behind: s.behind }], [.14, { y: 5, lean: .26, hR: [4, -22], wa: s.fam === 'masse' ? -2 : -1, fR: [-7, 0, 0], fL: [6.4, 0, 0] }, 'o'], [.3, { y: -4.4, lean: .02, tilt: -.2, twist: .9, prise: 0, hR: [13, -57], wa: -1.3, hL: s.fam === 'jumelles' ? [18, -47] : [9, -22], wb: -1.2, fR: [-7, -3.4, .5], fL: [6.4, -3.4, .4] }, 'o'], [.42, { y: 2, fR: [-7, 0, 0], fL: [6.4, 0, 0], hR: [13, -49] }, 'i2'], [.56, { y: 0, hR: [13, -52], wa: -1.15 }], [.7, { y: .8, hR: [13, -51], wa: -1.4, lean: .02, tilt: -.16, twist: .9, prise: 0 }], [.84, { hR: [10, -38] }]]),
     // il plie : un genou, puis l'arme plantée pour ne pas tomber
     genou: anime(18, 18, { hold: true }, (s) => [[0, { eye: 'hurt', mouth: 'yell' }], [.4, { mouth: '' }], [.6, { eye: 'closed' }], [.04, { behind: false }], [.16, { x: -4, y: 2, lean: -.18, tilt: -.16 }, 'o'], [.3, { fR: [-13, -2, .7], fL: [7, 0, 0] }], Object.assign([.5, Object.assign({}, AGENOUX, appui(s), { y: 13.4, lean: .6 }), 'i2']), [.7, { y: 10.6, lean: .4 }, 'o'], [1, Object.assign({}, AGENOUX, appui(s))]]),
@@ -279,7 +283,7 @@ RIGMOD(function (root) {
   /* extrémités de l'arme à l'instant t, [x, y] à 30 % de la lame puis au bout ; seconde : la dague de l'autre main. Sert aux traînées. */
   CLIPS.bladeAt = function (name, t, g, seconde) {
     const C = CLIPS.clipOf('humain', name, g), q = C.pose(t, g), p = HUMAIN.adapte ? HUMAIN.adapte(q, g) : q, a = seconde ? p.wb : p.wa, h = seconde ? p.hL : p.hR, c = cos(a), s = sin(a), o = C.outil;
-    if (o) return [h[0] + c * o[0], h[1] + s * o[0], h[0] + c * o[0] - s * o[1], h[1] + s * o[0] + c * o[1]]; const L = ARMES.fiche(g.famille, g.arme).L; return [h[0] + c * L * .3, h[1] + s * L * .3, h[0] + c * L, h[1] + s * L];
+    if (o) return [h[0] + c * o[0], h[1] + s * o[0], h[0] + c * o[0] - s * o[1], h[1] + s * o[0] + c * o[1]]; const L = RIG.ficheArme(g).L; return [h[0] + c * L * .3, h[1] + s * L * .3, h[0] + c * L, h[1] + s * L];
   };
   RIG.GESTES = GESTES;
 });

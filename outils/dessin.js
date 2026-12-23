@@ -9,7 +9,7 @@ function lire(p) { try { vm.runInThisContext(fs.readFileSync(p, 'utf8'), { filen
 function charge(sauf = []) { const liste = fichiers(), i = liste.indexOf('src/gfx/recrues-tetes.js') + 1; for (const f of fs.readdirSync(path.join(RACINE, 'src/gfx')).sort()) if (/^recrues-/.test(f) && !liste.includes('src/gfx/' + f)) liste.splice(i, 0, 'src/gfx/' + f); // un nouveau fichier de recrues compte tout de suite, même avant d'être inscrit dans banc.html
   for (const f of liste) { const p = path.join(RACINE, f); if (fs.existsSync(p) && !sauf.includes(path.basename(p))) lire(p); } globalThis.RIG.SYNC = true; return globalThis.RIG; }
 function donnees() { // les données, recrues comprises, dans l'ordre d'index.html (un fichier de recrues qui n'y est pas encore passe à la fin)
-  const h = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8'), l = [...h.matchAll(/src="src\/data\/([a-z-]+)\.js"/g)].map((m) => m[1]).filter((f) => !['textes', 'recits'].includes(f)); for (const f of fs.readdirSync(path.join(RACINE, 'src/data')).sort()) { const n = f.replace('.js', ''); if (/^recrues-/.test(n) && !l.includes(n)) l.push(n); }
+  const h = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8'), l = [...h.matchAll(/src="src\/data\/([a-z0-9-]+)\.js"/g)].map((m) => m[1]).filter((f) => !['textes', 'recits'].includes(f)); for (const f of fs.readdirSync(path.join(RACINE, 'src/data')).sort()) { const n = f.replace('.js', ''); if (/^recrues-/.test(n) && !l.includes(n)) l.push(n); }
   for (const f of l) { const p = path.join(RACINE, 'src/data', f + '.js'); if (fs.existsSync(p)) lire(p); } return globalThis.DATA;
 }
 const T = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c; }

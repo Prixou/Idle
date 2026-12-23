@@ -16,7 +16,7 @@ RIGMOD(function (root) {
   /* un fil : un pixel de large, sans contour autour */
   function fil(P, l, m, t) { const n = P.flag, q = []; const f = P._dot; P._dot = function (x, y, ...a) { f.call(this, x, y, ...a); if (x >= 0 && y >= 0 && x < this.w && y < this.h) q.push(y * this.w + x); return this; }; P.path(l, m, t); P._dot = f; for (const i of q) n[i] |= NOLINE; }
   /* l'arme tenue ; endormi, on la couche par terre au lieu de la planter dans le sol */
-  function arme(P, g, x, y, a, o = {}) { const L = g.arme >= 0 ? ARMES.fiche(g.famille || 'lame', g.arme).L * (o.k || 1) : 0; if (L && a > 0 && a < PI / 2 && y + sin(a) * L > -2) a = asin(clamp((-2 - y) / L, -.2, 1)); RC.arme(P, g, x, y, a, o); return a; }
+  function arme(P, g, x, y, a, o = {}) { const L = g.arme >= 0 ? RIG.ficheArme(g).L * (o.k || 1) : 0; if (L && a > 0 && a < PI / 2 && y + sin(a) * L > -2) a = asin(clamp((-2 - y) / L, -.2, 1)); RC.arme(P, g, x, y, a, o); return a; }
   /* l'épaule forgée et son ornement */
   function epaule(P, g, x, y, r = 3.4, a = -.5, k = .7) { if (!(g.armure >= 0)) return; boule(P, x, y, r, r * .84, RC.metal(g), { shadow: [1, 1, .2] }); if (RC.rang(g) !== 2 || k > .9) RC.ornement(P, g, x - .2, y - r * .5, a, k); }
   /* un anneau : le tour d'une ellipse, en boudin de rayon r, de l'angle a à l'angle b */
@@ -443,7 +443,7 @@ RIGMOD(function (root) {
       boule(P, -2.4, -6.6, 2.4, 2.2, 'A', { edge: 1 }); P.begin(1.4).ball(1, 0, 7, 6.8).commit('A', { shadow: [0, 1, .2], bias: .05 }); P.begin(1).ball(4.4, 3.4, 3.4, 2.8).ball(7.6, 3, 2.6, 2.5).commit('B', { edge: 1, bias: .06 }); P.begin().poly([[4.8, .4], [9.4, .2], [7.4, 2.8]], { bevel: .8 }).commit('nose', { edge: 1, bias: -.1 }); if (dit(0) === 'yell') { P.begin().ball(6.4, 6, 3, 2.2).commit('maw', {}); pt(P, 4.6, 5, 'fang', .95); pt(P, 8, 5, 'fang', .95); } else if (dit(0) === 'talk') P.begin().ball(6.4, 5.6, 2, 1.3).commit('maw', {}); else tr(P, [[4, 5], [5.6, 5.6], [7, 4.8], [8.2, 5.6], [9.4, 5]], 'ink', .16);
       for (const y of [2.6, 4]) { pt(P, 2.6, y, 'B', .2); }
       for (const [x, r, rx] of [[1.4, 3.9, 3.9], [8.2, 3.7, 2.9]]) { P.begin().ball(x, -1.8, rx, r).commit('ink', { bias: -.3, flag: NOLINE }); P.begin().ball(x, -1.8, rx - .9, r - .9).commit('eyewhite', { edge: 0, bias: -.06, flag: NOLINE, tex: (u, v, nx, ny) => (nx + ny < -.7 ? .1 : nx + ny > .5 ? -.12 : 0) }); } tr(P, [[-2.4, -2.4], [-5, -3.4]], 'ink', .1); if (av[0] === 'point') { poser(P, ['kk', 'kk'], 1.6, -1.8, { k: ['ink', .1] }); poser(P, ['k', 'k'], 8.6, -1.8, { k: ['ink', .1] }); tr(P, [[-1.4, -6.6], [2, -7.2], [4, -6.4]], 'C', .2); tr(P, [[7, -6.4], [9.4, -6.2]], 'C', .2); } else RC.yeux(P, 'point', 1.8, -1.6, av[0], { e: 6.6 });
-      if (g.casque >= 0) RC.coiffe(P, g, p, 0, -1.4, 7.4, -.08); P.use(null);
+      RC.port(P, g, p, 0, -1.4, 7.4, -.08); P.use(null);
       if (g.armure >= 0) { P.use(C); RC.plaque(P, g, [[4, -18], [9, -19], [14, -16], [14.4, -11], [9, -8.4], [4.4, -11]], { bv: 2.8, cv: .7, filet: [[6, -15], [10, -11], [13, -15]] }); P.use(null); epaule(P, g, ...T(3, -21), 4, -.5, .8); }
       return { hand: h, wa, head: [L[4], L[5] - 2], eye: ap(L, 4, -1.6), mouth: ap(L, 7, 4), chest: T(2, -17) };
     },
@@ -490,7 +490,7 @@ RIGMOD(function (root) {
       const oe = p.oeil === 'open' ? 1 : 0; if (oe) { poser(P, ['pppp', 'kkhk', '.kkk'], -.6, -4, { p: ['A', .16], h: ['hot', .85, { emit: 1 }], k: ['ink', .1] }); poser(P, ['pp', 'kh', 'kk'], 5, -3.8, { p: ['A', .16], h: ['hot', .85, { emit: 1 }], k: ['ink', .1] }); } else RC.yeux(P, 'rond', 1.4, -2.2, p.oeil, { e: 5 });
       for (const [x, w] of [[-1, 5], [5, 4]]) { P.begin().poly([[x, 0], [x + w, 0], [x + w * .82, 2.8], [x + w * .2, 2.8]], { bevel: 0 }).commit('eyewhite', { edge: 0, bias: -.16, flag: NOLINE }); tr(P, [[x, .2], [x + w * .24, 2.8], [x + w * .76, 2.8], [x + w, .2], [x, .2]], 'gold', .78); } tr(P, [[-1, .2], [-5, -1.4]], 'gold', .5);
       const so = p.oeil === 'angry' ? 1.6 : p.oeil === 'sad' ? -1 : p.oeil === 'wide' || p.oeil === 'hurt' ? -1.6 : 0; P.begin().lock(3, -3.8 + so, -7.4 - p.v * 2, -1.4 + sin(f) * .3 - so * .6, 3.4, 2.2).commit('hBlanc', { bias: .08 }); P.begin().lock(5, -4 + so * .7, 5.4 - p.v * 2, -2 - so * .5, 2.6, 1.6).commit('hBlanc', { bias: -.04 }); P.begin().lock(6.4, 5.2, -2.4 - p.v * 3, 8.4, 4, 1.8).commit('hBlanc', { shadow: [1, 0, .16] }); P.begin().lock(8.6, 5, -.4 - p.v * 3, 6, 2.8, 1.4).commit('hBlanc', { bias: -.1 });
-      if (g.casque >= 0) RC.coiffe(P, g, p, -1, -2.4, 6.4, -.06); P.use(null);
+      RC.port(P, g, p, -1, -2.4, 6.4, -.06); P.use(null);
       // la fumée de tisane : elle passe par-dessus sa tête et devient un dragon
       for (let i = 0; i < 3; i++) { const u = (p.ph + i / 3) % 1; if (u > .5) continue; const q = [nz[0] + 3 * sin(u * 6) - 4 * u - p.v * 9 * u, nz[1] - 2 - 24 * u], r = 1 + 2.6 * u; P.begin().ball(q[0], q[1], r, r * .8).commit('ashlight', { bias: .08 - .3 * u, flag: NOLINE }); }
       if (!p.dort) { const u = clamp((p.ph - .3) / .7, 0, 1); if (p.ph > .3) P.stamp(gros(P) ? FUMET[floor(p.ph * 14) & 1].flatMap((l) => { const d = l.replace(/./g, '$&$&'); return [d, d]; }) : FUMET[floor(p.ph * 14) & 1], nz[0] - 8 - 34 * u - p.v * 8, nz[1] - 24 - 8 * u - 2 * sin(u * 7), { f: ['ashlight', .82 - .4 * u * u], h: ['ashlight', .98 - .4 * u * u] }); }
@@ -609,7 +609,7 @@ RIGMOD(function (root) {
       const nq = T(-7, -27.4); for (const [x, y, c] of [[-6.4, -3.4, 1], [-6, 2.6, -1]]) P.begin().lock(nq[0], nq[1], x - p.v * 3, y + sin(f + c) * .6, 4, c).commit('shirt', { bias: -.1, tex: (u, v) => ((floor(u / E / 2) + floor(v / E / 2)) & 1 ? -.2 : 0) });
       P.use(C); lisse(P, [[-7.6, -28], [0, -25.6], [8.4, -28], [7.4, -24], [2.6 + .4 * sin(f), -14.4], [.4, -13.6], [-4.4, -20]], 'shirt', { shadow: [0, 1, .2] }, 1.6, .4, 3); const sv = P.order; { const w = P.w; for (let i = 0; i < P.mat.length; i++) if (P.ord[i] === sv) { const [u, v] = [((i % w) - P.ox) / E - p.x, (floor(i / w) - P.oy) / E - p.y]; if (((floor(u / 2) + floor(v / 2)) & 1) && !(P.flag[i] & DETAIL)) { P.mat[i] = RIG.BY.cloth.id; } } } P.use(null);
       RC.plaque(P, g, [T(-7, -23), T(0, -21), T(7.6, -23), T(9.6, -16), T(6, -9), T(-4.6, -9), T(-8.6, -16)], { bv: 3, cv: .7, filet: [T(-4, -19), T(1, -12), T(6, -19)] });
-      if (g.casque >= 0) RC.coiffe(P, g, p, hd[0] - .4, hd[1] - .6, 10, p.tilt);
+      RC.port(P, g, p, hd[0] - .4, hd[1] - .6, 10, p.tilt);
       // le bras de l'arme
       const e = T(8, -22.4), h = [e[0] + 11 + p.hx, e[1] + 5.6 + p.hy]; p.wa = arme(P, g, h[0], h[1], p.wa, { seconde: [h2[0], h2[1], p.wb] }); ids.length = 0; const m = [lerp(e[0], h[0], .5), lerp(e[1], h[1], .5) + 2.4]; P.begin(1).limb(e[0], e[1], 3.4, m[0], m[1], 2.9).limb(m[0], m[1], 2.9, h[0], h[1], 2.9).ball(h[0], h[1], 3.5); nuit(); ciel(); epaule(P, g, ...T(-8, -23), 3.8, -.6, .8);
       return { hand: h, wa: p.wa, head: [hd[0], hd[1] - 2], eye: [vx, vy], mouth: [vx + 1, vy + 6], chest: T(0, -16), light: [...T(0, -20), '#bcbaf2', 22, .4] };

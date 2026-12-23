@@ -3,7 +3,7 @@
    allure (docs/DESSIN.md, section 7) suffit à dessiner n'importe qui : corps, peau, coiffure, teinte, barbe, tenue, couleur, accessoire. */
 RIGMOD(function (root) {
   'use strict';
-  const RIG = root.RIG, { mat, xf, mul, ap, ik, chain, spline, clamp, lerp, rng, noise, scaleOf, METALS, ARMES, ARMURES, BY, EMIT, LINE } = RIG, PI = Math.PI;
+  const RIG = root.RIG, { mat, xf, mul, ap, ik, chain, spline, clamp, lerp, rng, noise, scaleOf, METALS, GLOWS, ARMES, ARMURES, PORTS, BY, EMIT, LINE } = RIG, PI = Math.PI;
 
   /* ================= MATIÈRES ================= */
   const PEAU = { amb: .34, dif: .56, wrap: .35 }, POIL = { amb: .16, dif: .66 }, DRAP = { amb: .2, dif: .62 };
@@ -47,11 +47,12 @@ RIGMOD(function (root) {
     nain: { hanche: 17.4, l: [8.4, 7.8], b: [8.8, 8.2], sx: 1.44, sy: 1, g: 1.26, gj: 1.26, r: 1.04, ec: 1.16, av: 3.6, ay: 3, tete: .84 },
   };
   const FICHES = new Map();
-  function fiche(al, id) { // tout ce qui découle d'une allure, calculé une fois
-    const cle = id + JSON.stringify(al); let F = FICHES.get(cle); if (F) return F;
+  function fiche(al, id, gab) { // tout ce qui découle d'une allure (et de la manière gab), calculé une fois
+    const cle = id + JSON.stringify(al) + (gab || ''); let F = FICHES.get(cle); if (F) return F;
     const c = Object.assign({}, CORPS[al.corps] || CORPS.normal), fem = al.g ? al.g === 'f' : FEMMES.includes(id), jeune = al.age === 'jeune', vieux = al.age === 'vieux';
     if (jeune) { const k = .82; c.hanche *= k; c.l = c.l.map((v) => v * k); c.b = c.b.map((v) => v * .84); c.sy *= .84; c.sx *= .9; c.r *= .86; c.ec *= .88; c.tete *= 1.04; }
     if (vieux) { c.hanche *= .96; c.ay = (c.ay || 0) + 2.6; c.av += 1; }
+    { const m = RIG.maniere({ allure: al, m: gab }); if (m && m.gab) RIG.carrure(c, m.gab); } // sa carrure à lui
     if (al.spectre) { c.hanche *= 1.1; c.l = c.l.map((v) => v * 1.1); c.b = c.b.map((v) => v * 1.1); c.sx = 1.5; c.sy = 1.36; c.r = 1.34; c.tete = .8; c.ay = 0; }
     F = { al, id, c, fem, jeune, vieux, ombre: al.coiffure === 'capuche' && al.tenue === 'cape', fort: al.corps === 'fort', nain: al.corps === 'nain', peau: BY[al.peau] ? al.peau : CARNATION[Math.min(CARNATION.length - 1, al.peau || 0)], poil: CHEVEU[al.teinte] || (BY[al.teinte] ? al.teinte : 'hair'), tissu: TISSU[al.couleur] || (BY[al.couleur] ? al.couleur : 'cloth'), iris: IRIS[al.teinte] || IRIS.chatain,
       grand: fem || jeune || al.coiffure === 'epi' || id === 'navet', ilan: al.coiffure === 'epi' && al.tenue === 'forgeron', regard: REGARD[id], porte: al.accessoire || '' };
@@ -65,7 +66,7 @@ RIGMOD(function (root) {
      repère : origine = menton/cou, y vers le haut négatif, regard vers +x */
   function head(P, T, o, gear) {
     if (gear.allure && gear.allure.tete) return RIG.RC.tete(P, T, o, gear, false); // une tête d'animal ou d'objet : recrues-tetes.js
-    const F = fiche(gear.allure || ILAN, gear.id), h = gear.casque == null ? -1 : gear.casque, V = ARMURES.couvre(h), w = o.wind || 0, co = F.al.coiffure, M = F.peau, C = F.poil, tout = V.cheveux === 'tout', chauve = co === 'rase' || co === 'crete' || co === 'tresse';
+    const F = fiche(gear.allure || ILAN, gear.id, gear.m), man = RIG.maniere(gear), h0 = gear.casque == null ? -1 : gear.casque, h = man ? -1 : h0, V = ARMURES.couvre(h), w = o.wind || 0, co = F.al.coiffure, M = F.peau, C = F.poil, tout = V.cheveux === 'tout', chauve = co === 'rase' || co === 'crete' || co === 'tresse';
     { const k = scaleOf(P.B); T = T.slice(); T[4] = Math.round(T[4] * k) / k; T[5] = Math.round(T[5] * k) / k; } P.use(T).begin(1.2); // la tête se pose au pixel : le visage ne tremble pas
     if (chauve) P.ball(-2, -9, 5.4, 5.8).ball(-2.8, -5.4, 3.4, 3.4).commit(M, { bias: -.08 });
     else {
@@ -90,6 +91,7 @@ RIGMOD(function (root) {
     if (F.al.barbe && !(V.visage && F.al.barbe !== 'longue')) barbe(P, o, F);
     if (!V.visage && !(F.ombre && tout)) { if (!gros) { sourcils(P, F, e); bouche(P, o, F); } }
     if (h >= 0) ARMURES.casque(P, h, T); else parure(P, o, F);
+    if (man && h0 >= 0) { P.use(T); RIG.poserPort(P, 'tete', gear, h0, w, o); } // sa coiffe à lui : le visage et les cheveux restent visibles
     P.use(null);
   }
 
@@ -319,7 +321,7 @@ RIGMOD(function (root) {
       P.pli([[-1.8, -1.2], [2.2, -1.6]], .8, .26, ib); P.pli([[-1.6, .1], [2.6, -.6]], .7, .2, ib); P.sillon([[3.4, .4], [2.6, 2]], .4, .14, ib); if (E.bas === 'boucle') { P.begin().poly([[2, -1], [3.6, -.6], [3.6, .8], [2, .4]], { bevel: .4 }).commit('gold', { edge: 1 }); } P.use(null);
       if (h) { P.pli([long(P, haut, C, .5, 2 * g), long(P, haut, C, .6, -1.8 * g)], .9, .16, ib); const q = long(P, haut, C, .02), w = long(P, haut, C, .16); P.begin().membre(...q, ...w, [[0, 3.25, 2.75], [1, 3.05, 2.5]], g).commit(bo, { bias: bias + .1, edge: 1 }); P.path([long(P, haut, C, .16, 2.9 * g), long(P, haut, C, .19, -2.4 * g)], bo, .1); if (!nu && t < 0) { P.path([long(P, haut, C, .74, 2 * g), long(P, haut, C, .74, -1.8 * g)], bo, .12); P.begin().ball(...long(P, haut, C, .74, -1), .75).commit('gold', { edge: 1, bias: -.12 }); } }
     }
-    P.use(null); if (t >= 0) ARMURES.jambiere(P, t, k, a, f, bias, { H, G, C, g }); return k;
+    P.use(null); if (t >= 0) ARMURES.jambiere(P, t, k, a, f, bias, { H, G, C, g }); else if (E.genou) { P.begin().ball(k.x + .5, k.y, 2.5 * g, 2.3 * g).commit(E.genou, { bias, shadow: [0, 1, .16] }); P.dot(k.x + .7, k.y - .4, E.genou, .97); } return k;
   }
   const F_PIED = 'hChausse'; // pied bandé des pauvres et des moines : semelle de corde
   function bras(P, sx, sy, h, bend, bias, t, E, c) {
@@ -504,8 +506,10 @@ RIGMOD(function (root) {
     return q;
   }
   function humain(P, p0, tenue) {
-    const F = fiche(tenue.allure || ILAN, tenue.id), c = F.c, p = adapte(p0, F), t = tenue.armure, S = t < 0 ? null : ARMURES.etoffe(t), lourd = !!S && (S.jambe || ARMURES.FORME[t] >= 2), AF = ARMES.fiche(tenue.famille, tenue.arme);
+    const F = fiche(tenue.allure || ILAN, tenue.id, tenue.m), c = F.c, p = adapte(p0, F), man = RIG.maniere(tenue), tm = man ? tenue.armure : -1, plates = man && man.torse === 'plates', t = man && !plates ? -1 : tenue.armure, S = t < 0 ? null : ARMURES.etoffe(t), lourd = !!S && (S.jambe || ARMURES.FORME[t] >= 2), AF = RIG.ficheArme(tenue);
     const E = Object.assign({}, F.habit); if (S) { if (S.manche && (F.ilan || S.tex)) { E.manche = S.manche; E.nu = E.ample = false; } if (S.tex) { E.tex = S.tex; E.bias = S.bias; } else if (lourd) { E.tex = null; if (E.genre === 'garde') E.manche = F.tissu; } if (S.jambe && F.ilan) E.jambe = S.jambe; E.ample = E.ample && !lourd; if (lourd) E.main = 'glove'; }
+    if (tm >= 0) { if (E.poignet !== '') E.poignet = METALS[tm]; if (ARMURES.FORME[tm] >= 2 && !E.longue) E.genou = METALS[tm]; } // à sa manière : le métal borde les poignets, puis coiffe les genoux
+    const port = (ou, T, k) => { P.use(T); RIG.poserPort(P, ou, tenue, tm, p.wind, p); P.use(null); }, PAIRE = /^(ronde|lames|pointes|sode|cristaux|crane|pennes|feuilles)$/;
     const px = p.x, py = -c.hanche + p.y, TT = mul(xf(px, py, p.lean), [c.sx, 0, 0, c.sy, 0, 0]), at = (x, y) => ap(TT, x, y);
     const shN = at(-3.6 + p.twist * 2.6, -14.8), shF = at(4.2 - p.twist * 2.6, -15.2), neck = at(.8, -17.4);
     const HT = xf(neck[0] + p.head[0], neck[1] + p.head[1], p.lean * .3 + p.tilt, c.tete), hN = p.hR, hF = p.hL, W = p.scarf;
@@ -515,29 +519,30 @@ RIGMOD(function (root) {
     }
     if (W && F.porte === 'echarpe') { const sk = at(-2.4, -17.2); ribbon(P, sk[0], sk[1] + .6, { ang: W.ang - .42, bend: W.bend, amp: W.amp, ph: W.ph + .9, len: W.len * .62, w: 1.9 }, 'scarf', -.22, 5); ribbon(P, sk[0], sk[1], { ang: W.ang, bend: W.bend, amp: W.amp, ph: W.ph, len: W.len, w: 2.1 }, 'scarf', -.06); }
     const RC = tenue.look && RIG.RC, q = RC && RC.poseDe(p), cou = xf(neck[0], neck[1] + 1.4, p.lean * .6, c.g); if (RC) RC.derriere(P, q, tenue, F.al, TT, c);
+    const dos = p.dos && tenue.arme >= 0 && !p.tool; if (dos) { P.use(null); RIG.armer(P, tenue, mul(xf(...at(p.dos[0], p.dos[1])), xf(0, 0, p.dos[2] + p.lean))); } // les mains libres, l'arme dans le dos
     nuque(P, HT, p, tenue);
     const loin = () => { // le bras du fond, et ce qu'il tient
-      if (AF.paire && tenue.arme >= 0 && !p.tool) ARMES.dessin(P, tenue.famille, tenue.arme, xf(hF[0], hF[1], p.wb == null ? p.wa : p.wb));
-      const a = bras(P, shF[0], shF[1], hF, p.bL == null ? 1 : p.bL, -.14, t, E, c); if (p.farTool) p.farTool(P, xf(hF[0], hF[1], p.fa == null ? a.fa : p.fa), p); poing(P, hF[0], hF[1], p.fa == null ? a.fa : p.fa, -.1, t, E, c); if (RC && !p.farTool && !(AF.paire && tenue.arme >= 0)) RC.acc(P, tenue, q, 'main', hF[0], hF[1], 0, .9);
+      if (AF.paire && tenue.arme >= 0 && !p.tool) RIG.armer(P, tenue, xf(hF[0], hF[1], p.wb == null ? p.wa : p.wb));
+      const a = bras(P, shF[0], shF[1], hF, p.bL == null ? 1 : p.bL, -.14, t, E, c); if (tm >= 0 && PAIRE.test(man.epaule)) port('epaule', xf(shF[0] + .6, shF[1] + .2, p.lean * .7, Math.sqrt(c.g) * .86)); if (p.farTool) p.farTool(P, xf(hF[0], hF[1], p.fa == null ? a.fa : p.fa), p); poing(P, hF[0], hF[1], p.fa == null ? a.fa : p.fa, -.1, t, E, c); if (RC && !p.farTool && !(AF.paire && tenue.arme >= 0)) RC.acc(P, tenue, q, 'main', hF[0], hF[1], 0, .9);
     };
     if (!p.farFront) loin();
     const jambes = () => [jambe(P, px + 2.6 * c.sx, py + .6, p.fL, -.14, t, E, c), jambe(P, px - 1.8 * c.sx, py + 1, p.fR, 0, t, E, c)];
     if (E.longue) { const k = (h, f) => ik(h, py + 1, f[0], f[1] - 3, c.l[0], c.l[1], -1), k1 = k(px + 2.6 * c.sx, p.fL), k2 = k(px - 1.8 * c.sx, p.fR); if (!lourd) jambes(); longue(P, TT, F, E, p, p.fR, p.fL, k1, k2, lourd); if (lourd) jambes(); } else if (F.al.spectre) volutes(P, TT, p); else jambes();
 
     torse(P, TT, F, E, lourd);
-    if (t >= 0) { ARMURES.plastron(P, t, TT, p); ARMURES.tassettes(P, t, TT, p); }
-    basques(P, TT, F, E, p, lourd); ceinture(P, TT, F, E, t, lourd);
+    if (t >= 0) { ARMURES.plastron(P, t, TT, p); ARMURES.tassettes(P, t, TT, p); } else if (tm >= 0) port('torse', TT);
+    basques(P, TT, F, E, p, lourd); ceinture(P, TT, F, E, t, lourd); if (tm >= 0 && !plates) port('pans', TT);
     if (E.genre === 'forgeron' && !(S && S.jambe) && !p.noHammer && !F.al.spectre) marteauCeinture(P, TT);
     if (F.porte === 'livre') livre(P, TT, p);
     P.use(null);
     if (p.farFront) loin();
 
     const pres = () => { // le bras de devant, l'arme, l'épaulière
-      const T = xf(hN[0], hN[1], p.wa); if (tenue.arme >= 0 && !p.tool) ARMES.dessin(P, tenue.famille, tenue.arme, T);
+      const T = xf(hN[0], hN[1], p.wa); if (tenue.arme >= 0 && !p.tool && !dos) RIG.armer(P, tenue, T);
       const a = bras(P, shN[0], shN[1], hN, p.bR == null ? 1 : p.bR, .02, t, E, c);
-      if (t >= 0) ARMURES.epauliere(P, t, shN, p.lean + (Math.atan2(a.k.y - shN[1], a.k.x - shN[0]) - PI / 2) * .5);
+      const ang = p.lean + (Math.atan2(a.k.y - shN[1], a.k.x - shN[0]) - PI / 2) * .5; if (tm >= 0) port('epaule', xf(shN[0], shN[1], ang, Math.sqrt(c.g))); else if (t >= 0) ARMURES.epauliere(P, t, shN, ang);
       else if (E.genre === 'garde') { P.use(xf(shN[0], shN[1], p.lean * .6, c.g)).begin().ball(-.4, -.4, 4.2, 3.6).commit('m1', { shadow: [1, 1, .2], bias: -.1 }); P.path([[-3.6, 1], [0, 2], [3, 1]], 'm1', .1); P.use(null); }
-      else if (F.id === 'corbeau') { P.use(xf(shN[0], shN[1], p.lean)); L1(P, F.tissu, [[1, -2.4, -9, 5, 4, -1], [1.6, -2, -6, 7.4, 4, -.8], [2.4, -2, -1.6, 8, 4, -.4]], { edge: 1, bias: .1 }); P.use(null); } // un mantelet de plumes
+      if (F.id === 'corbeau') { P.use(xf(shN[0], shN[1], p.lean)); L1(P, F.tissu, [[1, -2.4, -9, 5, 4, -1], [1.6, -2, -6, 7.4, 4, -.8], [2.4, -2, -1.6, 8, 4, -.4]], { edge: 1, bias: .1 }); P.use(null); } // un mantelet de plumes
       if (p.tool) p.tool(P, T, p); poing(P, hN[0], hN[1], p.wa, .06, t, E, c);
     };
     if (p.behind) pres();
@@ -579,5 +584,5 @@ RIGMOD(function (root) {
     if (vieux) a.age = 'vieux'; if (!f && r() < .5) a.barbe = au(['courte', 'longue', 'moustache']); if (r() < .2) a.accessoire = au(['bandeau', 'collier']); return a;
   }
 
-  RIG.HUMAIN = { humain, head, nuque, ribbon, adapte: (p, tenue) => adapte(p, fiche(tenue.allure || ILAN, tenue.id)), passant };
+  RIG.HUMAIN = { humain, head, nuque, ribbon, adapte: (p, tenue) => adapte(p, fiche(tenue.allure || ILAN, tenue.id, tenue.m)), tissu: (tenue) => fiche(tenue.allure || ILAN, tenue.id, tenue.m).tissu, passant };
 });

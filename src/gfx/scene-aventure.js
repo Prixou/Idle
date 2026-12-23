@@ -57,7 +57,7 @@
     }
     /* jusqu'où porte son coup : un bras et une lame ; pour les autres corps, l'endroit où est vraiment l'arme à l'impact */
     allonge(g) {
-      const k = this.k, L = RIG.ARMES.fiche(this.tenue.famille, Math.max(0, this.tenue.arme)).L || 20; if (this.kind === 'humain') return (17 + L * .8) * k;
+      const k = this.k, L = RIG.ficheArme(this.tenue).L || 20; if (this.kind === 'humain') return (17 + L * .8) * k;
       const C = this.geste(g), i = Math.min(C.n - 1, Math.floor((C.hit || .4) * C.n)), m = RIG.SYNC || CLIPS.has(this.kind, g, this.tenue, i) ? CLIPS.get(this.kind, g, this.tenue, i).meta : null, q = m && (m.hand || m.mouth); if (!q) return (12 + L * .7) * k;
       return Math.max(8, q[0] + (this.tenue.arme >= 0 ? Math.cos(m.wa || 0) * (m.len || L) * .8 : 5) * k);
     }

@@ -379,7 +379,7 @@ RIGMOD(function (root) {
 
   /* la couleur : rampes, puis lumière froide dans le dos et feu de forge devant */
   function eclaire(P, n, o) {
-    const s = { w: n, h: n, px: new Uint32Array(n * n) }, k = n / 96, f = { w: n, h: n, sombre: 1, ax: 0, ay: 0, mat: P.mat, flag: P.flag, nx: new Int8Array(n * n), ny: new Int8Array(n * n), tone: new Uint8Array(n * n) };
+    const s = { w: n, h: n, px: new Uint32Array(n * n) }, k = n / 96, f = { w: n, h: n, ax: 0, ay: 0, mat: P.mat, flag: P.flag, nx: new Int8Array(n * n), ny: new Int8Array(n * n), tone: new Uint8Array(n * n) };
     for (let i = 0; i < n * n; i++) { f.nx[i] = P.nx[i] * 127; f.ny[i] = P.ny[i] * 127; f.tone[i] = clamp(Math.round(P.tone[i] * 200) + 20, 0, 255); }
     RIG.draw(s.px, n, n, f, 0, 0, { lights: o.froid ? [] : [{ x: 122 * k, y: 92 * k, z: 26 * k, r: 44 * k, c: [255, 120, 40], i: .8, gain: .06 }, { x: -20 * k, y: 26 * k, z: 14 * k, r: 40 * k, c: [70, 120, 255], i: .7, gain: .04 }] });
     const px = s.px, src = px.slice(), vide = (x, y) => x >= 0 && x < n && y >= 0 && y < n && !P.mat[y * n + x], larg = n > 60 ? 2 : 1;
