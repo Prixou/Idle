@@ -220,7 +220,7 @@
     const g = s.guilde; if (g.fondee) return non('deja'); if (!U.ouverte(s)) return non('ferme'); nom = U.nomPropre(nom); if (!nom) return non('nom'); g.fondee = Math.max(1, s.vu); g.nom = nom; g.blason = U.blason(blason); g.faits.vie = s.vie;
     ev(s, 'guilde:fondee', { nom }); U.gagner(s, G.xp.fondation); for (const id of D.ordreClients) U.client(s, id);
     const l = G.premiers.filter((id) => { const r = rec(id); return r && !r.v && r.z <= s.chasse.zoneMax && !U.est(s, id); }).slice(0, 2); for (let k = 0; k < 2; k++) { const id = l[k] || (vivier(s, undefined, 0) || vivier(s) || {}).id; if (id) frapper(s, id, 'porte', k ? undefined : { t: 'rien' }); } // le premier vient pour rien ; le second apprend au joueur ce qu'est un prix
-    g.porteT = delai(s); g.fileT = G.porte.voie; U.verifier(s); return { ok: true, nom };
+    g.porteT = delai(s); g.fileT = 600; U.verifier(s); return { ok: true, nom }; // la première voie spéciale n'attend pas : dix minutes
   };
   U.renommer = (s, nom) => { nom = U.nomPropre(nom); if (!U.fondee(s)) return non('ferme'); if (!nom) return non('nom'); s.guilde.nom = nom; U.verifier(s); return { ok: true, nom }; };
 

@@ -90,14 +90,14 @@
   };
 
   // ------------------------------------------------------------------ la porte : qui frappe, quand, et ce qu'il demande
-  G.premiers = ['gustave', 'navette', 'plic']; // les deux premiers candidats, dans l'ordre ; un nom que personne ne porte est ignoré, le hasard complète avec des Communs
+  G.premiers = ['petite-jeanne', 'plainpied', 'poussif']; // les premiers candidats, dans l'ordre ; un nom que personne ne porte est ignoré, le hasard complète avec des Communs
   G.porte = {
     places: 3,                                       // candidats en attente au plus ; G.niveaux en ajoute
-    delais: [2, 5, 9, 15, 25, 40, 60, 90, 120], fin: 150, // minutes avant chaque nouveau venu, depuis la fondation, puis toujours « fin »
+    delais: [2, 5, 9, 15, 25, 40, 60, 90, 120], fin: 300, // minutes avant chaque nouveau venu, depuis la fondation, puis toujours « fin »
     vite: 0.015,                                     // délai raccourci par niveau de guilde
     poids: [48, 32, 15, 5, 1],                       // tirage par rareté, parmi ceux qui restent
-    voie: 480, voies: 3,                             // secondes entre deux voies spéciales ; au-delà de tant de voies à la porte, les suivantes patientent
-    route: 0.15,                                     // chance de croiser quelqu'un pendant une expédition réussie
+    voie: 14400, voies: 3,                           // secondes entre deux voies spéciales ; au-delà de tant de voies à la porte, les suivantes patientent
+    route: 0.05,                                     // chance de croiser quelqu'un pendant une expédition réussie
   };
   /* prix d'entrée, par rareté. piece : [métal en dessous de celui du moment, qualité] (jamais plus que ce que la forge sait faire aujourd'hui) ; or : secondes de revenu de l'atelier, et au moins tant d'épées du moment */
   G.prix = {

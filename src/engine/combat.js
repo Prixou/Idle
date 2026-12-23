@@ -217,7 +217,7 @@
     for (const a of c.amis) {
       const l = vivants(c); if (!l.length) break; const cl = C.ami(s, a.id), f = D.familles[cl.famille], atk = cl.atk; a.cd -= dt; a.role -= dt;
       if (!a.elan && a.cd <= 0.24) { a.elan = true; ev(s, 'elan', { qui: a.id, dans: a.cd, famille: cl.famille }); } if (a.cd <= 0) { a.cd += f.periode * 1.25; a.elan = false; blesse(s, c, l[0], atk * f.mult, { ami: a.id }); use(s, c, f.garde * 0.3); }
-      if (a.role <= 0) { a.role = cl.cadence; role(s, c, a, cl, atk); }
+      if (a.role <= 0 && vivants(c).length) { a.role = cl.cadence; role(s, c, a, cl, atk); }
     }
     // ennemis
     const lent = 1 + (st.run.torpeur || 0) / 100;
