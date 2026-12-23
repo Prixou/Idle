@@ -321,12 +321,13 @@ RIGMOD(function (root) {
   const STEP = 6;
   function draw(dst, W, H, f, px, py, o = {}) {
     const flip = !!o.flip, X0 = Math.round(px) - (flip ? f.w - 1 - f.ax : f.ax), Y0 = Math.round(py) - f.ay, lights = o.lights || [], nl = lights.length;
+    const PAL = f.pal ? RIG.palette(f.pal) : null; // une recrue apporte ses propres couleurs (recrues.js)
     const amb = o.amb || 0, tint = o.tint, rim = o.rim, rk = o.rimK == null ? .55 : o.rimK, fl = o.flash || 0, fc = o.flashC || [255, 255, 255], ds = o.dissolve || 0, dc = o.dissolveC || [255, 170, 60];
     const xa = Math.max(0, X0), xb = Math.min(W, X0 + f.w), ya = Math.max(0, Y0), yb = Math.min(o.clipY == null ? H : o.clipY, Y0 + f.h);
     for (let y = ya; y < yb; y++) {
       for (let x = xa; x < xb; x++) {
         const sx = flip ? f.w - 1 - (x - X0) : x - X0, i = (y - Y0) * f.w + sx, mi = f.mat[i]; if (!mi) continue;
-        const m = MATS[mi], g = f.flag[i]; let r, gg, b, edge = false;
+        const m = (PAL && PAL[mi]) || MATS[mi], g = f.flag[i]; let r, gg, b, edge = false;
         if (ds > 0) { const q = hash2(sx * 3 + 7, (y - Y0) * 5 + 3) * .55 + (1 - (y - Y0) / f.h) * .45; if (q < ds * 1.12 - .04) continue; if (q < ds * 1.12 + .07) edge = true; }
         let t = (f.tone[i] - 20) / 200 + amb, lr = 0, lg = 0, lb = 0;
         if (nl && !(g & EMIT)) {

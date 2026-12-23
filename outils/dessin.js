@@ -4,8 +4,14 @@
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), vm = require('vm');
 const RACINE = path.join(__dirname, '..');
 function fichiers() { const h = fs.readFileSync(path.join(__dirname, 'banc.html'), 'utf8'), a = h.indexOf('dessin pur'), b = h.indexOf('<!-- page'); return [...h.slice(a, b).matchAll(/src="\.\.\/([^"]+)"/g)].map((m) => m[1]); }
-function charge(sauf = []) { for (const f of fichiers()) { const p = path.join(RACINE, f); if (fs.existsSync(p) && !sauf.includes(path.basename(p))) vm.runInThisContext(fs.readFileSync(p, 'utf8'), { filename: p }); } globalThis.RIG.SYNC = true; return globalThis.RIG; }
-function donnees() { for (const f of ['regles', 'objets', 'monde']) vm.runInThisContext(fs.readFileSync(path.join(RACINE, 'src/data', f + '.js'), 'utf8')); return globalThis.DATA; }
+/* un fichier de recrues en cours d'écriture ne doit pas empêcher les autres de travailler : on le signale et on continue */
+function lire(p) { try { vm.runInThisContext(fs.readFileSync(p, 'utf8'), { filename: p }); } catch (e) { if (!/recrues-/.test(p)) throw e; console.error(`(ignoré : ${path.basename(p)}, ${e.message}${(e.stack || '').split('\n').find((l) => /recrues-[a-z-]+\.js:\d+/.test(l)) ? ' ' + /recrues-[a-z-]+\.js:\d+/.exec(e.stack)[0] : ''})`); } }
+function charge(sauf = []) { const liste = fichiers(), i = liste.indexOf('src/gfx/recrues-tetes.js') + 1; for (const f of fs.readdirSync(path.join(RACINE, 'src/gfx')).sort()) if (/^recrues-/.test(f) && !liste.includes('src/gfx/' + f)) liste.splice(i, 0, 'src/gfx/' + f); // un nouveau fichier de recrues compte tout de suite, même avant d'être inscrit dans banc.html
+  for (const f of liste) { const p = path.join(RACINE, f); if (fs.existsSync(p) && !sauf.includes(path.basename(p))) lire(p); } globalThis.RIG.SYNC = true; return globalThis.RIG; }
+function donnees() { // les données, recrues comprises, dans l'ordre d'index.html (un fichier de recrues qui n'y est pas encore passe à la fin)
+  const h = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8'), l = [...h.matchAll(/src="src\/data\/([a-z-]+)\.js"/g)].map((m) => m[1]).filter((f) => !['textes', 'recits'].includes(f)); for (const f of fs.readdirSync(path.join(RACINE, 'src/data')).sort()) { const n = f.replace('.js', ''); if (/^recrues-/.test(n) && !l.includes(n)) l.push(n); }
+  for (const f of l) { const p = path.join(RACINE, 'src/data', f + '.js'); if (fs.existsSync(p)) lire(p); } return globalThis.DATA;
+}
 const T = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c; }
 const crc = (b) => { let c = -1; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
 const bloc = (t, d) => { const o = Buffer.alloc(12 + d.length); o.writeUInt32BE(d.length, 0); o.write(t, 4, 'latin1'); d.copy(o, 8); o.writeUInt32BE(crc(o.subarray(4, 8 + d.length)), 8 + d.length); return o; };

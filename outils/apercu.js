@@ -7,6 +7,10 @@
    node outils/apercu.js zone sortie.png <zone> <humeur> [L=195] [H=118] [caméra=0] [zoom=4] [acteurs]
         le décor complet, avec du monde dedans : ilan:lame:1:1:1@46,loup@118,loup:attaque:.4@150   (@ : position en x)
    node outils/apercu.js surface sortie.png <zone> <humeur> <pièce> [zoom=2] [L=195] [H=150]
+   node outils/apercu.js recrues sortie.png <qui> [geste=repos] [t=.3] [zoom=3] [métal=1] [colonnes=8]
+        qui : un groupe, « tout », des id séparés par des virgules, ou un fichier .json : [{ "e": "escargot", "p": "…", "o": {…}, "a": […], "fam": "lance" }, …]
+        métal : −1 rien, 0 à 9, « mixte » (chacun le sien) ou arme:armure:casque, par exemple 3:2:-1. L'ordre des cases s'affiche dans la console.
+   node outils/apercu.js mouvements sortie.png <id ou fichier.json> [zoom=2] [métal=1] [gestes]     tous les gestes d'une recrue, huit instants par ligne
    node outils/apercu.js tache sortie.png <JOB> <arguments JSON> [zoom=4]                 n'importe quelle tâche de RIG.JOBS */
 'use strict';
 const { charge, donnees, png, zone } = require('./dessin.js'); const RIG = charge(), DATA = donnees(), C = RIG.CLIPS;
@@ -35,6 +39,12 @@ if (quoi === 'geste') {
   }); png(sortie, st.W, st.H, st.px, +z); console.log(st.W * z, '×', st.H * z);
 } else if (quoi === 'surface') {
   const [zone, hum, piece, z = 2, L = 195, H = 150] = a, Z = RIG.ZONES[zone], s = Z.parts[piece](Z.moods[hum], { W: +L, H: +H, moon: Z.astre(+L, Math.round((H - 150) * .3), hum === 'boss') }); const px = s.px.slice(); for (let i = 0; i < px.length; i++) if (!(px[i] >>> 24)) px[i] = 0xff503050; png(sortie, s.w, s.h, px, +z); console.log(s.w, '×', s.h);
+} else if (quoi === 'recrues' || quoi === 'mouvements') {
+  const RC = RIG.RC, [qui, ...b] = a, L = (/\.json$/.test(qui) ? JSON.parse(require('fs').readFileSync(qui, 'utf8')) : qui === 'tout' ? DATA.recrues : DATA.groupes.some((g) => g.id === qui) ? DATA.recrues.filter((r) => r.g === qui) : qui.split(',').map((i) => DATA.recrue[i] || (console.error('recrue inconnue : ' + i), null)).filter(Boolean)).map((r, i) => Object.assign({ id: 'essai' + i, fam: 'lame' }, r));
+  const eq = (m, r, i) => { const pl = (DATA.especes[r.e] || {}).places || DATA.ordre, [x, y, z] = m === 'mixte' ? [i % 10, (i * 3 + 1) % 10, i % 3 ? -1 : (i * 7) % 10] : m.includes(':') ? m.split(':').map(Number) : [+m, +m, -1]; return { arme: x, arme2: pl.filter((q) => q === 'arme').length > 1 ? x : undefined, armure: pl.includes('armure') ? y : -1, casque: pl.includes('casque') ? z : -1 }; };
+  const touche = (r, f, g) => { const pen = C.ACTORS[RC.kind(r)].pen.map((v) => v * g.k); return f.ax >= pen[2] - 1 || f.w - f.ax >= pen[0] - pen[2] - 1 || f.ay >= pen[3] - 1 || f.h - f.ay >= pen[1] - pen[3] - 1; }, t0 = Date.now();
+  if (quoi === 'recrues') { const [geste = 'repos', t = .3, z = 3, m = '1', col = 8] = b, bord = [], fr = L.map((r, i) => { const g = RC.tenue(r, eq(m, r, i)), k = RC.kind(r), c = C.clipOf(k, geste, g), f = C.cel(k, geste, g, Math.min(c.n - 1, Math.floor(+t * c.n))); if (touche(r, f, g)) bord.push(r.id); return f; }); planche(fr, +z, +col, `, ${((Date.now() - t0) / fr.length).toFixed(1)} ms par image${bord.length ? ' — ATTENTION, touche le bord du tampon : ' + bord.join(', ') : ''}`); for (let i = 0; i < L.length; i += +col) console.log(L.slice(i, i + +col).map((r) => r.nom ? `${r.nom} (${r.id})` : r.id).join(' | ')); }
+  else { const [z = 2, m = '1', gs = 'repos,course,marche,coup1,coup2,technique,joie,touche,parle,dort'] = b, r = L[0], g = RC.tenue(r, eq(m, r, 0)), k = RC.kind(r), fr = []; let bord = ''; for (const n of gs.split(',')) { const c = C.clipOf(k, n, g); if (!c) { console.log('geste absent : ' + n); continue; } for (let j = 0; j < 8; j++) { const f = C.cel(k, n, g, Math.min(c.n - 1, Math.floor(j / 8 * c.n))); if (touche(r, f, g)) bord = ' — ATTENTION, touche le bord du tampon : ' + n; fr.push(f); } } planche(fr, +z, 8, `, ${((Date.now() - t0) / fr.length).toFixed(1)} ms par image${bord}`); }
 } else if (quoi === 'tache') {
   const [job, args, z = 4] = a, r = RIG.JOBS[job](...JSON.parse(args)), s = r.mat ? RIG.flatten(r) : r, px = s.px.slice(); for (let i = 0; i < px.length; i++) if (!(px[i] >>> 24)) px[i] = 0xff3a2420; png(sortie, s.w, s.h, px, +z); console.log(s.w, '×', s.h);
 } else console.log(require('fs').readFileSync(__filename, 'utf8').split('*/')[0]);

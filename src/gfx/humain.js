@@ -52,7 +52,7 @@ RIGMOD(function (root) {
     if (jeune) { const k = .8; c.hanche *= k; c.l = c.l.map((v) => v * k); c.b = c.b.map((v) => v * .84); c.sy *= .82; c.sx *= .96; c.r *= .86; c.ec *= .86; c.tete *= 1.1; }
     if (vieux) { c.hanche *= .96; c.ay = (c.ay || 0) + 2.6; c.av += 1; }
     if (al.spectre) { c.hanche *= 1.1; c.l = c.l.map((v) => v * 1.1); c.b = c.b.map((v) => v * 1.1); c.sx = 1.5; c.sy = 1.24; c.r = 1.22; c.tete = 1.14; c.ay = 0; }
-    F = { al, id, c, fem, jeune, vieux, ombre: al.coiffure === 'capuche' && al.tenue === 'cape', fort: al.corps === 'fort', nain: al.corps === 'nain', peau: CARNATION[Math.min(CARNATION.length - 1, al.peau || 0)], poil: CHEVEU[al.teinte] || 'hair', tissu: TISSU[al.couleur] || 'cloth', iris: IRIS[al.teinte] || IRIS.chatain,
+    F = { al, id, c, fem, jeune, vieux, ombre: al.coiffure === 'capuche' && al.tenue === 'cape', fort: al.corps === 'fort', nain: al.corps === 'nain', peau: BY[al.peau] ? al.peau : CARNATION[Math.min(CARNATION.length - 1, al.peau || 0)], poil: CHEVEU[al.teinte] || (BY[al.teinte] ? al.teinte : 'hair'), tissu: TISSU[al.couleur] || (BY[al.couleur] ? al.couleur : 'cloth'), iris: IRIS[al.teinte] || IRIS.chatain,
       grand: fem || jeune || al.coiffure === 'epi' || id === 'navet', ilan: al.coiffure === 'epi' && al.tenue === 'forgeron', regard: REGARD[id], porte: al.accessoire || '' };
     const [i, v] = F.iris; F.oeil = { k: ['ink', .1], b: ['ink', .4], w: ['eyewhite', .9], v: ['eyewhite', .2], i: F.ilan ? ['iris', .4] : [i, v], l: F.ilan ? ['iris', .9] : [i, Math.min(.92, v + .3)], d: F.ilan ? ['iris', .1] : ['ink', .1], e: [F.peau, .34], h: ['hot', .34], H: ['hot', .74], r: ['eyeR', .3], R: ['eyeR', .6] };
     F.cil = { k: [F.poil, al.teinte === 'blanc' || al.teinte === 'argent' ? .2 : .04] };
@@ -63,6 +63,7 @@ RIGMOD(function (root) {
   /* ================= TÊTE =================
      repère : origine = menton/cou, y vers le haut négatif, regard vers +x */
   function head(P, T, o, gear) {
+    if (gear.allure && gear.allure.tete) return RIG.RC.tete(P, T, o, gear, false); // une tête d'animal ou d'objet : recrues-tetes.js
     const F = fiche(gear.allure || ILAN, gear.id), h = gear.casque == null ? -1 : gear.casque, V = ARMURES.couvre(h), w = o.wind || 0, co = F.al.coiffure, M = F.peau, C = F.poil, tout = V.cheveux === 'tout', chauve = co === 'rase' || co === 'crete' || co === 'tresse';
     P.use(T).begin(1.2);
     if (chauve) P.ball(-2, -9, 5.4, 5.8).ball(-2.8, -5.4, 3.4, 3.4).commit(M, { bias: -.08 });
@@ -257,6 +258,7 @@ RIGMOD(function (root) {
   }
   /* ce qui tombe dans le dos : cheveux longs, natte, queue, voile. À dessiner avant le torse */
   function nuque(P, T, o, gear) {
+    if (gear.allure && gear.allure.tete) return RIG.RC.tete(P, T, o, gear, true);
     const F = fiche(gear.allure || ILAN, gear.id), co = F.al.coiffure, W = o.scarf || { ph: 0 }, w = o.wind || 0, s = Math.max(-.6, o.sway || 0), couche = clamp((Math.abs(o.lean || 0) - .8) / .5, 0, 1), ang = lerp(PI * .56 + s * .5 + w * .2, PI * 1.02, couche), m = F.poil; // à terre ou en plein bond, les cheveux filent derrière
     if (co === 'long') { const a = ap(T, -4.6, -8), l = F.al.spectre ? 24 : F.vieux ? 15 : 23; for (const [d, g, r] of [[.34, -.16, 3.2], [0, -.04, 4]]) ruban(P, a[0], a[1], { ang: ang + d + (F.al.spectre ? .5 : 0), bend: F.al.spectre ? .6 : .2, amp: F.al.spectre ? .6 : .22, ph: W.ph - d * 3, len: l * (1 - d * .4), w: r, k: 3 }, m, g); }
     else if (co === 'queue') { const a = ap(T, -7, -12); ruban(P, a[0], a[1], { ang: ang + .5, bend: -.5, amp: .3, ph: W.ph, len: 19, w: 3, k: 3 }, m, -.04); }
@@ -446,10 +448,11 @@ RIGMOD(function (root) {
       const a = at(-3.4, -15.6), f = Math.min(1, (-a[1] - 3) / 33), B = P.B; P.B = mul(B, [1, 0, 0, f, 0, a[1] * (1 - f)]); ARMURES.cape(P, t, a, at(3, -15.6), p); P.B = B; P.use(null);
     }
     if (W && F.porte === 'echarpe') { const sk = at(-2.4, -17.2); ribbon(P, sk[0], sk[1] + .6, { ang: W.ang - .42, bend: W.bend, amp: W.amp, ph: W.ph + .9, len: W.len * .62, w: 1.9 }, 'scarf', -.22, 5); ribbon(P, sk[0], sk[1], { ang: W.ang, bend: W.bend, amp: W.amp, ph: W.ph, len: W.len, w: 2.1 }, 'scarf', -.06); }
+    const RC = tenue.look && RIG.RC, q = RC && RC.poseDe(p), cou = xf(neck[0], neck[1] + 1.4, p.lean * .6, c.g); if (RC) RC.derriere(P, q, tenue, F.al, TT, c);
     nuque(P, HT, p, tenue);
     const loin = () => { // le bras du fond, et ce qu'il tient
       if (AF.paire && tenue.arme >= 0 && !p.tool) ARMES.dessin(P, tenue.famille, tenue.arme, xf(hF[0], hF[1], p.wb == null ? p.wa : p.wb));
-      const a = bras(P, shF[0], shF[1], hF, p.bL == null ? 1 : p.bL, -.14, t, E, c); if (p.farTool) p.farTool(P, xf(hF[0], hF[1], p.fa == null ? a.fa : p.fa), p); poing(P, hF[0], hF[1], p.fa == null ? a.fa : p.fa, -.1, t, E, c);
+      const a = bras(P, shF[0], shF[1], hF, p.bL == null ? 1 : p.bL, -.14, t, E, c); if (p.farTool) p.farTool(P, xf(hF[0], hF[1], p.fa == null ? a.fa : p.fa), p); poing(P, hF[0], hF[1], p.fa == null ? a.fa : p.fa, -.1, t, E, c); if (RC && !p.farTool && !(AF.paire && tenue.arme >= 0)) RC.acc(P, tenue, q, 'main', hF[0], hF[1], 0, .9);
     };
     if (!p.farFront) loin();
     const jambes = () => [jambe(P, px + 2.6 * c.sx, py + .6, p.fL, -.14, t, E, c), jambe(P, px - 1.8 * c.sx, py + 1, p.fR, 0, t, E, c)];
@@ -474,10 +477,11 @@ RIGMOD(function (root) {
     if (p.behind) pres();
     P.begin().limb(neck[0], neck[1] + 1, 2.6 * Math.sqrt(c.g), HT[4], HT[5] - 2, 2.5 * Math.sqrt(c.g)).commit(F.peau, { bias: -.22, edge: 1 });
     const NT = xf(neck[0], neck[1] + .8, p.lean * .6, Math.sqrt(c.sx)), dessous = F.al.barbe === 'longue' || E.genre === 'garde' && !F.porte || E.genre === 'bure';
-    if (dessous) col(P, NT, F, E, t); head(P, HT, p, tenue); if (!dessous) col(P, NT, F, E, t);
+    if (dessous) col(P, NT, F, E, t); head(P, HT, p, tenue); if (!dessous) col(P, NT, F, E, t); if (RC) RC.acc(P, tenue, q, 'cou', cou[4], cou[5], p.lean * .6, Math.sqrt(c.g));
     if (!p.behind) pres();
     P.use(null);
     const r = { hand: hN, wa: p.wa, len: AF.L, head: [HT[4], HT[5] - 8 * c.tete], mouth: ap(HT, 6, -3), chest: at(1, -10), root: [px, py] };
+    if (RC) { RC.acc(P, tenue, q, 'autour', r.chest[0], r.chest[1] - 4); P.use(null); }
     if (F.al.spectre) { spectre(P, p); r.light = [px, py - 10, '#5cc8ff', 46, .5]; }
     return r;
   }

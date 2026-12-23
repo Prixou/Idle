@@ -14,7 +14,7 @@ RIGMOD(function (root) {
   }
 
   const ACTORS = {};
-  const STORE = new Map(), gk = (g) => (g ? [g.id, g.famille, g.arme, g.armure, g.casque, g.k || 1].join('.') : ''), tagOf = (kind, g) => kind + '|' + gk(g);
+  const STORE = new Map(), gk = (g) => (g ? [g.id, g.famille, g.arme, g.armure, g.casque, g.k || 1].join('.') + (g.arme2 >= 0 ? '.' + g.famille2 + g.arme2 : '') : ''), tagOf = (kind, g) => kind + '|' + gk(g);
   /* un geste peut avoir une version par famille d'arme (variantes) : passer la tenue pour connaître sa vraie durée et son impact */
   function clipOf(kind, name, g) { const C = ACTORS[kind].clips[name]; return (C && C.variantes && g && g.arme >= 0 && C.variantes[g.famille]) || C; }
   /* une image : pose, dessin, finitions. Fonction pure, donc confiée à l'arrière-plan.
@@ -22,7 +22,7 @@ RIGMOD(function (root) {
   function cel(kind, name, g, i) {
     const A = ACTORS[kind], C = clipOf(kind, name, g), k = (g && g.k) || 1, c = '_P' + k, P = A[c] || (A[c] = new Pen(...A.pen.map((v) => Math.ceil(v * k)))), t = C.loop ? i / C.n : i / (C.n - 1); P.clear().light(...A.light); P.base(RIG.xf(0, 0, 0, k));
     const m = A.draw(P, C.pose(t, g), g) || {}, meta = {}; for (const n in m) meta[n] = Array.isArray(m[n]) ? m[n].map((v, j) => (j < 2 ? v * k : v)) : m[n];
-    P.finish({ rim: A.rim }); return P.frame({ meta });
+    P.finish({ rim: A.rim }); return P.frame(g && g.pal ? { meta, pal: g.pal } : { meta });
   }
   RIG.JOBS.cel = cel;
   function strip(kind, name, g) { const k = name + '|' + tagOf(kind, g); let s = STORE.get(k); if (!s) { s = { fr: new Array(clipOf(kind, name, g).n), ask: [], n: 0 }; STORE.set(k, s); } return s; }
