@@ -29,7 +29,7 @@
   /* les bienfaits : ce qu'un Divin apporte à toute la forge du seul fait d'être là ; plus fort à chaque étoile */
   U.valeurBienfait = (id, et) => { const r = rec(id), t = r && r.b && G.bienfaits[r.b[0]]; if (!t) return 0; const v = r.b[1] * (1 + G.bienfaitEtoile * (et || 0)); return t.u ? Math.floor(v + 1e-9) : v; };
   U.bienfait = (s, type) => compte(s).b[type] || 0;
-  const dire1 = (type, v) => { const t = G.bienfaits[type]; return fr(t.texte.replace('{v}', t.u === 'ms' ? `${Math.floor(v + 1e-9)} millisecondes` : t.u === 'n' ? String(Math.floor(v + 1e-9)) : t.points ? `${String(Math.round(v * 1000) / 10).replace('.', ',')} points` : `${String(Math.round(v * 1000) / 10).replace('.', ',')} %`)); };
+  const dire1 = (type, v) => { const t = G.bienfaits[type]; return fr(t.texte.replace('{v}', t.u === 'n' ? String(Math.floor(v + 1e-9)) : t.points ? `${String(Math.round(v * 1000) / 10).replace('.', ',')} points` : `${String(Math.round(v * 1000) / 10).replace('.', ',')} %`)); };
   U.direBienfait = (id, et) => { const r = rec(id); return r && r.b ? dire1(r.b[0], U.valeurBienfait(id, et)) : ''; };
   U.bienfaits = (s) => { const c = compte(s); return { dieux: c.dieux.slice(), liste: Object.keys(G.bienfaits).filter((k) => c.b[k]).map((k) => ({ type: k, nom: G.bienfaits[k].nom, v: c.b[k], texte: dire1(k, c.b[k]) })) }; };
   U.liste = (s) => compte(s).liste.slice(); // dans l'ordre d'arrivée
@@ -250,9 +250,9 @@
     forgeQ: K((s, q) => { let v = 0; for (let k = q; k < 6; k++) v += J.lire(s.parQualite, k); return v; }, second, (q, n) => `Forger ${des(n, `une pièce ${QUAL(q)}`, `pièces ${QUAL(q)}s`)} ou mieux`),
     forgeMetal: K((s, t) => c(s, 'f-m' + t), second, (t, n) => `Forger ${des(n, 'une pièce', 'pièces')} ${J.metal(t).de}`),
     serieQ: K((s, q) => c(s, 'suite' + q), second, (q, n) => `Forger ${nombre(n)} pièces ${QUAL(q)}s d’affilée, ni mieux, ni moins bien`),
-    sansFaute: K((s) => c(s, 'sansFaute'), tel, (n) => `Réussir ${des(n, 'une forge', 'forges')} sans une seule fausse note`),
-    parfaits: K((s) => c(s, 'parfaits'), tel, (n) => `Réussir ${des(n, 'une frappe parfaite', 'frappes parfaites')}`),
-    rates: K((s) => c(s, 'rates'), tel, (n) => `Rater ${des(n, 'une frappe', 'frappes')}`),
+    belles: K((s, q) => c(s, 'belles' + q), second, (q, n) => `Forger ${nombre(n)} pièces ${QUAL(q)}s ou mieux d’affilée`),
+    normales: K((s) => J.lire(s.parQualite, 0), tel, (n) => `Forger ${des(n, 'une pièce Normale', 'pièces Normales')}`),
+    frappes: K((s) => c(s, 'frappes'), tel, (n) => `Donner ${des(n, 'un coup de marteau', 'coups de marteau')} à l’enclume`),
     plus: K((s) => memo(s, 'plus', () => s.objets.reduce((x, o) => Math.max(x, o.plus), 0)), tel, (n) => `Avoir, sur soi ou dans le sac, une pièce à +${n}`),
     renfortsRates: K((s) => c(s, 'renfortsRates'), tel, (n) => `Rater ${des(n, 'un renfort', 'renforts')}`),
     guigne: K((s) => Math.max(s.guigne, fait(s, 'guigne')), tel, (n) => `Avoir la Guigne à ${n}`),

@@ -88,7 +88,7 @@
   const k = (s) => s.compteurs; const etoilesMax = (s) => Math.max(0, ...Object.keys(s.maitrise).map((x) => J.etoiles(s, x)));
   const T = [
     ['tison', (s) => s.forges >= 10], ['forgeron', (s) => s.forges >= 100], ['maitre', (s) => s.forges >= 500], ['inepuisable', (s) => s.forges >= 2500],
-    ['metronome', (s) => k(s).sansFaute >= 1], ['oreille', (s) => k(s).sansFaute >= 25], ['mille-coups', (s) => k(s).frappes >= 1000], ['maladroit', (s) => k(s).rates >= 100],
+    ['metronome', (s) => [0, 1, 2, 3, 4, 5].some((q) => k(s)['suite' + q] >= 5)], ['oreille', (s) => k(s).belles2 >= 10], ['mille-coups', (s) => k(s).frappes >= 1000], ['maladroit', (s) => J.lire(s.parQualite, 0) >= 50],
     ['premier-epique', (s) => J.lire(s.parQualite, 2) >= 1], ['premier-unique', (s) => J.lire(s.parQualite, 3) >= 1], ['premier-legendaire', (s) => J.lire(s.parQualite, 4) >= 1], ['premier-mythique', (s) => J.lire(s.parQualite, 5) >= 1], ['dix-legendaires', (s) => legendaires(s) >= 10],
     ['plus-cinq', (s) => s.objets.some((o) => o.plus >= 5)], ['plus-dix', (s) => s.objets.some((o) => o.plus >= 10)], ['tetu', (s) => k(s).renfortsRates >= 50],
     ['chasseur', (s) => k(s).tues >= 100], ['fleau', (s) => k(s).tues >= 5000], ['legion', (s) => k(s).tues >= 100000],

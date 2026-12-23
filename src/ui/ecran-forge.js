@@ -90,29 +90,26 @@
       ${su ? `<p class="fo-maitrise" aria-label="Maîtrise, ${et} étoiles">${UI.rang(et, R.maitrise.length)}${b ? `${UI.jauge((n - a) / (b - a), 'k-jauge--s k-jauge--etoile')}<small>${UI.n(n)}/${UI.n(b)}</small>` : '<small class="t-or">Par cœur</small>'}</p>` : ''}</div></div>`;
   }
 
-  /* --- l'échelle des qualités : toucher une gemme montre ce que vaudrait la pièce à ce cran */
-  function echelle(s, p) {
-    const c = F.echelle(s, p, 0.85), e = E(), vu = s.classe ? Math.max(1, e.q) : 1, der = s.classe ? 5 : 1;
-    return `<ol class="k-echelle fo-echelle" data-k="echelle" aria-label="Chance de passer chaque qualité">${Q.map((x, i) => { const clos = i > der; return `<li class="q-${i}${clos ? ' is-fermee' : ''}${i === vu && s.classe ? ' is-vue' : ''}">${clos ? `<span class="fo-cad">${UI.ico('cadenas', 16)}</span>` : i && s.classe ? `<button data-act="cran" data-q="${i}" aria-pressed="${i === vu}" aria-label="Voir en ${UI.txt(x.nom)}"></button>` : ''}${i < 5 ? `<b class="${i + 1 > der ? '' : 'r-' + (i + 1)}">${i + 1 > der ? '' : UI.pct(c[i], c[i] < 0.1 ? 1 : 0)}</b>` : ''}</li>`; }).join('')}</ol>`;
-  }
+  /* --- les chances, écrites avant de forger. Toucher une gemme montre ce que vaudrait la pièce dans cette qualité */
+  const chances = (s, p) => UI.chances(F.chances(s, p), { cls: 'fo-chances', vu: s.classe ? Math.max(1, E().q) : -1, act: s.classe ? 'cran' : '' });
 
   /* --- le fer à cheval. Avant l'Éveil : une fêlure, et personne n'explique */
   const FELURE = (() => { let x = 0, y = 10, d = 'M0 10', g = 7; const h = () => (g = (g * 73 + 41) % 101) / 101; while (x < 360) { const w = 2 * (1 + Math.floor(h() * 5)), v = 2 * (Math.floor(h() * 7) - 3); x += w; y = Math.max(2, Math.min(18, y + v)); d += `H${x}V${y}`; if (h() > 0.8) d += `m0 0V${Math.max(0, y - 6)}M${x} ${y}`; } return d; })();
-  function guigne(s) {
+  function guigne(s, p) {
     if (!s.classe) return J.lire(s.chasse.boss, 1) > 0 ? `<div class="fo-guigne is-muette" data-k="fer" aria-hidden="true">${UI.ico('guigne', 32)}<span class="fo-felure"><span style="width:${Math.round(Math.max(8, s.guigne))}%"><svg width="360" height="20" viewBox="0 0 360 20" shape-rendering="crispEdges"><path d="${FELURE}" stroke="#050408" stroke-width="4" fill="none"/><path d="${FELURE}" stroke="#f56a1c" stroke-width="2" fill="none"/></svg></span></span></div>` : '';
-    return `<div class="fo-guigne" data-k="fer" role="img" aria-label="Guigne ${Math.round(s.guigne)} sur 100, ${s.coups} coups du sort sur ${R.coupsMax}">${UI.ico('guigne', 32)}<span>Guigne</span>${UI.jauge(s.guigne / R.guigne.max, 'k-jauge--etoile', `${Math.round(s.guigne)}`)}<span class="fo-coups">${Array.from({ length: R.coupsMax }, (_, i) => `<i class="${i < s.coups ? 'is-la' : ''}">${UI.ico('coupdusort', 24)}</i>`).join('')}</span></div>`;
+    return `<div class="fo-guigne" data-k="fer" role="img" aria-label="Guigne ${Math.round(s.guigne)} sur 100, ${s.coups} coups du sort sur ${R.coupsMax}">${UI.ico('guigne', 32)}<span>Guigne</span>${UI.jauge(s.guigne / R.guigne.max, 'k-jauge--etoile', `${Math.round(s.guigne)}`)}<span class="fo-coups">${Array.from({ length: R.coupsMax }, (_, i) => `<i class="${i < s.coups ? 'is-la' : ''}">${UI.ico('coupdusort', 24)}</i>`).join('')}</span></div>${F.sortUtile(s, p) ? UI.bascule('Coup du sort : Unique devient Légendaire', s.options.sort !== false, { act: 'sort', cls: 'fo-sort', d: { k: 'sort' } }) : ''}`;
   }
 
   function enclume(s) {
     if (nu(s)) return debut(s); const p = plan(s), d = dagueLibre(s);
     if (d) return `<section class="k-plaque k-plaque--rivets fo-debut">${UI.vitrine(d, 96)}<div class="fo-debut__txt"><h2 class="k-titre">${UI.nomObjet(d)}</h2><p>Ta première pièce. Elle ne servira à rien posée là.</p></div></section>${dette(s)}`;
-    const ai = !court() && aideDe(s); return `${ai ? UI.aide(ai) : ''}${cartes(s)}${dette(s)}<section class="k-plaque fo-plan${E().repere === 'forger' ? ' is-repere' : ''}" data-k="plan">${ratelier(s, p, 'piece')}${lingots(s, p, 'metal', J.dette.reste(s) === 0)}${fiche(s, p)}${s.forges >= 3 && !ferme(s, p.t) && s.plans[p.slot + p.t] ? echelle(s, p) : ''}${guigne(s)}</section>`;
+    const ai = !court() && aideDe(s); return `${ai ? UI.aide(ai) : ''}${cartes(s)}${dette(s)}<section class="k-plaque fo-plan${E().repere === 'forger' ? ' is-repere' : ''}" data-k="plan">${ratelier(s, p, 'piece')}${lingots(s, p, 'metal', J.dette.reste(s) === 0)}${fiche(s, p)}${s.forges >= 1 && !ferme(s, p.t) && s.plans[p.slot + p.t] ? chances(s, p) : ''}${guigne(s, p)}</section>`;
   }
   const court = () => root.innerHeight < 700; // écran court : le conseil se pose sur la scène, et la fiche de la pièce reste sous les yeux
   /* le conseil du moment : un seul à la fois, et jamais avant qu'il serve */
   function aideDe(s) {
     const vu = (id) => UI.reglages.vus['aide-' + id];
-    if (s.exceptions.length && !vu('exception')) return 'exception'; if (s.or >= R.dette.etabli && J.dette.reste(s) === 500 && !vu('scelle')) return 'scelle';
+    if (s.forges >= 2 && !vu('chances')) return 'chances'; if (s.exceptions.length && !vu('exception')) return 'exception'; if (s.or >= R.dette.etabli && J.dette.reste(s) === 500 && !vu('scelle')) return 'scelle';
     if (s.classe && s.coups > 0 && !vu('sort')) return 'sort'; if (s.classe && s.ardents >= 1 && !vu('ardent')) return 'ardent'; if (s.classe && F.peutSerie(s, plan(s)) && !vu('serie')) return 'serie'; return null;
   }
 
@@ -120,13 +117,13 @@
   const BRAISES = Array.from({ length: 9 }, (_, i) => `<i style="--x:${(i * 37 + 9) % 97}%;--d:${2 + (i % 4) * 0.7}s;--r:-${(i * 0.9).toFixed(1)}s;--h:80px;--c:${['#ffcd55', '#ff9c2e', '#f56a1c'][i % 3]}"></i>`).join('');
   const braises = `<div class="k-braises fo-braises" data-k="braises">${BRAISES}</div>`;
   /* combien de pièces la réserve permet */
-  const permis = (s, p) => { const c = F.cout(p.slot, p.t); let n = Math.floor(J.lire(s.minerai, p.t) / c.minerai); if (c.composants) n = Math.min(n, Math.floor(J.lire(s.composants, p.t - 1) / c.composants)); if (c.noyaux) n = Math.min(n, Math.floor(J.lire(s.noyaux, p.t - 1) / c.noyaux)); return Math.min(n, R.sac - s.objets.length); };
+  const permis = (s, p) => { const c = F.cout(p.slot, p.t); let n = Math.floor(J.lire(s.minerai, p.t) / c.minerai); if (c.composants) n = Math.min(n, Math.floor(J.lire(s.composants, p.t - 1) / c.composants)); if (c.noyaux) n = Math.min(n, Math.floor(J.lire(s.noyaux, p.t - 1) / c.noyaux)); if (p.cat != null) n = Math.min(n, Math.floor(J.lire(s.composants, p.cat) / (D.catalyseurCout + (p.cat === p.t - 1 ? c.composants : 0)))); return Math.min(n, R.sac - s.objets.length); };
   function cout(s, p, n) {
-    const c = F.cout(p.slot, p.t), l = [], cat = n === 1 && p.cat != null ? p.cat : null, i = p.t - 1, y = (type, z, a, b, o) => l.push(UI.besoin(type, z, Math.floor(a), b, a >= b ? {} : o));
+    const c = F.cout(p.slot, p.t), l = [], cat = p.cat != null ? p.cat : null, cc = D.catalyseurCout * n, i = p.t - 1, y = (type, z, a, b, o) => l.push(UI.besoin(type, z, Math.floor(a), b, a >= b ? {} : o));
     y('minerai', p.t, J.lire(s.minerai, p.t), c.minerai * n, { tenir: 'piocher', manque: 'Pioche', d: { muet: '' } });
-    if (c.composants) y('composants', i, J.lire(s.composants, i), c.composants * n + (cat === i ? D.catalyseurCout : 0), { act: 'chercher', manque: 'À la chasse' });
+    if (c.composants) y('composants', i, J.lire(s.composants, i), c.composants * n + (cat === i ? cc : 0), { act: 'chercher', manque: 'À la chasse' });
     if (c.noyaux) y('noyaux', i, J.lire(s.noyaux, i), c.noyaux * n, { act: 'chercher', manque: 'Chez le boss' });
-    if (cat != null && !(c.composants && cat === i)) y('composants', cat, J.lire(s.composants, cat), D.catalyseurCout, { act: 'chercher', manque: 'À la chasse' });
+    if (cat != null && !(c.composants && cat === i)) y('composants', cat, J.lire(s.composants, cat), cc, { act: 'chercher', manque: 'À la chasse' });
     return `<ul class="k-besoins fo-cout${l.length > 3 ? ' is-serre' : ''}" data-k="cout" aria-label="Coût">${l.join('')}</ul>`;
   }
   const chaud = (texte, act, o = {}) => UI.btn(texte, Object.assign({ act, cls: 'k-btn--chaud k-btn--forge k-suite' }, o, { d: Object.assign({ muet: '' }, o.d) }));
@@ -137,12 +134,12 @@
     const p = plan(s);
     if (ferme(s, p.t)) return `<p class="fo-raison" data-k="r">${UI.ico('cadenas', 24)}<span>${UI.maj(nomBoss(p.t - 1))} barre le chemin.</span></p><div class="k-ligne" data-k="l">${UI.btn('Aller le voir', { act: 'chasser', d: { z: p.t - 1 }, cls: 'k-btn--large', ico: 'nav-aventure' })}</div>`;
     if (!F.connu(s, p.slot, p.famille, p.t)) return `<p class="fo-raison" data-k="r">${UI.ico('parchemin', 24)}<span>${UI.texte('raisons.plan')}</span></p><div class="k-ligne" data-k="l">${UI.btn('Chercher le plan', { act: 'chasser', d: { z: p.t }, cls: 'k-btn--large', ico: 'nav-aventure' })}</div>`;
-    const e = E(), serie = F.peutSerie(s, p); if (!serie) e.lot = 1; const lot = e.lot, plein = s.objets.length >= R.sac, max = permis(s, p), n = lot > 1 ? Math.max(1, Math.min(lot, max)) : 1, off = plein || F.manque(s, lot > 1 ? { slot: p.slot, famille: p.famille, t: p.t, cat: null } : p).length > 0;
+    const e = E(), serie = F.peutSerie(s, p); if (!serie) e.lot = 1; const lot = e.lot, plein = s.objets.length >= R.sac, max = permis(s, p), n = lot > 1 ? Math.max(1, Math.min(lot, max)) : 1, ml = plein ? [] : F.manque(s, p), off = plein || ml.length > 0;
     const c = s.classe, m = c ? J.ardents.max(s) : 0;
-    const ml = off && !plein ? F.manque(s, lot > 1 ? { slot: p.slot, famille: p.famille, t: p.t, cat: null } : p) : [], pioche = ml.length === 1 && ml[0].type === 'minerai', seul = pioche && F.cout(p.slot, p.t).composants + F.cout(p.slot, p.t).noyaux === 0 && p.cat == null; // il ne manque que du minerai : le grand bouton devient la pioche
+    const pioche = ml.length === 1 && ml[0].type === 'minerai', seul = pioche && F.cout(p.slot, p.t).composants + F.cout(p.slot, p.t).noyaux === 0 && p.cat == null; // il ne manque que du minerai : le grand bouton devient la pioche
     return `${off ? '' : braises}${plein ? `<p class="fo-raison" data-k="r">${UI.ico('sac', 24)}<span>${UI.texte('raisons.sac')}</span>${UI.btn('Trier', { act: 'trier', cls: 'k-btn--petit' })}</p>` : seul ? '' : cout(s, p, off ? lot : n)}<div class="k-ligne fo-frappe" data-k="l">
-      ${c ? `<button class="k-socle fo-socle${p.cat != null ? ' is-choisi' : ''}" data-k="cat" data-act="catalyseur"${lot > 1 ? ' disabled' : ''} aria-label="Catalyseur : ${p.cat != null ? 'rune ' + UI.txt(D.runes[D.catalyseurs[p.cat]].nom) : 'aucun'}">${UI.ico(p.cat != null ? 'rune-' + D.catalyseurs[p.cat] : 'catalyseur', 32)}<span>Rune</span></button>
-      <button class="k-socle fo-socle${p.ardent ? ' is-allume' : ''}" data-k="ard" data-act="ardent" role="switch" aria-checked="${!!p.ardent}"${s.ardents < 1 || lot > 1 ? ' disabled' : ''} aria-label="Lingot ardent, ${s.ardents} sur ${m}">${UI.ico(s.ardents ? 'ardent-' + Math.min(p.t, 9) : 'ardents', 32)}${s.ardents ? `<em>${s.ardents}</em>` : ''}<span>${s.ardents ? 'Ardent' : UI.duree(J.ardents.delai(s) - s.ardentT)}</span></button>` : ''}
+      ${c ? `<button class="k-socle fo-socle${p.cat != null ? ' is-choisi' : ''}" data-k="cat" data-act="catalyseur" aria-label="Catalyseur : ${p.cat != null ? 'rune ' + UI.txt(D.runes[D.catalyseurs[p.cat]].nom) : 'aucun'}">${UI.ico(p.cat != null ? 'rune-' + D.catalyseurs[p.cat] : 'catalyseur', 32)}<span>Rune</span></button>
+      <button class="k-socle fo-socle${p.ardent ? ' is-allume' : ''}" data-k="ard" data-act="ardent" role="switch" aria-checked="${!!p.ardent}"${s.ardents < 1 ? ' disabled' : ''} aria-label="Lingot ardent, ${s.ardents} sur ${m}">${UI.ico(s.ardents ? 'ardent-' + Math.min(p.t, 9) : 'ardents', 32)}${s.ardents ? `<em>${s.ardents}</em>` : ''}<span>${s.ardents ? 'Ardent' : UI.duree(J.ardents.delai(s) - s.ardentT)}</span></button>` : ''}
       ${pioche ? UI.btn('PIOCHER', { tenir: 'piocher', d: { i: p.t, muet: '', k: 'pio' }, ico: 'minerai-' + Math.min(p.t, 9), icoT: 32, cls: 'k-btn--forge k-suite fo-pioche', sous: seul ? `${UI.n(Math.floor(ml[0].a))} sur ${UI.n(ml[0].besoin)} : garde le doigt` : 'garde le doigt' }) : UI.btn(lot > 1 ? `SÉRIE${NB}×${off ? lot : n}` : 'FORGER', { act: 'forger', d: { muet: '' }, off, cls: `k-btn--chaud k-btn--forge k-suite${lot > 1 ? ' fo-long' : ''}` })}
       ${serie ? `<button class="k-btn k-btn--pile fo-lot" data-k="lot" data-act="lot" aria-label="Forger en série : ${lot} à la fois"><span>×${lot}<small>Série</small></span></button>` : ''}</div>`;
   }
@@ -236,13 +233,13 @@
     actions: {
       piece(d) { const p = plan(UI.s), e = E(); p.slot = d.slot; p.famille = d.slot === 'arme' ? d.famille : undefined; e.lot = 1; const s = UI.s; if (!ferme(s, p.t) && !s.plans[p.slot + p.t]) { let t = p.t; while (t > 0 && !s.plans[p.slot + t]) t--; if (s.plans[p.slot + t] && !maCommande(s)) p.t = t; } },
       metal(d) { plan(UI.s).t = +d.t; E().lot = 1; E().tous = false; }, tous() { E().tous = true; },
-      cran(d) { E().q = +d.q; },
+      cran(d) { E().q = +d.q; UI.vu('aide-chances'); }, sort() { const o = UI.s.options; o.sort = o.sort === false; UI.vu('aide-sort'); },
       piocher(d) { const s = UI.s, r = J.mine.piocher(s, +d.i), e = E(); if (!r.ok) return; e.coups = (e.coups || 0) + 1; UI.son('pioche', { vol: 0.6, pitch: 0.9 + (e.coups % 5) * 0.06 }); UI.vibre(8); gerbe(nu(s) ? '.fo-tas' : '.fo-pioche .ico, .fo-cout li:first-child', { n: 5, couleurs: +d.i ? undefined : CUIVRE }); if (nu(s) && J.lire(s.minerai, 0) >= F.cout('arme', 0).minerai) UI.son('filon'); },
-      forger(d, el) { const s = UI.s, e = E(), p = plan(s), c = maCommande(s); if (e.lot > 1 && F.peutSerie(s, p)) { if (UI.serie) UI.serie({ slot: p.slot, famille: p.famille, t: p.t, cat: null }, Math.min(e.lot, Math.max(1, permis(s, p))), el); return; } if (UI.forger) UI.forger(Object.assign({}, p), el, c ? c.id : undefined); },
+      forger(d, el) { const s = UI.s, e = E(), p = plan(s), c = maCommande(s); UI.vu('aide-chances'); if (e.lot > 1 && F.peutSerie(s, p)) { if (UI.serie) UI.serie(Object.assign({}, p), Math.min(e.lot, Math.max(1, permis(s, p))), el); return; } if (UI.forger) UI.forger(Object.assign({}, p), el, c ? c.id : undefined); },
       reprendre() { UI.entrer('frappe', { reprise: true }); },
       porter(d, el) { if (UI.tente(J.porter(UI.s, +d.id), el, 'equiper')) UI.vibre(20); },
       lot() { const e = E(), l = [1, 5, 10, 25]; e.lot = l[(l.indexOf(e.lot) + 1) % 4]; },
-      ardent() { const p = plan(UI.s); p.ardent = !p.ardent; UI.son('soufflet'); if (p.ardent) setTimeout(() => gerbe('.fo-socle.is-allume', { n: 12 }), 30); },
+      ardent() { const p = plan(UI.s); p.ardent = !p.ardent; UI.vu('aide-ardent'); UI.son('soufflet'); if (p.ardent) setTimeout(() => gerbe('.fo-socle.is-allume', { n: 12 }), 30); },
       catalyseur() { UI.ouvrir('catalyseur'); },
       chercher(d) { const s = UI.s; chasser(s, +d.i, d.type === 'noyaux'); },
       chasser(d) { chasser(UI.s, +d.z, true); },

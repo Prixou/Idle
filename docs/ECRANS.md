@@ -61,19 +61,19 @@ La scène montre la pièce entière : Ilan au travail (il martèle, s'essuie, re
 2. **La dette**, tant qu'il en reste : trois sceaux de cire, chacun avec son prix et ce qu'il libère (« Établi : renforcer », « Comptoir : les commandes », « Atelier : mine et apprentis »). Toucher un sceau que l'on peut payer le brise (la cire vole en éclats).
 3. **Quoi forger** : emplacement (4 onglets), famille d'arme (dès qu'il y en a deux), métal (barrettes à la matière du métal ; les métaux fermés montrent un cadenas et la condition : « Bats la Grande Gelée »).
 4. **La fiche du plan** : icône, nom, étoiles de maîtrise et leur jauge, ce que vaudrait la pièce en Rare comparée à celle portée, puis le coût. Chaque ingrédient dit `possédé / demandé`. Un minerai qui manque se mine sur place en gardant le doigt dessus (`J.mine.piocher`, 8 fois par seconde). Un composant qui manque mène à sa zone.
-5. **Avec la classe** : le catalyseur (choisir une rune garantie, 10 composants), l'interrupteur « lingot ardent » avec le nombre en réserve et le temps avant le prochain, et l'échelle des qualités : six gemmes et la chance de passer de l'une à l'autre avec le talent actuel. Avant la classe, Épique et au-delà portent un cadenas.
-6. **Fer à cheval** : jauge de guigne et coups du sort en réserve (0 à 3). Avant l'Éveil, après le Vieux Balafré, c'est une fêlure qui grandit, sans explication.
+5. **Les chances** : dès la deuxième pièce, un tableau de six gemmes, la part de chaque qualité pour ce plan-là, tout compris. Ce sont les vraies : `J.forge.chances` sert à l'écran et au tirage. Toucher une gemme montre ce que vaudrait la pièce. **Avec la classe** : le catalyseur (choisir une rune garantie, 10 composants) et l'interrupteur « lingot ardent » (il double les belles chances) avec le nombre en réserve et le temps avant le prochain. Avant la classe, Rare au mieux.
+6. **Fer à cheval** : jauge de guigne et coups du sort en réserve (0 à 3). Avec un coup du sort en réserve, une bascule : « Unique devient Légendaire ». Il ne part que s'il sert ; le tableau des chances change avec la bascule. Avant l'Éveil, après le Vieux Balafré, c'est une fêlure qui grandit, sans explication.
 7. **Quai** : `FORGER` (métal en fusion). S'il ne manque que du minerai, le même bouton devient `PIOCHER`, à garder sous le doigt. À côté, `Série` (×5, ×10, ×25) quand le plan a au moins une étoile.
 
-### La frappe (plein écran, le cœur du jeu)
-La scène monte à 60 %. Gros plan sur l'enclume : le lingot rougeoyant arrive, les anneaux se referment dessus.
-- **Frappe** : on touche n'importe où. Le jugement utilise `event.timeStamp`. PARFAIT : arrêt sur image de 50 ms, gerbe d'étincelles, son clair. BIEN : plus sourd. RATÉ : bruit mat, le métal grince. La pièce prend forme à chaque coup, du lingot à la silhouette finale. Les repères sous la scène gardent la trace des coups.
-- **Le choix** : la qualité obtenue s'allume sur l'échelle. Deux grands boutons : `TREMPER` « garder Rare » et `FRAPPER` « 58 % vers Épique ». En dessous, ce que coûte un échec (« sinon : retombe à Normal ») et les flammes restantes. `Coup du sort` s'il y en a un en réserve : réussite certaine. Les boutons sont bloqués 350 ms à leur arrivée.
-- **Un coup de plus** : un seul anneau. Réussi, la couleur monte et la note aussi. Raté, la pièce s'assombrit. Suspense de 0,5 s.
-- **Trempe** : la pièce plonge, la vapeur envahit l'écran, la pièce apparaît. Plus la qualité est haute, plus la mise en scène est grande : Normal 0,6 s, Rare 0,9 s, Épique 1,4 s, Unique 2 s (une fenêtre SYSTÈME), Légendaire et Mythique 3,5 s (la cité entière l'apprend).
+### L'enclume (plein écran)
+Un clic sur `FORGER` et il n'y a plus rien à réussir : on regarde. Deux secondes et demie pour une pièce ordinaire, davantage pour une grande.
+La scène monte à 60 %. Gros plan sur l'enclume : le lingot rougeoyant arrive, le marteau tombe tout seul.
+- **Les coups** : trois ou quatre selon la pièce (`DATA.chants`), un tous les 230 ms. La pièce prend forme à chaque coup, du lingot à la silhouette finale. Sous la scène, les clous et le tableau des chances. Le dernier coup tire la qualité. Un coup du sort dépensé se voit : le fer à cheval passe devant la pièce, « Le sort plie ».
+- **Trempe** : la pièce plonge, la vapeur envahit l'écran, la pièce apparaît. Plus la qualité est haute, plus la mise en scène est grande : Normal 0,6 s, Rare 0,9 s, Épique 1,4 s, Unique 2 s (une fenêtre SYSTÈME la première fois), Légendaire et Mythique 3,5 s (la cité entière l'apprend).
 - **Légendaire et plus** : l'enclume propose trois dons, on en choisit un, puis on peut changer le nom proposé.
-- **Le bilan** : carte de la pièce, comparaison avec celle portée. Le bouton orange est toujours le plus sensé : `Porter` si elle est meilleure, `Livrer à Nim` si elle répond à une commande, `Vendre` tant qu'il reste une dette, `Continuer` si l'histoire attend, sinon `Forger encore`. Les autres choix restent à côté : garder, vendre, fondre.
-- Toucher pendant une animation l'abrège. Quitter la page en pleine frappe ne perd rien : la pièce attend (`s.enclume`).
+- **Le bilan** : carte de la pièce, comparaison avec celle portée. Le bouton orange est toujours le plus sensé : `Porter` si elle est meilleure, `Livrer à Nim` si elle répond à une commande, `Vendre` tant qu'il reste une dette, `Continuer` si l'histoire attend, sinon `Forger encore`. `Encore` reste toujours à côté du bouton orange : forger dix pièces, c'est cliquer dix fois au même endroit. Les autres choix restent en dessous : garder, vendre, fondre.
+- **La série** : mêmes chances que pièce par pièce, rune et lingots ardents compris tant qu'il y en a. Une Légendaire arrête tout : on la regarde naître, puis la feuille montre le reste.
+- Toucher l'écran abrège tout, à chaque étape. Quitter la page au milieu ne perd rien : la pièce attend (`s.enclume`).
 
 ### Section Atelier (après le troisième sceau)
 Revenu par seconde en grand. Une ligne par établi : l'apprenti, ce qu'il forge, sa barre, ce qu'il rapporte, `Améliorer` avec son prix (appui long : tant que l'or suit). Toucher la pièce ouvre la consigne : « Au mieux » (par défaut), un plan précis, ou un avant-poste à équiper. En bas, `Ouvrir un établi`, et les avant-postes : la jauge de chaque zone et ce qu'elle rapporte une fois tenue.
@@ -129,7 +129,7 @@ Feuille qui monte du bas, la même partout.
 - Actions : `Porter` ou `Renforcer` en principal ; vendre, fondre, verrouiller ; pour un Légendaire, `Refondre` dans le métal suivant ; `Regraver` une rune ; `Renommer`.
 
 ### Renforcer
-La pièce sur l'établi, `+4 → +5`, la chance, le prix, ce qu'on risque (« un échec : +3 »). Un anneau, un coup : parfait +10 points, bien +5. Interrupteur « protéger » (éclats). `Jusqu'à +N` enchaîne sans le coup décisif, avec le coût. Réussite : le numéro grimpe et la pièce s'embrase. Échec : elle grince, jamais de message moqueur.
+La pièce sur l'établi, `+4 → +5`, la chance, le prix, ce qu'on risque (« un échec : +3 »). Un clic, un coup de marteau, un court suspense, le verdict. Interrupteur « protéger » (éclats). `Jusqu'à +N` enchaîne, avec le coût. Réussite : le numéro grimpe et la pièce s'embrase. Échec : elle grince, jamais de message moqueur.
 
 ## 9. Grands moments
 
@@ -141,4 +141,4 @@ La pièce sur l'établi, `+4 → +5`, la chance, le prix, ce qu'on risque (« un
 
 ## 10. Réglages
 
-Musique, effets, vibrations (Android), taille du texte (100, 115, 130 %), frappe assistée (fenêtres × 1,6), animations réduites, vente automatique, technique automatique, code de sauvegarde (copier, coller), recommencer à zéro (appui de 3 s), crédits et version.
+Musique, effets, vibrations (Android), taille du texte (100, 115, 130 %), parade assistée (fenêtres × 1,6), animations réduites, vente automatique, technique automatique, code de sauvegarde (copier, coller), recommencer à zéro (appui de 3 s), crédits et version.

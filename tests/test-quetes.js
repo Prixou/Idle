@@ -64,6 +64,11 @@ essai('sauvegarde : tout revient, une vieille partie aussi, et une partie abîm�
   const x = JSON.parse(J.ecrire(s)); x.guilde.quetes.heracles.a = 0; x.guilde.quetes.zeus = { c: 'non', z: 'x', a: 99, k: 1e9, p: 4 }; x.guilde.quetes.nulne = { p: x.guilde.quetes.heracles.p }; x.guilde.quetes.__proto__x = 7; const y = J.relire(JSON.stringify(x), s.vu); assert(y.objets.some((o) => o.nom === DQ.legendes.heracles.piece[1]), 'la pièce revient au sac'); eq(Q.fiche(y, 'zeus').a, 1); assert(Q.fiche(y, 'zeus').k <= DQ.duel.trace[1]); assert(!('nulne' in y.guilde.quetes)); Q.suivre(y); Q.conditions(y, 'zeus').forEach((c) => assert(isFinite(c.n)));
   const m = partie(4); m.guilde.porte = []; U.entrer(m, 'zeus', 'appel', []); m.guilde.membres.zeus.copies = 2; const n = J.relire(J.ecrire(m), m.vu); assert(U.est(n, 'zeus') && n.guilde.membres.zeus.copies === 2, 'les légendes déjà obtenues restent'); assert(!Q.ouvrir(n, 'zeus', 'appel'));
 });
+essai('sauvegarde : une épreuve du temps du rythme garde la part déjà faite', () => {
+  const s = partie(4); s.compteurs.frappes = 900; for (const id of ['athena', 'apollon', 'arachne']) Q.ouvrir(s, id, 'appel'); const v = JSON.parse(J.ecrire(s)); delete v.options.sort; v.guilde.quetes.athena.c[0] = [20, 0]; v.guilde.quetes.apollon.c[0] = [700, 5000]; v.guilde.quetes.arachne.a = 1;
+  const w = J.relire(JSON.stringify(v), s.vu), a = Q.conditions(w, 'athena')[0], b = Q.conditions(w, 'apollon')[0]; assert(Math.abs(a.n - a.but / 2) <= 1, `${a.n}/${a.but}`); eq(b.n, b.but); eq(Q.fiche(w, 'arachne').a, 1); w.compteurs.frappes += 10; Q.suivre(w); eq(Q.conditions(w, 'apollon')[0].n, b.but);
+  const x = J.relire(J.ecrire(w), s.vu); eq(JSON.stringify(x.guilde.quetes), JSON.stringify(w.guilde.quetes)); // une seule fois
+});
 essai('renaissance : les quêtes traversent le feu', () => {
   const s = partie(4); Q.ouvrir(s, 'zeus', 'appel'); Q.fiche(s, 'zeus').c[0][0] = 7; s.or = 1e12; s.orVie = 1e14; const L = J.ligne || J.renaissance; if (!L) { const k = Object.keys(J).find((x) => J[x] && J[x].renaitre); assert(k, 'où est la renaissance ?'); const r = J[k].renaitre(s, []); if (r && r.ok === false) { s.chasse.boss = Array(6).fill(3); J[k].renaitre(s, []); } } assert(Q.ouverte(s, 'zeus')); eq(Q.fiche(s, 'zeus').c[0][0], 7);
 });

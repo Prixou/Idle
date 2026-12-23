@@ -4,10 +4,10 @@ Ce document dit qui fait quoi, avec quels noms. Il sert à plusieurs mains trava
 
 ## 1. Le jeu en une page
 
-Ilan, apprenti endetté et malchanceux, hérite d'une forge et d'un huissier. Il forge avec un geste de rythme, porte ce qu'il forge, livre ce qu'il ne porte pas, et finit par rallumer le feu d'Orvane, premier forgeron, dont personne n'a jamais fini la dernière œuvre.
+Ilan, apprenti endetté et malchanceux, hérite d'une forge et d'un huissier. Il forge d'un clic, au petit bonheur la chance, porte ce qu'il forge, livre ce qu'il ne porte pas, et finit par rallumer le feu d'Orvane, premier forgeron, dont personne n'a jamais fini la dernière œuvre.
 
 - **Une boucle** : récolter (mine, chasse) → forger à la main → porter, livrer ou vendre → battre un boss → nouveau métal.
-- **Un geste** : frapper quand l'anneau se referme. Il sert à la forge, aux renforts, aux parades contre les boss et aux duels.
+- **Forger ne demande qu'un clic** : la qualité est tirée au sort, les six chances sont écrites avant de commencer, et ce qui les améliore se prépare (talent, lingot ardent, coup du sort, Flamme d'Orvane). Un renfort aussi : un clic, une chance écrite. Le seul geste d'adresse est la **parade** (frapper quand l'anneau se referme), contre les boss et en duel ; elle peut être assistée.
 - **Une règle** : « ça monte, ça peut redescendre d'un cran, ça ne casse jamais ».
 - **Le jeu tourne sans le joueur** (chasse, mine, apprentis, expéditions). Sa présence sert aux beaux coups : forger, parer, choisir.
 - **Séances de 2 à 5 minutes**, plusieurs fois par jour, au pouce, en portrait. Rien n'expire, rien ne culpabilise.
@@ -55,12 +55,12 @@ Charger le moteur dans Node : `const J = require('./tests/moteur.js')`. Joueur s
   arbre:{}, oeuvre:{ points, niveau, verse:[] },
   grave,                                           // regravure payée dont le choix attend encore (fermer la page ne la perd pas)
   histoire:{ faits:{}, file:[ids de scènes à lire], dague }, titres:{}, livre:{}, visite:{ t, file:[ids] }, bonus:{}, noms:{ zeus:'Jupin' },   // les noms changés par le joueur
-  options:{ venteAuto, techniqueAuto }, compteurs:{ … } }
+  options:{ venteAuto, techniqueAuto, sort }, compteurs:{ … } }
 ```
 
 **Objet** : `{ id, slot, famille?, t, q, plus, runes:[{ id, rang }], echecs, neuf, jour, nom?, don?, baptiser?, verrou?, chronique? }`. `t` = métal (0 cuivre … 5 astralite, 6+ métaux du Puits), `q` = qualité (0 Normal … 5 Mythique).
 
-**Enclume** (pièce en cours) : `{ slot, famille, t, cat, ardent, exception, phase, notes:[0|1|2], precision, q, flammes, flammesMax, dons?, objet?, mieux? }`. Phases : `frappe` → `choix` → (`trempe`) → (`don`) → `fini`.
+**Enclume** (pièce en cours) : `{ slot, famille, t, cat, ardent, exception, phase, notes:[1|2], q, sort?, serie?, dons?, objet?, mieux? }`. `notes` : un par coup de marteau donné (2 pour le dernier). Phases : `frappe` → `trempe` (la qualité `q` est tirée) → (`don`) → `fini`.
 
 **Combat** (`s._c`, jamais sauvegardé) : `{ mode:'chasse'|'boss'|'duel', zone, etape, vague, phase:'marche'|'combat'|'butin'|'repli'|'entree'|'fini', t, horloge, h:{ pv, max, ferveur, bouclier, englue }, amis:[{ id }], e:[{ k, i, elite, boss, pv, max }], boss:{ id, garde, gardeMax, rupture, lames, charge:{ nom, mult, depuis, temps:[{ a, genre, note }] }, faille, rage }, bilan, issue }`.
 
@@ -73,7 +73,7 @@ Toutes les actions rendent `{ ok:true, … }` ou `{ ok:false, raison, manque? }`
 | Partie | `J.nouvelle(ms)`, `J.avancer(s, dt)`, `J.absence(s, secondes)` → rapport ou null, `J.evenements(s)` → liste vidée, `J.ecrire(s)`, `J.relire(texte, ms)`, `J.code(s)`, `J.decode(texte, ms)` |
 | Noms et valeurs | `J.metal(t)`, `J.zone(z)`, `J.nomPlan(slot, famille, t)`, `J.nomObjet(o)`, `J.stat(s, o)`, `J.prix(s, o)`, `J.valeurEclats(o)`, `J.runeValeur(r)`, `J.cle(slot, famille, t)`, `J.etoiles(s, cle)` |
 | Héros | `J.stats(s)` (atk, def, pv, crit, periode, puissance, eq, run, dons, famille), `J.puissance(s)`, `J.talent(s)`, `J.niveau(s)`, `J.xpDuNiveau(n)`, `J.apercu(s, o)` (avant/après), `J.mieux(s, o)`, `J.porter(s, id)` |
-| Forge | `J.forge.connu / cout / manque / chant / fenetres / note / commencer / frapper / chance / plafond / encore / peutForcer / tremper / choisirDon / nommer / ranger / finition / peutSerie / serie / catalyseursPour`, `J.forge.echelle(s, plan, precision)` (les cinq chances, de Normal→Rare à Légendaire→Mythique, avant de commencer), `J.forge.essai(s, plan, q)` → `{ objet, stat, apercu }` (ce que vaudrait la pièce) |
+| Forge | `J.forge.connu / cout / manque / coups / commencer / frapper / plafond / sortUtile / sortArme / tremper / choisirDon / nommer / ranger / finition / peutSerie / serie / catalyseursPour`, `J.forge.chances(s, plan, { bonus, brut })` (la part de chacune des six qualités, somme 1 ; `brut` : avant le coup du sort ; c'est cette liste, et elle seule, qui sert au tirage), `J.forge.essai(s, plan, q)` → `{ objet, stat, apercu }` (ce que vaudrait la pièce) |
 | Sac | `J.vendre(s, ids)`, `J.fondre(s, ids)`, `J.annuler(s)` (reprend la dernière vente ou fonte), `J.surplus(s, qMax)`, `J.verrouiller(s, id)`, `J.regarder(s, id)` (plus « neuf »), `J.libre(s, o)` |
 | Renfort, œuvres | `J.renfort.ouvert / cout / chance / perd / faire(s, id, { note, protege, forcer }) / jusqua(s, id, cible, orMax)`, `J.refonte.cout / peut / faire`, `J.regraver.cout / essayer / garder` |
 | Combat | `J.combat.etat / aller(s, z, e, fixe) / fixer(s, oui) / techniqueAuto(s, oui) / porteOuverte / defier(s, z) / abandonner / technique / etincelle(s, index) / parer(s, decalage) / instant(s) / serieux / pretBoss / pretRival / statsBoss / statsRival / tenue / besoinPoste`, drapeaux `J.combat.direct` (le joueur regarde) et `J.combat.assiste` |
@@ -96,8 +96,7 @@ Chaque événement est un objet `{ type, … }`. L'interface les reçoit une seu
 | Type | Champs utiles |
 |---|---|
 | `forge:debut` | `plan` (l'enclume) |
-| `forge:frappe` | `note` 0/1/2, `n`, `fini` |
-| `forge:encore` | `reussi`, `avant`, `q`, `p`, `force`, `grace`, `note` |
+| `forge:frappe` | `note` (1, ou 2 pour le dernier coup), `n`, `fini` |
 | `forge:fini` | `objet`, `mieux`, `premiere` (première de cette qualité) |
 | `forge:don`, `forge:serie` | `objet`, `don` / `objets`, `or`, `vendus` |
 | `maitrise`, `livre`, `niveau`, `coupdusort`, `ardent` | `cle, etoiles` / `cle, q` / `n` / `n` / `n` |
@@ -166,7 +165,7 @@ Tout est dans `docs/DESSIN.md`. L'interface n'a que trois choses à connaître :
 | `src/ui/coque.js`, `styles/jeu.css` | la page, la boucle, la navigation, les gestes, la sauvegarde |
 | `src/ui/sons.js` | événements → sons et vibrations |
 | `ecran-forge.js` | Forge : Enclume, Atelier, Orvane ; feuilles `catalyseur`, `consigne`, `renaitre` |
-| `mode-frappe.js` | la frappe, le coup de plus, la trempe, le don, le bilan, la série ; mode `renfort` |
+| `mode-frappe.js` | l'enclume : les coups qui tombent seuls, la trempe, le don, le bilan, la série ; mode `renfort` |
 | `ecran-aventure.js`, `mode-combat.js` | Aventure ; boss et duels |
 | `ecran-heros.js`, `ecran-mine.js` | Héros (Équipement, Sac, Livre) ; Mine |
 | `ecran-cite.js` | Comptoir, Compagnie, Classement, Chantiers |
@@ -235,7 +234,7 @@ Une action du moteur se fait avec `UI.tente(J.quelquechose(s, …), el, 'son')` 
 | `mode-frappe.js` | `UI.forger(plan, el, commande)` | commence la pièce (`J.forge.commencer`) et entre dans la frappe ; refus dit sur `el` |
 | | `UI.entrer('frappe', { reprise: true })` | reprend `s.enclume` |
 | | `UI.finir(i, el)` | finit la pièce d'exception numéro `i` (`J.forge.finition`) |
-| | `UI.serie(plan, n, el)` | forge une série et montre le résultat (feuille `serie`) |
+| | `UI.serie(plan, n, el)` | forge une série et montre le résultat (feuille `serie`) ; si une Légendaire l'a coupée, on la regarde naître d'abord |
 | | `UI.entrer('renfort', { id, protege })` | un anneau, un coup, le résultat, puis revient à la feuille `renforcer` |
 | `mode-combat.js` | `UI.defier(zone, el)`, `UI.defierRival(id, el)` | lance le boss ou le duel et entre dans le mode `combat` |
 | `ecran-forge.js` | `UI.aller('forge', 'enclume', { plan, commande })` | l'enclume, plan choisi (et commande en cours) |

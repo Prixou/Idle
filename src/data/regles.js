@@ -13,21 +13,15 @@
 
     // ---------------------------------------------------------------- forge
     cout: { minerai: [1, 2], composants: [0, 8, 14, 24, 36, 50], composantsPlus: 14, noyau: 0.5 }, // minerai × (1 + 2t) ; noyaux 1 + t/2
-    fenetres: { parfait: 60, bien: 140 }, // en millisecondes, de part et d'autre du bon moment
-    note: [0, 0.6, 1],                    // valeur d'une frappe ratée, bonne, parfaite
-    flammes: 3,                           // coups supplémentaires tentables
-    cran: [0.95, 0.58, 0.29, 0.14, 0.07], // chance de gagner un cran, depuis Normal, Rare, Épique…
-    cranBrut: 0.6,                        // avant la classe : une flamme, plafond Rare, rien à perdre
-    precision: [0.75, 0.35],              // chance × (0,75 + 0,35 × précision)
-    anneau: [-0.20, 0, 0.08],             // effet de la frappe supplémentaire elle-même
-    ardent: { flammes: 1, chance: 0.08 }, // lingot ardent
+    chances: [0.88, 0.48, 0.18, 0.01, 0.0006], // pour un tirage : chance de sortir Rare ou mieux, Épique ou mieux, Unique, Légendaire, Mythique
+    chanceBrute: 0.62,                    // avant la classe : Rare, ou rien
+    sort: { ardent: 2, flamme: 0.25, maitre: 1.25, exception: 2 }, // tirages : × 2 avec un lingot ardent, + 25 % avec la Flamme d'Orvane, × 1,25 avec la Main du maître ; deux pour finir la pièce d'un apprenti
     talentConseille: [4, 20, 40, 70, 100, 130], talentConseilleParMetal: 35,
     talentBornes: [0.6, 1.35],
-    serie: { precision: 0.6, max: 2 },    // forge en série : plafonnée à Épique
     maitrise: [10, 50, 250, 1000, 5000, 25000, 125000], // pièces forgées pour chaque étoile de plan
     maitriseMain: 10,                     // une pièce faite à la main en vaut dix
     maitriseStat: 0.04, maitrisePrix: 1.35,
-    xp: [2, 4],                           // expérience de forge : (métal + 1) × (2 + 4 × précision)
+    xp: 3.6,                              // expérience de forge : (métal + 1) × 3,6
     xpNiveau: 12,                         // niveau = 1 + racine(xp / 12)
     talentNiveau: 2, talentClasse: 30,
 
@@ -35,14 +29,13 @@
     ardents: { max: 3, secondes: 2700 },  // un toutes les 45 min, ici ou ailleurs
 
     // ---------------------------------------------------------------- guigne et coup du sort
-    guigne: { max: 100, rate: 1, normal: 5, forge: 2, renfort: 4, perte: 8, defaite: 12 },
+    guigne: { max: 100, avant: 3, normal: 3, forge: 1, renfort: 4, perte: 8, defaite: 12 }, // avant : à la forge, avant l'Éveil, elle monte trois fois plus vite
     coupsMax: 3,
 
     // ---------------------------------------------------------------- renfort (+1 à +10)
     renfort: {
       max: 10,
-      chance: [1, 0.95, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2],
-      coup: [0, 0.05, 0.10],              // le « coup décisif » du joueur
+      chance: [1, 0.98, 0.94, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35, 0.25],
       acharnement: 0.08,                  // par échec d'affilée sur le même objet
       seuilPerte: 3,                      // à partir de +3 un échec coûte un niveau…
       palier: 5,                          // … mais jamais sous +5 une fois atteint
@@ -91,6 +84,7 @@
       garde: 100, gardePlus: 0.2, rupture: 5, ruptureMult: 1.5,
       coups: [0, 0.5, 1], nbCoups: 5,
       parade: { parfait: 110, bien: 250 }, // ms
+      felure: { parfait: 72, bien: 168 },  // ms, les cinq fêlures d'une rupture
       gardeParade: [0, 15, 30],
       paradeAuto: [0.10, 0.06],           // 10 % + 6 % par cran de qualité de l'armure
       cicatrice: [0.25, 0.30],

@@ -32,15 +32,15 @@
   }
   J.relire = (txt, maintenant) => { // texte -> partie jouable, ou null si illisible
     let b; try { b = typeof txt === 'string' ? JSON.parse(txt) : txt; } catch (e) { return null; } if (!b || typeof b !== 'object') return null;
-    if (b.v === 1) return J.convertirV1(b, maintenant); if (b.v !== 2) return null; const avant = !objet(b.guilde); // une partie d'avant la guilde
+    if (b.v === 1) return J.convertirV1(b, maintenant); if (b.v !== 2) return null; const avant = !objet(b.guilde), rythme = !(objet(b.options) && b.options.sort !== undefined); // une partie d'avant la guilde ; d'avant la forge en un clic
     const s = complete(b, J.nouvelle(maintenant)); for (const k of ['minerai', 'composants', 'noyaux', 'mineurs']) s[k] = tab(s[k], 6);
     s.objets = s.objets.map(piece).filter(Boolean); s.etablis = s.etablis.filter(objet); for (const e of s.etablis) { e.niv = Math.max(1, Math.floor(nb(e.niv, 1))); e.av = nb(e.av); }
     const q = s.chasse, ent = (x, d, n) => Math.floor(J.borne(nb(x, d), d, n)); q.zoneMax = ent(q.zoneMax, 0, 999); q.zone = ent(q.zone, 0, q.zoneMax); q.sommet = tab(q.sommet, q.zoneMax + 1).map((x) => ent(x, 1, 10)); q.etape = ent(q.etape, 1, 10);
     for (const k of D.ordre) if (s.porte[k] && !J.objet(s, s.porte[k])) s.porte[k] = null; for (const id in s.clients) if (!D.clients[id]) delete s.clients[id]; else if (!objet(s.clients[id])) s.clients[id] = { n: 0, arme: null, armure: null }; else s.clients[id].n = nb(s.clients[id].n); s.commandes = s.commandes.filter((c) => c && D.clients[c.client] && D.emplacements[c.slot] && (!c.rune || D.runes[c.rune]) && (c.slot !== 'arme' || D.familles[c.famille])); for (const c of s.commandes) { c.id = nb(c.id); c.t = nb(c.t); c.q = J.borne(nb(c.q), 0, 5); }
     s.visite.file = s.visite.file.filter((id) => J.visites.liste[id]); s.histoire.file = s.histoire.file.filter((id) => J.histoire.scenes.some((x) => x.id === id)); s.oeuvre.verse = (Array.isArray(s.oeuvre.verse) ? s.oeuvre.verse : []).filter((x) => x && D.emplacements[x.slot]).map((x) => ({ nom: propre(x.nom), q: J.borne(nb(x.q), 0, 5), t: nb(x.t), slot: x.slot, famille: D.familles[x.famille] ? x.famille : undefined, v: nb(x.v) }));
     for (const id in s.clients) for (const k of ['arme', 'armure']) s.clients[id][k] = piece(s.clients[id][k]); for (const k in s.compteurs) s.compteurs[k] = nb(s.compteurs[k]);
-    if (s.expeditions) rentrer(s); if (avant) J.guilde.reprendre(s); J.guilde.relire(s, piece); if (J.noms) J.noms.relire(s);
-    const e = s.enclume; if (e && (!D.emplacements[e.slot] || (e.slot === 'arme' && !D.familles[e.famille]) || !['frappe', 'choix', 'trempe', 'don', 'fini'].includes(e.phase) || !Array.isArray(e.notes))) s.enclume = null;
+    if (s.expeditions) rentrer(s); if (avant) J.guilde.reprendre(s); if (rythme) J.quetes.convertir(s); J.guilde.relire(s, piece); if (J.noms) J.noms.relire(s);
+    const e = s.enclume; if (objet(e) && e.phase === 'choix') { e.phase = 'trempe'; e.q = J.borne(Math.floor(nb(e.q)), 0, 5); } if (rythme && objet(e) && e.phase === 'frappe') e.notes = []; if (e && (!D.emplacements[e.slot] || (e.slot === 'arme' && !D.familles[e.famille]) || !['frappe', 'trempe', 'don', 'fini'].includes(e.phase) || !Array.isArray(e.notes))) s.enclume = null;
     const gr = s.grave, go = gr && J.objet(s, gr.id); if (gr && !(go && go.runes[gr.i] && objet(gr.rune) && D.runes[gr.rune.id])) s.grave = null; else if (gr) gr.rune = { id: gr.rune.id, rang: J.borne(Math.floor(nb(gr.rune.rang, 1)), 1, D.runes[gr.rune.id].v.length) };
     return s;
   };

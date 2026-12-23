@@ -53,8 +53,8 @@
     batiments: {}, renom: 0, rang: { vaincus: {}, ligue: 0, essais: {}, suite: 0 }, avantPostes: [],
     arbre: {}, oeuvre: { points: 0, niveau: 0, verse: [] },
     histoire: { faits: {}, file: [] }, titres: {}, livre: {}, visite: { t: 150, file: [] }, bonus: {}, noms: {}, // noms[id] : le nom que le joueur a donné à ce personnage (src/engine/noms.js)
-    options: { venteAuto: -1, techniqueAuto: true },
-    compteurs: { tues: 0, frappes: 0, parfaits: 0, rates: 0, sansFaute: 0, renforts: 0, renfortsRates: 0, parades: 0, paradesParfaites: 0, defaites: 0, vendus: 0, fondus: 0, orGagne: 0, expeditions: 0, duels: 0, pioche: 0, visites: 0, orAtelier: 0, orChasse: 0, ombres: 0, orMain: 0, orCommandes: 0 },
+    options: { venteAuto: -1, techniqueAuto: true, sort: true },
+    compteurs: { tues: 0, frappes: 0, renforts: 0, renfortsRates: 0, parades: 0, paradesParfaites: 0, defaites: 0, vendus: 0, fondus: 0, orGagne: 0, expeditions: 0, duels: 0, pioche: 0, visites: 0, orAtelier: 0, orChasse: 0, ombres: 0, orMain: 0, orCommandes: 0 },
   });
 
   // ------------------------------------------------------------------ objets

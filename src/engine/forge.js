@@ -1,4 +1,4 @@
-/* Moteur, forge : plans, frappe, « encore un coup ? », trempe, renfort, refonte, vente, fonte. */
+/* Moteur, forge : plans, chances par qualité, frappe, trempe, séries, renfort, refonte, vente, fonte. */
 (function (root) {
   'use strict';
   const J = root.Jeu, D = J.D, R = J.R;
@@ -22,19 +22,28 @@
     return l;
   };
   F.catalyseursPour = (slot) => D.catalyseurs.map((r, z) => ({ zone: z, rune: r })).filter((c) => D.runes[c.rune].sur.includes(slot));
-  F.chant = (p) => D.chants[p.slot === 'arme' ? p.famille : p.slot];
-  F.fenetres = (s, p, assiste) => {
-    const k = (D.chantFenetre[p.slot === 'arme' ? p.famille : p.slot] || 1) * (assiste ? 1.6 : 1), b = J.faveur(s, 'fenetre');
-    return { parfait: (R.fenetres.parfait + b) * k, bien: (R.fenetres.bien + b) * k };
-  };
-  F.note = (s, p, ecart, assiste) => { const f = F.fenetres(s, p, assiste), e = Math.abs(ecart); return e <= f.parfait ? 2 : e <= f.bien ? 1 : 0; };
   F.talentMult = (s, t) => {
     const c = R.talentConseille, conseil = t < c.length ? c[t] : c[c.length - 1] + R.talentConseilleParMetal * (t - c.length + 1);
     return J.borne(Math.sqrt((20 + J.talent(s)) / (20 + conseil)), R.talentBornes[0], R.talentBornes[1]);
   };
 
+  // ------------------------------------------------------------------ les chances : aucune adresse, un seul tirage, et tout est écrit avant de forger
+  /* Une pièce, c'est un tirage par qualité. Le talent, un lingot ardent, la confiance des clients et des dieux ajoutent des tirages, dont on garde le meilleur : 2 tirages, c'est deux fois plus de belles pièces. */
+  F.tirages = (s, p, o) => F.talentMult(s, p.t) * (1 + J.faveur(s, 'main')) * (1 + R.sort.flamme * J.arb(s, 'flamme')) * (J.stats(s).dons.maitre ? R.sort.maitre : 1) * (p.ardent ? R.sort.ardent : 1) * (1 + (o && o.bonus !== undefined ? o.bonus : s.bonus && s.bonus.chance ? s.bonus.chance.v : 0));
+  /* le coup du sort armé : la pièce Unique qui sortirait devient Légendaire. Jamais pour un métal dépassé */
+  F.sortUtile = (s, p) => !!s.classe && s.coups > 0 && p.t >= s.chasse.zoneMax - 1;
+  F.sortArme = (s, p) => F.sortUtile(s, p) && s.options.sort !== false;
+  F.plafond = (s) => (s.classe ? 5 : 1);
+  /* la part de chaque qualité, de Normal à Mythique : six nombres, dont la somme fait 1. o : { bonus: la chance déjà posée sur cette pièce, brut: sans le coup du sort } */
+  F.chances = (s, p, o) => {
+    if (!s.classe && !p.exception) return [1 - R.chanceBrute, R.chanceBrute, 0, 0, 0, 0];
+    const n = p.exception ? R.sort.exception : F.tirages(s, p, o), haut = (q) => (q < 1 ? 1 : q > 5 ? 0 : 1 - Math.pow(1 - R.chances[q - 1], n)), l = [0, 1, 2, 3, 4, 5].map((q) => haut(q) - haut(q + 1));
+    if (p.exception) { l[2] += l[0] + l[1]; l[0] = l[1] = 0; } if (!(o && o.brut) && F.sortArme(s, p)) { l[4] += l[3]; l[3] = 0; } return l;
+  };
+  F.essai = (s, p, q) => { const o = { id: -1, slot: p.slot, famille: p.slot === 'arme' ? p.famille : undefined, t: p.t, q, plus: 0, runes: [], echecs: 0 }; return { objet: o, stat: J.stat(s, o), apercu: J.apercu(s, o) }; }; // ce que vaudrait une pièce de cette qualité
+
   // ------------------------------------------------------------------ une pièce sur l'enclume
-  F.commencer = (s, p) => {
+  F.commencer = (s, p, serie) => {
     if (s.enclume && s.enclume.phase !== 'fini') return non('occupee');
     if (!p.exception && !F.connu(s, p.slot, p.famille, p.t)) return non('plan');
     if (s.objets.length >= R.sac) return non('sac');
@@ -49,58 +58,27 @@
       s.dernierPlan = { slot: p.slot, famille: p.famille, t: p.t };
     }
     const ardent = !!p.ardent && s.ardents >= 1 && s.classe; if (ardent) s.ardents--;
-    s.enclume = { slot: p.slot, famille: p.slot === 'arme' ? p.famille : undefined, t: p.t, cat: p.cat === undefined ? null : p.cat, ardent, exception: !!p.exception, phase: 'frappe', notes: [], precision: 0, q: 0, flammes: 0, flammesMax: 0, commande: p.commande || null };
+    s.enclume = { slot: p.slot, famille: p.slot === 'arme' ? p.famille : undefined, t: p.t, cat: p.cat === undefined ? null : p.cat, ardent, exception: !!p.exception, phase: 'frappe', notes: [], q: 0, commande: p.commande || null };
     if (s.bonus) { if (s.bonus.chance && !p.exception && s.classe) { s.enclume.chance = s.bonus.chance.v; delete s.bonus.chance; } if (s.bonus.xp) { s.enclume.xp = s.bonus.xp.v; delete s.bonus.xp; } }
-    J.ev(s, 'forge:debut', { plan: s.enclume });
-    return { ok: true, enclume: s.enclume, chant: F.chant(s.enclume) };
+    if (serie) s.enclume.serie = true; else J.ev(s, 'forge:debut', { plan: s.enclume });
+    return { ok: true, enclume: s.enclume };
   };
-  F.finition = (s, i) => { // une pièce d'exception laissée par un apprenti : trois frappes, déjà Épique
+  F.finition = (s, i) => { // une pièce d'exception laissée par un apprenti : Épique, au moins
     const e = s.exceptions[i]; if (!e) return non('rien');
     const r = F.commencer(s, { slot: e.slot, famille: e.famille, t: e.t, exception: true }); if (r.ok) s.exceptions.splice(i, 1);
     return r;
   };
-  F.longueur = (s) => (s.enclume.exception ? 3 : F.chant(s.enclume).length);
-
-  F.frapper = (s, note) => {
-    const e = s.enclume; if (!e || e.phase !== 'frappe') return non('phase');
-    e.notes.push(note); s.compteurs.frappes++; if (note === 2) s.compteurs.parfaits++; if (note === 0) { s.compteurs.rates++; F.guigne(s, R.guigne.rate, e.t); }
-    const fini = e.notes.length >= F.longueur(s);
-    J.ev(s, 'forge:frappe', { note, n: e.notes.length, fini });
-    if (fini) {
-      e.precision = e.notes.reduce((a, n) => a + R.note[n], 0) / e.notes.length;
-      e.sansFaute = e.notes.every((n) => n === 2); if (e.sansFaute) s.compteurs.sansFaute++;
-      if (e.exception) { e.q = 2; e.flammes = 2 + (e.sansFaute ? 1 : 0); }
-      else if (!s.classe) { e.q = 0; e.flammes = 1; }
-      else { e.q = e.precision >= 0.5 ? 1 : 0; e.flammes = R.flammes + (e.sansFaute ? 1 : 0) + (e.ardent ? R.ardent.flammes : 0) + J.arb(s, 'flamme'); }
-      e.flammesMax = e.flammes; e.grace = J.stats(s).dons.maitre ? 1 : 0;
-      e.phase = 'choix';
+  F.coups = (p) => D.chants[p.slot === 'arme' ? p.famille : p.slot]; // où tombe chaque coup de marteau
+  /* un coup de marteau ; le dernier décide de la qualité */
+  F.frapper = (s) => {
+    const e = s.enclume; if (!e || e.phase !== 'frappe') return non('phase'); const fini = e.notes.length + 1 >= F.coups(e).length, note = fini ? 2 : 1;
+    e.notes.push(note); s.compteurs.frappes++;
+    if (fini) { // d'abord le tirage ; le coup du sort ne sert, et ne se dépense, que si la pièce sort Unique
+      const l = F.chances(s, e, { bonus: e.chance || 0, brut: true }); let x = J.h(), q = 0; while (q < 5 && x >= l[q]) x -= l[q++]; while (q && !l[q]) q--; e.q = q;
+      if (q === 3 && F.sortArme(s, e)) { s.coups--; e.q = 4; e.sort = true; } e.phase = 'trempe';
     }
+    if (!e.serie) J.ev(s, 'forge:frappe', { note, n: e.notes.length, fini });
     return { ok: true, fini, enclume: e };
-  };
-  F.plafond = (s) => (s.classe ? 5 : 1);
-  F.chance = (s, note) => { // chance de monter d'un cran avec la prochaine flamme
-    const e = s.enclume; if (!e || e.q >= F.plafond(s)) return 0;
-    const k = R.precision[0] + R.precision[1] * e.precision;
-    if (!s.classe) return J.borne(R.cranBrut * k + R.anneau[note], 0.05, 0.97);
-    return J.borne(R.cran[e.q] * F.talentMult(s, e.t) * k + R.anneau[note] + (e.ardent ? R.ardent.chance : 0) + (e.chance || 0), 0.03, 0.97);
-  };
-  F.echelle = (s, p, precision) => { // la chance de passer chaque cran avec ce plan, avant même d'avoir commencé
-    const k = R.precision[0] + R.precision[1] * (precision === undefined ? 0.85 : precision); if (!s.classe) return [J.borne(R.cranBrut * k, 0.05, 0.97), 0, 0, 0, 0];
-    return R.cran.map((c) => J.borne(c * F.talentMult(s, p.t) * k + (p.ardent && s.ardents >= 1 ? R.ardent.chance : 0) + (s.bonus && s.bonus.chance ? s.bonus.chance.v : 0), 0.03, 0.97));
-  };
-  F.essai = (s, p, q) => { const o = { id: -1, slot: p.slot, famille: p.slot === 'arme' ? p.famille : undefined, t: p.t, q, plus: 0, runes: [], echecs: 0 }; return { objet: o, stat: J.stat(s, o), apercu: J.apercu(s, o) }; }; // ce que vaudrait une pièce de cette qualité
-  F.peutForcer = (s) => { const e = s.enclume; return !!(e && e.phase === 'choix' && s.classe && s.coups > 0 && e.q < 4); };
-  F.encore = (s, note, forcer) => {
-    const e = s.enclume; if (!e || e.phase !== 'choix' || e.flammes <= 0 || e.q >= F.plafond(s)) return non('phase');
-    let p = F.chance(s, note), force = false;
-    if (forcer) { if (!F.peutForcer(s)) return non('sort'); s.coups--; p = 1; force = true; }
-    e.flammes--; s.compteurs.frappes++; if (note === 2) s.compteurs.parfaits++; if (note === 0) s.compteurs.rates++;
-    const reussi = J.h() < p, avant = e.q; let grace = false;
-    if (reussi) e.q++;
-    else if (s.classe && e.q > 0) { if (e.grace) { e.grace = 0; grace = true; } else e.q--; }
-    if (e.flammes <= 0 || e.q >= F.plafond(s)) e.phase = 'trempe';
-    J.ev(s, 'forge:encore', { reussi, avant, q: e.q, p, force, grace, note });
-    return { ok: true, reussi, q: e.q, avant, grace, enclume: e };
   };
   F.runes = (slot, q, cat) => {
     const def = D.runesParQualite[q], n = Math.max(def[0], cat !== null && cat !== undefined ? 1 : 0), l = [];
@@ -111,8 +89,8 @@
     return l;
   };
   F.creer = (s, p) => { const o = { id: s.prochain++, slot: p.slot, t: p.t, q: p.q, plus: p.plus || 0, runes: p.runes || [], echecs: 0, neuf: true, jour: J.jour(s) }; if (p.slot === 'arme') o.famille = p.famille || 'lame'; return o; };
-  /* ce qui sort de ses mains, par emplacement, famille et métal, et les suites d'une même qualité : à la guilde, certains ne viennent que pour ça */
-  function compter(c, o) { for (const k of [o.slot, o.famille, 'm' + o.t]) if (k) c['f-' + k] = (c['f-' + k] || 0) + 1; c.suiteN = c.suiteQ === o.q ? (c.suiteN || 0) + 1 : 1; c.suiteQ = o.q; c['suite' + o.q] = Math.max(c['suite' + o.q] || 0, c.suiteN); }
+  /* ce qui sort de ses mains, par emplacement, famille et métal, les suites d'une même qualité, et celles d'une qualité ou mieux : à la guilde, certains ne viennent que pour ça */
+  function compter(c, o) { for (const k of [o.slot, o.famille, 'm' + o.t]) if (k) c['f-' + k] = (c['f-' + k] || 0) + 1; c.suiteN = c.suiteQ === o.q ? (c.suiteN || 0) + 1 : 1; c.suiteQ = o.q; c['suite' + o.q] = Math.max(c['suite' + o.q] || 0, c.suiteN); for (let q = 1; q < 6; q++) { const k = 'belles' + q; c[k + 'n'] = o.q >= q ? (c[k + 'n'] || 0) + 1 : 0; if (c[k + 'n'] > (c[k] || 0)) c[k] = c[k + 'n']; } }
   F.inscrire = (s, o, main) => { // expérience, maîtrise du plan, livre des œuvres
     const cle = J.cle(o.slot, o.famille, o.t), av = J.etoiles(s, cle);
     s.maitrise[cle] = (s.maitrise[cle] || 0) + (main ? R.maitriseMain : 1);
@@ -120,18 +98,18 @@
     if (main) { s.forges++; J.ajoute(s.parQualite, o.q, 1); const k = cle + ':' + o.q; if (!s.livre[k]) { s.livre[k] = 1; J.ev(s, 'livre', { cle, q: o.q }); } compter(s.compteurs, o); }
   };
   F.tremper = (s) => {
-    const e = s.enclume; if (!e || (e.phase !== 'choix' && e.phase !== 'trempe')) return non('phase');
+    const e = s.enclume; if (!e || e.phase !== 'trempe') return non('phase');
     const o = F.creer(s, { slot: e.slot, famille: e.famille, t: e.t, q: e.q, runes: F.runes(e.slot, e.q, e.cat) });
-    const niv = J.niveau(s); s.xp += (e.t + 1) * (R.xp[0] + R.xp[1] * e.precision) * (1 + J.faveur(s, 'xp')) * (e.xp || 1);
+    const niv = J.niveau(s); s.xp += (e.t + 1) * R.xp * (1 + J.faveur(s, 'xp')) * (e.xp || 1);
     if (J.niveau(s) > niv) { J.touche(s); J.ev(s, 'niveau', { n: J.niveau(s) }); }
-    F.inscrire(s, o, true); F.guigne(s, e.q === 0 ? R.guigne.normal : R.guigne.forge, e.t);
+    F.inscrire(s, o, true); F.guigne(s, (e.q === 0 ? R.guigne.normal : R.guigne.forge) * (s.classe ? 1 : R.guigne.avant), e.t); // avant l'Éveil, elle monte trois fois plus vite
     s.objets.push(o); e.objet = o.id; e.mieux = J.mieux(s, o);
     if (e.q >= 4) { // l'enclume propose trois dons
       const l = Object.keys(D.dons).filter((k) => D.dons[k].sur.includes(o.slot)); const choix = [];
       while (choix.length < 3 && l.length) choix.push(l.splice(J.de(l.length), 1)[0]);
       e.dons = choix; e.phase = 'don'; o.nom = F.nomNeuf(s, o.slot);
     } else e.phase = 'fini';
-    J.ev(s, 'forge:fini', { objet: o, mieux: e.mieux, premiere: s.parQualite[o.q] === 1 });
+    if (!e.serie) J.ev(s, 'forge:fini', { objet: o, mieux: e.mieux, premiere: s.parQualite[o.q] === 1 });
     return { ok: true, objet: o, enclume: e };
   };
   F.nomNeuf = (s, slot) => { const l = D.nomsOeuvres[slot], pris = s.objets.concat(J.guilde.portees(s)).map((o) => o.nom); const libres = l.filter((n) => !pris.includes(n)); return J.parmi(libres.length ? libres : l); };
@@ -152,23 +130,20 @@
 
   // ------------------------------------------------------------------ forge en série
   F.peutSerie = (s, p) => s.classe && F.connu(s, p.slot, p.famille, p.t) && J.etoiles(s, J.cle(p.slot, p.famille, p.t)) >= 1;
+  /* les mêmes chances qu'une par une. Une Légendaire arrête la série : elle reste sur l'enclume, prête à être trempée devant tout le monde */
   F.serie = (s, p, n) => {
     if (!F.peutSerie(s, p)) return non('serie');
     if (s.enclume && s.enclume.phase !== 'fini') return non('occupee');
-    const l = []; let or = 0, vendus = 0;
+    const l = []; let or = 0, vendus = 0, oeuvre = false, raison = 'materiaux'; s.enclume = null;
     for (let i = 0; i < n; i++) {
-      if (F.manque(s, { slot: p.slot, famille: p.famille, t: p.t, cat: null }).length) break;
-      if (s.objets.length >= R.sac) break;
-      const c = F.cout(p.slot, p.t); J.ajoute(s.minerai, p.t, -c.minerai); if (c.composants) J.ajoute(s.composants, p.t - 1, -c.composants); if (c.noyaux) J.ajoute(s.noyaux, p.t - 1, -c.noyaux);
-      let q = 1; const k = R.precision[0] + R.precision[1] * R.serie.precision;
-      q += J.h() < R.cran[1] * F.talentMult(s, p.t) * k ? 1 : J.h() < 0.4 ? -1 : 0;
-      const o = F.creer(s, { slot: p.slot, famille: p.famille, t: p.t, q: Math.min(q, R.serie.max), runes: F.runes(p.slot, Math.min(q, R.serie.max), null) });
-      s.xp += (p.t + 1) * 2; F.inscrire(s, o, true); s.objets.push(o);
+      const r = F.commencer(s, Object.assign({}, p, { exception: false }), true); if (!r.ok) { raison = r.raison; break; } while (s.enclume.phase === 'frappe') F.frapper(s);
+      if (s.enclume.q >= 4) { delete s.enclume.serie; oeuvre = true; break; }
+      const o = F.tremper(s).objet; F.ranger(s);
       const attendue = s.commandes.some((c) => J.commandes.convient(s, c, o) && !s.objets.some((x) => x !== o && J.commandes.convient(s, c, x))); // un client l'attend, et le sac n'en a pas d'autre
       if (o.q <= s.options.venteAuto && !attendue && !J.mieux(s, o)) { or += J.vendre(s, [o.id]).or; vendus++; } else l.push(o);
     }
-    J.ev(s, 'forge:serie', { objets: l, or, vendus });
-    return { ok: l.length + vendus > 0, raison: 'materiaux', objets: l, or, vendus };
+    J.ev(s, 'forge:serie', { objets: l, or, vendus, oeuvre });
+    return { ok: oeuvre || l.length + vendus > 0, raison, objets: l, or, vendus, oeuvre };
   };
 
   // ------------------------------------------------------------------ porter, vendre, fondre
@@ -218,20 +193,20 @@
   J.renfort = {
     ouvert: (s) => s.dette.etabli,
     cout: (s, o) => ({ or: Math.round(Rf.or[0] * Math.pow(Rf.or[1], o.t) * Math.pow(o.plus + 1, Rf.or[2])), minerai: (Rf.minerai[0] + Rf.minerai[1] * o.plus) * (1 + o.t), eclats: Rf.protection * (o.t + 1) }),
-    chance: (s, o, note) => (o.plus >= Rf.max ? 0 : Math.min(1, Rf.chance[o.plus] + Rf.coup[note || 0] + o.echecs * Rf.acharnement)),
+    chance: (s, o) => (o.plus >= Rf.max ? 0 : Math.min(1, Rf.chance[o.plus] + o.echecs * Rf.acharnement)),
     perd: (o) => o.plus >= Rf.seuilPerte && o.plus !== Rf.palier,
     faire: (s, id, opt) => {
       opt = opt || {}; const o = J.objet(s, id); if (!o) return non('objet'); if (!s.dette.etabli) return non('ferme'); if (o.plus >= Rf.max) return non('max');
       const c = J.renfort.cout(s, o); if (s.or < c.or) return non('or', { manque: c.or - s.or }); if (J.lire(s.minerai, o.t) < c.minerai) return non('minerai', { manque: c.minerai - J.lire(s.minerai, o.t) });
       const protege = !!opt.protege && J.renfort.perd(o); if (protege && s.eclats < c.eclats) return non('eclats');
-      let p = J.renfort.chance(s, o, opt.note); if (opt.forcer) { if (s.coups <= 0) return non('sort'); s.coups--; p = 1; }
+      let p = J.renfort.chance(s, o); if (opt.forcer) { if (s.coups <= 0) return non('sort'); s.coups--; p = 1; }
       s.or -= c.or; J.ajoute(s.minerai, o.t, -c.minerai); if (protege) s.eclats -= c.eclats;
       const avant = o.plus, reussi = J.h() < p; s.compteurs.renforts++;
       if (reussi) { o.plus++; o.echecs = 0; } else { o.echecs++; s.compteurs.renfortsRates++; const perte = !protege && J.renfort.perd(o); if (perte) o.plus--; F.guigne(s, perte ? R.guigne.perte : R.guigne.renfort, o.t); }
       J.touche(s); J.ev(s, 'renfort', { objet: o, reussi, avant, plus: o.plus, protege });
       return { ok: true, reussi, avant, plus: o.plus, protege };
     },
-    // enchaîne jusqu'à un niveau, tant qu'il reste de quoi payer (sans coup décisif)
+    // enchaîne jusqu'à un niveau, tant qu'il reste de quoi payer
     jusqua: (s, id, cible, orMax) => {
       let n = 0, depense = 0; const o = J.objet(s, id); if (!o) return non('objet'); const avant = o.plus;
       while (o.plus < cible && n < 200) { const c = J.renfort.cout(s, o); if (orMax !== undefined && depense + c.or > orMax) break; const r = J.renfort.faire(s, id); if (!r.ok) break; depense += c.or; n++; }

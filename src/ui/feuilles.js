@@ -82,10 +82,10 @@
         <p class="fe-gain">${UI.ico(k, 16)}${STAT[k]} ${UI.n(v)}${max ? '' : ` → <b class="t-vert">${UI.n(suite)}</b>`}</p></div>${croix()}</header>`;
       const mot = b ? `<p class="fe-bilan" role="status">${motBilan(b)}</p>` : '';
       if (max) return haut + echelle(o, 0) + mot + `<p class="fe-note">${UI.ico('oeuvre', 24)}<span>+10. Plus rien à lui apprendre. Regarde-la briller, c’est tout.</span></p>`;
-      const c = J.renfort.chance(s, o), beau = J.renfort.chance(s, o, 2), perd = J.renfort.perd(o), prot = perd && p.protege, cout = J.renfort.cout(s, o), pc = Math.round(c * 100), bc = Math.round(beau * 100);
+      const c = J.renfort.chance(s, o), perd = J.renfort.perd(o), prot = perd && p.protege, cout = J.renfort.cout(s, o), pc = Math.round(c * 100);
       const risque = prot ? `<span class="t-vert">Protégée : au pire, elle reste à +${o.plus}.</span>` : perd ? `<span class="t-rouge">Un échec la ramène à +${o.plus - 1}.</span>` : o.plus === Rf.palier ? 'À +5, c’est acquis : un échec ne coûte que le prix.' : c >= 1 ? 'Celui-là, personne ne le rate.' : 'Un échec ne coûte que le prix.';
-      return haut + echelle(o, o.plus + 1) + mot + `<div class="fe-chance"><p><b class="k-grand">${pc}${NB}%</b><span>de chances${bc > pc ? `<small>jusqu’à <b class="t-or">${bc}${NB}%</b> si tu frappes juste</small>` : ''}</span>${o.echecs ? `<span class="fe-acharne">Acharnement<small class="t-vert">+${Math.round(o.echecs * Rf.acharnement * 100)}${NB}%</small></span>` : ''}</p>
-        <div class="k-chances__barre" role="img" aria-label="${pc} % de chances"><i class="fe-sur" style="--p:${pc}"></i>${bc > pc ? `<i class="fe-coup" style="--p:${bc - pc}"></i>` : ''}${bc < 100 ? `<i class="fe-rate" style="--p:${100 - bc}"></i>` : ''}</div></div>
+      return haut + echelle(o, o.plus + 1) + mot + `<div class="fe-chance"><p><b class="k-grand">${pc}${NB}%</b><span>de chances</span>${o.echecs ? `<span class="fe-acharne">Acharnement<small class="t-vert">+${Math.round(o.echecs * Rf.acharnement * 100)}${NB}%</small></span>` : ''}</p>
+        <div class="k-chances__barre" role="img" aria-label="${pc} % de chances"><i class="fe-sur" style="--p:${pc}"></i>${pc < 100 ? `<i class="fe-rate" style="--p:${100 - pc}"></i>` : ''}</div></div>
         <p class="fe-risque">${UI.ico(prot ? 'protege' : perd ? 'baisse' : 'coche', 16)}<span>${risque}</span></p>${perd ? UI.bascule(`Protéger avec ${UI.prix({ eclats: cout.eclats })}`, prot, { act: 'proteger', off: !prot && s.eclats < cout.eclats, cls: 'fe-protege' }) : ''}`;
     },
     pied(s, p) {
@@ -117,7 +117,7 @@
       const o = J.objet(s, p.id); if (!o) return perdue(); const e = estimer(s, o, p.cible), mi = J.lire(s.minerai, o.t), l = []; for (let n = o.plus + 1; n <= Rf.max; n++) l.push(`<button class="k-puce" data-act="cible" data-n="${n}" aria-pressed="${n === p.cible}">+${n}</button>`);
       return `<header class="fe-titre"><h2 class="k-titre">Jusqu’à +${p.cible}</h2>${croix()}</header><div class="k-puces fe-cibles" role="group" aria-label="Viser">${l.join('')}</div>
         <ul class="fe-devis"><li>${UI.ico('marteau', 24)}<span>Coups, à peu près</span><b>${UI.n(e.n)}</b></li><li>${UI.ico('or', 24)}<span>Or</span><b class="${s.or < e.or ? 't-rouge' : ''}">${UI.n(e.or)}</b></li><li>${UI.ico(UI.icoMatiere('minerai', o.t), 24)}<span>Minerai<small>${UI.n(mi)} en réserve</small></span><b class="${mi < e.minerai ? 't-rouge' : ''}">${UI.n(e.minerai)}</b></li></ul>
-        <p class="fe-risque">${UI.ico('info', 16)}<span>Vite fait, sans finesse : ni coup parfait, ni protection. Ça s’arrête à ${UI.n(plafond(s, e))} or.</span></p>`;
+        <p class="fe-risque">${UI.ico('info', 16)}<span>D’une traite, et sans protection. Ça s’arrête à ${UI.n(plafond(s, e))} or.</span></p>`;
     },
     pied(s, p) { const o = J.objet(s, p.id); if (!o) return ''; const m = manque(s, o); return raison(m ? UI.raison(m) : '') + UI.btn(`Marteler jusqu’à +${p.cible}`, { act: 'marteler', cls: 'k-btn--chaud k-btn--large', off: !!m }); },
     actions: {

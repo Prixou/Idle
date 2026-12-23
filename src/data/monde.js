@@ -92,7 +92,7 @@
     maera: { nom: 'Capitaine Maëra', court: 'Maëra', famille: 'lame', role: 'bouclier', cadence: 11, roleTexte: 'Absorbe une partie des coups pendant 3 s.',
       faveur: { id: 'atk', v: 0.03, texte: "+3 % d'attaque" } },
     dorn: { nom: 'Dorn le Sourd', court: 'Dorn', famille: 'masse', role: 'seisme', cadence: 12, roleTexte: 'Sonne les ennemis et entame la garde.',
-      faveur: { id: 'fenetre', v: 4, texte: '+4 ms pour un coup parfait' } },
+      faveur: { id: 'main', v: 0.04, texte: '+4 % de belles pièces à la forge' } },
     nim: { nom: 'Nim', court: 'Nim', famille: 'jumelles', role: 'embuscade', cadence: 9, roleTexte: 'Surgit derrière le plus faible.',
       faveur: { id: 'composants', v: 0.05, texte: '+5 % de composants' } },
     aubin: { nom: 'Frère Aubin', court: 'Aubin', famille: 'masse', role: 'soin', cadence: 10, roleTexte: 'Rend de la vie à toute l’équipe.',
@@ -145,7 +145,7 @@
     veine: { nom: 'Veine sûre', texte: '+25 % de minerai', cout: 4, max: 99 },
     negoce: { nom: 'Négoce', texte: '+15 % sur les ventes', cout: 4, max: 99 },
     veille: { nom: 'Longue veille', texte: "L'atelier tourne 2 h de plus sans toi", cout: 6, max: 8 },
-    flamme: { nom: 'Quatrième flamme', texte: 'Un coup de plus à chaque pièce', cout: 30, max: 1 },
+    flamme: { nom: 'Flamme d’Orvane', texte: '+25 % de belles pièces à la forge', cout: 30, max: 1 },
     etabli: { nom: 'Grand atelier', texte: 'Un établi de plus', cout: 24, max: 2 },
     heritage: { nom: 'Héritage', texte: 'Chaque vie commence avec une arme Rare, dans le métal de ta zone de départ', cout: 12, max: 1 },
   };

@@ -104,7 +104,7 @@ Repère : regard vers la **droite**, origine au sol entre les pieds, y négatif 
 | clé | vraie quand |
 | --- | --- |
 | `forge n` · `forgeFam fam n` · `forgeSlot slot n` · `forgeQ q n` · `forgeMetal t n` | n pièces forgées en tout · de cette arme · de cet emplacement · de qualité q ou mieux · de ce métal (repères : 100 pièces en une à deux heures, 1 000 en une semaine) |
-| `serieQ q n` · `sansFaute n` · `parfaits n` · `rates n` | n pièces d'affilée de qualité q exactement · n forges sans faute · n frappes parfaites · n frappes ratées |
+| `serieQ q n` · `belles q n` · `normales n` · `frappes n` | n pièces d'affilée de qualité q exactement · n pièces d'affilée de qualité q ou mieux · n pièces Normales en tout · n coups de marteau (3 ou 4 par pièce) |
 | `plus n` · `renfortsRates n` · `guigne n` · `maitrise n` | porter ou avoir en sac une pièce à +n (10 au plus) · n renforts ratés · guigne à n (100 au plus) · un plan à n étoiles (7 au plus) |
 | `fondus n` · `vendus n` · `pioche n` · `mineurs n` | pièces fondues · vendues · coups de pioche · mineurs embauchés |
 | `tues n` · `boss z` · `exploits n` · `defaites n` · `parades n` · `puits n` | monstres vaincus (500 par heure de chasse) · boss de la zone z vaincu un jour · exploits de boss · défaites · parades parfaites · palier du Puits atteint |

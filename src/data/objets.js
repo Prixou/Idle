@@ -52,19 +52,8 @@
     anneau: [['Anneau', 'm'], ['Bague', 'f'], ['Chevalière', 'f'], ['Sceau', 'm'], ['Jonc', 'm'], ['Orbe', 'm']],
   };
 
-  /* Le chant de chaque plan : une suite de frappes.
-     apres : attente depuis la frappe précédente (ms) ; vole : temps de fermeture de l'anneau (ms) ; x : endroit de la pièce (0 à 1). */
-  const chant = (vole, liste) => liste.map(([apres, x]) => ({ apres, vole, x }));
-  DATA.chants = {
-    lame: chant(900, [[900, 0.15], [720, 0.35], [720, 0.55], [720, 0.75], [720, 0.95]]),
-    masse: chant(1150, [[1150, 0.8], [1150, 0.8], [1150, 0.8]]),
-    jumelles: chant(850, [[850, 0.2], [260, 0.3], [780, 0.45], [260, 0.55], [780, 0.7], [260, 0.8], [780, 0.95], [260, 1]]),
-    lance: chant(850, [[850, 0.05], [820, 0.3], [680, 0.55], [560, 0.8], [440, 1]]),
-    armure: chant(900, [[900, 0.2], [640, 0.8], [640, 0.2], [640, 0.8], [640, 0.35], [640, 0.65]]),
-    casque: chant(900, [[900, 0.5], [660, 0.25], [330, 0.75], [660, 0.5]]),
-    anneau: chant(1000, [[1000, 0.5], [900, 0.15], [900, 0.85]]),
-  };
-  DATA.chantFenetre = { masse: 0.9, anneau: 0.85 }; // plus exigeants
+  /* Où tombent les coups de marteau sur chaque pièce (0 à 1) : le dernier décide de la qualité. */
+  DATA.chants = { lame: [0.15, 0.42, 0.68, 0.95], masse: [0.8, 0.8, 0.8], jumelles: [0.2, 0.45, 0.7, 0.95], lance: [0.05, 0.35, 0.7, 1], armure: [0.2, 0.8, 0.35, 0.65], casque: [0.5, 0.25, 0.75, 0.5], anneau: [0.5, 0.15, 0.85] };
 
   DATA.qualites = [
     { id: 'normal', nom: 'Normal', f: 'Normale' },
@@ -116,7 +105,7 @@
     etendard: { nom: 'Étendard', sur: ['armure', 'casque'], texte: 'Tes compagnons frappent 60 % plus fort.' },
     midas: { nom: 'Midas', sur: ['anneau'], texte: '+25 % d\'or sur tout ce que tu vends.' },
     veilleuse: { nom: 'Veilleuse', sur: ['casque', 'anneau'], texte: 'En ton absence, tout rapporte 30 % de plus.' },
-    maitre: { nom: 'Main du maître', sur: ['anneau', 'arme'], texte: 'À la forge, le premier échec de chaque pièce ne compte pas.' },
+    maitre: { nom: 'Main du maître', sur: ['anneau', 'arme'], texte: 'À la forge, les belles qualités sortent un quart plus souvent.' },
   };
 
   // Combien de runes, et de quel rang, selon la qualité : [nombre, chances de rang I, II, III]

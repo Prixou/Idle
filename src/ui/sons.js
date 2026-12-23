@@ -6,9 +6,8 @@
   const calme = (nom, ms, o) => { const t = performance.now(); if (t - (dernier[nom] || -1e9) < ms) return; dernier[nom] = t; UI.son(nom, o); };
   const aventure = () => UI.etat.mode ? !!UI.etat.mode.def.combat : UI.etat.lieu === 'aventure';                      // les bruits de combat ne s'entendent que devant le combat
   const SONS = {
-    'forge:frappe': (e) => { UI.son(e.note === 2 ? 'parfait' : e.note === 1 ? 'frappe' : 'rate', { pitch: 1 + (e.n || 0) * 0.05 }); UI.vibre(e.note === 2 ? 18 : 8); },
-    'forge:encore': (e) => { if (e.reussi) { UI.son('q' + Math.min(5, e.q), { delay: 0.5 }); setTimeout(() => UI.vibre([12, 40, 24]), 500); } else UI.son('rate', { delay: 0.5 }); }, // une demi-seconde de suspense : la scène révèle en même temps
-    'forge:fini': (e) => { UI.son('trempe'); UI.son('q' + Math.min(5, e.objet ? e.objet.q : 0), { delay: [0.47, 0.64, 0.82, 1.02, 2.52, 2.52][Math.min(5, e.objet ? e.objet.q : 0)] }); }, // quand la pièce sort de la vapeur
+    'forge:frappe': (e) => { UI.son(e.fini ? 'parfait' : 'frappe', { pitch: 1 + (e.n || 0) * 0.05 }); UI.vibre(e.fini ? 18 : 8); },
+    'forge:fini': (e) => { UI.son('trempe'); UI.son('q' + Math.min(5, e.objet ? e.objet.q : 0), { delay: [0.47, 0.58, 0.82, 1, 2.52, 2.52][Math.min(5, e.objet ? e.objet.q : 0)] }); }, // quand la pièce sort de la vapeur
     'forge:serie': () => UI.son('piece'), 'forge:don': () => UI.son('etoile'),
     ardent: () => calme('soufflet', 800), coupdusort: () => UI.son('etoile'), niveau: () => UI.son('niveau'), maitrise: () => UI.son('etoile', { delay: 0.3 }), livre: () => calme('quete', 1500, { vol: 0.6 }),
     porter: () => UI.son('equiper'), vente: () => calme('vente', 120), fonte: () => calme('fonte', 150),

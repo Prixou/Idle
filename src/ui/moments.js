@@ -67,7 +67,7 @@
   /* Le récit vient de DATA.textes.scenes.eveil. Il est découpé en temps forts : la nuit, les coups, la voix, le bilan, la classe, les verrous, le feu. */
   function pas(s) {
     const L = T.scenes.eveil.lignes, iv = L.findIndex((l) => l.qui !== 'recit'), mots = []; for (const l of L.slice(1, iv)) for (const m of l.t.matchAll(/([^\s.]+)\s:\s([^.]+)\./g)) mots.push([m[1], UI.maj(m[2].trim())]);
-    const c = s.compteurs, N = J.lire(s.parQualite, 0), faits = [['marteau', 'Coups de marteau à côté', c.rates], ['renforcer', 'Renforts manqués', c.renfortsRates], ['gemme-0', 'Pièces Normales', N], ['crane', 'Défaites', c.defaites]].filter((x) => x[2] > 0);
+    const c = s.compteurs, N = J.lire(s.parQualite, 0), faits = [['marteau', 'Coups de marteau pour rien', c.frappes], ['renforcer', 'Renforts manqués', c.renfortsRates], ['gemme-0', 'Pièces Normales', N], ['crane', 'Défaites', c.defaites]].filter((x) => x[2] > 0);
     faits.push(['or', 'Dette de naissance', 500], ['guigne', 'Guigne', 100, NB + '%']); const l = [{ g: 'nuit', dit: L[0], i: 0 }]; if (mots.length) l.push({ g: 'coups', mots }); let bilan = 0, apres = false;
     const nb = L.slice(iv).filter((x) => x.qui === 'systeme').findIndex((x) => /^Verdict/.test(x.t)) || 3;
     for (const x of L.slice(iv)) { const i = L.indexOf(x); if (/^CLASSE/.test(x.t)) l.push({ g: 'classe', dit: x, i }); else if (/^Verrous/.test(x.t)) { l.push({ g: 'verrous', dit: x, i }); apres = true; } else if (x.qui === 'systeme') { bilan++; l.push({ g: 'bilan', dit: x, i, faits: faits.slice(0, bilan >= nb ? 99 : Math.ceil((faits.length * bilan) / nb)), verdict: /^Verdict/.test(x.t) }); } else l.push({ g: apres ? 'feu' : 'voix', dit: x, i }); }

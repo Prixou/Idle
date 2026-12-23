@@ -188,14 +188,13 @@
 .k-chances__legende li { display: flex; align-items: center; gap: 4px; } .k-chances__legende b { color: var(--encre); }
 .k-gemme { flex: none; width: 10px; height: 10px; background: linear-gradient(var(--e4), var(--e4)) 2px 0/4px 2px, linear-gradient(var(--e5), var(--e5)) 2px 2px/2px 2px, linear-gradient(var(--e3), var(--e3)) 0 2px/8px 4px, linear-gradient(var(--e2), var(--e2)) 2px 6px/4px 2px; background-repeat: no-repeat; }
 
-/* échelle des qualités : six chatons, et la chance de passer de l'un à l'autre */
-.k-echelle { display: flex; height: 44px; } .k-echelle li { position: relative; flex: 1; } .k-echelle li:last-child { flex: none; width: 24px; }
-.k-echelle li::before { content: ''; position: absolute; left: 0; bottom: 0; width: 24px; height: 24px; background: var(--g, var(--piece-gemme-vide)) 0 0 / 24px 24px; }
-.k-echelle li:not(:last-child)::after { content: ''; position: absolute; left: 24px; right: 0; bottom: 8px; height: 8px; background: linear-gradient(#050408 2px, #2b2d39 2px 4px, #121119 4px 6px, #454957 6px); }
-.k-echelle li.is-faite::after { background: linear-gradient(#24100c 2px, #ffd97a 2px 4px, #c2851f 4px 6px, #24100c 6px); }
-.k-echelle b { position: absolute; left: 22px; right: -2px; top: 2px; text-align: center; font-size: var(--t-petit); line-height: 18px; white-space: nowrap; } .k-echelle .is-fermee b { color: var(--encre-3); } .k-echelle .k-ico { position: absolute; left: 0; bottom: 0; }
-.k-echelle .q-0 { --g: var(--piece-gemme-0); } .k-echelle .q-1 { --g: var(--piece-gemme-1); } .k-echelle .q-2 { --g: var(--piece-gemme-2); } .k-echelle .q-3 { --g: var(--piece-gemme-3); } .k-echelle .q-4 { --g: var(--piece-gemme-4); } .k-echelle .q-5 { --g: var(--piece-gemme-5); } .k-echelle .is-fermee { --g: var(--piece-gemme-vide); }
-.k-echelle .is-encours::before { animation: k-guette .8s steps(3) infinite alternate; }
+/* le tirage : six gemmes, et la chance de sortir chacune */
+.k-tirage { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 4px 2px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; }
+.k-tirage li { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; padding: 2px 0; }
+.k-tirage i { width: 24px; height: 24px; background: var(--g) 0 0 / 24px 24px; } .k-tirage b { font: var(--t-nombre)/18px var(--f-titre); white-space: nowrap; } .k-tirage small { display: none; font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); }
+.k-tirage .q-0 { --g: var(--piece-gemme-0); } .k-tirage .q-1 { --g: var(--piece-gemme-1); } .k-tirage .q-2 { --g: var(--piece-gemme-2); } .k-tirage .q-3 { --g: var(--piece-gemme-3); } .k-tirage .q-4 { --g: var(--piece-gemme-4); } .k-tirage .q-5 { --g: var(--piece-gemme-5); } .k-tirage .is-nulle { --g: var(--piece-gemme-vide); } .k-tirage .is-nulle b { color: var(--encre-3); }
+.k-tirage button { position: absolute; inset: -6px 0; min-height: 44px; } .k-tirage .is-vue { background: linear-gradient(var(--e4), var(--e4)) center bottom / 24px 2px no-repeat; } .k-tirage .is-vue i { transform: translateY(-2px); filter: brightness(1.25); }
+@media (min-width: 720px) { .k-tirage small { display: block; } }
 
 /* rang : étoiles de maîtrise, cœurs de confiance */
 .k-rang { display: inline-flex; gap: 0; } .k-rang .is-vide { filter: brightness(.28) saturate(.2); }

@@ -189,7 +189,7 @@
     const c = s._c; if (!c || !c.boss || c.phase !== 'combat') return non('phase'); const b = c.boss, t = c.horloge + (decalage || 0); c.bilan.joue++;
     if (b.rupture > 0) { // coups portés dans la faille
       const f = b.lames.find((x) => x.note === null && t > x.a - 0.32 && t < x.a + 0.2); if (!f) return { ok: false, raison: 'trop tot' };
-      const e = Math.abs(t - f.a) * 1000, a = C.assiste ? 1.6 : 1; f.note = e <= R.fenetres.parfait * 1.2 * a ? 2 : e <= R.fenetres.bien * 1.2 * a ? 1 : 0; f.fait = true;
+      const e = Math.abs(t - f.a) * 1000, a = C.assiste ? 1.6 : 1; f.note = e <= R.boss.felure.parfait * a ? 2 : e <= R.boss.felure.bien * a ? 1 : 0; f.fait = true;
       const st = J.stats(s); if (f.note) blesse(s, c, c.e[0], st.atk * R.boss.coups[f.note], { genre: 'faille', crit: f.note === 2 }); ev(s, 'faille', { note: f.note, i: b.lames.indexOf(f) }); if (c.e[0].pv <= 0) victoire(s, c); return { ok: true, note: f.note };
     }
     if (!b.charge || c.h.verrou > 0) return non('verrou'); const a = C.assiste ? 1.6 : 1, P = R.boss.parade;

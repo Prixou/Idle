@@ -10,7 +10,7 @@
   Q.def = (id) => (a(DQ.legendes, id) ? DQ.legendes[id] : null);
   Q.demande = (id) => !!Q.def(id) && !!rec(id); // celui-là ne vient pas sans quête
   Q.fiche = fiche; Q.ouverte = (s, id) => !!fiche(s, id); Q.ids = () => Object.keys(DQ.legendes).filter(rec);
-  const CUMUL = new Set('forge forgeFam forgeSlot forgeQ forgeMetal sansFaute parfaits rates renforts renfortsRates fondus vendus tues exploits defaites parades duels livraisons pioche expe expeZone expeType echecs seul econduits voeux titans ombres jours gardien gardiens etincelles longs dormir gestes appels'.split(' ')); // ce qui se compte depuis l'ouverture ; le reste est un état : vrai une fois, c'est acquis
+  const CUMUL = new Set('forge forgeFam forgeSlot forgeQ forgeMetal normales frappes renforts renfortsRates fondus vendus tues exploits defaites parades duels livraisons pioche expe expeZone expeType echecs seul econduits voeux titans ombres jours gardien gardiens etincelles longs dormir gestes appels'.split(' ')); // ce qui se compte depuis l'ouverture ; le reste est un état : vrai une fois, c'est acquis
   /* « tues 400 | heure 0 4 » : quatre cents monstres, mais seulement entre minuit et quatre heures */
   const nu = (x) => (/^-?\d+(\.\d+)?$/.test(x) ? +x : x), lire = (t) => t.split('|').map((x) => x.trim().split(/\s+/).map(nu)), lues = {}, conditions = (id) => lues[id] || (lues[id] = Q.def(id).si.map((t) => { const [si, quand] = lire(t); return { cle: si[0], x: si.slice(1), quand: quand || null }; }));
   const HEURE = (h) => (h % 24 === 0 ? 'minuit' : h === 12 ? 'midi' : `${h} h`);
@@ -54,6 +54,13 @@
     }
   };
 
+  /* Une épreuve ouverte du temps où l'on frappait en rythme : ces conditions-là comptaient des frappes parfaites. Elles en comptent d'autres, et la part déjà faite reste faite. */
+  const AVANT = { athena: { 0: 40 }, apollon: { 0: 700, 1: 20 }, hyperion: { 1: 350 }, themis: { 2: 25 }, chiron: { 0: 12 }, orphee: { 0: 300 }, sphinge: { 0: 14 }, arachne: { 0: 15 }, volund: { 1: 10 }, vainamoinen: { 0: 350 }, fenetre: { 0: 60 }, nali: { 0: 15 }, 'peut-etre': { 1: 250 } };
+  Q.convertir = (s) => { // avant la relecture, qui borne aux nouveaux nombres : le compteur de départ, vidé, y est repris
+    const l = s.guilde && s.guilde.quetes; if (!l || typeof l !== 'object') return;
+    for (const id in AVANT) { const q = a(l, id) ? l[id] : null; if (q && !q.a && Array.isArray(q.c)) for (const i in AVANT[id]) { const x = q.c[i]; if (Array.isArray(x)) q.c[i] = [but(conditions(id)[i]) * Math.min(1, (+x[0] || 0) / AVANT[id][i]), null]; } }
+  };
+
   // ------------------------------------------------------------------ l'offrande : une pièce forgée pour lui
   Q.offrande = (s, id) => { const q = fiche(s, id), r = rec(id), d = Q.def(id), z = q ? q.z : Q.zone(s, id), slot = d.piece[0], k = r.r - 4; return { slot, famille: slot === 'arme' ? r.fam : undefined, t: Math.max(0, z - DQ.offrande.metal[k]), q: Math.min(DQ.offrande.qualite[k], J.forge.plafond(s)), nom: d.piece[1] }; };
   const oeuvre = (o) => !!o.nom || o.q >= 5;
@@ -94,7 +101,7 @@
     const objet = (x) => !!x && typeof x === 'object' && !Array.isArray(x), fini = (x, d, min, max) => J.borne(typeof x === 'number' && isFinite(x) ? x : d, min, max), ent = (x, d, min, max) => Math.floor(fini(x, d, min, max)), g = s.guilde, l = objet(g.quetes) ? g.quetes : {}, r = (g.quetes = {});
     for (const id of Object.keys(l)) {
       const q = l[id]; if (!objet(q)) continue; const p = q.p ? piece(q.p) : null; if (!Q.demande(id) || U.est(s, id) || !g.fondee) { if (p) s.objets.push(p); continue; } // il est déjà là, ou plus personne ne le connaît : la pièce revient au sac
-      const acte = ent(q.a, 0, 0, 2); r[id] = { o: fini(q.o, s.vu, 1, 1e15), v: ['appel', 'enigme', 'lauriers'].includes(q.v) ? q.v : 'appel', z: ent(q.z, Q.zone(s, id), 0, 999), a: acte === 2 && !p ? 1 : acte, c: conditions(id).map((c, i) => { const x = Array.isArray(q.c) && Array.isArray(q.c[i]) ? q.c[i] : [0, CUMUL.has(c.cle) ? mesure(s, c) : 0]; return [fini(x[0], 0, 0, but(c)), fini(x[1], 0, 0, 1e15)]; }), p: acte === 2 ? p : null, k: fini(q.k, 0, 0, DQ.duel.trace[1]), n: ent(q.n, 0, 0, 1e6), g: ent(q.g, 0, 0, PLEIN), neuf: q.neuf ? 1 : 0 };
+      const acte = ent(q.a, 0, 0, 2); r[id] = { o: fini(q.o, s.vu, 1, 1e15), v: ['appel', 'enigme', 'lauriers'].includes(q.v) ? q.v : 'appel', z: ent(q.z, Q.zone(s, id), 0, 999), a: acte === 2 && !p ? 1 : acte, c: conditions(id).map((c, i) => { const x = Array.isArray(q.c) && Array.isArray(q.c[i]) ? q.c[i] : [0, null]; return [fini(x[0], 0, 0, but(c)), fini(x[1], CUMUL.has(c.cle) ? mesure(s, c) : 0, 0, 1e15)]; }), p: acte === 2 ? p : null, k: fini(q.k, 0, 0, DQ.duel.trace[1]), n: ent(q.n, 0, 0, 1e6), g: ent(q.g, 0, 0, PLEIN), neuf: q.neuf ? 1 : 0 };
       if (p && acte !== 2) s.objets.push(p);
     }
     g.file = g.file.filter((id) => !a(r, id)); // une partie d'avant les quêtes : ceux qui étaient en route ouvriront la leur ; ceux qui attendent déjà à la porte entrent comme promis

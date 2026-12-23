@@ -1,6 +1,7 @@
-/* scene-frappe.js : le cœur du jeu. Gros plan sur l'enclume : les anneaux, le marteau, la pièce qui prend forme, le choix,
-   le coup de plus, la trempe. La scène ne décide de rien : elle lit p.frappe et s.enclume, et suit les événements forge:*.
-   params : { mode: 'renfort', objet } la pièce finie, froide, un seul anneau ; { mode: 'noir', objet? } l'Éveil ;
+/* scene-frappe.js : le cœur du jeu. Gros plan sur l'enclume : le marteau, la pièce qui prend forme, la trempe, la surprise.
+   La scène ne décide de rien : elle lit p.frappe.coups (l'heure de chaque coup, pour lever le marteau à temps) et s.enclume, et suit les événements forge:*.
+   L'écran titre pose des anneaux (p.frappe.anneaux) : eux seuls se dessinent.
+   params : { mode: 'renfort', objet } la pièce finie, froide, un seul coup ; { mode: 'noir', objet? } l'Éveil ;
    { mode: 'braise' } l'écran titre et la renaissance : foyer, lingot, marteau, sans lire s.enclume ni rien écrire.
    abreger() finit l'animation en cours (vrai s'il y en avait une) ; occupe : vrai tant qu'elle joue. */
 (function (root) {
@@ -8,7 +9,7 @@
   const RIG = root.RIG, { Scene, SCENES, CLIPS, FRAPPE: F, c32, clamp, lerp, toCanvas, glow, plot, pxline, pxfill, pxdisc, rnd, noise, bayer } = RIG, { K } = CLIPS, TAU = Math.PI * 2;
   const QUAL = [['#e4e6ee', '#9aa0b4', '#50566e'], ['#b4e2ff', '#3f94f6', '#1c3ca8'], ['#ecc4ff', '#a858f6', '#521ca0'], ['#ffd8a0', '#ff8a24', '#a83c10'], ['#fff8c0', '#ffd03c', '#b87414'], ['#ffe682', '#ff4038', '#98122a']], Q32 = QUAL.map((l) => l.map((c) => c32(c))), Q9 = QUAL.map((l) => l.map((c) => c32(c, 64)));
   const DUREE = [.6, .9, 1.4, 2, 3.5, 3.5], PLONGE = [.17, .2, .24, .28, .32, .32];
-  const UN = [{ x: .5 }], FL = ['#0b0714', '#d8401c', '#ff9c2c', '#fff2a8', '#3a2028'].map((c) => c32(c)), NOIR = c32('#0b0714'), BLANC = c32('#ffffff'), ANN = ['#e8fbff', '#56d4ff', '#0f6cb4'].map((c) => c32(c)), OR = ['#ffffff', '#ffe678', '#f08c1c'].map((c) => c32(c)), ROUGE = ['#ff9a86', '#d8322e', '#5c0e1c'].map((c) => c32(c)), TERNE = ['#d8c4b4', '#9a7a74', '#5c4650', '#2e2432'], FUMEE = ['#4a4054', '#322a3e'], ROUILLE = ['#ffb070', '#c4502c', '#6a2420', '#30141c'];
+  const UN = [.5], NOIR = c32('#0b0714'), BLANC = c32('#ffffff'), ANN = ['#e8fbff', '#56d4ff', '#0f6cb4'].map((c) => c32(c)), OR = ['#ffffff', '#ffe678', '#f08c1c'].map((c) => c32(c)), ROUGE = ['#ff9a86', '#d8322e', '#5c0e1c'].map((c) => c32(c)), TERNE = ['#d8c4b4', '#9a7a74', '#5c4650', '#2e2432'], FUMEE = ['#4a4054', '#322a3e'], ROUILLE = ['#ffb070', '#c4502c', '#6a2420', '#30141c'];
 
   /* ---------- ce qui ne dépend pas de la taille de l'écran est cuit une fois ---------- */
   const C = { enc: [], mar: [], vap: {}, bac: null, fer: null, fonds: new Map(), pieces: new Map() }; let lance = false;
@@ -49,13 +50,14 @@
     remise() {
       const s = this.s, o = this.params.objet && typeof this.params.objet === 'object' ? this.params.objet : this.params.objet != null && s ? s.objets.find((x) => x.id === this.params.objet) : null, e = (this.enc = o ? null : (s && s.enclume) || null), q = o || e || { slot: 'arme', famille: 'lame', t: 0 };
       this.genre = q.slot === 'arme' ? q.famille || 'lame' : q.slot; this.metal = q.t; this.objQ = q.q || 0; this.P = cuirePiece(this.genre, this.metal); this.pal = F.CHAUD[this.metal]; this.gerbe = [8, 7, 6, 5, 4, 3, 2].map((i) => this.pal[i]); this.E = null;
-      this.nb = 0; this.base = null; this.serie = 0; this.pos = {}; this.tc = 9; this.note = 1; this.hit = [this.cx, this.y0 - 14]; this.mh = [this.cx + 40, this.y0 - 110, 6]; this.ecl = 0; this.chauffe = .7; this.blanc = 0; this.onde = { x: 0, k: 0, age: 0 }; this.arr = 0; this.sombre = 0; this.balai = 9; this.q = null; this.pouls = 0; this.sus = null; this.fin = null; this.sort = 9; this.eteint = 0; this.froid = this.mode === 'renfort'; this.or = 0; this.vol.length = 0; this.encVu = false; this.flam = 0; this.grince = 0; this.ex = null; this.court = null; this.vise = null;
-      if (e && this.mode === 'frappe') { if (e.phase === 'choix' || e.phase === 'trempe') { this.q = e.q; this.arr = 1; this.chauffe = .52; this.flam = e.flammes; } else if (e.phase === 'fini' || e.phase === 'don') { const x = s.objets.find((z) => z.id === e.objet); this.arr = 1; this.tremper(x || { q: e.q }); this.fin.t = this.fin.T; } } if (this.froid) { this.arr = 1; this.chauffe = 0; }
+      this.nb = 0; this.base = null; this.serie = 0; this.pos = {}; this.tc = 9; this.note = 1; this.hit = [this.cx, this.y0 - 14]; this.mh = [this.cx + 40, this.y0 - 110, 6]; this.ecl = 0; this.chauffe = .7; this.blanc = 0; this.onde = { x: 0, k: 0, age: 0 }; this.arr = 0; this.sombre = 0; this.balai = 9; this.q = null; this.pouls = 0; this.sus = null; this.fin = null; this.sort = 9; this.eteint = 0; this.froid = this.mode === 'renfort'; this.or = 0; this.vol.length = 0; this.grince = 0; this.ex = null;
+      if (e && this.mode === 'frappe') { if (e.phase === 'trempe') { this.arr = 1; this.chauffe = .62; } else if (e.phase === 'fini' || e.phase === 'don') { const x = s.objets.find((z) => z.id === e.objet); this.arr = 1; this.tremper(x || { q: e.q }); this.fin.t = this.fin.T; } } if (this.froid) { this.arr = 1; this.chauffe = 0; }
     }
-    get chant() { const e = this.enc, L = this.p.frappe && this.p.frappe.anneaux; if (e && this.mode === 'frappe') return e.exception ? this.court || (this.court = root.DATA.chants[this.genre].slice(0, 3)) : root.DATA.chants[this.genre]; return L && L.length ? L : UN; }
+    get liste() { const p = this.p.frappe || {}; return p.coups || p.anneaux || []; }
+    get chant() { const L = this.liste; return this.enc && this.mode === 'frappe' ? root.Jeu.forge.coups(this.enc) : L.length ? L.map((a) => a.x) : UN; } // où tombent les coups, de 0 à 1
     /* la forme visée après n coups : chaque coup travaille le métal autour de lui, selon sa note */
     but(notes) {
-      const E = this.E, L = this.chant, n = E.n; for (let u = 0; u < n; u++) { let w = 0, v = 0; for (let k = 0; k < L.length; k++) { const d = (u / (n - 1) - L[k].x) / .2, g = Math.exp(-d * d) + .22; w += g; if (k < notes.length) v += g * [.4, .8, 1][notes[k]]; } this.B[u] = notes.length >= L.length ? 1 : v / w; }
+      const E = this.E, L = this.chant, n = E.n; for (let u = 0; u < n; u++) { let w = 0, v = 0; for (let k = 0; k < L.length; k++) { const d = (u / (n - 1) - L[k]) / .2, g = Math.exp(-d * d) + .22; w += g; if (k < notes.length) v += g * [.4, .8, 1][notes[k]]; } this.B[u] = notes.length >= L.length ? 1 : v / w; }
     }
     forger() { const A = this.P.a; if (this.E || !A) return; const E = (this.E = F.etat(A.w)); this.B = new Float32Array(A.w); this.N = this.enc ? this.enc.notes.slice() : []; this.nb = this.N.length; this.but(this.N); if (this.froid || this.fin || this.q != null) this.B.fill(1); E.forme.set(this.B); E.cal.fill(.75 * (1 - this.B[A.w >> 1])); if (this.nb) this.arr = 1; }
     /* endroit de la pièce (0 à 1) → pixel : au-dessus du métal, à cette colonne */
@@ -70,10 +72,10 @@
       if (this.mode === 'noir') { this.lum = 1.1; this.lumB = Math.min(1, this.nb / this.chant.length); }
     }
     choc(X, Y, note, k) {
-      const fx = this.fx, dit = (...a) => { if (this.params.mode !== 'braise') fx.mot(...a); }, g = this.gerbe, haut = Math.max(27, Y - 88), n = note === 2 ? 13 : note ? 9 : 0; fx.n.length = 0; this.jet = Array.from({ length: n }, (_, i) => [Math.PI * (1.04 + .92 * (i + rnd(.1, .9)) / n), (note === 2 ? 64 + k * 34 : 46) * (i & 1 ? rnd(.45, .7) : rnd(.8, 1.15)), 5.4]);
-      if (note === 2) { this.arret(.05); this.secouer(3 + k * 3); this.ecl = 1; this.balai = 0; this.eclair(.1 + k * .14); fx.star(X, Y, 30 + k * 10, g, { life: .2 }); fx.ring(X, Y, 62 + k * 26, g, { life: .42, sq: .5 }); this.gerber(X, Y, 60 + (k * 50 | 0), g, { spread: 1.4, v0: 120, v1: 380 + k * 150, g: 420, life: 1 }); fx.sparks(X, Y, 14, g, { spread: 1.7, v0: 60, v1: 160, g: 300, life: 1.1, floor: this.y0 - 1 }); for (let i = 0; i < 10; i++) fx.ember(X + rnd(-20, 20), Y, { vy: rnd(-90, -30), life: rnd(.8, 1.7), big: 1 }); dit(this.cx, haut, 'PARFAIT', 'parfait', 28); this.lueur(X, Y, '#ffd890', 1, 60, .3); }
-      else if (note === 1) { this.arret(.03); this.secouer(1.8); this.ecl = Math.max(this.ecl, .55); fx.star(X, Y, 20, g); this.gerber(X, Y, 36, g, { spread: 1.4, v0: 80, v1: 260, g: 380, life: .6 }); dit(this.cx, haut, 'BIEN', 'bien', 28); this.lueur(X, Y, '#ffa850', .7, 40, .2); }
-      else { this.secouer(2.4); this.ecl = Math.max(this.ecl, .16); this.grince = .2; fx.sparks(X + 6, Y, 13, ROUILLE, { a: -.5, spread: .6, v0: 50, v1: 150, g: 460, life: .42 }); this.gerber(X + 6, Y, 12, TERNE, { a: -.9, spread: 1, v0: 60, v1: 170, g: 520, life: .6, floor: this.y0 - 1 }); fx.dust(X, Y, 4, ['#8a7a80', '#5c4650'], { w: 10 }); dit(this.cx, haut, 'RATÉ', 'rate', 28); }
+      const fx = this.fx, g = this.gerbe, n = note === 2 ? 13 : note ? 9 : 0; fx.n.length = 0; this.jet = Array.from({ length: n }, (_, i) => [Math.PI * (1.04 + .92 * (i + rnd(.1, .9)) / n), (note === 2 ? 64 + k * 34 : 46) * (i & 1 ? rnd(.45, .7) : rnd(.8, 1.15)), 5.4]);
+      if (note === 2) { this.arret(.05); this.secouer(3 + k * 3); this.ecl = 1; this.balai = 0; this.eclair(.1 + k * .14); fx.star(X, Y, 30 + k * 10, g, { life: .2 }); fx.ring(X, Y, 62 + k * 26, g, { life: .42, sq: .5 }); this.gerber(X, Y, 60 + (k * 50 | 0), g, { spread: 1.4, v0: 120, v1: 380 + k * 150, g: 420, life: 1 }); fx.sparks(X, Y, 14, g, { spread: 1.7, v0: 60, v1: 160, g: 300, life: 1.1, floor: this.y0 - 1 }); for (let i = 0; i < 10; i++) fx.ember(X + rnd(-20, 20), Y, { vy: rnd(-90, -30), life: rnd(.8, 1.7), big: 1 }); this.lueur(X, Y, '#ffd890', 1, 60, .3); }
+      else if (note === 1) { this.arret(.03); this.secouer(1.8); this.ecl = Math.max(this.ecl, .55); fx.star(X, Y, 20, g); this.gerber(X, Y, 36, g, { spread: 1.4, v0: 80, v1: 260, g: 380, life: .6 }); this.lueur(X, Y, '#ffa850', .7, 40, .2); }
+      else { this.secouer(2.4); this.ecl = Math.max(this.ecl, .16); this.grince = .2; fx.sparks(X + 6, Y, 13, ROUILLE, { a: -.5, spread: .6, v0: 50, v1: 150, g: 460, life: .42 }); this.gerber(X + 6, Y, 12, TERNE, { a: -.9, spread: 1, v0: 60, v1: 170, g: 520, life: .6, floor: this.y0 - 1 }); fx.dust(X, Y, 4, ['#8a7a80', '#5c4650'], { w: 10 }); }
     }
 
     /* une gerbe déjà ouverte à la première image */
@@ -87,20 +89,19 @@
     /* ---------- les événements du moteur ---------- */
     evenement(e) {
       if (e.type === 'forge:debut') { this.remise(); return; }
-      if (e.type === 'forge:frappe') { this.forger(); if (this.E) while (this.nb < e.n) this.frapper((this.chant[this.nb] || { x: .5 }).x, e.note); return; }
-      if (e.type === 'forge:encore') { if (!this.encVu && !e.force) this.coupEncore(e.note); this.sus = { t: 0, e }; if (e.force) this.sort = 0; return; }
-      if (e.type === 'renfort' && this.mode === 'renfort') { if (!this.encVu) this.coupEncore(e.reussi ? 2 : 0); this.sus = { t: .2, e, renfort: true }; return; }
+      if (e.type === 'forge:frappe') { this.forger(); if (this.E) while (this.nb < e.n) this.frapper(this.chant[this.nb] || .5, e.note); if (e.fini && this.s.enclume && this.s.enclume.sort) this.sort = 0; return; } // le coup du sort : le fer à cheval tombe sur la pièce
+      if (e.type === 'renfort' && this.mode === 'renfort') { if (this.tc > .1) this.coupSeul(); this.sus = { t: .2, e }; return; }
       if (e.type === 'forge:fini') this.tremper(e.objet);
     }
-    coupEncore(note) { if (!this.E) return; this.encVu = true; const n = this.nb, N = this.N; this.frapper(.5, note); this.nb = n; N.pop(); this.pos.e = null; }
-    /* le dénouement du coup de plus */
+    coupSeul() { if (!this.E) return; this.frapper(.5, 2); this.nb = 0; this.N.length = 0; }
+    /* le dénouement d'un renfort */
     denouer() {
-      const { e, renfort } = this.sus, fx = this.fx, x = this.cx, y = this.milieu; this.sus = null; this.blanc = 0; const q = renfort ? 4 : e.q, C3 = QUAL[q];
-      if (e.reussi || e.grace) {
-        const f = renfort ? 1.6 : q; this.q = renfort ? null : e.q; this.pouls = 1; this.secouer(4 + f); this.ecl = 1; this.balai = 0; this.eclair(.4 + f * .08, C3[0]); if (renfort) { this.or = 1.6; fx.num(x, y - 30, '+' + e.plus, 'gold'); }
-        this.explose(x, y, 84 + f * 10, q); fx.sparks(x, y, 50 + f * 14, [BLANC, C3[0], C3[1], C3[1], C3[2]], { v0: 90, v1: 300 + f * 30, g: 210, life: 1.1 }); this.lueur(x, y, C3[1], 1, 60, .6); this.chauffe = renfort ? 0 : .66;
-      } else { // la couleur retombe : la pièce s'éteint et fume
-        this.q = renfort ? null : e.q; this.eteint = renfort ? .5 : 1.3; this.grince = .3; this.secouer(1.4); if (!renfort) this.E.chaud.fill(.24); fx.sparks(x + 10, y - 4, 1, ROUILLE, { a: -1.1, spread: .1, v0: 90, v1: 100, g: 260, life: 1.2, floor: this.y0 - 2 }); for (let i = 0; i < 26; i++) fx.add({ k: 'dust', x: x + rnd(-46, 46), y: y - rnd(0, 8), vx: rnd(-8, 8), vy: rnd(-74, -34), d: 1.1, life: rnd(.7, 1.5), r: rnd(2.6, 5.4), s: rnd(99), cols: i % 3 ? FUMEE : ['#7a6e84', '#4a4054'], wait: rnd(0, .3) });
+      const { e } = this.sus, fx = this.fx, x = this.cx, y = this.milieu, C3 = QUAL[4]; this.sus = null; this.blanc = 0;
+      if (e.reussi) {
+        this.pouls = 1; this.secouer(5.6); this.ecl = 1; this.balai = 0; this.eclair(.53, C3[0]); this.or = 1.6; fx.num(x, y - 30, '+' + e.plus, 'gold');
+        this.explose(x, y, 100, 4); fx.sparks(x, y, 72, [BLANC, C3[0], C3[1], C3[1], C3[2]], { v0: 90, v1: 350, g: 210, life: 1.1 }); this.lueur(x, y, C3[1], 1, 60, .6); this.chauffe = 0;
+      } else { // le métal n'a pas pris : il fume
+        this.eteint = .5; this.grince = .3; this.secouer(1.4); fx.sparks(x + 10, y - 4, 1, ROUILLE, { a: -1.1, spread: .1, v0: 90, v1: 100, g: 260, life: 1.2, floor: this.y0 - 2 }); for (let i = 0; i < 26; i++) fx.add({ k: 'dust', x: x + rnd(-46, 46), y: y - rnd(0, 8), vx: rnd(-8, 8), vy: rnd(-74, -34), d: 1.1, life: rnd(.7, 1.5), r: rnd(2.6, 5.4), s: rnd(99), cols: i % 3 ? FUMEE : ['#7a6e84', '#4a4054'], wait: rnd(0, .3) });
       }
     }
     get milieu() { const A = this.P.a; return A.debout ? this.axe - (A.h >> 1) : this.axe; }
@@ -117,27 +118,25 @@
 
     /* ---------- le temps ---------- */
     avancer(dt, reel) {
-      if (this.mode === 'frappe' && this.s && this.s.enclume && this.enc && this.s.enclume !== this.enc) this.remise(); this.forger(); const E = this.E; if (!E) return; const p = this.p.frappe || {}, L = p.anneaux || [], f = this.fin;
-      // une note vient d'apparaître : le marteau y est déjà
-      if (!f) { let c = 0; for (const a of L) if (a.note != null) c++; if (this.base == null || c < this.vus) this.base = Math.max(0, this.nb - c); this.vus = c; while (this.nb < this.base + c) { const a = L[this.nb - this.base]; this.frapper(a.x, a.note); } if (p.encore && p.encore.note != null && !this.encVu && !this.sus) this.coupEncore(p.encore.note); else if (!p.encore || p.encore.note == null) this.encVu = false; }
-      const fini = !f && this.enc && (this.enc.phase === 'choix' || this.enc.phase === 'trempe'); if (fini && this.q == null && this.tc > .35) { this.q = this.enc.q; this.pouls = 1; this.fx.ring(this.cx, this.milieu, 70, QUAL[this.q], { life: .5, sq: .7 }); this.ecl = Math.max(this.ecl, .5); this.flam = this.enc.flammes; }
-      if (fini && !this.sus && this.flam > this.enc.flammes) { this.flam = this.enc.flammes; const [x, y] = this.flamme(this.flam); this.fx.dust(x, y, 4, FUMEE, { w: 2 }); }
+      if (this.mode === 'frappe' && this.s && this.s.enclume && this.enc && this.s.enclume !== this.enc) this.remise(); this.forger(); const E = this.E; if (!E) return; const p = this.p.frappe || {}, L = this.liste, f = this.fin;
+      // à la forge et au renfort, les coups viennent des événements du moteur ; ailleurs (l'écran titre), de la main du joueur : le marteau y est déjà
+      if (!f && p.anneaux) { let c = 0; for (const a of L) if (a.note != null) c++; if (this.base == null || c < this.vus) this.base = Math.max(0, this.nb - c); this.vus = c; while (this.nb < this.base + c) { const a = L[this.nb - this.base]; this.frapper(a.x, a.note); } }
       if (this.arr < 1 && dt) { const a = this.arr; this.arr = Math.min(1, a + dt / .42); if (a < .62 && this.arr >= .62) { this.secouer(1.6); this.ecl = .4; this.fx.sparks(this.cx, this.y0 - 6, 12, this.gerbe, { spread: 1.5, v0: 40, v1: 130, life: .4 }); } }
       // le métal : il s'étire vite, il refroidit lentement
       const k = 1 - Math.exp(-dt * 24), fr = 1 - Math.exp(-dt * .9), re = this.chauffe * (this.eteint > 0 ? .4 : 1) + Math.min(.16, this.serie * .03); if (this.q != null && !this.sus && this.chauffe > .52) this.chauffe = Math.max(.52, this.chauffe - dt * .4); for (let u = 0; u < E.n; u++) { E.forme[u] += (this.B[u] - E.forme[u]) * k; E.chaud[u] += (re - E.chaud[u]) * fr * 3.4; if (this.B[u] >= 1) { E.tors[u] *= 1 - k * .5; E.cal[u] *= 1 - k * .3; } }
       this.onde.age += dt; this.onde.k *= Math.exp(-dt * 7); this.tc += dt; this.balai += dt; if (this.ex) this.ex.t += dt; this.sort += dt; this.ecl *= Math.exp(-dt * 7); this.pouls = Math.max(0, this.pouls - dt * 2); this.grince = Math.max(0, this.grince - dt); this.eteint = Math.max(0, this.eteint - dt); this.or = Math.max(0, this.or - dt);
       if (this.mode === 'noir') this.lum = Math.max((this.lumB || 0) * .72, this.lum - dt * 1.7);
       if (this.sus) { this.sus.t += dt; this.blanc = clamp(this.sus.t * 1.1, 0, .6); if (Math.random() < dt * 60) { const a = rnd(TAU), r = rnd(50, 90); this.fx.add({ k: 'spark', x: this.cx + Math.cos(a) * r, y: this.milieu + Math.sin(a) * r * .7, vx: -Math.cos(a) * r * 4, vy: -Math.sin(a) * r * 2.8, life: .2, cols: QUAL[this.q || 0] }); } if (this.sus.t >= .5) this.denouer(); }
-      const so = (p.encore && !this.sus && !f && !this.or) || this.sus ? .62 : 0; this.sombre += clamp(so - this.sombre, -dt * 3, dt * 4);
-      this.fl += ((this.serie / 5) * .3 + noise(this.t * 6, 3) * .16 - this.sombre * .5 - this.fl) * Math.min(1, dt * 5); this.manche(dt, L, p); if (f) this.naitre(dt, f);
+      const so = this.sus ? .62 : this.enc && !f && this.enc.phase === 'trempe' ? .5 : 0; /* le silence avant la trempe */ this.sombre += clamp(so - this.sombre, -dt * 3, dt * 4);
+      this.fl += ((this.serie / 5) * .3 + noise(this.t * 6, 3) * .16 - this.sombre * .5 - this.fl) * Math.min(1, dt * 5); this.manche(dt, L, p.t || 0); if (f) this.naitre(dt, f);
       if (Math.random() < dt * (3 + this.serie * 2) && this.mode !== 'noir') this.fx.ember(this.G.x + rnd(-44, 44), this.G.y - rnd(4, 20), { vy: rnd(-60, -24), life: rnd(1, 2.2) });
       if (!this.froid && !f && Math.random() < dt * 5) this.fx.ember(rnd(E.x0, E.x1), this.axe - 6, { vy: rnd(-26, -10), life: rnd(.5, 1.1) });
       for (const m of this.mote) { m.y -= m.v * dt; m.x += Math.sin(m.s + this.t * .6) * 5 * dt; if (m.y < 0) { m.y = this.y0; m.x = rnd(this.W); } } let w = 0; for (const v of this.vol) { v.t += dt; if (v.t > 0) { v.x += v.vx * dt; v.y += v.vy * dt; } if (v.t < v.v) this.vol[w++] = v; } this.vol.length = w;
     }
-    /* le marteau : il guette au-dessus du prochain coup, se lève encore quand l'anneau se ferme, puis tombe */
-    manche(dt, L, p) {
-      let n = null; for (let i = 0; i < L.length; i++) if (L[i].note == null) { n = L[i]; break; } if (p.encore && p.encore.note == null) n = Object.assign(this.vise || (this.vise = {}), { x: .5, a: p.encore.a, vole: p.encore.vole });
-      const M = this.mh, t = this.tc, bas = this.y0 - 14; let x = this.cx + 44, y = bas - 92, a = 6.4; if (n && !this.fin) { const u = clamp((n.a - (p.t || 0)) / n.vole, 0, 1), P = this.E.x1 ? this.E.x0 + n.x * (this.E.x1 - this.E.x0) : this.cx, l = u < .4 ? 1 - u / .4 : 0; x = P + 30 + l * 5; y = Math.min(bas, this.lieu(n.x)[1]) - 64 - l * 11; a = 5.6 + l * 1.8; } else if (this.q != null || this.fin) { x = this.W + 8; y = bas - 104; }
+    /* le marteau : il guette au-dessus du prochain coup, se lève encore, puis tombe */
+    manche(dt, L, temps) {
+      let n = null; for (let i = 0; i < L.length; i++) if (L[i].note == null) { n = L[i]; break; }
+      const M = this.mh, t = this.tc, bas = this.y0 - 14; let x = this.cx + 44, y = bas - 92, a = 6.4; if (n && !this.fin) { const u = clamp((n.a - temps) / n.vole, 0, 1), P = this.E.x1 ? this.E.x0 + n.x * (this.E.x1 - this.E.x0) : this.cx, l = u < .4 ? 1 - u / .4 : 0; x = P + 30 + l * 5; y = Math.min(bas, this.lieu(n.x)[1]) - 64 - l * 11; a = 5.6 + l * 1.8; } else if (this.fin || (this.enc && this.enc.phase === 'trempe' && t > .2)) { x = this.W + 8; y = bas - 104; }
       y += Math.sin(this.t * 2.1) * 2;
       if (t < .075) { M[0] = this.hit[0] + (this.note ? 0 : t * 130); M[1] = this.hit[1] + (this.note ? 0 : 2); M[2] = this.note ? 0 : -1.4; } else { const v = 1 - Math.exp(-dt * (t < .2 ? 9 : 13)); M[0] += (x - M[0]) * v; M[1] += (y - M[1]) * v; M[2] += (a - M[2]) * v; }
     }
@@ -148,7 +147,6 @@
     }
 
     /* ---------- le dessin ---------- */
-    flamme(i) { const n = this.enc ? this.enc.flammesMax : 1, d = i - (n - 1) / 2; return [Math.round(this.cx + 8 + d * 24), Math.round(this.y0 + 21 - Math.abs(d) * 1.5)]; }
     dessiner() {
       const st = this.st, { ctx, W, H, px } = st, dx = this.dx, dy = this.dy, E = this.E, f = this.fin, noir = this.mode === 'noir', t = this.t; if (!E || C.enc.filter(Boolean).length < F.NE || C.mar.filter(Boolean).length < F.NM) return RIG.waiting(ctx, W, H, t);
       // le fond, le feu, l'enclume
@@ -161,7 +159,7 @@
 
       st.clear(); if (!noir) for (const m of this.mote) { const d = Math.hypot(m.x - this.cx, (m.y - this.G.y + 30) * .8); if (d < 96 && m.x < W && ((t * 2 + m.s) % 4) > .6) plot(px, W, H, m.x, m.y, c32(d < 50 ? '#e8a050' : '#8a5038')); }
       if (this.or > 0) this.embrase(px, W, H, dx, dy);
-      this.dessinerPiece(px, W, H, dx, dy, f); if (this.q != null && this.enc && !f && !this.sus) this.dessinerFlammes(px, W, H, dx, dy);
+      this.dessinerPiece(px, W, H, dx, dy, f);
       if (this.tc < .1 && this.de && this.note) this.trainee(px, W, H, dx, dy);
       this.dessinerMarteau(px, W, H, dx, dy); if (this.tc < .17 && this.jet) this.jets(px, W, H, this.hit[0] + dx, this.hit[1] + dy, this.jet, this.tc / .17, this.pal[4], this.pal[6], BLANC); if (this.balai < .26) this.balaie(px, W, H, dx, dy); if (this.grince > 0) this.ferraille(px, W, H, dx, dy);
       this.exploser(px, W, H, dx, dy); this.fx.draw(px, W, H, dx, dy); this.fx.stars(px, W, H, dx, dy); st.flush(); this.lumieres(dx, dy); for (const v of this.vol) this.volute(ctx, v);
@@ -181,10 +179,6 @@
     balaie(px, W, H, dx, dy) { const u = this.balai / .26, y = this.y0 + dy, r = u * 110, x = this.hit[0] + dx; for (const s of [-1, 1]) for (let k = 0; k < 26 * (1 - u) + 6; k++) { const X = Math.round(x + s * (r - k)), q = X - this.cx - dx; if (q < -66 || q > 84 || k > r) continue; plot(px, W, H, X, y, BLANC); plot(px, W, H, X, y + 1, this.pal[7]); if (k & 1) plot(px, W, H, X, y + 2 + (k & 3), this.pal[5]); if (k < 12) plot(px, W, H, X, y - 15, this.pal[6]); } }
     /* le bruit de ferraille : trois éclairs gris, cassés */
     ferraille(px, W, H, dx, dy) { const s = ((this.t * 24) | 0) * 7; for (let i = 0; i < 4; i++) { let x = this.hit[0] + dx, y = this.hit[1] + dy; const a = -2.7 + i * .75; for (let k = 0; k < 4; k++) { const b = a + (noise(s + i * 9 + k * 3, 1) - .5) * 2, l = 5 + noise(k, s + i) * 7, X = x + Math.cos(b) * l, Y = y + Math.sin(b) * l; pxline(px, W, H, x, y, X, Y, c32(TERNE[Math.min(2, k)])); x = X; y = Y; } } }
-    dessinerFlammes(px, W, H, dx, dy) {
-      const n = this.enc.flammesMax, reste = this.enc.flammes, t = this.t; for (let i = 0; i < n; i++) { const [x, y] = this.flamme(i), X = x + dx, Y = y + dy; pxdisc(px, W, H, X, Y + 1, 7, NOIR); pxdisc(px, W, H, X, Y + 1, 5, i < reste ? FL[1] : FL[4]); if (i >= reste) continue;
-        for (let k = 0; k < 4; k++) { const h = [25, 22, 15, 8][k], w = [8.6, 7, 4.6, 2.4][k], c = FL[k]; for (let j = -3; j < h; j++) { const u = (j + 3) / (h + 3), l = w * Math.sin(Math.min(1, u * 2.6 + .1) * Math.PI * .5) * Math.pow(1 - u, .75), s = Math.sin(t * 9 + i * 2 - u * 3) * u * 3; for (let g = Math.round(-l); g <= l; g++) plot(px, W, H, X + g + s, Y + (k ? 1 : 2) - j, c); } } }
-    }
     embrase(px, W, H, dx, dy) { const A = this.P.a, k = Math.min(1, this.or), x0 = this.cx - A.w / 2, h = (A.debout ? A.h : 26) * .8 + 26; for (let x = -6; x < A.w + 6; x++) { const u = x / A.w * 2 - 1, v = noise(x * .16, this.t * 6), w = noise(x * .4 + 9, this.t * 9), l = h * k * (1 - u * u * .6) * (.35 + v * .8 + w * .3), X = x0 + x + dx, b = this.axe + 8 + dy; for (let y = 0; y < l; y++) { const q = y / l + (bayer(x, y) - .5) * .1; plot(px, W, H, X, b - y, OR[q < .4 ? 0 : q < .72 ? 1 : 2]); } } }
     fer(px, W, H) { const u = clamp(this.sort / .36, 0, 1), y = lerp(-30, this.milieu - 6, u * u); if (this.sort > .36 && !this.ferVu) { this.ferVu = true; this.secouer(4); this.fx.sparks(this.cx, y, 40, [BLANC, '#fff3b8', '#ffd763', '#a8691c'], { v0: 80, v1: 240, life: .8 }); this.ecl = 1; } if (this.sort < .05) this.ferVu = false; RIG.draw(px, W, H, C.fer, this.cx, y, { flash: this.sort > .36 ? 1 - (this.sort - .36) * 4 : 0, flashC: [255, 246, 200] }); }
     lumieres(dx, dy) {
@@ -196,8 +190,7 @@
 
     /* les anneaux : la cible ne bouge pas, l'anneau se referme sur elle */
     anneaux(px, W, H) {
-      const p = this.p.frappe; if (!p || this.fin || this.arr < .5) return; const t = p.t || 0, L = p.anneaux || [], e = p.encore;
-      if (e && e.note == null) { if (!this.pos.e) this.pos.e = this.P.a.debout ? [this.cx, this.milieu] : this.lieu(.5); this.anneau(px, W, H, this.pos.e, (e.a - t) / e.vole, e.a - t, 1.25, true); }
+      const p = this.p.frappe, L = p && p.anneaux; if (!L || this.fin || this.arr < .5) return; const t = p.t || 0;
       let der = -1, pre = -1; for (let i = 0; i < L.length; i++) if (L[i].note == null && t > L[i].a - L[i].vole && t < L[i].a + 200) { der = i; if (pre < 0) pre = i; } for (let i = der; i >= pre && i >= 0; i--) { const a = L[i]; if (a.note != null || (this.tc < .13 && (a.a - t) / a.vole > .6)) continue; const n = (this.base || 0) + i, q = this.pos[n] || (this.pos[n] = this.lieu(a.x)); this.anneau(px, W, H, q, (a.a - t) / a.vole, a.a - t, 1, i === pre); }
     }
     anneau(px, W, H, [x, y], u, reste, k, premier) {

@@ -20,9 +20,7 @@
 .fo-fiche > div { display: grid; gap: 4px; min-width: 0; } .fo-fiche h2 { white-space: nowrap; } .fo-fiche .k-titre { line-height: 24px; }
 .fo-maitrise { display: flex; align-items: center; gap: 4px; } .fo-maitrise .k-jauge { min-width: 30px; } .fo-maitrise small { font-size: var(--t-mini); line-height: 16px; color: var(--encre-2); white-space: nowrap; }
 .fo-valeur { display: flex; align-items: center; gap: 6px; line-height: 24px; white-space: nowrap; } .fo-valeur .k-ecart { margin-left: 2px; } .fo-valeur small { font-size: var(--t-petit); color: var(--encre-2); }
-.fo-echelle { margin: 0 4px; height: 42px; } .fo-echelle button { position: absolute; left: -10px; bottom: -8px; width: 44px; height: 50px; z-index: 2; }
-.fo-echelle .is-vue::before { transform: translateY(-4px); filter: brightness(1.25); } .fo-echelle .is-vue > button::after { content: ''; position: absolute; left: 14px; bottom: 6px; width: 16px; height: 2px; background: var(--e4); box-shadow: 0 2px 0 var(--noir); }
-.fo-cad { position: absolute; left: 4px; bottom: 4px; z-index: 1; line-height: 0; }
+.fo-sort { min-height: 44px; }
 .fo-guigne { display: flex; align-items: center; gap: 6px; min-height: 32px; font-size: var(--t-petit); color: var(--encre-2); } .fo-guigne .k-jauge { flex: 1; }
 .fo-coups { display: flex; } .fo-coups i { filter: brightness(.25) saturate(.2); } .fo-coups .is-la { filter: none; animation: k-flotte .6s steps(2) infinite alternate; }
 .fo-felure { flex: 1; min-width: 0; height: 20px; overflow: hidden; } .fo-felure > span { display: block; height: 20px; overflow: hidden; } .fo-felure svg { display: block; }

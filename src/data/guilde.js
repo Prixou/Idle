@@ -18,12 +18,12 @@
     { nom: 'Divin', f: 'Divine', nature: 2.6, niveau: 80, traits: 4 }, // les dieux et les Titans ; leur couleur est à eux (ton 6 dans src/ui/kit.js) : la 5 est celle des pièces Mythiques
   ];
 
-  // ------------------------------------------------------------------ les bienfaits des Divins : à eux seuls, pour toute la forge, tant qu'ils sont membres ; { nom, texte, u: 'pc' (défaut) | 'n' | 'ms' }
+  // ------------------------------------------------------------------ les bienfaits des Divins : à eux seuls, pour toute la forge, tant qu'ils sont membres ; { nom, texte, u: 'pc' (défaut) | 'n' }
   G.bienfaitEtoile = 0.25; // chaque étoile le renforce d'autant
   G.bienfaits = {
     atk: { nom: 'Bras d’Ilan', texte: '+{v} de dégâts pour Ilan' }, pv: { nom: 'Souffle d’Ilan', texte: '+{v} de vie pour Ilan' }, crit: { nom: 'Œil d’Ilan', texte: '+{v} de coups critiques pour Ilan', points: 1 },
     or: { nom: 'Bourse', texte: '+{v} d’or sur les ventes' }, composants: { nom: 'Besace', texte: '+{v} de composants à la chasse' }, xp: { nom: 'Savoir', texte: '+{v} d’expérience pour Ilan' },
-    fenetre: { nom: 'Main sûre', texte: 'frappes plus faciles : {v} de plus pour viser', u: 'ms' }, talent: { nom: 'Talent', texte: '+{v} de Talent à la forge', u: 'n' },
+    main: { nom: 'Main sûre', texte: 'belles pièces {v} plus fréquentes à la forge' }, talent: { nom: 'Talent', texte: '+{v} de Talent à la forge', u: 'n' },
     mine: { nom: 'Mine', texte: '+{v} de minerai' }, atelier: { nom: 'Atelier', texte: 'apprentis {v} plus rapides' }, absence: { nom: 'Veille', texte: '+{v} de gains en ton absence' }, obole: { nom: 'Oboles', texte: '+{v} obole chaque jour', u: 'n' },
     guilde: { nom: 'Guilde', texte: '+{v} de force pour toute la guilde' }, duree: { nom: 'Routes', texte: 'expéditions {v} plus courtes' }, repos: { nom: 'Repos', texte: 'toute la guilde se repose {v} plus vite' }, xpMembres: { nom: 'Leçons', texte: '+{v} d’expérience pour les membres' }, porte: { nom: 'Porte', texte: 'les candidats arrivent {v} plus vite' },
   };
@@ -191,7 +191,7 @@
   // ------------------------------------------------------------------ conditions spéciales : clé → arguments attendus (voir docs/GUILDE.md, section 4)
   // n : nombre ; z : zone 0-6 (6 : le Puits) ; q : qualité 0-5 ; t : métal ; fam ; slot ; role ; esp : espèce ; gr : groupe ; id : recrue ; cl : client ; riv : rival ; bat ; type : mission ; mj : 'MM-JJ' ; mot ; … : autant qu'on veut
   G.cles = {
-    forge: 'n', forgeFam: 'fam n', forgeSlot: 'slot n', forgeQ: 'q n', forgeMetal: 't n', serieQ: 'q n', sansFaute: 'n', parfaits: 'n', rates: 'n', plus: 'n', renfortsRates: 'n', guigne: 'n', fondus: 'n', vendus: 'n', maitrise: 'n',
+    forge: 'n', forgeFam: 'fam n', forgeSlot: 'slot n', forgeQ: 'q n', forgeMetal: 't n', serieQ: 'q n', belles: 'q n', normales: 'n', frappes: 'n', plus: 'n', renfortsRates: 'n', guigne: 'n', fondus: 'n', vendus: 'n', maitrise: 'n',
     tues: 'n', boss: 'z', exploits: 'n', defaites: 'n', parades: 'n', puits: 'n', duels: 'n', duel: 'riv', sansRien: '',
     pauvre: '', riche: 'n', livraisons: 'n', coeurs: 'cl n', eclats: 'n', mineurs: 'n', pioche: 'n', batiment: 'bat n', renom: 'n', vies: 'n', titres: 'n', livre: 'n',
     niveau: 'n', membres: 'n', groupe: 'gr n', espece: 'esp n', role: 'role n', rarete: 'r n', avec: 'id …', expe: 'n', expeZone: 'z n', expeType: 'type n', echecs: 'n', trajet: 'n', equipe: 'id …', equipeEspece: 'esp n', equipeRole: 'role n', seul: 'n', econduits: 'n', voeux: 'n', siege: 'z', sieges: 'n', titans: 'n', vecu: 'n', bossAvec: 'z id',

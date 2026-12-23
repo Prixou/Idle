@@ -6,10 +6,9 @@ const MULT = R.qualite, DEBUT = new Date(2026, 0, 5, 8).getTime(); // un lundi m
 
 class Robot {
   constructor(graine, opt) {
-    this.o = Object.assign({ parfait: 0.7, bien: 0.27, paradeP: 0.4, paradeB: 0.4, renaissance: true, patience: 3 }, opt);
+    this.o = Object.assign({ paradeP: 0.4, paradeB: 0.4, renaissance: true, patience: 3 }, opt);
     J.semer(graine); this.s = J.nouvelle(DEBUT); this.t = 0; this.actif = 0; this.occupe = 0; this.journal = []; this.vus = {}; this.sessions = []; C.direct = true;
   }
-  note() { const r = J.h(); return r < this.o.parfait ? 2 : r < this.o.parfait + this.o.bien ? 1 : 0; }
   tenue() { const st = J.stats(this.s); return D.ordre.map((k) => (st.eq[k] ? st.eq[k].t + 1 + 'NREULM'[st.eq[k].q] + '+' + st.eq[k].plus : '-')).join(' '); }
   dit(x) { this.journal.push({ j: this.t / 86400, a: this.actif / 60, vie: this.s.vie, x }); }
   evenements() {
@@ -37,16 +36,12 @@ class Robot {
     }
     this.evenements();
   }
-  forger(p) { // une pièce à la main, du premier anneau à la trempe
+  forger(p) { // une pièce : un clic, une seconde de marteau, le temps de regarder
     const s = this.s, ardent = s.ardents >= 1 && p.t >= s.chasse.zoneMax - 1, r = F.commencer(s, Object.assign({ ardent }, p)); if (!r.ok) return null; return this.finir();
   }
   finir() {
-    const s = this.s; let t = 0.8; while (s.enclume.phase === 'frappe') { F.frapper(s, this.note()); t += 0.8; }
-    while (s.enclume.phase === 'choix') {
-      const e = s.enclume, p = F.chance(s, 2) * this.o.parfait + F.chance(s, 1) * (1 - this.o.parfait), haut = MULT[Math.min(5, e.q + 1)] - MULT[e.q], bas = s.classe ? MULT[e.q] - MULT[Math.max(0, e.q - 1)] : 0;
-      if (F.peutForcer(s) && e.q === 3) F.encore(s, 2, true); else if (p * haut > (1 - p) * bas && e.q < F.plafond(s)) F.encore(s, this.note()); else break; t += 1.6;
-    }
-    const o = F.tremper(s).objet; if (s.enclume.phase === 'don') { F.choisirDon(s, s.enclume.dons[0]); t += 6; } F.ranger(s); this.occupe += t + 3; if (this.ses) this.ses.forges++; return o;
+    const s = this.s; let t = 1; while (s.enclume.phase === 'frappe') F.frapper(s);
+    const o = F.tremper(s).objet; if (s.enclume.phase === 'don') { F.choisirDon(s, s.enclume.dons[0]); t += 6; } F.ranger(s); this.occupe += t + 2.5; if (this.ses) this.ses.forges++; return o;
   }
   porteMieux() { const s = this.s; for (const o of s.objets) if (J.mieux(s, o)) { J.porter(s, o.id); this.occupe += 2; return true; } return false; }
   trier() { const s = this.s; if (s.objets.length > 18) { const l = J.surplus(s, 5).filter((id) => { const o = J.objet(s, id); return !s.commandes.some((c) => J.commandes.convient(s, c, o)); }); J.vendre(s, l); this.occupe += 3; return true; } return false; }
@@ -93,7 +88,7 @@ class Robot {
   }
   achats() {
     const s = this.s, z = s.chasse.zoneMax;
-    if (s.dette.etabli) for (const o of J.portes(s)) { if (o.plus >= (o.t === z ? 8 : 5)) continue; const c = J.renfort.cout(s, o); if (c.or < s.or * (s.dette.atelier ? 0.3 : 0.12) && J.lire(s.minerai, o.t) >= c.minerai) { J.renfort.faire(s, o.id, { note: this.note() }); this.occupe += 1.8; return true; } }
+    if (s.dette.etabli) for (const o of J.portes(s)) { if (o.plus >= (o.t === z ? 8 : 5)) continue; const c = J.renfort.cout(s, o); if (c.or < s.or * (s.dette.atelier ? 0.3 : 0.12) && J.lire(s.minerai, o.t) >= c.minerai) { J.renfort.faire(s, o.id); this.occupe += 1.8; return true; } }
     if (!s.dette.atelier) return false; if (s.etablis.length < J.atelier.max(s) && s.or >= J.atelier.coutEtabli(s)) { J.atelier.ouvrirEtabli(s); this.occupe += 1.5; return true; }
     for (let t = z; t >= Math.max(0, z - 1); t--) if (J.lire(s.mineurs, t) < 4 && J.mine.cout(s, t) < s.or * 0.6) { J.mine.embaucher(s, t); this.occupe += 0.8; return true; }
     if (z >= 2 && s.etablis.length >= 2 && this.o.postes !== false) { const i = s.etablis.length - 1, e = s.etablis[i]; if (e.poste === undefined) for (let k = 0; k < z; k++) if (!C.tenue(s, k)) { J.atelier.affecter(s, i, { poste: k }); this.occupe += 2; return true; } }

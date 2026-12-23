@@ -11,11 +11,11 @@ Ouvrir `index.html` dans un navigateur. Aucune installation, aucune connexion n�
 Publié sur une adresse `https`, le jeu s'installe sur l'écran d'accueil et marche hors ligne.
 La partie est gardée dans le navigateur ; un code de sauvegarde (Réglages) permet de la déplacer. Une partie commencée dans la première version du jeu se convertit toute seule.
 
-Au clavier : 1 à 6 pour changer de lieu, ← → pour les sections, Espace pour frapper, parer ou appuyer sur le bouton principal, T pour la technique, Échap pour fermer.
+Au clavier : 1 à 6 pour changer de lieu, ← → pour les sections, Espace pour parer ou appuyer sur le bouton principal, T pour la technique, Échap pour fermer.
 
 ## Ce qu'on y fait
 
-- **Forger** : frapper le métal en rythme, puis choisir : tremper la pièce, ou tenter un coup de plus vers la qualité supérieure, de Normal à Mythique. La chance est toujours écrite. Une pièce ne casse jamais.
+- **Forger** : un clic, et le marteau fait le reste. La qualité, de Normal à Mythique, est tirée au sort ; les six chances sont écrites avant de commencer, et on les améliore : talent, lingot ardent, coup du sort. Une pièce ne casse jamais.
 - **Se battre** : Ilan avance seul, avec ce qu'il porte vraiment sur lui. On l'aide d'une étincelle, on lâche sa technique. Six boss, chacun avec ses charges à parer et sa garde à briser, puis un puits sans fond.
 - **Équiper** : 7 sortes de pièces, 10 métaux, 20 runes, 12 dons, renforts jusqu'à +10, un livre à compléter.
 - **Mener une guilde** : 519 personnages à recruter, rarement humains, dont 253 qui ne viennent que si l'on remplit leur condition. On les équipe avec ce qu'on forge, on les envoie en expédition, on lit leurs rapports, on assiège des forteresses et on affronte un Fléau par semaine. Parmi eux, cinquante-huit héros des mythologies (Achille, Méduse, Ulysse, Mulan, Anansi, Sun Wukong…), trente-quatre dieux et Titans qui bénissent toute la forge, et la Compagnie des Ombres, qui relève les monstres vaincus.
