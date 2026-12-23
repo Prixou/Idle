@@ -286,7 +286,7 @@
       const a = this.ennemi(e.cible), h = this.heros, fx = this.fx; if (!a || a.hidden) return; const g = e.genre, x = a.cx, y = a.cy, k = this.big ? .3 : 1, F = a.f.chips, dir = e.qui === 'heros' ? h : this.ami(e.qui), txt = court(e.degats), C = this.cols, n3 = (this.nn = (this.nn + 1) % 3), haut = this.big ? Math.max(34, a.y - Math.min(96, this.hauteur(a) * .86)) - n3 * 11 : y - 20;
       if (g === 'etincelle') { const dep = this.doigt || x; this.doigt = 0; fx.jet(dep, this.H + 2, [x, y], OR, { life: .13, haut: 0, got: () => { a.flash = .5; fx.star(x, y, 9, FIRE, { life: .12 }); fx.sparks(x, y, 7, FIRE, { v1: 110, floor: this.GY }); fx.num(x + rnd(-8, 8), y - 14, txt, 'braise'); this.lueur(x, y, '#ffb040', .8, 30, .14); } }); if (e.mort) this.mourir(a, false); return; }
       if (g === 'sang' || g === 'feu') { fx.num(x + rnd(-10, 12), y - 8, txt, g); if (g === 'sang') fx.gouttes(x, y, 4, SANG, this.GY + 1); if (e.mort) this.mourir(a, false); return; }
-      if (dir && (g === 'coup' || g === 'role')) dir.impact(); a.flash = g === 'zone' ? .45 : 1; a.fort = e.crit || g === 'technique' || g === 'riposte' || g === 'faille';
+      if (dir && (g === 'coup' || g === 'role')) dir.impact(); a.flash = g === 'zone' ? .45 : 1; a.fort = e.crit || g === 'technique' || g === 'signature' || g === 'riposte' || g === 'faille';
       const nx = this.big ? Math.max(x + 6, this.W * .6) + n3 * 11 : x + n3 * 7 - 7;
       if (g === 'coup' && e.qui === 'heros') {
         const ecart = this.now - this.dernier; this.dernier = this.now; const st = e.crit ? .08 : h.tenue.famille === 'masse' ? .065 : .04; this.arret(Math.min(st, ecart * .13)); a.ko = (e.crit ? 12 : 7) * k;
@@ -297,6 +297,7 @@
       else if (g === 'zone') { fx.entaille(x, y, -.12, 40, C, { w: 3 }); this.eclats(x, y, 3, F); a.ko = 5; fx.num(nx, y - 12, txt, 'petit'); }
       else if (g === 'technique') { const i = (this.salve = (this.salve || 0) + 1); if (this.big && i === 1) this.menage(); this.compter(a, i, this.big ? Math.max(x, this.W * .76) : x, this.big ? Math.max(72, haut) : haut, e); this.eclats(x, y, 5, F); a.ko = 16 * k; if (this.heros.tenue.famille === 'jumelles') fx.entaille(x + rnd(-10, 10), y + rnd(-12, 8), rnd(TAU), 54, C, { wait: (i - 1) * .045, w: 4 }); else fx.star(x, y, 24, C); }
       else if (g === 'foudre') { fx.foudre(x, y, FOUDRE); fx.sparks(x, this.GY, 12, FOUDRE, { v1: 150, floor: this.GY }); this.lueur(x, y, '#8cc8ff', 2.2, 60, .22); fx.num(nx, haut - 6, txt, 'bien'); a.ko = 5 * k; }
+      else if (g === 'signature') { const K = this.sgC || C; fx.star(x, y, 26, K); this.eclats(x, y, 6, F); a.ko = 14 * k; this.chiffre(nx, haut, txt + (e.crit ? '!' : ''), 'crit'); }
       else if (g === 'aube') { fx.colonne(x, this.GY + 1, 12, OR); fx.ring(x, this.GY, 34, OR, { sq: .24 }); this.lueur(x, y, '#ffe08a', 2.2, 60, .4); fx.num(nx, haut - 6, txt, 'parfait'); }
       else if (g === 'epines') { for (let i = 0; i < 5; i++) fx.entaille(lerp(h.sx + 10, x, i / 5), this.GY - 14 - Math.sin(i / 5 * 3.14) * 12 + rnd(-3, 3), rnd(-.4, .2), 16, EPINE, { wait: i * .018, w: 3, life: .16 }); fx.num(nx, y - 10, txt, 'petit'); }
       else if (g === 'riposte') { fx.entaille(x, y, -.7, 86, C, { w: 7, life: .26 }); fx.star(x, y, 20, C); this.eclats(x, y, 8, F); this.chiffre(nx, haut, txt, 'crit'); }

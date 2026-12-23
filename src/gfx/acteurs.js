@@ -113,7 +113,9 @@
     const r = D().recrue && D().recrue[id], g = root.Jeu.guilde.tenue(s, id), e = { famille: g.famille }; for (const c of ['arme', 'armure', 'casque']) e[c] = Math.min(9, g[c]); if (g.emb) e.emb = g.emb; if (g.arme2 >= 0) { e.arme2 = Math.min(9, g.arme2); e.famille2 = g.famille2; }
     if (r && RIG.RC && (r.e === 'gens' || genreMembre(id) !== 'humain')) return RIG.RC.tenue(r, e, k); const t = tenue(id, e); if (k) t.k = k; return t;
   };
-  const tenueAmi = (s, id) => { const U = root.Jeu.guilde; if (!D().clients[id] || U.est(s, id)) return tenueMembre(s, id); const g = U.tenue(s, id); return tenue(id, { famille: g.famille, arme: Math.max(0, g.arme), armure: g.armure }); }; // un client qui n'est pas de la guilde vient au moins avec une arme de cuivre
+  /* en scène (chasse, salle, cité, voyage) : à une taille qui laisse voir les autres, et sans ce qui se tient derrière lui, sauf quand il agit. Les fiches et les cartes montrent tout */
+  const enScene = (t, id) => { const r = D().recrue && D().recrue[id]; if (r && r.r >= 4) { t.sobre = 1; const k = (RIG.TAILLES || {})[id]; if (k) t.k = (t.k || 1) * k; } return t; };
+  const tenueAmi = (s, id) => { const U = root.Jeu.guilde; if (!D().clients[id] || U.est(s, id)) return enScene(tenueMembre(s, id), id); const g = U.tenue(s, id); return tenue(id, { famille: g.famille, arme: Math.max(0, g.arme), armure: g.armure }); }; // un client qui n'est pas de la guilde vient au moins avec une arme de cuivre
 
   /* celui que l'on affronte pour sa quête : sa propre allure, une arme de la force du duel, et la pièce qu'on lui a forgée. Un Divin est plus grand que nature. */
   const COLOSSES = new Set(['gaia', 'ocean', 'atlas', 'hyperion', 'cronos', 'rhea', 'loki', 'quetzalcoatl', 'ra']); // déjà immenses : les agrandir encore cacherait leur tête derrière la jauge
@@ -123,5 +125,5 @@
   };
 
   RIG.SCENES = {};
-  Object.assign(RIG, { Acteur, Monde, monde, Scene, LOOT, spriteLettres: icon, tenue, tenueIlan, tenueAmi, tenueMembre, tenueLegende, genreMembre, tenueNuit });
+  Object.assign(RIG, { Acteur, Monde, monde, Scene, LOOT, spriteLettres: icon, tenue, tenueIlan, tenueAmi, tenueMembre, enScene, tenueLegende, genreMembre, tenueNuit });
 })(window);

@@ -5,6 +5,8 @@
   // un même son ne revient pas avant ms millisecondes : la chasse automatique ne doit pas devenir une mitraillette
   const calme = (nom, ms, o) => { const t = performance.now(); if (t - (dernier[nom] || -1e9) < ms) return; dernier[nom] = t; UI.son(nom, o); };
   const aventure = () => UI.etat.mode ? !!UI.etat.mode.def.combat : UI.etat.lieu === 'aventure';                      // les bruits de combat ne s'entendent que devant le combat
+  /* le nom d'une frappe signature, un instant, au-dessus du combat */
+  let coup = null, coupT = 0; const nommer = (e) => { const z = UI.app && UI.app.querySelector('.k-scene'); if (!z) return; if (coup) coup.remove(); coup = UI.cree(`<p class="k-coup" data-effet="${UI.esc(e.effet)}" aria-hidden="true">${UI.txt(e.nom)}</p>`); z.append(coup); clearTimeout(coupT); coupT = setTimeout(() => { if (coup) coup.remove(); coup = null; }, 1250); };
   const SONS = {
     'forge:frappe': (e) => { UI.son(e.fini ? 'parfait' : 'frappe', { pitch: 1 + (e.n || 0) * 0.05 }); UI.vibre(e.fini ? 18 : 8); },
     'forge:fini': (e) => { UI.son('trempe'); UI.son('q' + Math.min(5, e.objet ? e.objet.q : 0), { delay: [0.47, 0.58, 0.82, 1, 2.52, 2.52][Math.min(5, e.objet ? e.objet.q : 0)] }); }, // quand la pièce sort de la vapeur
@@ -13,7 +15,9 @@
     porter: () => UI.son('equiper'), vente: () => calme('vente', 120), fonte: () => calme('fonte', 150),
     renfort: (e) => { UI.son(e.reussi ? 'reussite' : 'echec', { delay: 0.3, pitch: e.reussi ? 1 + Math.min(10, e.plus || 0) * 0.03 : 1 }); setTimeout(() => UI.vibre(e.reussi ? [10, 30, 20] : 30), 300); }, refonte: () => UI.son('trempe'),
     touche: (e) => { if (aventure()) { if (e.mort) calme('mort', 140, { vol: 0.7 }); else calme(e.crit ? 'critique' : 'coup', 90, { vol: e.qui === 'heros' ? 0.7 : 0.4 }); } },
-    blesse: () => { if (aventure()) calme('touche', 160, { vol: 0.7 }); }, soin: () => { if (aventure()) calme('soin', 900, { vol: 0.5 }); }, technique: () => { if (aventure()) UI.son('competence'); }, foudre: () => { if (aventure()) calme('competence', 300, { pitch: 1.3, vol: 0.6 }); },
+    blesse: () => { if (aventure()) calme('touche', 160, { vol: 0.7 }); }, soin: () => { if (aventure()) calme('soin', 900, { vol: 0.5 }); }, technique: () => { if (aventure()) UI.son('competence'); },
+    signature: (e) => { if (!aventure()) return; nommer(e); UI.son('competence', { pitch: { pierre: 0.7, foudre: 1.35, vent: 1.25, glace: 1.3, etoile: 1.2, sang: 0.85, dragon: 0.65, heritage: 0.8 }[e.effet] || 1 }); UI.son('frappe', { delay: 0.09, pitch: 0.7, vol: 0.6 }); }, // l'arme tombe un dixième de seconde plus tard
+    fusion: () => UI.son('fonte', { vol: 0.8 }), 'gemme:sertie': () => calme('equiper', 120), 'gemme:fusion': () => calme('etoile', 200), retouche: () => UI.son('trempe', { vol: 0.6 }), contrat: () => calme('vente', 200), foudre: () => { if (aventure()) calme('competence', 300, { pitch: 1.3, vol: 0.6 }); },
     butin: () => { if (aventure()) calme('piece', 260, { vol: 0.35 }); }, recette: () => UI.son('quete'), etape: () => { if (aventure()) UI.son('etoile', { vol: 0.5 }); }, porte: () => UI.son('quete'), repli: () => { if (aventure()) UI.son('defaite', { vol: 0.5 }); },
     'boss:debut': () => UI.son('rugissement'), 'boss:fin': (e) => UI.son(e.gagne ? 'victoire' : 'defaite'), 'duel:debut': () => UI.son('clochette'), 'duel:fin': (e) => UI.son(e.gagne ? 'victoire' : 'defaite'),
     parade: (e) => { if (e.auto) return; UI.son(e.note >= 1 ? 'parade' : e.note < 0 ? 'rate' : 'touche', { pitch: e.note === 2 ? 1.25 : 1 }); UI.vibre(e.note === 2 ? 25 : e.note === 1 ? 12 : 40); }, rupture: () => { UI.son('brise'); UI.vibre([20, 30, 40]); }, faille: () => UI.son('critique'),

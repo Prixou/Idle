@@ -90,7 +90,7 @@ RIGMOD(function (root) {
     /* qui est là : on ne refait que ceux qui changent, les autres gardent leur place et leur geste */
     regler(tout) {
       const ids = ((this.p.missions && this.p.missions.ids) || []).slice(0, PLACES), e = this.etat, cle = ids.join() + e; if (cle === this.cle) return; const avant = this.cle != null, vieux = this.gens, route = e === 'route'; this.cle = cle;
-      this.gens = ids.map((id) => { const d = vieux.find((g) => g.id === id); if (d) return d; const kind = RIG.genreMembre(id), a = new Acteur(kind, 0, 0, RIG.tenueMembre(this.s, id)); a.t = rnd(); a.prepare(['repos', 'marche', 'joie', 'salue', 'regard', 'triste']); return { id, a, x: 0, neuf: true, t: rnd(.5, 4), v: rnd(.94, 1.06), lum: { x: 0, y: 0, z: 11, r: 30, c: null, i: 0, gain: .16 } }; });
+      this.gens = ids.map((id) => { const d = vieux.find((g) => g.id === id); if (d) return d; const kind = RIG.genreMembre(id), a = new Acteur(kind, 0, 0, RIG.enScene(RIG.tenueMembre(this.s, id), id)); a.t = rnd(); a.prepare(['repos', 'marche', 'joie', 'salue', 'regard', 'triste']); return { id, a, x: 0, neuf: true, t: rnd(.5, 4), v: rnd(.94, 1.06), lum: { x: 0, y: 0, z: 11, r: 30, c: null, i: 0, gain: .16 } }; });
       this.placer(false); for (const g of this.gens) { if (g.neuf) { g.neuf = false; g.a.x = tout || !avant ? g.x : -30; } g.pose = ''; }
       if (route && avant) for (const g of this.gens) this.fx.dust(g.a.x, this.GY + 1, 2, this.M ? this.M.M.dust : ['#8a7a6a', '#5a4a44']); if (e === 'retour' && this.params.humeur === 'grande' && this.M) { this.eclair(.3, '#ffe6a0'); this.fx.sparks(this.W / 2, this.GY - 40, 26, ['#ffffff', '#fff0a0', '#ffc83c', '#c8741c'], { v1: 130 }); }
     }

@@ -10,7 +10,7 @@
   /* ---------- ce que dit la partie ---------- */
   const D = () => root.DATA, JG = () => (root.Jeu && root.Jeu.guilde) || {}, G = (s) => (s && s.guilde) || null, fondee = (s) => !!(G(s) && G(s).fondee > 0);
   const fiche = (id) => (D().recrue || {})[id], genre = (id) => (RIG.genreMembre ? RIG.genreMembre(id) : fiche(id) ? RC.kind(fiche(id)) : ''), connu = (id) => !!fiche(id) && !!CLIPS.ACTORS[genre(id)];
-  const tenue = (s, id) => { if (RIG.tenueMembre) return RIG.tenueMembre(s, id); const r = fiche(id), m = G(s) && G(s).membres[id]; return RC.tenue(r, m && JG().tenue ? JG().tenue(s, id) : {}, 1); };
+  const tenue = (s, id) => { if (RIG.tenueMembre) return RIG.enScene(RIG.tenueMembre(s, id), id); const r = fiche(id), m = G(s) && G(s).membres[id]; return RC.tenue(r, m && JG().tenue ? JG().tenue(s, id) : {}, 1); };
   const etape = (s) => { const n = (D().guilde || {}).niveaux, g = JG(); if (g.effets && n && n.length) return clamp((g.effets(s).salle || 0) - (n[0].salle || 0), 0, 3); const v = g.niveau ? g.niveau(s) : 1; return v >= 15 ? 3 : v >= 10 ? 2 : v >= 5 ? 1 : 0; };
   /* les Titans abattus : faits['trophee-<id>'] */
   const titans = (s) => { const f = G(s).faits || {}; return ((D().guilde || {}).titans || []).map((t) => t.id).filter((id) => f['trophee-' + id] > 0).join('.'); };

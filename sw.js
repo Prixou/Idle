@@ -1,6 +1,6 @@
 /* Jeu installable et jouable hors ligne. Fabriqué par outils/livrer.js : ne pas modifier à la main.
    Toute la version est mise de côté d'un coup, puis servie telle quelle : jamais un mélange d'ancien et de nouveau. */
-const CACHE = 'enclume-2-e42d15b9b9';
+const CACHE = 'enclume-2-4805502080';
 const FILES = [
  "./",
  "index.html",
@@ -159,8 +159,10 @@ const FILES = [
  "src/gfx/toile.js",
  "src/gfx/effets.js",
  "src/gfx/acteurs.js",
+ "src/gfx/tailles.js",
  "src/gfx/vignettes.js",
  "src/gfx/scene-aventure.js",
+ "src/gfx/scene-signature.js",
  "src/gfx/scene-forge.js",
  "src/gfx/scene-frappe.js",
  "src/gfx/scene-mine.js",
