@@ -58,7 +58,78 @@ RIGMOD(function (root) {
   for (const k in ACTORS) if (ACTORS[k].recrue) RIG.comedie(ACTORS[k]);
 });
 
-/* ================= 3. LA SCÈNE ================= */
+/* ================= 3. LA SCÈNE =================
+   partage.missions = { ids, etat : 'depart' | 'route' | 'retour', part : 0 à 1 } ; params = { zone, type, humeur }.
+   Au départ, on attend autour du feu. En route, le décor défile et chacun marche à sa façon. Au retour, l'humeur du rapport se lit sur les corps. */
 (function (root) {
   'use strict';
+  const RIG = root.RIG, { Scene, SCENES, Acteur, CLIPS, ZONES, LOOT, clamp, hex, glow, rnd, toCanvas, spriteLettres } = RIG, PLACES = 8, PAS = 24;
+  const ATTENTE = ['regard', 'salue', 'ecoute', 'reflechit', 'essuie', 'contemple', 'montre', 'croise', 'applaudit', 'fier'], HUMEURS = { grande: ['fete', 'joie', 'applaudit'], reussite: ['joie', 'fier', 'salue'], echec: ['triste', 'froid', 'assis'] };
+  const OMBRE = new Map(), ombre = (w) => { let c = OMBRE.get(w); if (!c) OMBRE.set(w, (c = toCanvas(RIG.DECOR.blobShadow(w, w > 26 ? 7 : 5)))); return c; };
+  let BUCHES = null, CHAR = null, SAC = null;
+  const buches = () => BUCHES || (BUCHES = toCanvas(spriteLettres(['....abba....', '.aab.bb.baa.', 'abbbbccbbbba', 'bcaabbbbaacb', '.ccbbccbbcc.'], { a: '#a8683c', b: '#6e3c22', c: '#3a1c14', k: '#12070c' })));
+  const sac = () => SAC || (SAC = toCanvas(spriteLettres(['...ab...', '..dccd..', '.abbbbc.', 'abbbbbbc', 'abbbbbcc', 'bbbbbccc', '.ccccccc'], { a: '#e0b878', b: '#b07c48', c: '#7a4a2c', d: '#c8442c', k: '#1c0c10' })));
+  /* un chariot bâché, pour les escortes : tour = image de la roue */
+  function chariot(tour) {
+    CHAR = CHAR || []; if (CHAR[tour]) return CHAR[tour]; const c = root.document.createElement('canvas'); c.width = 60; c.height = 46; const x = c.getContext('2d'), r = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+    for (let i = 0; i < 44; i++) { const u = i / 43 * 2 - 1, h = Math.round(20 * Math.sqrt(1 - u * u * .72)), cote = i % 11; r('#1c0c10', 6 + i, 27 - h, 1, h + 1); r(cote === 0 ? '#a89470' : i < 14 ? '#fff4d8' : i < 32 ? '#e8d6ac' : '#b89c70', 6 + i, 28 - h, 1, h - 1); if (cote && i > 4) r('#8a7050', 6 + i, 25, 1, 2); }
+    r('#1c0c10', 3, 27, 52, 11); r('#9a5c34', 4, 28, 50, 4); r('#c88048', 4, 28, 50, 1); r('#6e3c22', 4, 32, 50, 5); for (let i = 0; i < 5; i++) r('#3a1c14', 13 + i * 10, 28, 1, 9); r('#1c0c10', 54, 33, 6, 3); r('#9a5c34', 54, 34, 5, 1);
+    for (const X of [15, 43]) for (let b = -8; b <= 8; b++) for (let a = -8; a <= 8; a++) { const d = Math.hypot(a, b), g = (Math.atan2(b, a) + tour * .2618 + 9.4248) % .7854; if (d < 8.4 && (d > 7.2 || (d > 4.6 && d < 5.4) || d < 2.6)) r('#1c0c10', X + a, 37 + b, 1, 1); else if (d <= 7.2 && d >= 5.4) r(b < 0 ? '#c88048' : '#8a4c2c', X + a, 37 + b, 1, 1); else if (d < 5 && (g < .22 || g > .6)) r('#b07040', X + a, 37 + b, 1, 1); }
+    return (CHAR[tour] = c);
+  }
+
+  SCENES.voyage = class extends Scene {
+    entrer() { this.gens = []; this.cle = null; this.M = null; this.air = new RIG.Air(); this.L = []; this.o = {}; this.feu = { x: 0, y: 0, z: 14, r: 52, c: hex('#ff9a40'), i: 0 }; this.t2 = 1.2; this.marcher = 0; this.taille(); this.regler(true); }
+    get pret() { return !!this.M; }
+    get etat() { return (this.p.missions && this.p.missions.etat) || 'depart'; }
+    get GY() { return this.H - 21; }
+    taille() {
+      const z = root.Jeu.zone(this.params.zone || 0), t = z.theme || z.id, nom = ZONES[t] ? t : 'bois', { W, H } = this, cle = [nom, W, H].join(); if (cle === this.cleM) return; this.cleM = cle;
+      RIG.monde(W, H, nom, 'calme', (m) => { if (this.cleM === cle) this.M = m; }); this.placer(true);
+    }
+    /* qui est là : on ne refait que ceux qui changent, les autres gardent leur place et leur geste */
+    regler(tout) {
+      const ids = ((this.p.missions && this.p.missions.ids) || []).slice(0, PLACES), e = this.etat, cle = ids.join() + e; if (cle === this.cle) return; const avant = this.cle != null, vieux = this.gens, route = e === 'route'; this.cle = cle;
+      this.gens = ids.map((id) => { const d = vieux.find((g) => g.id === id); if (d) return d; const kind = RIG.genreMembre(id), a = new Acteur(kind, 0, 0, RIG.tenueMembre(this.s, id)); a.t = rnd(); a.prepare(['repos', 'marche', 'joie', 'salue', 'regard', 'triste']); return { id, a, x: 0, neuf: true, t: rnd(.5, 4), v: rnd(.94, 1.06), lum: { x: 0, y: 0, z: 11, r: 30, c: null, i: 0, gain: .16 } }; });
+      this.placer(false); for (const g of this.gens) { if (g.neuf) { g.neuf = false; g.a.x = tout || !avant ? g.x : -30; } g.pose = ''; }
+      if (route && avant) for (const g of this.gens) this.fx.dust(g.a.x, this.GY + 1, 2, this.M ? this.M.M.dust : ['#8a7a6a', '#5a4a44']); if (e === 'retour' && this.params.humeur === 'grande' && this.M) { this.eclair(.3, '#ffe6a0'); this.fx.sparks(this.W / 2, this.GY - 40, 26, ['#ffffff', '#fff0a0', '#ffc83c', '#c8741c'], { v1: 130 }); }
+    }
+    /* en file, le plus petit devant ; quand on est nombreux, une ligne sur deux passe derrière */
+    placer(net) {
+      const n = this.gens.length; if (!n) return; const { W } = this, charrette = this.params.type === 'escorte' ? 52 : 0, l = this.gens.slice().sort((a, b) => RIG.large(b.a) - RIG.large(a.a)), T = l.map((g) => RIG.large(g.a)), tot = T.reduce((x, y) => x + y, 0), trou = this.etat !== 'route' ? 30 : 0, place = W - 24 - charrette - trou, k = Math.min(1.15, place / Math.max(1, tot)); let x = charrette + (W - charrette - tot * k - trou) / 2, coupe = false; this.fx0 = n === 1 && trou ? Math.round(x + T[0] * k + trou * .6) : 0;
+      l.forEach((g, i) => { if (trou && n > 1 && !coupe && i >= n / 2) { coupe = true; this.fx0 = Math.round(x + trou / 2); x += trou; } g.x = Math.round(x + T[i] * k / 2); g.y = this.GY - (n > 3 && i % 2 ? 9 : 0); g.fond = n > 3 && i % 2; x += T[i] * k; if (net) g.a.x = g.x; g.a.y = g.y; });
+    }
+    joue(g, l) { for (const c of l) if (CLIPS.clipOf(g.a.kind, c, g.a.tenue)) { if (g.a.clip !== c) g.a.play(c, { t: g.a.C && g.a.C.loop && CLIPS.clipOf(g.a.kind, c, g.a.tenue).loop ? g.a.t : 0 }); return c; } return ''; }
+    avancer(dt) {
+      this.regler(); const e = this.etat, route = e === 'route', vit = route && this.gens.length ? PAS : 0; this.marcher += (vit - this.marcher) * (1 - Math.exp(-dt * 4)); const dc = this.marcher * dt; this.cam += dc; const m = this.M.M; this.air.regler(m, this.W, this.H); this.air.bouger(dt, dc); if (dc) for (const q of this.fx.p) q.x -= dc;
+      const h = HUMEURS[this.params.humeur]; for (const g of this.gens) {
+        const a = g.a, d = g.x - a.x, loin = Math.abs(d) > 2; if (route || loin) { a.flip = !route && d < 0; this.joue(g, ['marche', 'repos']); a.speed = g.v; if (loin) a.x += Math.sign(d) * Math.min(Math.abs(d), dt * (route ? 34 : 30)); if (route && a.clip === 'marche' && rnd() < dt * .7) this.fx.dust(a.x - 6, g.y + 1, 1, m.dust); }
+        else {
+          if (a.clip === 'marche') a.play('repos'); a.flip = this.gens.length > 1 && a.x > this.feu.x; g.t -= dt; if (h && e === 'retour' && g.pose !== 'fait') { g.pose = 'fait'; this.joue(g, h.slice(g.a.kind.length % h.length).concat(h)); g.t = rnd(2, 5); }
+          else if (g.t <= 0) { g.t = rnd(3, 8); const l = e === 'retour' && h ? h : ATTENTE; if (a.clip === 'repos' || (a.C && a.C.loop)) this.joue(g, rnd() < .35 && a.clip !== 'repos' ? ['repos'] : [l[(rnd() * l.length) | 0], 'repos']); }
+        }
+        a.update(dt);
+      }
+      const f = this.feu; if (!route) { f.x = this.fx0 || Math.round(this.W / 2); f.y = this.GY - 5; f.i = .75 + .14 * Math.sin(this.t * 11) + .08 * Math.sin(this.t * 23); if (rnd() < dt * 40) this.fx.flamme(f.x + rnd(-5, 5), f.y - rnd(4)); if (rnd() < dt * 3) this.fx.ember(f.x + rnd(-4, 4), f.y - 8); } else f.i = 0;
+    }
+    dessiner() {
+      const st = this.st, { ctx, px, W, H } = st, m = this.M, M = m.M, t = this.t, ox = this.dx, oy = this.dy, dh = H - m.H, cam = this.cam - ox, route = this.etat === 'route'; if (dh) { ctx.fillStyle = m.base; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(0, dh); } m.fond(st, cam, t, oy); if (dh) ctx.restore();
+      for (const g of this.gens) { const w = Math.round((g.a.fiche.shadow || [26])[0] * ((g.a.tenue && g.a.tenue.k) || 1)), c = ombre(clamp(w, 12, 70)); ctx.globalAlpha = .7; ctx.drawImage(c, Math.round(g.a.sx - c.width / 2 + ox), g.y - (c.height >> 1) + oy); } ctx.globalAlpha = 1;
+      if (this.params.type === 'escorte') { const v = route ? Math.floor(this.cam / 2) % 3 : 0, hop = route && this.cam % 26 < 3 ? 1 : 0; ctx.globalAlpha = .7; const c = ombre(58); ctx.drawImage(c, 3 + ox, this.GY - (c.height >> 1) + oy); ctx.globalAlpha = 1; ctx.drawImage(chariot(v), 4 + ox, this.GY - 44 - hop + oy); }
+      if (!route) { const c = buches(); ctx.drawImage(c, this.feu.x - (c.width >> 1) + ox, this.GY - 5 + oy); this.butin(ctx, ox, oy); }
+      const L = this.L; L.length = 0; for (const l of this.lights) L.push(l); if (this.feu.i) L.push(this.feu);
+      for (const g of this.gens) { const a = g.a, f = a.frame, q = f.meta && f.meta.light, l = g.lum; l.i = 0; if (!q) continue; l.x = a.sx + (a.flip ? -q[0] : q[0]); l.y = a.y + q[1]; l.r = q[3]; l.c = hex(q[2]); l.col = q[2]; l.i = q[4] * .7; L.push(l); }
+      const o = this.o; o.lights = L; o.rim = M.light; o.rimK = .46; o.clipY = H; st.clear(); this.air.dessiner(px, W, H, ox, oy); for (const fond of [1, 0]) for (const g of this.gens) if (!!g.fond === !!fond) g.a.dessine(px, W, H, o, ox, oy); this.fx.leafC = M.litter; this.fx.draw(px, W, H, ox, oy); st.flush();
+      this.air.halos(st, ox, oy); ctx.globalCompositeOperation = 'lighter'; if (this.feu.i) { ctx.globalAlpha = Math.min(1, this.feu.i); ctx.drawImage(glow(34, '#ff8a30', .34), this.feu.x - 34 + ox, this.feu.y - 40 + oy); } for (const g of this.gens) if (g.lum.i > .1) { const l = g.lum, r = l.r > 30 ? 24 : 16; ctx.globalAlpha = Math.min(1, l.i * 1.3); ctx.drawImage(glow(r, l.col, .3), Math.round(l.x) - r + ox, Math.round(l.y) - r + oy); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; this.halos(ox, oy);
+      if (dh) { ctx.save(); ctx.translate(0, dh); } m.devant(st, cam, t, oy); if (dh) ctx.restore(); st.clear(); this.fx.stars(px, W, H, ox, oy); this.fx.numbers(px, W, H, ox, oy); st.flush();
+    }
+    /* ce qu'on rapporte, posé près du feu : plus il y en a, mieux ça s'est passé */
+    butin(ctx, ox, oy) {
+      const h = this.params.humeur; if (this.etat !== 'retour' || !h || h === 'echec') return; const x = this.feu.x + 13 + ox, y = this.GY + 4 + oy, s = sac(), n = h === 'grande' ? 5 : 2; ctx.drawImage(s, x, y - s.height); if (h === 'grande') ctx.drawImage(s, x - 40, y - s.height);
+      const c = (this.lots = this.lots || ['c' + clamp(this.params.zone || 0, 0, 6), 'or'].map((k) => toCanvas(LOOT[k]))); for (let i = 0; i < n; i++) { const q = c[i % 2]; ctx.drawImage(q, x + 10 + (i % 3) * 5, y - q.height + 1 - (i > 2 ? 4 : 0)); }
+    }
+    toucher(x, y) { // une tape : il sursaute, ou il salue
+      let r = null, d = 1e9; for (const g of this.gens) { const u = Math.abs(x - g.a.x); if (u < Math.max(14, RIG.large(g.a) * .6) && y > g.y - RIG.haut(g.a) - 8 && u < d) { d = u; r = g; } } if (!r) return this.etat === 'route' ? 'voyage' : null; if (this.etat !== 'route') { this.joue(r, ['salue', 'joie']); r.t = 3; } else this.fx.dust(r.a.x, r.y, 3, this.M ? this.M.M.dust : ['#8a7a6a']); return 'membre:' + r.id;
+    }
+  };
 })(window);

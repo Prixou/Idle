@@ -81,11 +81,11 @@
     const l = LIEUX.filter(([id]) => acces[id] && ecrans[id]); if (l.length < 2) return '';
     return l.map(([id, nom], i) => `<button class="k-nav__b" data-touche="${i + 1}" data-k="${id}" data-act="aller" data-lieu="${id}"${id === E.lieu ? ' aria-current="page"' : ''}>${UI.ico('nav-' + id, 48)}<span>${nom}</span>${id === E.lieu ? '' : !UI.reglages.vus['lieu-' + id] ? NEUF : p[id] ? `<em class="k-pastille k-pastille--or" aria-label="${p[id]} à voir">${p[id]}</em>` : ''}</button>`).join('');
   }
-  let guide = null, guideT = -1e9;
+  let guide = null, guideT = -1e9, cadreVu = '';
   UI.guide = () => { const t = cadre; if (!guide || t - guideT > 500 || t < guideT) { guide = J.guide(UI.s); guideT = t; } return guide; };
   function rendre() {
     sale = false; const s = UI.s; if (!s || !app) return; const m = E.mode, e = ecrans[E.lieu]; app.dataset.mode = m ? m.nom : ''; app.dataset.lieu = E.lieu;
-    if (m) { zone('mode', m.def.rendre ? m.def.rendre(s, m.params) : ''); chaud(); const plein = Z.mode.hidden; if (app.classList.contains('j-plein') !== plein) { app.classList.toggle('j-plein', plein); if (UI.large()) mesurer(); } zone('sur', m.def.sur ? m.def.sur(s, m.params) : ''); } else if (e) {
+    if (m) { zone('mode', m.def.rendre ? m.def.rendre(s, m.params) : ''); chaud(); zone('sur', m.def.sur ? m.def.sur(s, m.params) : ''); } else if (e) {
       const acces = J.acces(s), p = J.pastilles(s), sec = section(), l = e.sections ? e.sections(s) : []; UI.poser(Z.haut, haut(s)); zone('mode', '');
       const g = UI.guide(); zone('fil', g ? `<button class="k-enseigne j-guide" data-act="suivre"><span>${UI.phraseGuide(g)}</span></button>${s.histoire.faits.intro ? `<button class="j-histoire" data-act="histoire" aria-label="L’histoire">${UI.ico('parchemin', 32)}</button>` : ''}` : '');
       zone('sections', l.length > 1 ? `<div class="k-puces" role="tablist">${l.map(([id, nom, n]) => `<button class="k-puce" role="tab" data-k="${id}" data-act="section" data-section="${id}" aria-pressed="${id === sec}">${nom}${n && id !== sec ? `<em class="k-pastille k-pastille--or">${n}</em>` : ''}</button>`).join('')}</div>` : '');
@@ -93,6 +93,7 @@
       respirer(l.length > 1); if (Z.panneau.kSuite) Z.panneau.kSuite();
     }
     if (vue) { const c = m ? m.def.scene && m.def.scene(s, m.params) : e && e.scene && e.scene(s, section()); if (c) vue.scene(c.nom, c.params, hScene); else vue.hauteur(hScene); }
+    app.classList.toggle('j-plein', !!m && Z.mode.hidden); const cadre2 = (m ? m.nom : '') + Z.mode.hidden; if (UI.large() && cadre2 !== cadreVu) { cadreVu = cadre2; mesurer(); if (vue) vue.taille(); } // un mode sans commandes prend tout l'écran
     const f = E.feuilles[E.feuilles.length - 1]; if (f && !f.clos) { UI.poser(f.corps, f.def.rendre(s, f.params) || ''); const h = f.def.pied ? f.def.pied(s, f.params) : ''; UI.poser(f.pied, h || ''); f.pied.hidden = !h; }
     compteOr(1);
   }
