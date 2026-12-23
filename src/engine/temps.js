@@ -16,7 +16,7 @@
   J.avancer = (s, dt) => {
     s.joue += dt; miner(s, dt); if (s.etablis.length) { J.atelier.produire(s, dt); J.atelier.exception(s, dt); }
     J.commandes.avancer(s, dt); J.guilde.avancer(s, dt); if (J.missions.avancer) J.missions.avancer(s, dt); J.ardents.avancer(s, dt); J.combat.avancer(s, dt); if (J.visites) J.visites.avancer(s, dt);
-    s._hist = (s._hist || 0) + dt; if (s._hist >= 0.5 && J.histoire) { s._hist = 0; J.guilde.jourVu(s); J.histoire.verifier(s); }
+    s._hist = (s._hist || 0) + dt; if (s._hist >= 0.5 && J.histoire) { s._hist = 0; J.guilde.jourVu(s); J.contrats.verifier(s); J.histoire.verifier(s); }
   };
 
   // ------------------------------------------------------------------ retour après une absence

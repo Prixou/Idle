@@ -89,7 +89,7 @@
       const acces = J.acces(s), p = J.pastilles(s), sec = section(), l = e.sections ? e.sections(s) : []; UI.poser(Z.haut, haut(s)); zone('mode', '');
       const g = UI.guide(); zone('fil', g ? `<button class="k-enseigne j-guide" data-act="suivre"><span>${UI.phraseGuide(g)}</span></button>${s.histoire.faits.intro ? `<button class="j-histoire" data-act="histoire" aria-label="L’histoire">${UI.ico('parchemin', 32)}</button>` : ''}` : '');
       zone('sections', l.length > 1 ? `<div class="k-puces" role="tablist">${l.map(([id, nom, n]) => `<button class="k-puce" role="tab" data-k="${id}" data-act="section" data-section="${id}" aria-pressed="${id === sec}">${nom}${n && id !== sec ? `<em class="k-pastille k-pastille--or">${n}</em>` : ''}</button>`).join('')}</div>` : '');
-      zone('panneau', e.rendre ? e.rendre(s, sec) : ''); Z.panneau.hidden = false; zone('quai', e.quai ? e.quai(s, sec) : ''); zone('sur', e.sur ? e.sur(s, sec) : ''); zone('nav', nav(s, acces, p));
+      zone('panneau', e.rendre ? e.rendre(s, sec) : ''); Z.panneau.hidden = false; zone('quai', e.quai ? e.quai(s, sec) : ''); zone('sur', e.sur ? e.sur(s, sec) : ''); zone('nav', nav(s, acces, p)); if (e.apres) e.apres(s, sec);
       respirer(l.length > 1); if (Z.panneau.kSuite) Z.panneau.kSuite();
     }
     if (vue) { const c = m ? m.def.scene && m.def.scene(s, m.params) : e && e.scene && e.scene(s, section()); if (c) vue.scene(c.nom, c.params, hScene); else vue.hauteur(hScene); }
@@ -122,7 +122,7 @@
   UI.suivre = (g) => {
     const ou = g.ou, plan = g.plan; if (ou === 'enclume') return UI.entrer('frappe', { reprise: true });
     if (ou === 'visite') { UI.aller('forge', 'enclume'); return UI.ouvrir('visite', { id: g.visite }); }
-    const but = { sac: ['heros', 'sac'], heros: ['heros', 'equipement'], cuivre: ['forge', 'enclume'], forge: ['forge', 'enclume'], dette: ['forge', 'enclume'], atelier: ['forge', 'atelier'], compagnie: J.acces(UI.s).guilde ? ['guilde', 'membres'] : ['cite', 'compagnie'], guilde: ['guilde', 'salle'], membres: ['guilde', 'membres'], expeditions: ['guilde', 'expeditions'], appel: ['guilde', 'appel'], quetes: ['guilde', 'quetes'], registre: ['guilde', 'registre'], comptoir: ['cite', 'comptoir'], classement: ['cite', 'classement'], chantiers: ['cite', 'chantiers'], aventure: ['aventure'], mine: ['mine'], orvane: ['forge', 'orvane'] }[ou] || ['forge'];
+    const but = { sac: ['heros', 'sac'], heros: ['heros', UI.large() ? 'sac' : 'equipement'], cuivre: ['forge', 'enclume'], forge: ['forge', 'enclume'], dette: ['forge', 'enclume'], atelier: ['forge', 'atelier'], compagnie: J.acces(UI.s).guilde ? ['guilde', 'membres'] : ['cite', 'compagnie'], guilde: ['guilde', 'salle'], membres: ['guilde', 'membres'], expeditions: ['guilde', 'expeditions'], appel: ['guilde', 'appel'], quetes: ['guilde', 'quetes'], registre: ['guilde', 'registre'], comptoir: ['cite', 'comptoir'], classement: ['cite', 'classement'], chantiers: ['cite', 'chantiers'], aventure: ['aventure'], mine: ['mine'], orvane: ['forge', 'orvane'], creuset: ['forge', 'creuset'], contrats: ['cite', 'contrats'] }[ou] || ['forge'];
     UI.aller(but[0], but[1], Object.assign({ guide: g }, plan ? { plan } : {}, g.id === 'commande' ? { commande: g.commande } : g.id === 'souffler' ? { souffler: true } : ou === 'quetes' && g.qui ? { quete: g.qui } : {})); if (g.objet && ou === 'heros') UI.ouvrir(g.id === 'renforcer' ? 'renforcer' : 'fiche', { id: g.objet });
   };
 
@@ -215,7 +215,7 @@
     if (!vue || (E.mode && E.mode.nom !== 'recit') || E.feuilles.length || (repos += dt) < 2) return; repos = 0; const s = UI.s, a = J.acces(s), H = app.clientHeight || 700;
     for (const l of ['aventure', 'forge', 'heros', 'mine', 'cite', 'guilde']) {
       if (!(a[l] || (l === 'aventure' && s.forges)) || l === E.lieu || !ecrans[l]) continue; const h = Math.round(hauteurLieu(ecrans[l], H) / 2) * 2, k = [l, h, l === 'aventure' ? s.chasse.zone : l === 'mine' ? s.chasse.zoneMax : 0].join();
-      if (!peints[k] && vue.prechauffer(l, {}, h)) { peints[k] = 1; return; }
+      if (!peints[k] && vue.prechauffer(l, {}, h, l === 'heros' && UI.large() ? app.clientWidth - 104 : undefined)) { peints[k] = 1; return; }
     }
   }
 

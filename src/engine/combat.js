@@ -105,7 +105,7 @@
     } else ev(s, 'garde', { v: b.garde, max: b.gardeMax });
   }
   function attaque(s, c) { // un coup du héros
-    const h = c.h, st = J.stats(s), f = D.familles[st.famille], l = vivants(c); if (!l.length) return; const e = l[0]; h.frappes++;
+    const h = c.h, st = J.stats(s), f = D.familles[st.famille]; let l = vivants(c); if (!l.length) return; if (st.sig && s._sig >= st.sig.tous) { s._sig = 0; signature(s, c, st.sig); l = vivants(c); if (!l.length) return; } const e = l[0]; h.frappes++;
     let brut = st.atk * f.mult * (0.92 + 0.16 * J.h()) * (st.armee ? 1 : 0.8); const crit = J.h() < st.crit; if (crit) brut *= st.critMult;
     if (f.ouverture && h.ouverture) brut *= f.ouverture; h.ouverture = false;
     if (st.run.fureur && h.pv < 0.4 * h.max) brut *= 1 + st.run.fureur / 100; if (st.dons.faim) brut *= 1 + 0.02 * h.faim; if (h.englue) brut *= 1 - h.englue;
@@ -118,10 +118,19 @@
     if (st.run.foudre && ++h.foudre >= st.run.foudre) { h.foudre = 0; ev(s, 'foudre', {}); for (const x of vivants(c)) blesse(s, c, x, 1.5 * st.atk, { genre: 'foudre' }); }
     if (st.dons.aube && h.frappes % 5 === 0) { ev(s, 'aube', {}); for (const x of vivants(c)) blesse(s, c, x, 2.4 * st.atk, { genre: 'aube' }); }
     if (st.dons.orage && crit) { ev(s, 'foudre', { cible: e.i }); blesse(s, c, e, 1.6 * st.atk, { genre: 'foudre' }); use(s, c, 4); }
-    use(s, c, f.garde);
+    use(s, c, f.garde); if (st.sig) s._sig = (s._sig || 0) + 1;
+  }
+  /* la frappe signature d'une arme emblématique : elle part toute seule, tous les n coups ; éveillée jusqu'au bout, elle frappe deux fois */
+  function signature(s, c, g) {
+    const st = J.stats(s), h = c.h; let l = vivants(c); if (!l.length) return; ev(s, 'signature', { id: g.id, nom: g.nom, effet: g.effet, cible: l[0].i, double: g.double });
+    for (let k = 0; k < (g.double ? 2 : 1); k++) {
+      l = vivants(c); if (!l.length) break; const crit = J.h() < st.crit, brut = st.atk * g.mult * (k ? 0.6 : 1) * (crit ? st.critMult : 1), o = { crit, genre: 'signature', effet: g.effet }; blesse(s, c, l[0], brut, o); if (g.zone) for (const x of l.slice(1)) blesse(s, c, x, brut * g.zone, o);
+    }
+    for (const x of vivants(c)) { if (g.sonne && !c.boss) x.sonne = Math.max(x.sonne, g.sonne); if (g.saigne) { x.saigne += 0.5 * st.atk; x.saigneT = 3; } if (g.feu) { x.feu = Math.max(x.feu, 0.5 * st.atk); x.feuT = 4; } }
+    if (g.soin) soigne(s, c, (h.max * g.soin) / 100); if (g.use) use(s, c, g.use);
   }
   function technique(s, c, force) {
-    const st = J.stats(s), f = D.familles[st.famille], t = f.technique; c.h.ferveur = 0; const mult = D.techniqueMult[st.qArme] * t.mult * force;
+    const st = J.stats(s), f = D.familles[st.famille], t = f.technique; c.h.ferveur = 0; const mult = D.techniqueMult[st.qArme] * t.mult * force * (1 + (st.run.esprit || 0) / 100);
     ev(s, 'technique', { famille: st.famille, force });
     const salve = (k) => { for (let i = 0; i < t.coups; i++) { const l = vivants(c); if (!l.length) return; const crit = J.h() < st.crit; const brut = (st.atk * mult * k * (crit ? st.critMult : 1)) / t.coups; blesse(s, c, l[0], brut, { crit, genre: 'technique', perce: t.perce }); if (t.zone) for (const x of l.slice(1)) blesse(s, c, x, brut * t.zone, { genre: 'technique', perce: t.perce }); } };
     salve(1); if (st.dons.echo) salve(0.5); if (t.sonne && !c.boss) for (const x of vivants(c)) x.sonne = Math.max(x.sonne, t.sonne); use(s, c, t.garde);
@@ -156,6 +165,7 @@
     const st = J.stats(s), z = c.zone, d = { cible: e.i, or: 0, composants: 0 }; d.or = C.orParTete(s, z, c.etape) * (e.elite ? 4 : 1); J.gagne(s, d.or, 'orChasse');
     const p = R.butin.composant * (1 + (st.run.glane || 0) / 100 + J.faveur(s, 'composants')) * (1 + R.avantPoste.bonus * (C.tenue(s, z) ? 1 : 0)) * (e.elite ? 3.5 : 1) * banniere(s, z); d.composants = Math.floor(p) + (J.h() < p % 1 ? 1 : 0); if (d.composants) J.ajoute(s.composants, z, d.composants);
     const manque = C.recettes(s, z); if (manque.length) { s.chasse.recettes++; if (J.h() < R.butin.recette || s.chasse.recettes >= R.butin.pitie) { s.chasse.recettes = 0; const r = J.parmi(manque); C.apprendre(s, r); } }
+    if (e.elite && J.h() < R.gemmes.elite) d.gemmes = J.gemmes.trouver(s, z, 1);
     ev(s, 'butin', d);
   }
   C.recettes = (s, z) => { // ce que les monstres d'une zone peuvent encore enseigner
@@ -170,6 +180,8 @@
     const q = s.chasse, z = c.zone, prem = !J.lire(q.boss, z); J.ajoute(q.boss, z, 1); while (q.cicatrices.length <= z) q.cicatrices.push(0); q.cicatrices[z] = 0;
     const g = { or: prem ? Math.max(R.boss.prime[0] * Math.pow(R.boss.prime[1], z), J.atelier.revenu(s) * R.boss.prime[2]) : C.orParTete(s, z, 9) * 12, noyaux: R.butin.noyaux + (prem ? 1 : 0), composants: R.butin.composantsBoss * (prem ? 2 : 1) }, b = banniere(s, z); if (b > 1) { g.noyaux = Math.floor(g.noyaux * b + J.h()); g.composants = Math.round(g.composants * b); }
     J.gagne(s, g.or, 'orChasse'); J.ajoute(s.noyaux, z, g.noyaux); J.ajoute(s.composants, z, g.composants); C.apprendre(s, { plan: 'arme' + (z + 1), slot: 'arme', t: z + 1 }); if (z === 0) C.apprendre(s, { famille: 'masse' });
+    g.gemmes = J.gemmes.trouver(s, z, R.gemmes.boss[prem ? 1 : 0] + (J.stats(s).run.gemmes || 0));
+    if (prem) { const e = D.ordreEnsembles.find((k) => D.ensembles[k].zone === z), nouveau = e && !s.guilde.faits['ens-' + e]; if (nouveau) { if (!s._muet) s.guilde.faits['ens-' + e] = 1; g.ensemble = e; } if (s.vie < 2) g.pieces = D.petites.filter((k) => D.emplacements[k].des === z + 1); } // ce que cette victoire apprend à forger
     for (const o of J.portes(s)) if (o.q >= 3 && prem) { o.chronique = o.chronique || []; if (o.chronique.length < 6) o.chronique.push({ c: 'boss', z, jour: J.jour(s), vie: s.vie }); }
     if (prem) { q.zoneMax = Math.max(q.zoneMax, z + 1); while (q.sommet.length <= z + 1) q.sommet.push(1); s.renom += 5 * (z + 1); J.touche(s); J.appel.exploit(s, 'boss', z + 1); /* le métal suivant se réveille au dos des compagnons */ }
     if (!c.bilan.encaisses && c.bilan.parfaits + c.bilan.bons > 0) s.compteurs.exploits = (s.compteurs.exploits || 0) + 1; if (!s._muet) for (const a of c.amis) if (!J.ombres.espece(a.id)) s.guilde.faits[`boss-${Math.min(6, z)}-${a.id}`] = 1;

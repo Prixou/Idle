@@ -63,7 +63,7 @@ RIGMOD(function (root) {
   RIG.HEROS = { plan };
 
   /* ---------- gestes ---------- */
-  const G = RIG.GESTES, bout = (p, g) => { const f = g.arme >= 0 ? ARMES.fiche(g.famille, g.arme) : null; if (f && f.two) p.hL = [p.hR[0] + Math.cos(p.wa) * f.two, p.hR[1] + Math.sin(p.wa) * f.two]; return p; };
+  const G = RIG.GESTES, bout = (p, g) => { const f = g.arme >= 0 ? RIG.ficheArme(g) : null; if (f && f.two) p.hL = [p.hR[0] + Math.cos(p.wa) * f.two, p.hR[1] + Math.sin(p.wa) * f.two]; return p; };
   G.contemple = { n: 30, fps: 11, next: 'repos', pose(t, g) { // il lève son arme devant lui et la suit des yeux
     const b = G.repos.pose(0, g), u = K(t, [[0, 0], [.2, 1, 'b'], [.78, 1], [1, 0]]), v = K(t, [[0, 0], [.28, 0], [.66, 1], [.8, 1], [1, 0]]), a = t * TAU;
     return bout(Object.assign({}, b, { y: lerp(b.y, -.2, u) + Math.sin(a * 2) * .25, lean: lerp(b.lean, -.07, u), tilt: lerp(0, -.2, u), twist: -.35 * u, hR: [lerp(b.hR[0], 13, u), lerp(b.hR[1], -33, u)], wa: lerp(b.wa, -1.42 + .3 * v, u), hL: b.hL && [lerp(b.hL[0], 5, u), lerp(b.hL[1], -23, u)], eye: u > .5 ? 'wide' : 'open', mouth: v > .4 && v < 1 ? 'grin' : '', wind: Math.sin(a) * .5 }), g); } };

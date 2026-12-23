@@ -48,7 +48,7 @@
   // Le dessin du jeu fournit les icônes et les visages. Tant qu'il n'est pas là : une case vide de la bonne taille.
   const vide = (px, cls) => `<i class="ico ico--vide ${cls || ''}" style="width:${px}px;height:${px}px"></i>`;
   UI.ico = (id, px = 32, cls = '') => (root.Icones ? root.Icones.img(id, px, cls) : vide(px, cls));
-  UI.icoObjet = (o, px = 48) => (root.Icones ? root.Icones.objet(o, px) : vide(px));
+  UI.icoObjet = (o, px = 48) => (o.emb ? UI.ico('embleme-' + o.emb, px) : root.Icones ? root.Icones.objet(o, px) : vide(px));
   UI.icoPlan = (p, px = 48) => UI.ico(`${p.slot === 'arme' ? p.famille : p.slot}-${p.t}`, px);
   UI.visage = (id, hum = 'neutre', px = 64, cls = '') => `<span class="k-portrait ${px < 60 ? 'k-portrait--s' : ''} ${cls}">${root.Portraits ? root.Portraits.img(id, hum, px) : vide(px)}</span>`;
 
@@ -64,7 +64,7 @@
   UI.banniere = (q, texte) => `<span class="k-banniere" data-r="${q}">${texte || UI.txt(D.qualites[q].nom)}</span>`;
   /* la case d'une pièce, la même partout : toucher ouvre sa fiche. o : { act, choisi, mieux, porte, px } */
   UI.caseObjet = (x, o = {}) => (!x ? `<span class="k-case k-case--vide">${o.ico ? UI.ico(o.ico, o.px || 48) : ''}</span>`
-    : `<button class="k-case" data-r="${x.q}" data-act="${o.act || 'fiche'}" data-id="${x.id}" data-k="o${x.id}"${o.choisi == null ? '' : ` aria-pressed="${!!o.choisi}"`} aria-label="${UI.nomObjet(x)}, ${UI.txt(UI.genreQ(x))}${x.plus ? ', plus ' + x.plus : ''}">${UI.icoObjet(x, o.px || 48)}${x.plus ? `<span class="k-case__n">+${x.plus}</span>` : ''}${x.neuf ? '<span class="k-case__neuf"></span>' : ''}${o.porte ? '<span class="k-case__porte">porté</span>' : ''}${o.mieux ? `<span class="j-mieux">${UI.ico('hausse', 16)}</span>` : ''}${x.verrou ? `<span class="j-verrou">${UI.ico('verrou', 16)}</span>` : ''}</button>`);
+    : `<button class="k-case" data-r="${x.q}" data-act="${o.act || 'fiche'}" data-id="${x.id}" data-k="o${x.id}" data-bulle="objet:${x.id}"${o.droit ? ` data-droit="${o.droit}"` : ''}${x.emb ? ' data-emb' : ''}${o.choisi == null ? '' : ` aria-pressed="${!!o.choisi}"`} aria-label="${UI.nomObjet(x)}, ${UI.txt(UI.genreQ(x))}${x.plus ? ', plus ' + x.plus : ''}">${UI.icoObjet(x, o.px || 48)}${x.plus ? `<span class="k-case__n">+${x.plus}</span>` : ''}${x.neuf ? '<span class="k-case__neuf"></span>' : ''}${o.porte ? '<span class="k-case__porte">porté</span>' : ''}${o.mieux ? `<span class="j-mieux">${UI.ico('hausse', 16)}</span>` : ''}${x.verrou ? `<span class="j-verrou">${UI.ico('verrou', 16)}</span>` : ''}${o.signe ? `<span class="j-signe">${UI.ico(o.signe, 16)}</span>` : ''}</button>`);
   /* un ingrédient : possédé / demandé. act ou tenir : ce qui se passe quand on y touche */
   UI.besoin = (type, i, a, b, o = {}) => { const ok = a >= b, tag = o.act || o.tenir ? 'button' : 'span'; return `<li class="k-besoin k-besoin--${ok ? 'ok' : 'ko'}"><${tag} class="j-besoin"${o.act ? ` data-act="${o.act}"` : ''}${o.tenir ? ` data-tenir="${o.tenir}"` : ''}${donnees(Object.assign({ type, i }, o.d))}>${UI.ico(UI.icoMatiere(type, i), 32)}<span class="k-besoin__q">${UI.n(a)}/${UI.n(b)}${UI.ico(ok ? 'coche' : 'croix', 16)}</span><small>${ok ? UI.txt(UI.nomMatiere(type, i)) : o.manque || `Manque${NB}${UI.n(b - a)}`}</small></${tag}></li>`; };
   // ------------------------------------------------------------------ une pièce, racontée partout de la même façon

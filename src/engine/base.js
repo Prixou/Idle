@@ -38,8 +38,8 @@
     or: 0, eclats: 0, braises: 0, braisesTotal: 0,
     minerai: zeros(6), composants: zeros(6), noyaux: zeros(6), mineurs: zeros(6),
     etablis: [], exceptions: [],
-    plans: { arme0: 1, armure0: 1 }, familles: { lame: 1 }, maitrise: {},
-    objets: [], prochain: 1, porte: { arme: null, armure: null, casque: null, anneau: null },
+    plans: { arme0: 1, armure0: 1 }, gemmes: J.gemmes.neuves(), emblemes: {}, contrats: { j: 0, l: [], prime: 0, n: 0 }, familles: { lame: 1 }, maitrise: {},
+    objets: [], prochain: 1, porte: Object.fromEntries(D.corps.map((k) => [k, null])),
     xp: 0, forges: 0, parQualite: zeros(6), enclume: null, grave: null, dernierPlan: { slot: 'arme', famille: 'lame', t: 0 },
     ardents: 0, ardentT: 0, guigne: 0, coups: 0, classe: false,
     dette: { etabli: false, comptoir: false, atelier: false },
@@ -72,11 +72,11 @@
   J.cle = (slot, famille, t) => (slot === 'arme' ? famille : slot) + t;
   J.base = (slot, t) => { const b = D.emplacements[slot].base; return t < b.length ? b[t] : b[b.length - 1] * Math.pow(R.croissanceMetal, t - b.length + 1); };
   J.etoiles = (s, cle) => { const n = s.maitrise[cle] || 0; let k = 0; while (k < R.maitrise.length && n >= R.maitrise[k]) k++; return k; };
-  J.stat = (s, o) => J.base(o.slot, o.t) * R.qualite[o.q] * (1 + R.plusStat * o.plus) * (1 + R.maitriseStat * J.etoiles(s, J.cle(o.slot, o.famille, o.t))) * (1 + 0.01 * (o.vecu || 0)); // vecu : ce qu'elle a vécu au dos d'un membre de la guilde, 30 au plus
+  J.stat = (s, o) => J.base(o.slot, o.t) * R.qualite[o.q] * (1 + R.plusStat * o.plus) * (1 + R.maitriseStat * J.etoiles(s, J.cle(o.slot, o.famille, o.t))) * (1 + 0.01 * (o.vecu || 0)) * (o.emb ? J.creuset.force(o) : 1); // vecu : ce qu'elle a vécu au dos d'un membre de la guilde, 30 au plus
   J.objet = (s, id) => (id === null || id === undefined ? null : s.objets.find((o) => o.id === id) || null);
-  J.portes = (s) => D.ordre.map((k) => J.objet(s, s.porte[k])).filter(Boolean);
-  J.nomPlan = (slot, famille, t) => { const l = D.noms[slot === 'arme' ? famille : slot], n = l[t < l.length ? t : (t - 6) % l.length]; return { nom: n[0], g: n[1], p: !!n[2], complet: `${n[0]} ${J.metal(t).de}` }; };
-  J.nomObjet = (o) => (o.nom ? o.nom : J.nomPlan(o.slot, o.famille, o.t).complet);
+  J.portes = (s) => D.corps.map((k) => J.objet(s, s.porte[k])).filter(Boolean);
+  J.nomPlan = (slot, famille, t) => { const l = D.noms[slot === 'arme' ? famille : slot], n = l[t < l.length ? t : [5, 2, 4, 3][(t - 6) % 4]]; return { nom: n[0], g: n[1], p: !!n[2], complet: `${n[0]} ${J.metal(t).de}` }; };
+  J.nomObjet = (o) => (o.emb && D.emblemes[o.emb] ? D.emblemes[o.emb].nom : o.nom ? o.nom : J.nomPlan(o.slot, o.famille, o.t).complet);
   J.valeurEclats = (o) => (o.t + 1) * R.eclatsQ[o.q];
   J.jour = (s) => 1 + Math.max(0, Math.floor((s.vu - s.cree) / 86400000)); // l'horloge du téléphone peut reculer
 
@@ -91,35 +91,40 @@
   J.talent = (s) => Math.floor((J.niveau(s) - 1) * R.talentNiveau + J.bat(s, 'fourneau') * 4 + (s.classe ? R.talentClasse : 0) + J.arb(s, 'oeil') * 6 + J.nbTitres(s) + Object.keys(s.livre).length * 0.25 + J.faveur(s, 'talent'));
   J.oeuvreMult = (s) => { let m = 1, n = 0, besoin = R.lignee.palier[0]; for (; n < s.oeuvre.niveau; n++) { m *= 1 + besoin * R.lignee.oeuvreParPoint; besoin *= R.lignee.palier[1]; } return m * (1 + s.oeuvre.points * R.lignee.oeuvreParPoint); };
   J.oeuvreBesoin = (s) => R.lignee.palier[0] * Math.pow(R.lignee.palier[1], s.oeuvre.niveau);
-  J.multStats = (s) => Math.pow(1.06, J.bat(s, 'garnison')) * (s.classe ? R.heros.classe : 1) * Math.pow(1.1, J.arb(s, 'poigne')) * J.oeuvreMult(s) * (1 + 0.005 * J.nbTitres(s));
+  J.multStats = (s) => Math.pow(1.06, J.bat(s, 'garnison')) * (s.classe ? R.heros.classe : 1) * Math.pow(1.1, J.arb(s, 'poigne')) * J.oeuvreMult(s) * (1 + 0.005 * J.nbTitres(s)) * J.creuset.bonus(s);
 
   // ------------------------------------------------------------------ statistiques du héros
   J.runeValeur = (r) => D.runes[r.id].v[r.rang - 1];
   J.stats = (s) => {
     if (s._st) return s._st;
-    const m = J.multStats(s), run = {}, dons = {}, eq = {};
-    let atk = R.heros.atk, def = 0, pv = R.heros.pv;
-    for (const k of D.ordre) {
-      const o = J.objet(s, s.porte[k]); eq[k] = o; if (!o) continue;
+    const m = J.multStats(s), run = {}, dons = {}, eq = {}, plus = (k, v) => { run[k] = k === 'foudre' && run[k] ? Math.min(run[k], v) - 1 : (run[k] || 0) + v; }; // la foudre tombe tous les n coups : deux sources la rapprochent d'un coup
+    let atk = R.heros.atk, def = 0, pv = R.heros.pv; const pieces = [];
+    for (const k of D.corps) {
+      const o = J.objet(s, s.porte[k]); eq[k] = o; if (!o) continue; pieces.push(o);
       const v = J.stat(s, o), st = D.emplacements[k].stat;
       if (st === 'atk') atk += v; else if (st === 'def') { def += v; pv += R.heros.pvParDef * v; } else pv += v;
-      for (const r of o.runes || []) run[r.id] = (run[r.id] || 0) + J.runeValeur(r);
+      for (const r of o.runes || []) plus(r.id, J.runeValeur(r));
       if (o.don) dons[o.don] = 1;
+      if (o.emb) { const p = D.emblemes[o.emb].passif; for (const r in p.run) plus(r, p.run[r]); for (const d of p.dons || []) dons[d] = 1; }
     }
+    // ses attributs, puis les pouvoirs de ses ensembles
+    const attr = J.totalAttributs(s, pieces), ens = J.ensembles.compte(pieces), at = (k, e) => (attr[k] * D.attributs[k].effet[e]) / 100;
+    for (const x of J.ensembles.actifs(ens)) { for (const k in x.bonus.run) plus(k, x.bonus.run[k]); if (x.bonus.don) dons[x.bonus.don] = 1; }
+    plus('dor', at('chance', 'or') * 100); plus('glane', at('chance', 'butin') * 100); plus('ferveur', at('esprit', 'ferveur') * 100); plus('esprit', at('esprit', 'technique') * 100);
     const pct = (k) => (run[k] || 0) / 100;
     const f = D.familles[(eq.arme && eq.arme.famille) || 'lame'];
     // chaque compagnon de l'équipe couvre un peu le héros avec son armure
     for (const id of s.equipe) { const a = J.guilde.sur(s, id, 'armure'), v = a ? J.guilde.statMembre(s, a) : 0; def += D.guilde.duo.def * v; pv += D.guilde.duo.pv * v; }
-    atk *= m * (1 + J.faveur(s, 'atk') + (J.ombres ? J.ombres.bonus(s) : 0));
-    def *= m * (1 + pct('trempe'));
-    pv *= m * (1 + pct('colosse') + (dons.montagne ? 0.25 : 0) + J.faveur(s, 'pv'));
+    atk *= m * (1 + at('force', 'atk')) * (1 + J.faveur(s, 'atk') + (J.ombres ? J.ombres.bonus(s) : 0));
+    def *= m * (1 + at('endurance', 'corps')) * (1 + pct('trempe'));
+    pv *= m * (1 + at('endurance', 'corps')) * (1 + pct('colosse') + (dons.montagne ? 0.25 : 0) + J.faveur(s, 'pv'));
     const st = {
-      atk, def, pv, run, dons, eq, famille: (eq.arme && eq.arme.famille) || 'lame', armee: !!eq.arme,
-      periode: f.periode / (1 + pct('leger')), crit: Math.min(0.75, R.heros.crit + pct('precis') + J.faveur(s, 'crit')), critMult: R.heros.critMult + pct('cruel'),
-      qArme: eq.arme ? eq.arme.q : 0,
+      atk, def, pv, run, dons, eq, attr, ens, famille: (eq.arme && eq.arme.famille) || 'lame', armee: !!eq.arme,
+      periode: f.periode / (1 + pct('leger') + at('agilite', 'vitesse')), crit: Math.min(0.75, R.heros.crit + at('agilite', 'crit') + pct('precis') + J.faveur(s, 'crit')), critMult: R.heros.critMult + pct('cruel'),
+      qArme: eq.arme ? eq.arme.q : 0, sig: eq.arme && eq.arme.emb ? Object.assign({ id: eq.arme.emb, rang: J.creuset.rang(eq.arme), double: J.creuset.rang(eq.arme) >= R.creuset.dernier }, D.emblemes[eq.arme.emb].sig, { tous: J.creuset.tous(eq.arme) }) : null, // la frappe signature de son arme
       paradeAuto: Math.min(0.9, (R.boss.paradeAuto[0] + R.boss.paradeAuto[1] * (eq.armure ? eq.armure.q : 0) + pct('reflexe')) * (dons.montagne ? 2 : 1)),
     };
-    st.dps = (st.atk * f.mult / st.periode) * (1 + st.crit * (st.critMult - 1)) * (1 + pct('saignee') + pct('brasier') * 0.9) * (f.saigne ? 1.12 : 1);
+    st.dps = (st.atk * f.mult / st.periode) * (1 + st.crit * (st.critMult - 1)) * (1 + pct('saignee') + pct('brasier') * 0.9) * (f.saigne ? 1.12 : 1) * (s.classe && st.qArme > 1 ? 1 + 0.12 * (pct('esprit') + pct('ferveur')) : 1) * (st.sig ? 1 + ((st.sig.double ? 1.6 : 1) * st.sig.mult) / (st.sig.tous * f.mult) : 1); // la technique : à peu près un huitième des dégâts
     st.puissance = Math.round(2.5 * st.dps + 2 * st.def + 0.25 * st.pv);
     s._st = st;
     return st;
@@ -135,10 +140,10 @@
 
   // ------------------------------------------------------------------ comparaison
   J.apercu = (s, o) => { // stats si l'on portait cet objet (renfort transmis compris)
-    const av = J.stats(s), ancien = J.objet(s, s.porte[o.slot]), p = J.renfortTransmis(ancien, o), sp = s.porte[o.slot], op = o.plus;
-    o.plus = p; const dehors = !s.objets.includes(o); if (dehors) s.objets.push(o);
+    const av = J.stats(s), ancien = J.objet(s, s.porte[o.slot]), p = J.renfortTransmis(ancien, o), sp = s.porte[o.slot], op = o.plus, og = o.gemmes;
+    o.plus = p; if (ancien && ancien !== o && ancien.gemmes && ancien.gemmes.length) o.gemmes = J.gemmes.transmises(ancien, o); const dehors = !s.objets.includes(o); if (dehors) s.objets.push(o);
     s.porte[o.slot] = o.id; s._st = null; const ap = J.stats(s);
-    o.plus = op; s.porte[o.slot] = sp; if (dehors) s.objets.pop(); s._st = av;
+    o.plus = op; o.gemmes = og; s.porte[o.slot] = sp; if (dehors) s.objets.pop(); s._st = av;
     return { plus: p, atk: [av.atk, ap.atk], def: [av.def, ap.def], pv: [av.pv, ap.pv], puissance: [av.puissance, ap.puissance] };
   };
   J.regarder = (s, id) => { const o = J.objet(s, id); if (o) o.neuf = false; }; // sa fiche a été ouverte : elle n'est plus neuve

@@ -100,7 +100,7 @@ RIGMOD(function (root) {
 
   /* ---------- la patine : les Divins dessinés au crayon prennent l'air de ceux de la planche ----------
      couleurs éteintes, ombres profondes et froides, clairs chauds comme sous une torche, matière qui a vécu ; ce qui se tient derrière eux recule dans le noir */
-  RIG.patiner = (f, P, k) => {
+  RIG.patiner = (f, P, k, force = 1) => {
     const n = f.w * f.h, rgb = new Uint32Array(n), dx = P.ox - f.ax, dy = P.oy - f.ay, haut = f.ay || 1, nue = Object.assign({}, f); RIG.draw(rgb, f.w, f.h, nue, f.ax, f.ay, {});
     for (let i = 0; i < n; i++) {
       const c = rgb[i]; if (!c) continue; const x = i % f.w, y = (i / f.w) | 0, vif = f.flag[i] & EMIT, trait = f.flag[i] & RIG.LINE, loin = P.derriere && P.ord[(y + dy) * P.w + x + dx] <= P.derriere; let r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; const l = r * .3 + g * .59 + b * .11;
@@ -111,6 +111,7 @@ RIGMOD(function (root) {
         const u = l / 255, nx = f.nx[i] / 127, ny = f.ny[i] / 127, jour = trait ? .52 : clamp(.8 - nx * .3 - ny * .24, .42, 1.16) * (.66 + .42 * u) * (loin ? .56 : 1), sat = trait ? .5 : loin ? .62 : .5, sol = 1 - .34 * clamp(1 + Y / (haut * .5), 0, 1), z = jour * (trait ? 1 : use) * sol, chaud = trait ? 0 : clamp(-nx * .5 - ny * .3, -.4, .5);
         r = lerp(r, l, sat) * z * (1.02 + .16 * chaud) + 6 * (1 - u); g = lerp(g, l, sat) * z * (.97 + .04 * chaud) + 5 * (1 - u); b = lerp(b, l, sat) * z * (.93 - .22 * chaud) + 9 * (1 - u);
       }
+      if (force < 1) { const e = force * (vif ? .5 : 1); r = lerp(c & 255, r, e); g = lerp((c >> 8) & 255, g, e); b = lerp((c >> 16) & 255, b, e); }
       rgb[i] = u32(r, g, b);
     }
     f.rgb = rgb; f.pal = undefined; return f;

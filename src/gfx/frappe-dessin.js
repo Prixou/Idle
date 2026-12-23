@@ -104,10 +104,10 @@ RIGMOD(function (root) {
   }
 
   /* ================= LA PIÈCE ================= */
-  const DEBOUT = { armure: 1, casque: 1, anneau: 1 };
+  const DEBOUT = { armure: 1, casque: 1, anneau: 1, gants: 1, jambieres: 1, bottes: 1, collier: 1, ceinture: 1, talisman: 1 }; // les six dernières : icones-parure.js
   /* la pièce finie telle qu'elle repose sur la table : allongée (armes) ou debout */
   function pose(genre, t) {
-    const P = new Pen(200, 130, 100, 65); let f; P.light(-.2, -.8, .5); if (DEBOUT[genre]) { P.light(-.45, -.75, .5); RIG.ITEMS.KIND[genre](P, t, genre === 'casque' ? 2.7 : genre === 'anneau' ? 2.6 : 2.5); }
+    const P = new Pen(200, 130, 100, 65); let f; P.light(-.2, -.8, .5); if (DEBOUT[genre]) { P.light(-.45, -.75, .5); RIG.ITEMS.KIND[genre](P, t, { casque: 2.7, anneau: 2.6, ceinture: 3 }[genre] || 2.5); }
     else {
       const m = new Pen(140, 90, 60, 45); RIG.ARMES.dessin(m, genre, t, xf(0, 0)); const g = m.frame(), s = clamp(116 / g.w, 2, 3.7), sens = g.h - g.ay > g.ay * 1.3 ? -1 : 1, x = -(g.w / 2 - g.ax) * s;
       if (genre === 'jumelles') { RIG.ARMES.dessin(P, genre, t, xf(x + 9, -12, 0, s * .94)); RIG.ARMES.dessin(P, genre, t, xf(x - 5, 12, 0, s * .94, -s * .94)); } else RIG.ARMES.dessin(P, genre, t, xf(x, 0, 0, s, s * sens));

@@ -37,6 +37,7 @@
   const route = (s, id) => s.guilde.encours.find((e) => e.qui.includes(id)), enRoute = (s) => { const pris = new Set(); for (const e of s.guilde.encours) for (const id of e.qui) pris.add(id); return pris; };
   U.etat = (s, id) => { const m = fiche(s, id), e = m && route(s, id); if (!m) return { etat: 'inconnu', reste: 0 }; if (e) return { etat: 'voyage', reste: Math.max(0, e.reste || 0) }; if (s.equipe.includes(id)) return { etat: 'equipe', reste: m.rep }; return m.rep > 0 ? { etat: 'repos', reste: m.rep } : { etat: 'libre', reste: 0 }; };
   U.libres = (s) => { const pris = enRoute(s); for (const id of s.equipe) pris.add(id); return compte(s).liste.filter((id) => !pris.has(id) && !(s.guilde.membres[id].rep > 0)); };
+  U.porteur = (s, si) => { for (const id of compte(s).liste) if (s.guilde.membres[id].e.some((o) => o && si(o))) return id; return null; }; // qui a cette pièce sur le dos
   U.portees = (s) => { const l = []; for (const id of compte(s).liste) for (const o of s.guilde.membres[id].e) if (o) l.push(o); for (const id in s.guilde.quetes) if (s.guilde.quetes[id].p) l.push(s.guilde.quetes[id].p); return l; }; // toutes les pièces que la guilde a sur le dos
   U.personne = (s, id) => { if (J.ombres && J.ombres.espece(id)) return J.ombres.personne(id); const r = rec(id), c = D.clients[id], role = r ? r.role : c ? c.role : 'bouclier', arme = U.sur(s, id, 'arme'); return { id, nom: r ? r.nom : c ? c.nom : id, court: c ? c.court : r ? r.nom : id, role, cadence: G.roles[role].cadence, texte: G.roles[role].texte, famille: arme ? arme.famille : r ? r.fam : c ? c.famille : 'lame' }; };
 
@@ -72,8 +73,8 @@
   };
   U.endormie = (s, o) => !!o && o.t > s.chasse.zoneMax + M.metal;
   U.statMembre = (s, o) => { const t = s.chasse.zoneMax + M.metal, v = J.stat(s, o); return o.t > t ? (v * J.base(o.slot, t)) / J.base(o.slot, o.t) : v; }; // un métal trop en avance sur son temps dort encore
-  const part = (s, o) => (o ? U.statMembre(s, o) / J.base(o.slot, 0) : M.vide);
-  const habits = (s, id, l) => { const P = poids(id); let v = 0; for (let i = 0; i < P.length; i++) v += P[i] * part(s, l[i]); return v; };
+  const part = (s, o, id) => (o ? (U.statMembre(s, o) / J.base(o.slot, 0)) * (o.emb && id && D.emblemes[o.emb].de === id ? R.creuset.maitre : 1) : M.vide); // une arme emblématique reconnaît la main de son héros
+  const habits = (s, id, l) => { const P = poids(id); let v = 0; for (let i = 0; i < P.length; i++) v += P[i] * part(s, l[i], id); return v; };
   const VIDES = {}, nu = (id) => { const e = (rec(id) || {}).e; return VIDES[e] || (VIDES[e] = Object.freeze(places(id).map(() => null))); };
   const permanents = (s, id, l) => {
     let k = 1; const m = fiche(s, id), r = rec(id); const un = (cle) => { const t = G.traits[cle]; if (!t) return; if (t.force) k += t.force; if (t.belles) for (const o of l) if (o && o.q >= 2) k += t.belles; if (t.vide || t.complet) { let v = 0; for (const o of l) if (!o) v++; if (t.vide) k += t.vide * v; if (t.complet && !v) k += t.complet; } if (t.guilde) k += t.guilde * Math.floor(U.nb(s) / 10); };
@@ -85,19 +86,20 @@
   const forceDe = (s, id, l) => carrure(s, id, l) * habits(s, id, l);
   U.force = (s, id) => { if (!rec(id)) return 0; const m = fiche(s, id); return Math.max(1, Math.round(forceDe(s, id, m ? m.e : nu(id)))); };
   U.forceSi = (s, id, i, piece) => { const l = U.pieces(s, id); l[i] = piece || null; return Math.max(1, Math.round(forceDe(s, id, l))); };
-  U.tenue = (s, id) => { const n = (o) => (o ? o.t : -1), r = rec(id), c = D.clients[id], fam = r ? r.fam : c ? c.famille : 'lame', x = U.sur(s, id, 'arme'), y = U.sur(s, id, 'arme', 1); return { arme: n(x), famille: x ? x.famille : fam, armure: n(U.sur(s, id, 'armure')), casque: n(U.sur(s, id, 'casque')), arme2: n(y), famille2: y ? y.famille : fam }; };
+  U.tenue = (s, id) => { const n = (o) => (o ? o.t : -1), r = rec(id), c = D.clients[id], fam = r ? r.fam : c ? c.famille : 'lame', x = U.sur(s, id, 'arme'), y = U.sur(s, id, 'arme', 1); return { arme: n(x), famille: x ? x.famille : fam, armure: n(U.sur(s, id, 'armure')), casque: n(U.sur(s, id, 'casque')), arme2: n(y), famille2: y ? y.famille : fam, emb: x && x.emb ? x.emb : undefined }; };
 
   const libre = (s, o) => J.libre(s, o) && !(s.grave && s.grave.id === o.id), oeuvre = (o) => o.q >= 4 || !!o.nom; // une rune payée et pas encore choisie retient sa pièce
   U.convient = (s, id, i, o) => !!o && places(id)[i] === o.slot;
-  U.candidats = (s, id, i) => { const slot = places(id)[i]; return s.objets.filter((o) => o.slot === slot && libre(s, o)).map((o) => ({ o, v: U.statMembre(s, o) })).sort((x, y) => y.v - x.v || y.o.q - x.o.q || x.o.id - y.o.id).map((x) => x.o); };
+  const donnable = (s, o) => libre(s, o) || (!!o.emb && !o.verrou && s.porte.arme !== o.id); // une arme emblématique se confie, à la main seulement
+  U.candidats = (s, id, i) => { const slot = places(id)[i]; return s.objets.filter((o) => o.slot === slot && donnable(s, o)).map((o) => ({ o, v: U.statMembre(s, o) })).sort((x, y) => y.v - x.v || y.o.q - x.o.q || x.o.id - y.o.id).map((x) => x.o); };
   /* met la pièce o (déjà retirée du sac) à la place i, rend l'ancienne au sac, exauce l'envie s'il y a lieu */
   function poser(s, id, i, o) { const m = fiche(s, id), ancien = m.e[i]; m.e[i] = o; o.neuf = false; if (ancien) s.objets.push(ancien); if (s.equipe.includes(id)) J.touche(s); s.guilde._eq = (s.guilde._eq || 0) + 1; return ancien; }
-  const sort = (s, o) => { s.objets = s.objets.filter((x) => x !== o); return o; };
+  const sort = (s, o) => { s.objets = s.objets.filter((x) => x !== o); return J.gemmes.rendre(s, o); }; // une gemme ne sert qu'à Ilan : elle reste chez lui
   U.equiper = (s, id, i, idObjet) => {
-    const m = fiche(s, id); if (!m) return non('membre'); if (route(s, id)) return non('voyage'); const o = J.objet(s, idObjet); if (!o || !libre(s, o)) return non('objet'); if (!U.convient(s, id, i, o)) return non('emplacement');
+    const m = fiche(s, id); if (!m) return non('membre'); if (route(s, id)) return non('voyage'); const o = J.objet(s, idObjet); if (!o || !donnable(s, o)) return non('objet'); if (!U.convient(s, id, i, o)) return non('emplacement');
     const av = U.force(s, id), ancien = poser(s, id, i, sort(s, o)); ev(s, 'guilde:equiper', { id, i, objet: o, ancien }); const etoile = combler(s, id); return { ok: true, objet: o, ancien, force: [av, U.force(s, id)], etoile };
   };
-  U.retirer = (s, id, i) => { const m = fiche(s, id); if (!m) return non('membre'); if (route(s, id)) return non('voyage'); const o = m.e[i]; if (!o) return non('rien'); if (s.objets.length >= R.sac) return non('sac'); m.e[i] = null; s.objets.push(o); if (s.equipe.includes(id)) J.touche(s); ev(s, 'guilde:equiper', { id, i, objet: null, ancien: o }); return { ok: true, objet: o }; };
+  U.retirer = (s, id, i) => { const m = fiche(s, id); if (!m) return non('membre'); if (route(s, id)) return non('voyage'); const o = m.e[i]; if (!o) return non('rien'); if (J.sac.plein(s) && !o.emb) return non('sac'); m.e[i] = null; s.objets.push(o); if (s.equipe.includes(id)) J.touche(s); ev(s, 'guilde:equiper', { id, i, objet: null, ancien: o }); return { ok: true, objet: o }; };
 
   /* « Au mieux » : seulement les pièces libres du sac, sans toucher aux Œuvres, à ce qu'une commande attend ni à ce qui irait mieux à Ilan. Les envies d'abord ;
      puis, emplacement par emplacement, la meilleure pièce restante va à celui qu'elle renforce le plus ; celle qu'il laisse peut servir au suivant. Rend les gestes à faire, sans rien changer. */
@@ -268,7 +270,7 @@
     puits: K((s) => Math.max(0, Math.max(s.chasse.zoneMax, s.chasse.record || 0) - 5), tel, (n) => `Atteindre le palier ${n} du Puits`),
     duels: K((s) => c(s, 'duels'), tel, (n) => `Gagner ${des(n, 'un duel', 'duels')}`),
     duel: ETAT((s, r) => s.rang.vaincus[r], (r) => `Battre ${nomDe(r)} en duel`),
-    sansRien: ETAT((s) => s.chasse.ouverte && D.ordre.every((k) => !s.porte[k]), () => 'Ne plus rien porter du tout'),
+    sansRien: ETAT((s) => s.chasse.ouverte && D.corps.every((k) => !s.porte[k]), () => 'Ne plus rien porter du tout'),
     // la fortune
     pauvre: ETAT((s) => s.or < 10 || s.guilde._pauvre, () => 'Avoir moins de 10 pièces d’or'),
     riche: K((s) => { const r = memo(s, 'revenu', () => J.atelier.revenu(s)); return r > 0 ? s.or / (r * 3600) : 0; }, tel, (h) => `Avoir en caisse ${h} h de revenus de l’atelier`),

@@ -519,10 +519,10 @@ RIGMOD(function (root) {
     }
     if (W && F.porte === 'echarpe') { const sk = at(-2.4, -17.2); ribbon(P, sk[0], sk[1] + .6, { ang: W.ang - .42, bend: W.bend, amp: W.amp, ph: W.ph + .9, len: W.len * .62, w: 1.9 }, 'scarf', -.22, 5); ribbon(P, sk[0], sk[1], { ang: W.ang, bend: W.bend, amp: W.amp, ph: W.ph, len: W.len, w: 2.1 }, 'scarf', -.06); }
     const RC = tenue.look && RIG.RC, q = RC && RC.poseDe(p), cou = xf(neck[0], neck[1] + 1.4, p.lean * .6, c.g); if (RC) RC.derriere(P, q, tenue, F.al, TT, c);
-    const dos = p.dos && tenue.arme >= 0 && !p.tool; if (dos) { P.use(null); RIG.armer(P, tenue, mul(xf(...at(p.dos[0], p.dos[1])), xf(0, 0, p.dos[2] + p.lean))); } // les mains libres, l'arme dans le dos
+    const dos = p.dos && tenue.arme >= 0 && !p.tool; if (dos) { P.use(null); RIG.armer(P, tenue, mul(xf(...at(p.dos[0], p.dos[1])), xf(0, 0, p.dos[2] + p.lean)), 0, p); } // les mains libres, l'arme dans le dos
     nuque(P, HT, p, tenue);
     const loin = () => { // le bras du fond, et ce qu'il tient
-      if (AF.paire && tenue.arme >= 0 && !p.tool) RIG.armer(P, tenue, xf(hF[0], hF[1], p.wb == null ? p.wa : p.wb));
+      if (AF.paire && tenue.arme >= 0 && !p.tool) RIG.armer(P, tenue, xf(hF[0], hF[1], p.wb == null ? p.wa : p.wb), tenue.emb ? 1 : 0, p);
       const a = bras(P, shF[0], shF[1], hF, p.bL == null ? 1 : p.bL, -.14, t, E, c); if (tm >= 0 && PAIRE.test(man.epaule)) port('epaule', xf(shF[0] + .6, shF[1] + .2, p.lean * .7, Math.sqrt(c.g) * .86)); if (p.farTool) p.farTool(P, xf(hF[0], hF[1], p.fa == null ? a.fa : p.fa), p); poing(P, hF[0], hF[1], p.fa == null ? a.fa : p.fa, -.1, t, E, c); if (RC && !p.farTool && !(AF.paire && tenue.arme >= 0)) RC.acc(P, tenue, q, 'main', hF[0], hF[1], 0, .9);
     };
     if (!p.farFront) loin();
@@ -538,7 +538,7 @@ RIGMOD(function (root) {
     if (p.farFront) loin();
 
     const pres = () => { // le bras de devant, l'arme, l'épaulière
-      const T = xf(hN[0], hN[1], p.wa); if (tenue.arme >= 0 && !p.tool && !dos) RIG.armer(P, tenue, T);
+      const T = xf(hN[0], hN[1], p.wa); if (tenue.arme >= 0 && !p.tool && !dos) RIG.armer(P, tenue, T, 0, p);
       const a = bras(P, shN[0], shN[1], hN, p.bR == null ? 1 : p.bR, .02, t, E, c);
       const ang = p.lean + (Math.atan2(a.k.y - shN[1], a.k.x - shN[0]) - PI / 2) * .5; if (tm >= 0) port('epaule', xf(shN[0], shN[1], ang, Math.sqrt(c.g))); else if (t >= 0) ARMURES.epauliere(P, t, shN, ang);
       else if (E.genre === 'garde') { P.use(xf(shN[0], shN[1], p.lean * .6, c.g)).begin().ball(-.4, -.4, 4.2, 3.6).commit('m1', { shadow: [1, 1, .2], bias: -.1 }); P.path([[-3.6, 1], [0, 2], [3, 1]], 'm1', .1); P.use(null); }

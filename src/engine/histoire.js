@@ -9,7 +9,7 @@
   // ------------------------------------------------------------------ scènes, dans l'ordre de priorité
   const S = [
     { id: 'intro', si: () => true, vie: 1 },
-    { id: 'saisie', si: (s) => s.forges >= 1 && !s.enclume, effet: (s) => { const o = s.objets.find((x) => x.slot === 'arme'); if (o && s.forges <= 2) { s.histoire.dague = { q: o.q, t: o.t }; s.objets = s.objets.filter((x) => x !== o); if (s.porte.arme === o.id) s.porte.arme = null; } J.ajoute(s.minerai, 0, 6); J.touche(s); } },
+    { id: 'saisie', si: (s) => s.forges >= 1 && !s.enclume, effet: (s) => { const o = s.objets.find((x) => x.slot === 'arme'); if (o && s.forges <= 2) { s.histoire.dague = { q: o.q, t: o.t }; s.objets = s.objets.filter((x) => x !== o); J.gemmes.rendre(s, o); if (s.porte.arme === o.id) s.porte.arme = null; } J.ajoute(s.minerai, 0, 6); J.touche(s); } },
     { id: 'depart', si: (s) => fait(s, 'saisie') && !!s.porte.arme, effet: (s) => { s.chasse.ouverte = true; } },
     { id: 'scelle-etabli', si: (s) => s.dette.etabli },
     { id: 'scelle-comptoir', si: (s) => s.dette.comptoir, effet: (s) => { if (!s.clients.maera) s.clients.maera = { n: 0, arme: null, armure: null }; } },
@@ -99,6 +99,7 @@
     ['tueur-de-gelee', (s) => vaincu(s, 0)], ['gardien-de-vaur', (s) => vaincu(s, 3)], ['etoile-tombee', (s) => vaincu(s, 5)], ['puisatier', (s) => s.chasse.zoneMax >= 10],
     ['heritier', (s) => s.classe], ['deuxieme-vie', (s) => s.vie >= 2], ['cinquieme-vie', (s) => s.vie >= 5], ['oeuvre', (s) => s.oeuvre.niveau >= 1], ['bibliotheque', (s) => Object.keys(s.livre).length >= 60], ['encyclopedie', (s) => Object.keys(s.livre).length >= 160], ['garnison', (s) => C.tenue(s, 0) && C.tenue(s, 1) && C.tenue(s, 2)], ['hospitalier', (s) => k(s).visites >= 30],
   ];
+  T.push(['alliage', (s) => k(s).fusions >= 10], ['fondeur-de-reves', (s) => k(s).fusions >= 100], ['premiere-legende', (s) => J.creuset.nb(s) >= 1], ['ratelier', (s) => J.creuset.nb(s) >= 12], ['toutes-les-legendes', (s) => J.creuset.nb(s) >= D.ordreEmblemes.length], ['eveilleur', (s) => Object.values(s.emblemes).some((x) => x.r >= R.creuset.rangs)], ['fournisseur-officiel', (s) => s.contrats.n >= 30], ['pierreux', (s) => D.ordreGemmes.some((g) => s.gemmes[g][4] > 0)], ['bien-habille', (s) => D.corps.every((x) => s.porte[x] !== null)]);
   T.push(['appels', (s) => s.guilde.appel.n >= 50], ['appels-max', (s) => s.guilde.appel.n >= 300]);
   for (const x of D.groupes) T.push(['groupe-' + x.id, (s) => (s.guilde.groupes[x.id] || 0) >= 2]); // un groupe du Registre au complet : ses mots sont préparés dans textes.js
   J.titres = { liste: T.map((x) => x[0]), verifier: (s) => { for (const [id, si] of T) if (!s.titres[id] && si(s)) { s.titres[id] = 1; J.touche(s); ev(s, 'titre', { id }); J.appel.gagner(s, D.appel.gains.titre, 'titre'); } } };
@@ -114,12 +115,13 @@
     if (!x) for (const g of l) if (!x || (m.vu[fam(g)] || 0) < (m.vu[fam(x)] || 0)) x = g;
     if (fam(x) !== m.f || m.n >= 2) { m.f = fam(x); m.n = 0; m.c = suivi(s, m.f); m.t = s.joue; } return x;
   };
+  const PIECES = [...D.ordre, ...D.petites]; // d'abord les grandes pièces
   J.guide = (s) => {
     const h = s.histoire, st = J.stats(s), q = s.chasse, z = q.zoneMax; const g = (id, ou, p) => Object.assign({ id, ou }, p);
     if (s.enclume && s.enclume.phase !== 'fini') return g('reprendre', 'enclume');
     if (!fait(s, 'depart')) { const c = F.cout('arme', 0).minerai; if (s.objets.some((o) => o.slot === 'arme') && !s.porte.arme) return g('porter-arme', 'heros', { objet: s.objets.find((o) => o.slot === 'arme').id }); if (J.lire(s.minerai, 0) < c) return g('cuivre', 'cuivre', { a: Math.floor(J.lire(s.minerai, 0)), b: c }); return g('premiere-piece', 'forge', { plan: { slot: 'arme', famille: 'lame', t: 0 } }); }
     if (!z && s.vie < 2 && J.lire(q.sommet, 0) < 2 && (s.compteurs.etincelles || 0) < 5) return g('regarde', 'aventure'); // le tout premier combat : on y met le doigt
-    if (s.exceptions.length) return s.objets.length < R.sac ? g('exception', 'forge', { n: s.exceptions.length }) : g('trier', 'sac');
+    if (s.exceptions.length) return !J.sac.plein(s) ? g('exception', 'forge', { n: s.exceptions.length }) : g('trier', 'sac');
     const rentres = J.guilde.fondee(s) && J.missions.rentres ? J.missions.rentres(s) : []; if (rentres.length) return g('rapport', 'expeditions', { rapport: rentres[0].id });
     if (fait(s, 'fondation') && !J.guilde.fondee(s)) return g('fonder', 'guilde', {});
     if (s.vie > 1 && s.braises) { const e = D.ordreArbre.find((k) => J.arb(s, k) < D.arbre[k].max && s.braises >= J.lignee.coutArbre(s, k)); if (e) return g('souffler', 'orvane', { k: e }); }
@@ -128,9 +130,9 @@
     const cmd = s.commandes.find((c) => J.commandes.candidats(s, c).length); if (cmd) return g('livrer', 'comptoir', { commande: cmd.id, client: cmd.client });
     if (C.porteOuverte(s, z) && !vaincu(s, z) && !C.serieux(s)) { const p = C.pretBoss(s, z); if (p >= 0.7) return g('boss', 'aventure', { zone: z, pret: p }); }
 
-    const l = [], du = J.dette.reste(s) > 0, tot = du || !fait(s, 'rang'), a = J.acces(s), sac = s.objets.length < R.sac, plan = (slot, t) => ({ slot, famille: slot === 'arme' ? st.famille : undefined, t, cat: null }), pret = (p) => sac && F.connu(s, p.slot, p.famille, p.t) && !F.manque(s, p).length;
+    const l = [], du = J.dette.reste(s) > 0, tot = du || !fait(s, 'rang'), a = J.acces(s), sac = !J.sac.plein(s), plan = (slot, t) => ({ slot, famille: slot === 'arme' ? st.famille : undefined, t, cat: null }), pret = (p) => sac && F.connu(s, p.slot, p.famille, p.t) && !F.manque(s, p).length;
     const vieux = (slot, t) => { const o = st.eq[slot]; return !o || (o.t < t && J.apercu(s, Object.assign(plan(slot, t), { id: -1, q: s.classe ? 3 : 1, plus: 0, runes: [] })).puissance[1] > st.puissance * 1.004); }; // une pièce Unique d'un métal passé peut encore tenir tête : inutile d'insister
-    for (let t = z; t >= 0 && !l.length; t--) for (const slot of D.ordre) { const o = st.eq[slot], p = plan(slot, t); if (!vieux(slot, t) && !(o.t === t && o.q < (s.classe ? 2 : 1))) continue; if (pret(p)) { l.push(g('forger', 'forge', { plan: p })); break; } }
+    for (let t = z; t >= 0 && !l.length; t--) for (const slot of PIECES) { const o = st.eq[slot], p = plan(slot, t); if (!vieux(slot, t) && !(o.t === t && o.q < (s.classe ? 2 : 1))) continue; if (pret(p)) { l.push(g('forger', 'forge', { plan: p })); break; } }
     if (!tot && s.visite.file.length) l.push(g('visite', 'visite', { visite: s.visite.file[0] }));
     if (s.dette.etabli) { let b = null; for (const o of J.portes(s)) { const c = J.renfort.cout(s, o), part = du ? 0.25 : o.plus < 5 ? 0.4 : 0.15; if (o.plus < (du ? 2 : tot ? 5 : 8) && c.or < s.or * part /* endetté : un ou deux renforts, puis on garde l'or pour le scellé */ && J.lire(s.minerai, o.t) >= c.minerai && (!b || o.plus < b.plus)) b = o; } if (b) l.push(g('renforcer', 'heros', { objet: b.id })); }
     if (s.dette.atelier) { if (s.etablis.length < J.atelier.max(s) && s.or >= J.atelier.coutEtabli(s)) l.push(g('etabli', 'atelier')); if (!J.lire(s.mineurs, z) && s.or >= J.mine.cout(s, z)) l.push(g('mineur', 'mine', { t: z })); }
@@ -156,7 +158,7 @@
     const mur = J.lignee.ouverte(s) && z > (q.depart || 0) && !vaincu(s, z) && use && C.pretBoss(s, z) < 0.45; // le gardien est hors d'atteinte : tout rendre au feu fait repartir plus fort
     if (mur) l.push(g('renaitre', 'orvane'));
     if (!sac) l.push(g('trier', 'sac'));
-    const aTrouver = (l) => l.find((p) => F.connu(s, p.slot, p.famille, p.t) && F.manque(s, p).length), absent = aTrouver(D.ordre.filter((slot) => vieux(slot, z)).map((slot) => plan(slot, z)).concat(voulues.map((x) => x.p)));
+    const aTrouver = (l) => l.find((p) => F.connu(s, p.slot, p.famille, p.t) && F.manque(s, p).length), absent = aTrouver(PIECES.filter((slot) => vieux(slot, z)).map((slot) => plan(slot, z)).concat(voulues.map((x) => x.p)));
     const bas = absent && F.manque(s, absent).some((m) => m.type !== 'minerai'); if (!bas && q.zone < z && !vaincu(s, z)) l.push(g('front', 'aventure', { zone: z })); // plus rien à chercher en bas
     const but = absent || aTrouver(portes.filter((x) => !x.peut && x.prix.t === 'piece').map(dePrix)); // d'abord ce qui manque à Ilan et à ses clients, puis à qui attend à la porte
     if (but) { const m = F.manque(s, but)[0]; if (m.type === 'minerai' && s.dette.atelier && J.mine.cout(s, m.i) < s.or * 0.5) l.push(g('mineur', 'mine', { t: m.i })); else l.push(g('manque', m.type !== 'minerai' ? 'aventure' : s.dette.atelier ? 'mine' : 'forge', { plan: but, manque: m })); }

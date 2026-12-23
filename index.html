@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-version="f39f07c6fb">
+<html lang="fr" data-version="538881a207">
 <head>
 <meta charset="utf-8">
 <title>L'Héritier de l'Enclume</title>
@@ -40,6 +40,9 @@
 <!-- données et règles : sans aucun accès à la page -->
 <script src="src/data/regles.js"></script>
 <script src="src/data/objets.js"></script>
+<script src="src/data/equipement.js"></script>
+<script src="src/data/emblemes.js"></script>
+<script src="src/data/contrats.js"></script>
 <script src="src/data/monde.js"></script>
 <script src="src/data/guilde.js"></script>
 <script src="src/data/noms-guilde.js"></script>
@@ -60,14 +63,22 @@
 <script src="src/data/recrues-mythes.js"></script>
 <script src="src/data/recrues-dieux.js"></script>
 <script src="src/data/recrues-ombres.js"></script>
+<script src="src/data/recrues-dragons1.js"></script>
+<script src="src/data/recrues-dragons2.js"></script>
 <script src="src/data/manieres.js"></script>
+<script src="src/data/prestige.js"></script>
 <script src="src/data/voyages.js"></script>
 <script src="src/data/textes.js"></script>
 <script src="src/data/recits.js"></script>
 <script src="src/data/noms.js"></script>
 <script src="src/data/quetes.js"></script>
+<script src="src/data/dragons1-textes.js"></script>
+<script src="src/data/dragons2-textes.js"></script>
 <script src="src/engine/base.js"></script>
 <script src="src/engine/forge.js"></script>
+<script src="src/engine/equipement.js"></script>
+<script src="src/engine/creuset.js"></script>
+<script src="src/engine/contrats.js"></script>
 <script src="src/engine/combat.js"></script>
 <script src="src/engine/monde.js"></script>
 <script src="src/engine/guilde.js"></script>
@@ -92,6 +103,7 @@
 <script src="src/gfx/armes.js"></script>
 <script src="src/gfx/armures.js"></script>
 <script src="src/gfx/formes.js"></script>
+<script src="src/gfx/armes-emblemes.js"></script>
 <script src="src/gfx/ports.js"></script>
 <script src="src/gfx/manieres.js"></script>
 <script src="src/gfx/humain.js"></script>
@@ -112,14 +124,18 @@
 <script src="src/gfx/recrues-legendes2.js"></script>
 <script src="src/gfx/recrues-mythes1.js"></script>
 <script src="src/gfx/recrues-mythes2.js"></script>
+<script src="src/gfx/recrues-mythes3.js"></script>
 <script src="src/gfx/recrues-grecs1.js"></script>
 <script src="src/gfx/recrues-grecs2.js"></script>
 <script src="src/gfx/recrues-grecs3.js"></script>
 <script src="src/gfx/recrues-dieux2.js"></script>
 <script src="src/gfx/recrues-dieux3.js"></script>
 <script src="src/gfx/recrues-image.js"></script>
+<script src="src/gfx/recrues-dragons2.js"></script>
+<script src="src/gfx/premium.js"></script>
 <script src="src/gfx/recrues-images-dieux.js"></script>
 <script src="src/gfx/recrues-images-ombres.js"></script>
+<script src="src/gfx/recrues-dragons1.js"></script>
 <script src="src/gfx/betes-carriere.js"></script>
 <script src="src/gfx/betes-bois.js"></script>
 <script src="src/gfx/betes-galeries.js"></script>
@@ -134,6 +150,8 @@
 <script src="src/gfx/decor-forteresse.js"></script>
 <script src="src/gfx/decor-nid.js"></script>
 <script src="src/gfx/decor-puits.js"></script>
+<script src="src/gfx/decor-nuit.js"></script>
+<script src="src/gfx/fonds-premium.js"></script>
 <script src="src/gfx/piece.js"></script>
 <script src="src/gfx/cimes.js"></script>
 <script src="src/gfx/mine-dessin.js"></script>
@@ -144,6 +162,7 @@
 <script src="src/gfx/icones-signes.js"></script>
 <script src="src/gfx/icones-guilde.js"></script>
 <script src="src/gfx/icones-appel.js"></script>
+<script src="src/gfx/icones-parure.js"></script>
 <script src="src/gfx/blason.js"></script>
 <script src="src/gfx/salle.js"></script>
 <script src="src/gfx/appel-dessin.js"></script>
@@ -172,6 +191,8 @@
 <script src="src/ui/kit.js"></script>
 <script src="src/ui/outils.js"></script>
 <script src="src/ui/coque.js"></script>
+<script src="src/ui/cadres.js"></script>
+<script src="src/ui/infobulle.js"></script>
 <script src="src/ui/sons.js"></script>
 <script src="src/ui/ecran-forge.js"></script>
 <script src="src/ui/mode-frappe.js"></script>
@@ -179,6 +200,7 @@
 <script src="src/ui/ecran-quetes.js"></script>
 <script src="src/ui/ecran-aventure.js"></script>
 <script src="src/ui/mode-combat.js"></script>
+<script src="src/ui/ecran-livre.js"></script>
 <script src="src/ui/ecran-heros.js"></script>
 <script src="src/ui/ecran-mine.js"></script>
 <script src="src/ui/ecran-cite.js"></script>

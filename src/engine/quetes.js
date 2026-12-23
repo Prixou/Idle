@@ -67,7 +67,7 @@
   Q.pieces = (s, id) => { const p = Q.offrande(s, id); return s.objets.filter((o) => o.slot === p.slot && (p.slot !== 'arme' || o.famille === p.famille) && o.t >= p.t && o.q >= p.q && J.libre(s, o) && !(s.grave && s.grave.id === o.id)).sort((x, y) => oeuvre(x) - oeuvre(y) || x.q - y.q || x.t - y.t || x.plus - y.plus); }; // la moins précieuse d'abord
   Q.offrir = (s, id, idObjet) => {
     const q = fiche(s, id); if (!q || q.a !== 1) return non('rien'); const l = Q.pieces(s, id), o = idObjet == null ? l[0] : l.find((x) => x.id === idObjet); if (!o) return non('prix'); if (oeuvre(o) && idObjet == null) return non('oeuvre');
-    s.objets = s.objets.filter((x) => x !== o); if (!o.nom) o.nom = J.fr(Q.def(id).piece[1]); o.neuf = false; q.p = o; q.a = 2; q.neuf = 0; ev(s, 'quete:acte', { id, acte: 2, objet: o }); return { ok: true, objet: o };
+    s.objets = s.objets.filter((x) => x !== o); J.gemmes.rendre(s, o); if (!o.nom) o.nom = J.fr(Q.def(id).piece[1]); o.neuf = false; q.p = o; q.a = 2; q.neuf = 0; ev(s, 'quete:acte', { id, acte: 2, objet: o }); return { ok: true, objet: o };
   };
 
   // ------------------------------------------------------------------ le duel

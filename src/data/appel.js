@@ -15,7 +15,7 @@
     lauriers: { appel: 1, prix: 60, prixDivin: 150 }, // un par appel ; soixante : la quête du héros de son choix, ou un Unique ; cent cinquante : celle d'un dieu
     echange: { eclats: 60, zone: 40, parJour: 3 },   // éclats pour une obole (et tant de plus par zone ouverte), et combien par jour
     gains: { jour: 3, expedition: 1, expeditions: 8, titan: 3, siege: 3, boss: 2, niveau: 1, titre: 1, duel: 1, groupe: [2, 8], legende: [5, 12] }, // legende : une quête de légende gagnée, d'un Légendaire, d'un Divin ; expedition : une obole toutes les huit réussies ; boss, duel : seulement au-delà de ce que l'on avait déjà fait dans une autre vie ; groupe : à moitié, puis complet
-    raisons: { bienvenue: 'pour allumer le premier feu', jour: 'le cadeau du jour', expedition: 'des équipes bien rentrées', titan: 'un Fléau est tombé', siege: 'un siège gagné', boss: 'un boss vaincu', niveau: 'la guilde grandit', titre: 'un nouveau titre', duel: 'un rival battu', groupe: 'un groupe du Registre', legende: 'une légende conquise', echange: 'contre des éclats' },
+    raisons: { contrat: 'un contrat rempli', bienvenue: 'pour allumer le premier feu', jour: 'le cadeau du jour', expedition: 'des équipes bien rentrées', titan: 'un Fléau est tombé', siege: 'un siège gagné', boss: 'un boss vaincu', niveau: 'la guilde grandit', titre: 'un nouveau titre', duel: 'un rival battu', groupe: 'un groupe du Registre', legende: 'une légende conquise', echange: 'contre des éclats' },
   });
   /* trois bannières à la fois, changées le lundi ; toutes reviennent. heros : ceux qui sont à l'honneur, les Divins, les Légendaires, puis les Uniques */
   A.bannieres = {
@@ -42,12 +42,17 @@
       { id: 'orient', nom: 'Du côté du Levant', texte: 'Un nuage, un char, une pêche. Ils sont venus par trois routes.', heros: ['mulan', 'wukong', 'momotaro', 'gildong', 'karna'] },
       { id: 'iles', nom: 'Îles et grandes histoires', texte: 'L’un a pêché une île. L’autre a gagné toutes les histoires, en trichant.', heros: ['maui', 'hunahpu', 'anansi', 'arthur', 'cuchulainn'] },
     ],
+    dragons: [
+      { id: 'ecailles-noires', nom: 'Écailles noires', texte: 'Ils gardaient des trésors, des gouffres, la fin du monde. Il leur faut un toit plus haut.', heros: ['tiamat', 'apophis', 'nidhogg', 'fafnir', 'azhi-dahaka', 'hydre-de-lerne', 'mortebraise', 'grande-barde'] },
+      { id: 'ecailles-claires', nom: 'Écailles claires', texte: 'La mer, la lune, le verre, un cerisier. Ils brillent, et ils prennent de la place.', heros: ['ryujin', 'yinglong', 'vouivre', 'dragon-rouge', 'nacrelune', 'maitre-vitrail', 'vieux-printemps', 'dernier-lampion'] },
+      { id: 'couvee', nom: 'La grande couvée', texte: 'Une armure vide, un volcan qui dort, un rouleau d’encre. Ne réveille que les gentils.', heros: ['mortebraise', 'nacrelune', 'grande-barde', 'pouzzolane', 'soeur-vigile', 'dernier-lampion', 'mille-ratures', 'qilin'] },
+    ],
     ombres: [
       { id: 'garde-noire', nom: 'La garde noire', texte: 'Ils sont tombés, puis ils se sont relevés. Ils n’en parlent pas.', heros: ['ombre-corvin', 'ombre-grenat', 'ombre-minuit', 'ombre-scarane', 'ombre-airain', 'ombre-obseque'] },
       { id: 'grands-fauves', nom: 'Les grands fauves', texte: 'Un dragon, une avalanche, une montagne. Prévois de la place.', heros: ['ombre-ignarok', 'ombre-haldor', 'ombre-urgal', 'ombre-menhir', 'ombre-malvar'] },
       { id: 'sans-un-bruit', nom: 'Sans un bruit', texte: 'Le froid, le poison, la nuit. Tu ne les entendras pas entrer.', heros: ['ombre-corvin', 'ombre-belladone', 'ombre-verglas', 'ombre-obseque', 'ombre-minuit'] },
     ],
   };
-  A.genres = { dieux: 'Dieux et Titans', ombres: 'Compagnie des Ombres', grece: 'Héros grecs', monde: 'Autour du monde' };
+  A.genres = { dieux: 'Dieux et Titans', dragons: 'Dragons', ombres: 'Compagnie des Ombres', grece: 'Héros grecs', monde: 'Autour du monde' };
   const lisse = (o) => { for (const k in o) if (typeof o[k] === 'string') o[k] = o[k].replace(/ ([!?:;»%])/g, '\u00a0$1').replace(/« /g, '«\u00a0'); else if (o[k] && typeof o[k] === 'object') lisse(o[k]); }; lisse(A);
 })(typeof window !== 'undefined' ? window : globalThis);

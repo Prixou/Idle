@@ -13,8 +13,8 @@
   class Stage {
     constructor(el) { this.el = el; this.cv = document.createElement('canvas'); this.cv.setAttribute('aria-hidden', 'true'); this.cv.className = 'px'; el.prepend(this.cv); this.lay = document.createElement('canvas'); }
     /* un pixel de scène = 2 px CSS (davantage sur un grand écran : la scène montre toujours 150 à 240 pixels de large), arrondi à un nombre entier de pixels physiques : toujours net et carré.
-       h : hauteur voulue en px CSS ; le canevas est posé sur le bas du cadre. */
-    mesure(h) { const dpr = root.devicePixelRatio || 1, l = (this.el.clientWidth || 390) * dpr, k = Math.max(1, Math.round(2 * dpr), Math.ceil(l / 240)); return { dpr, k, W: clamp(Math.ceil((this.el.clientWidth || 390) * dpr / k), 150, 260), H: clamp(Math.ceil((h || this.el.clientHeight || 300) * dpr / k), 60, 470) }; }
+       h : hauteur voulue en px CSS ; le canevas est posé sur le bas du cadre. fin : une scène au trait fin (SCENES.x.fin) garde des pixels de 2 px même sur un grand écran. */
+    mesure(h, fin = this.fin, large = this.el.clientWidth || 390) { const dpr = root.devicePixelRatio || 1, l = large * dpr, f = fin && large >= 700, k = Math.max(1, Math.round(2 * dpr), Math.ceil(l / (f ? 960 : 240))); return { dpr, k, W: clamp(Math.ceil(l / k), 150, f ? 960 : 260), H: clamp(Math.ceil((h || this.el.clientHeight || 300) * dpr / k), 60, f ? 640 : 470) }; }
     fit(h) {
       const { dpr, k, W, H } = this.mesure(h);
       if (W === this.W && H === this.H && k === this.k) return false;

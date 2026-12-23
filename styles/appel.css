@@ -1,7 +1,7 @@
 /* L'Appel : la section, le tirage, ses feuilles. Préfixe ap-. */
 
 /* ------------------------------------------------ la section */
-.ap-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ap-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ap-onglet:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .ap-onglet { display: grid; align-content: center; justify-items: center; gap: 1px; min-height: 60px; padding: 4px 8px 8px; text-align: center; color: var(--encre-2); border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; } .ap-onglet small { font-size: var(--t-petit); line-height: 17px; } .ap-onglet b { font: var(--t-nombre)/20px var(--f-titre); }
 .ap-onglet[aria-pressed=true] { color: var(--encre); border: 4px solid transparent; border-image: var(--cadre-laiton) 8 fill / 16px repeat; } .ap-onglet[aria-pressed=true] b { color: #ffdb7c; } .ap-onglet:active { transform: translateY(2px); }
 .ap-banniere { display: grid; gap: 6px; padding: 12px 16px 14px; text-align: center; } .ap-banniere h2 { font: var(--t-grand)/34px var(--f-titre); color: #5c1c10; } .ap-banniere > p { line-height: 20px; }
