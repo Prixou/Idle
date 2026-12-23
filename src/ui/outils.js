@@ -37,7 +37,7 @@
   const court = (id) => (D.clients[id] ? D.clients[id].court : D.recrue && D.recrue[id] ? D.recrue[id].court || D.recrue[id].nom : id);
   UI.phraseGuide = (g) => {
     const s = UI.s, v = Object.assign({}, g); if (g.or != null) v.or = UI.n(g.or); if (g.qui) v.client = court(g.qui); if (g.client) v.client = D.clients[g.client].court;
-    if (g.objet) { const o = s.objets.find((x) => x.id === g.objet); v.objet = o ? J.nomObjet(o) : '…'; } if (g.plan) { const n = J.nomPlan(g.plan.slot, g.plan.famille, g.plan.t); v.un = UI.un(n.g, n.p); v.nom = n.complet.charAt(0).toLowerCase() + n.complet.slice(1); }
+    if (g.objet) { const o = s.objets.find((x) => x.id === g.objet); v.objet = o ? J.nomObjet(o) : '…'; } if (g.arme) v.arme = D.emblemes[g.arme].nom; if (g.plan) { const n = J.nomPlan(g.plan.slot, g.plan.famille, g.plan.t); v.un = UI.un(n.g, n.p); v.nom = n.complet.charAt(0).toLowerCase() + n.complet.slice(1); }
     if (g.t != null) v.metal = J.metal(g.t).de; if (g.k && D.batiments[g.k]) v.quoi = D.batiments[g.k].nom; if (g.manque) { v.quoi = UI.duMatiere(g.manque.type, g.manque.i); v.geste = g.manque.type === 'minerai' ? 'Pioche' : 'Rapporte'; v.a = UI.n(g.manque.a); v.b = UI.n(g.manque.besoin); } if (g.pret != null) v.pret = Math.round(Math.min(1, g.pret) * 100);
     return UI.texte('guide.' + g.id, v);
   };

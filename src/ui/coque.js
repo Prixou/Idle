@@ -123,7 +123,7 @@
     const ou = g.ou, plan = g.plan; if (ou === 'enclume') return UI.entrer('frappe', { reprise: true });
     if (ou === 'visite') { UI.aller('forge', 'enclume'); return UI.ouvrir('visite', { id: g.visite }); }
     const but = { sac: ['heros', 'sac'], heros: ['heros', UI.large() ? 'sac' : 'equipement'], cuivre: ['forge', 'enclume'], forge: ['forge', 'enclume'], dette: ['forge', 'enclume'], atelier: ['forge', 'atelier'], compagnie: J.acces(UI.s).guilde ? ['guilde', 'membres'] : ['cite', 'compagnie'], guilde: ['guilde', 'salle'], membres: ['guilde', 'membres'], expeditions: ['guilde', 'expeditions'], appel: ['guilde', 'appel'], quetes: ['guilde', 'quetes'], registre: ['guilde', 'registre'], comptoir: ['cite', 'comptoir'], classement: ['cite', 'classement'], chantiers: ['cite', 'chantiers'], aventure: ['aventure'], mine: ['mine'], orvane: ['forge', 'orvane'], creuset: ['forge', 'creuset'], contrats: ['cite', 'contrats'] }[ou] || ['forge'];
-    UI.aller(but[0], but[1], Object.assign({ guide: g }, plan ? { plan } : {}, g.id === 'commande' ? { commande: g.commande } : g.id === 'souffler' ? { souffler: true } : ou === 'quetes' && g.qui ? { quete: g.qui } : {})); if (g.objet && ou === 'heros') UI.ouvrir(g.id === 'renforcer' ? 'renforcer' : 'fiche', { id: g.objet });
+    UI.aller(but[0], but[1], Object.assign({ guide: g }, plan ? { plan } : {}, g.id === 'commande' ? { commande: g.commande } : g.arme ? { arme: g.arme } : g.id === 'souffler' ? { souffler: true } : ou === 'quetes' && g.qui ? { quete: g.qui } : {})); if (g.objet && ou === 'heros') UI.ouvrir(g.id === 'renforcer' ? 'renforcer' : 'fiche', { id: g.objet });
   };
 
   // ================================================================== le doigt

@@ -107,7 +107,7 @@
   // ------------------------------------------------------------------ fil rouge : une seule proposition, la plus utile maintenant
   /* D'abord ce qui n'attend pas. Ensuite les envies : tout ce qui vaut le coup, à tour de rôle, jamais plus de deux fois de suite la même chose ; une envie boudée 90 s laisse sa place. */
   const FAMILLE = { ameliorer: 'or', batir: 'or', etabli: 'or', mineur: 'or', ardent: 'oeuvre', destin: 'oeuvre', recruter: 'guilde', candidat: 'guilde', envie: 'guilde', quete: 'guilde', equiper: 'guilde', offrir: 'legende' }, fam = (g) => FAMILLE[g.id] || g.id, somme = (l) => l.reduce((a, x) => a + x, 0);
-  const suivi = (s, f) => { const c = s.compteurs; return f === 'or' ? somme(s.etablis.map((b) => b.niv)) + somme(s.mineurs) + somme(Object.values(s.batiments)) : f === 'renforcer' ? c.renforts : f === 'duel' ? c.duels : f === 'visite' ? c.visites : f === 'equipe' ? s.equipe.length : f === 'appel' ? s.guilde.appel.n : f === 'envoyer' ? c.expeditions + s.guilde.encours.length + (J.missions.rentres ? J.missions.rentres(s).length : 0) : f === 'legende' ? 9 * (s.guilde.faits.legendes || 0) + somme(Object.values(s.guilde.quetes).map((q) => q.a + q.n)) : f === 'guilde' ? J.guilde.nb(s) + (s.guilde._eq || 0) + s.forges : s.forges; };
+  const suivi = (s, f) => { const c = s.compteurs; return f === 'or' ? somme(s.etablis.map((b) => b.niv)) + somme(s.mineurs) + somme(Object.values(s.batiments)) : f === 'renforcer' ? c.renforts : f === 'duel' ? c.duels : f === 'visite' ? c.visites : f === 'equipe' ? s.equipe.length : f === 'appel' ? s.guilde.appel.n : f === 'fusion' ? c.fusions || 0 : f === 'contrat' ? s.contrats.n : f === 'envoyer' ? c.expeditions + s.guilde.encours.length + (J.missions.rentres ? J.missions.rentres(s).length : 0) : f === 'legende' ? 9 * (s.guilde.faits.legendes || 0) + somme(Object.values(s.guilde.quetes).map((q) => q.a + q.n)) : f === 'guilde' ? J.guilde.nb(s) + (s.guilde._eq || 0) + s.forges : s.forges; };
   const aTour = (s, l) => {
     const m = s._fil || (s._fil = { f: null, n: 0, c: 0, t: 0, i: 0, vu: {} }), c = m.f ? suivi(s, m.f) : 0;
     if (m.f && c !== m.c) { m.c = c; m.n++; m.t = s.joue; m.vu[m.f] = ++m.i; } else if (m.f && s.joue - m.t > 90) { m.n = 2; m.vu[m.f] = ++m.i; }
@@ -116,6 +116,10 @@
     if (fam(x) !== m.f || m.n >= 2) { m.f = fam(x); m.n = 0; m.c = suivi(s, m.f); m.t = s.joue; } return x;
   };
   const PIECES = [...D.ordre, ...D.petites]; // d'abord les grandes pièces
+  /* regarder les vingt-cinq recettes prend un peu de temps : on ne le refait que si le sac a changé, ou toutes les vingt secondes */
+  const souvenir = (s, k, f) => { const m = s._regard || (s._regard = {}), cle = s.objets.length + '|' + s.compteurs.fusions + '|' + J.creuset.nb(s), x = m[k]; if (x && x.cle === cle && s.joue - x.t < 20 && s.joue >= x.t) return x.v; const v = f(); m[k] = { cle, t: s.joue, v }; return v; };
+  const armePrete = (s) => (J.creuset.ouvert(s) && !J.sac.plein(s) ? souvenir(s, 'arme', () => D.ordreEmblemes.find((id) => J.creuset.vue(s, id) && !J.creuset.possede(s, id) && J.creuset.etat(s, id).etat === 'prete') || null) : null);
+  const aFondre = (s) => souvenir(s, 'fondre', () => J.creuset.prevoir(s, 1).fusions);
   J.guide = (s) => {
     const h = s.histoire, st = J.stats(s), q = s.chasse, z = q.zoneMax; const g = (id, ou, p) => Object.assign({ id, ou }, p);
     if (s.enclume && s.enclume.phase !== 'fini') return g('reprendre', 'enclume');
@@ -128,6 +132,7 @@
     let mieux = null, gain = 1.004; for (const o of s.objets) if (s.porte[o.slot] !== o.id) { const r = J.apercu(s, o).puissance[1] / st.puissance; if (r > gain) { gain = r; mieux = o; } } if (mieux) return g('porter', 'heros', { objet: mieux.id });
     for (const k2 of ['etabli', 'comptoir', 'atelier']) if (!s.dette[k2] && s.or >= R.dette[k2]) return g('scelle', 'dette', { k: k2, or: R.dette[k2] });
     const cmd = s.commandes.find((c) => J.commandes.candidats(s, c).length); if (cmd) return g('livrer', 'comptoir', { commande: cmd.id, client: cmd.client });
+    const arme = armePrete(s); if (arme) return g('embleme', 'creuset', { arme }); // de quoi forger une arme emblématique : rien ne vaut ça
     if (C.porteOuverte(s, z) && !vaincu(s, z) && !C.serieux(s)) { const p = C.pretBoss(s, z); if (p >= 0.7) return g('boss', 'aventure', { zone: z, pret: p }); }
 
     const l = [], du = J.dette.reste(s) > 0, tot = du || !fait(s, 'rang'), a = J.acces(s), sac = !J.sac.plein(s), plan = (slot, t) => ({ slot, famille: slot === 'arme' ? st.famille : undefined, t, cat: null }), pret = (p) => sac && F.connu(s, p.slot, p.famille, p.t) && !F.manque(s, p).length;
@@ -136,6 +141,8 @@
     if (!tot && s.visite.file.length) l.push(g('visite', 'visite', { visite: s.visite.file[0] }));
     if (s.dette.etabli) { let b = null; for (const o of J.portes(s)) { const c = J.renfort.cout(s, o), part = du ? 0.25 : o.plus < 5 ? 0.4 : 0.15; if (o.plus < (du ? 2 : tot ? 5 : 8) && c.or < s.or * part /* endetté : un ou deux renforts, puis on garde l'or pour le scellé */ && J.lire(s.minerai, o.t) >= c.minerai && (!b || o.plus < b.plus)) b = o; } if (b) l.push(g('renforcer', 'heros', { objet: b.id })); }
     if (s.dette.atelier) { if (s.etablis.length < J.atelier.max(s) && s.or >= J.atelier.coutEtabli(s)) l.push(g('etabli', 'atelier')); if (!J.lire(s.mineurs, z) && s.or >= J.mine.cout(s, z)) l.push(g('mineur', 'mine', { t: z })); }
+    if (J.contrats.aRemplir(s)) l.push(g('contrat', 'contrats', {}));
+    if (J.creuset.ouvert(s) && s.objets.length > R.sac * 0.5 && aFondre(s) >= 2) l.push(g('fusion', 'creuset', {})); // un sac à moitié plein de pièces en trop
     const riv = J.duels.ouvert(s) && J.duels.prochain(s); if (riv && J.duels.peut(s, riv) && C.pretRival(s, riv) >= 0.7) l.push(g('duel', 'classement', { rival: riv.id, nom: riv.nom }));
     const guilde = J.guilde.fondee(s), ami = s.equipe.length < J.equipe.max(s) && (guilde ? J.guilde.plusFort(s) : D.ordreClients.find((id) => J.equipe.peut(s, id) && !s.equipe.includes(id))); if (ami) l.push(g('equipe', guilde ? 'membres' : J.guilde.ouverte(s) ? 'aventure' : 'compagnie', { qui: ami }));
     const portes = guilde && !tot ? J.guilde.porte(s) : [], dePrix = (x) => ({ slot: x.prix.slot, famille: x.prix.famille, t: x.prix.m, cat: null });
