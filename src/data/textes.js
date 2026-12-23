@@ -91,7 +91,6 @@
       'groupe-pattes': { nom: 'Dresseur, en principe', texte: 'Tous les quatre-pattes recrutés. Aucun n’a répondu à « assis ».' },
       'groupe-etranges': { nom: 'Esprit ouvert', texte: 'Toutes les pattes, tous les yeux. Le formulaire a désormais une case « autre ».' },
       'groupe-betes': { nom: 'Gardien de la ménagerie', texte: 'Poils, plumes et redingotes au complet. Qui garde qui : question en suspens.' },
-      'groupe-masques': { nom: 'Physionomiste', texte: 'Toutes les têtes d’autre chose recrutées. Aucune ne ressemble à son portrait.' },
       'groupe-legendes': { nom: 'Légende, par association', texte: 'Toutes les légendes recrutées. L’Histoire demande une copie du registre.' },
     },
 

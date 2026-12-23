@@ -3,6 +3,7 @@
 /* ------------------------------------------------ une tête : la case d'une recrue, partout la même */
 .k .gu-tete { width: var(--c, 64px); height: var(--c, 64px); aspect-ratio: auto; padding: 2px; flex: none; display: grid; place-items: center; overflow: hidden; } .gu-tete > .ico { display: block; }
 button.gu-tete:active { transform: translateY(2px); } .gu-tete[aria-pressed=true]::after { content: ''; position: absolute; inset: 0; border: 4px solid transparent; border-image: var(--cadre-laiton) 8 / 16px repeat; pointer-events: none; }
+.gu-tete > :first-child { position: relative; z-index: 0; } /* le personnage devant les rayons de sa case */
 .gu-tete.is-ombre > .ico { filter: brightness(0) opacity(.8); } .gu-tete.is-ombre:not([data-r="0"]) > .ico { filter: brightness(0) drop-shadow(0 0 0 #ffd97a) opacity(.85); }
 .gu-niv { position: absolute; left: 2px; bottom: 1px; z-index: 2; min-width: 16px; font: var(--t-nombre)/16px var(--f-titre); color: #fff; text-shadow: var(--contour); }
 .gu-et { position: absolute; right: 2px; bottom: 2px; z-index: 2; display: flex; } .gu-et .ico + .ico { margin-left: -8px; }
