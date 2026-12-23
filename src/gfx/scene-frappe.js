@@ -43,7 +43,7 @@
     }
     taille() { const { W, H } = this, av = this.fonds; if (av && av[1]) this.vieux = { l: av, y: this.y0 }; this.fonds = fonds(W, H); this.y0 = F.table(H); // vieux : le mur d'avant, le temps que le nouveau sèche. Jamais de noir
       this.cx = W >> 1; this.G = F.gueule(W, H); this.foyer = new Foyer(this.G); this.pos = {}; }
-    get pret() { return !!((this.fonds[1] || this.vieux) && C.enc[F.NE - 1] && C.mar[F.NM - 1] && this.P && this.P.a); }
+    get pret() { return !!((this.fonds[1] || this.vieux) && C.enc.filter(Boolean).length === F.NE && C.mar.filter(Boolean).length === F.NM && this.P && this.P.a); }
 
     /* ---------- une nouvelle pièce ---------- */
     remise() {
@@ -150,7 +150,7 @@
     /* ---------- le dessin ---------- */
     flamme(i) { const n = this.enc ? this.enc.flammesMax : 1, d = i - (n - 1) / 2; return [Math.round(this.cx + 8 + d * 24), Math.round(this.y0 + 21 - Math.abs(d) * 1.5)]; }
     dessiner() {
-      const st = this.st, { ctx, W, H, px } = st, dx = this.dx, dy = this.dy, E = this.E, f = this.fin, noir = this.mode === 'noir', t = this.t; if (!E) return RIG.waiting(ctx, W, H, t);
+      const st = this.st, { ctx, W, H, px } = st, dx = this.dx, dy = this.dy, E = this.E, f = this.fin, noir = this.mode === 'noir', t = this.t; if (!E || C.enc.filter(Boolean).length < F.NE || C.mar.filter(Boolean).length < F.NM) return RIG.waiting(ctx, W, H, t);
       // le fond, le feu, l'enclume
       const nf = this.fl + this.ecl > .55 ? 2 : this.sombre > .3 ? 0 : 1; const mur = this.fonds[nf] || this.fonds[1]; if (mur) ctx.drawImage(mur, dx, dy); else { ctx.fillStyle = '#0a0812'; ctx.fillRect(0, 0, W, H); ctx.drawImage(this.vieux.l[1], (W - this.vieux.l[1].width) >> 1, this.y0 - this.vieux.y + dy); } if (dx || dy) { ctx.fillStyle = '#0a0812'; if (dx > 0) ctx.fillRect(0, 0, dx, H); if (dx < 0) ctx.fillRect(W + dx, 0, -dx, H); if (dy > 0) ctx.fillRect(0, 0, W, dy); if (dy < 0) ctx.fillRect(0, H + dy, W, -dy); }
       const fo = this.foyer; fo.peint(t, noir ? -.2 + this.lum * .9 : .66 + this.fl); ctx.drawImage(fo.c, this.G.x - this.G.r + dx, this.G.y - fo.h + dy);

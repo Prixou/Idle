@@ -34,7 +34,7 @@
     }
     voir(id) { const i = this.ids.indexOf(id); if (i >= 0 && !this.rite) { if (i !== this.i) this.montrer(i); this.tour = 7; } }
     reperes() { const R = { enclume: [this.cx, this.H - A.ENCLUME - 20], obole: [this.cx, this.H - A.ENCLUME - 40] }; const v = this.vedette; if (v) R['heros:' + v.id] = [v.sx, v.y - this.haut(v)]; for (const a of this.cotes || []) R['heros:' + a.id] = [a.sx, a.y - this.haut(a)]; return R; }
-    haut(a) { const f = a.frame; const h = f.ay / (f.F || 1); return f.w ? Math.min(h, f.meta && f.meta.head ? 14 - f.meta.head[1] : h) : 60; }
+    haut(a) { const f = a.frame; return f.w ? Math.min(f.ay, f.meta && f.meta.head ? 14 - f.meta.head[1] : f.ay) : 60; }
     toucher(x, y) { if (this.rite) { this.passer(); return 'enclume'; } const dans = (a) => a && Math.abs(x - a.sx) < 17 && y < a.y + 3 && y > a.y - this.haut(a) - 4; if (Math.abs(x - this.cx) < 28 && y > this.H - 44) { this.coup(3); return 'enclume'; } if (dans(this.vedette)) return 'heros:' + this.vedette.id; for (const a of (this.cotes || []).slice().reverse()) if (dans(a)) { this.voir(a.id); return 'cote:' + a.id; } return null; }
 
     /* ---- l'appel ---- */
