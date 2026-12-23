@@ -38,7 +38,7 @@ Trois par jour, du plus simple au plus relevé : des pièces d'une sorte et d'un
 
 - **Héros** (`ecran-heros.js`) : le portrait au milieu, cinq pièces de chaque côté, attributs et combat dessous, les pouvoirs en bas ; à droite, Sac, Pouvoirs, Livre. Au survol, `data-bulle="objet:…"` montre toute la pièce ; un clic l'ouvre, un clic droit la porte.
 - **Forge › Enclume** : quoi, en quel métal, puis « Choisir » (façon, rune, ensemble) ou « Au mieux ».
-- **Forge › Creuset** : deux onglets, *Fondre* et *Armes de légende*. `UI.creuset.ouvrir({ arme })` va droit à une arme.
+- **Forge › Creuset** : deux onglets, *Fusion* et *Armes emblématiques*. `UI.creuset.ouvrir({ arme })` va droit à une arme.
 - **Fil rouge** : `J.guide(s)` propose `embleme`, `fusion` et `contrat` quand ils sont possibles, chacun à son tour ; `UI.suivre` y mène.
 
 ## 6. Dessin

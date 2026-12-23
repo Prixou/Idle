@@ -76,7 +76,7 @@ La scène monte à 60 %. Gros plan sur l'enclume : le lingot rougeoyant arrive, 
 - Toucher l'écran abrège tout, à chaque étape. Quitter la page au milieu ne perd rien : la pièce attend (`s.enclume`).
 
 ### Section Creuset (après l'Éveil)
-Deux onglets, *Fondre* (trois pièces en une plus belle) et *Armes de légende* (forger, nourrir, reforger les vingt-cinq armes emblématiques). Tout est dans `docs/CREUSET.md`.
+Deux onglets, *Fusion* (trois pièces en une plus belle) et *Armes emblématiques* (forger, nourrir, reforger chacune des vingt-cinq). Tout est dans `docs/CREUSET.md`.
 
 ### Section Atelier (après le troisième sceau)
 Revenu par seconde en grand. Une ligne par établi : l'apprenti, ce qu'il forge, sa barre, ce qu'il rapporte, `Améliorer` avec son prix (appui long : tant que l'or suit). Toucher la pièce ouvre la consigne : « Au mieux » (par défaut), un plan précis, ou un avant-poste à équiper. En bas, `Ouvrir un établi`, et les avant-postes : la jauge de chaque zone et ce qu'elle rapporte une fois tenue.
