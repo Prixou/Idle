@@ -149,17 +149,17 @@ Au passage : `J.commandes.creer` ne demande jamais une qualité au-dessus de `F.
 
 ## 12. L'Appel (`src/data/appel.js`, `src/engine/appel.js`)
 
-Un tirage au sort, sans piège. **Une obole, un appel, quelqu'un.** Les oboles se gagnent en jouant : il n'existe aucun moyen d'en acheter avec de l'argent, et il ne doit jamais y en avoir. Les chances sont écrites dans le jeu, telles qu'elles sont vraiment (`A.reelles()`, garanties comprises).
+Un tirage au sort, sans piège. **Une obole, un appel, quelqu'un.** Du Commun à l'Unique, il entre tout de suite ; un Légendaire ou un Divin, lui, ouvre sa **quête** (section 15). Les oboles se gagnent en jouant : il n'existe aucun moyen d'en acheter avec de l'argent, et il ne doit jamais y en avoir. Les chances sont écrites dans le jeu, telles qu'elles sont vraiment (`A.reelles()`, garanties comprises).
 
 - **Ouverture** : au troisième nom gravé, avec de quoi faire dix appels et plus (`bienvenue`).
 - **Chances** par appel : 39,2 / 32 / 18 / 7 / 3 / 0,8 sur cent, du Commun au Divin. **Garanties** : un Unique ou mieux au plus tard au 10e appel, un Légendaire au 50e (au 20e pour le premier), un Divin au 150e (au 60e pour le premier). Les compteurs sont communs à toutes les bannières et ne se perdent jamais.
 - **Bannières** : quatre à la fois, une par genre (`dieux`, `grece`, `monde`, `ombres`), changées le lundi, dans l'ordre de `DATA.appel.bannieres` ; la suivante est annoncée et toutes reviennent. Un Légendaire ou un Divin sur deux est à l'honneur ; après un autre, le suivant l'est à coup sûr. Tout héros doit être dans au moins une bannière.
 - **Qui peut venir** : ceux qui viennent par la route, et tous ceux qui ont un `mythe` (héros, dieux, Titans, Compagnie des Ombres). Les autres énigmes gardent leur secret. À rareté égale, un nouveau vient trois fois plus souvent.
-- **Un double n'est jamais perdu** : le nom est regravé, +6 % de force, cinq fois au plus (`membre.copies`) ; ensuite, des lauriers.
-- **Lauriers** : un par appel. Cent lauriers, le héros que l'on veut ; deux cent cinquante, un Divin (`A.choisir`).
-- **Gagner des oboles** : cadeau du jour, expéditions réussies (une toutes les huit), Fléau, sièges, boss, rivaux, niveaux de guilde, titres, groupes du Registre ; et trois par jour contre des éclats. Boss et rivaux ne comptent qu'au-delà de ce qui a déjà été fait, toutes vies confondues (`A.exploit`).
+- **Un double n'est jamais perdu** : le nom est regravé, +6 % de force, cinq fois au plus (`membre.copies`) ; ensuite, des lauriers. Si sa quête est encore en cours, il est regravé d'avance : il entrera plus fort, et son duel est un peu moins dur.
+- **Lauriers** : un par appel. Soixante lauriers, la quête du héros que l'on veut ; cent cinquante, celle d'un Divin (`A.choisir`).
+- **Gagner des oboles** : cadeau du jour, expéditions réussies (une toutes les huit), Fléau, sièges, boss, rivaux, niveaux de guilde, titres, groupes du Registre, quêtes de légende gagnées (5 ou 12) ; et trois par jour contre des éclats. Boss et rivaux ne comptent qu'au-delà de ce qui a déjà été fait, toutes vies confondues (`A.exploit`).
 - **Rien ne se perd** : le tirage est rangé dans la partie avant la moindre animation ; fermer la page au milieu ne change rien. Reculer l'horloge ne donne rien.
-- L'énigme d'un héros reste valable : l'Appel est un second chemin, pas un remplacement. Un membre venu par l'Appel porte `ap: 1`.
+- L'énigme d'un héros reste valable : l'Appel est un second chemin, pas un remplacement. L'une et l'autre ouvrent la même quête. Un membre venu par l'Appel porte `ap: 1`.
 
 API : `J.appel` = `ouvert oboles lauriers gagner exploit verifier jour reste banniere bannieres vivier peut tirer(s, genre, n) heros choisir(s, id) prixObole resteEchange echanger compteurs reelles relire`. État : `s.guilde.appel` = `{ ouvert, oboles, n, u, l, d, gu, gl, gd, lauriers, jour, ech, echJ }` (`u`, `l`, `d` : appels depuis le dernier Unique, le dernier Légendaire, le dernier Divin ; `gu`, `gl`, `gd` : le prochain est à l'honneur). Événement `appel:oboles` { n, de }.
 
@@ -187,9 +187,26 @@ Tous les personnages peuvent changer de nom, sauf Ilan.
 
 API : `J.noms` = `appliquer(s) changer(s, id, nom) coller(s, texte) effacer(s) liste(s) lire(texte) ecrire(noms) premier(id) base(id) court(id) petit(nom)`.
 
-## 15. Objectifs d'équilibre
+## 15. Les quêtes de légende (`src/data/quetes.js`, `src/engine/quetes.js`)
+
+**L'Appel appelle une légende, mais une légende ne suit pas n'importe quel forgeron.** Tous les Légendaires et tous les Divins (sauf Orvane et Azrel, qui ont leur propre histoire) se gagnent par une quête ; du Commun à l'Unique, rien ne change.
+
+- **Ouvrir** : l'Appel, des lauriers, ou l'énigme du héros. Les énigmes résolues attendent dans `guilde.file` ; elles ouvrent d'elles-mêmes trois quêtes à la fois (`enigmes`), au rythme des voies spéciales, et le joueur peut ouvrir les autres lui-même (`Q.pretes`, `Q.repondre`). La force de l'adversaire est fixée ce jour-là : on peut donc la dépasser.
+- **1. L'épreuve** : deux ou trois conditions liées à son mythe, écrites dans la même langue que les énigmes (`J.guilde.CONDITIONS`), avec si besoin un « quand » : `'tues 60000 | arme masse'`, `'parades 40 | heure 22 5'`, `seul`, `sans casque`, `zone 1`, `lune`. Seul compte ce qui se fait depuis l'ouverture ; une renaissance n'efface rien ; une absence compte, à sa juste part pour les heures du jour. Toutes les épreuves avancent ensemble.
+- **2. La pièce** : une pièce à forger pour lui, dans un métal et une qualité donnés (Unique pour un Légendaire, Légendaire pour un Divin, jamais plus que ce que le joueur sait forger). Elle prend un nom, il la porte pendant le duel, et elle entre avec lui dans la guilde. Une œuvre n'est jamais prise sans confirmation.
+- **3. Le duel** : contre lui, avec son vrai corps, chez lui (`decor`), sans aucun compagnon. Trois attaques à lui, une règle (`regles` : se relève, vole la ferveur, attaque deux fois…), une faille. Perdre ne coûte rien et laisse une trace (`k`, 25 à 30 % de ce qu'on lui a pris) ; chaque regravure en ajoute une petite ; le tout ne dépasse pas 42 %.
+- **Gagner** : il entre (`'quete'`), avec sa pièce et ses regravures ; des oboles et du renom.
+- **Une partie d'avant les quêtes** garde tous ses héros ; ceux qui attendaient déjà à la porte entrent comme promis.
+
+**Écrire une quête** : `q(id, nom, [conditions], [trois phrases], [emplacement, nom de la pièce ≤ 18 signes], [trois coups], règle, faille, [s'il gagne, s'il perd])`. Un coup s'écrit comme il se frappe : `'La foudre tombe : n..n'`, un signe tous les cinquièmes de seconde (`n` normal, `l` lourd, `s` dans le noir, `f` feinte). Contrôles : `tests/test-quetes.js`, `tests/test-textes.js`.
+
+État : `s.guilde.quetes[id]` = `{ o, v, z, a, c, p, k, n, g, neuf }` (en tête de `src/engine/quetes.js`). Événements : `quete:ouverte` { id, via }, `quete:acte` { id, acte, objet }, `quete:gagnee` { id, gains }, et pendant le duel `legende:releve`, `legende:soif`.
+API : `J.quetes` = `def demande fiche ouverte ids conditions zone ouvrir enigmes pretes repondre regraver suivre offrande pieces offrir adversaire duelliste pret defier liste nb avance pastille vue relire`.
+
+## 16. Objectifs d'équilibre
 
 - Guilde fondée vers 12-18 min ; 3 recrues dans les 10 minutes qui suivent ; 8 à 10 à la fin de la première heure sans l'Appel, 25 à 40 avec ; 20 à 25 après une journée sans l'Appel, une soixantaine avec ; ensuite 10 à 20 appels par jour ; la moitié du Registre vers 3-4 semaines ; tout en plusieurs mois.
+- Première légende conquise vers le jour 7, puis une tous les un à cinq jours (Légendaires) : mesures de `tests/robot.js`, qui ne cherche pourtant pas à réussir les épreuves. Un Divin doit prendre une à deux semaines à qui s'en occupe vraiment (estimation, d'après ce que fait le robot en un jour).
 - L'histoire principale garde son rythme à ± 15 % (mesures de `tests/robot.js`).
 - Toujours quelque chose à faire en ouvrant le jeu après 3 h, jamais plus de cinq minutes obligatoires.
 - Le joueur qui équipe bien ses membres va nettement plus vite que celui qui les laisse nus.

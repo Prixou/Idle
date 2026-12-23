@@ -8,6 +8,7 @@
 |---|---|---|
 | `src/ui/ecran-guilde.js`, `styles/guilde.css` | l'onglet : fondation, Salle, Membres, Registre ; feuilles `membre`, `membre-piece`, `registre` ; l'arrivée d'une recrue ; l'intégration dans la coque | `gu-` |
 | `src/ui/ecran-appel.js`, `styles/appel.css`, `src/gfx/scene-appel.js` | la section Appel, le mode `appel` (le rituel), les cartes, les feuilles `appel-heros` et `appel-regles` | `ap-` |
+| `src/ui/ecran-quetes.js`, `styles/quetes.css` | la section Quêtes (visible dès que l'Appel est ouvert), la feuille `quete` { id } en trois actes, les avis. Le duel se joue dans `mode-combat.js` (`UI.defierLegende(id, el)`) | `qu-` |
 | `src/ui/ecran-missions.js`, `styles/missions.css` | la section Expéditions, les modes `mission` et `rapport`, le siège, le Fléau | `ms-` |
 | `src/ui/ecran-ombres.js`, `styles/ombres.css` | les ombres : la carte « Relever » sur la scène de l'Aventure, la plaque (Aventure et Salle), la feuille `ombres` | `om-` |
 | `src/ui/ecran-noms.js`, `styles/noms.css` | les noms : feuilles `nom` (un personnage) et `noms` (la liste, depuis les réglages) | `no-` |
@@ -19,6 +20,7 @@
 - `UI.recrue(id, px, o)` : une case de recrue : fond et liseré à la couleur de sa rareté (`UI.ton(r)` : 0 à 4, et 6 pour un Divin), image `Recrues.img`, et selon `o` : `niv` (niveau en bas à gauche), `et` (étoiles), `etat` (petite icône : `route`, `repos`, `duo` avec Ilan), `mieux` (flèche verte), `envie` (bulle), `ombre` (silhouette), `act`, `d`, `choisi`, `nom` (sous la case). Cible d'au moins 44 px. Dans les grilles : `{ s, arme: px >= 80 }`.
 - `UI.nomRecrue(id)`, `UI.roleRecrue(id, px)` (icône `role-<role>`), `UI.traits(s, id)`.
 - `UI.arrivee(id, via)` → promesse : la grande entrée (§ 6).
+- `UI.animer(id, s, { geste })` : fait vivre la recrue dans l'élément `.gu-vivant[data-fige][data-id]` de la feuille ouverte.
 
 ## 2. Avant la fondation
 

@@ -15,10 +15,10 @@
   };
   /* Pastilles : seulement ce que l'on peut finir en deux gestes. */
   J.pastilles = (s) => {
-    const a = J.acces(s), z = s.chasse.zoneMax, p = { forge: 0, aventure: 0, heros: 0, guilde: 0, porte: 0, rapports: 0, cite: 0, mine: 0, comptoir: 0, classement: 0, orvane: 0, visites: s.visite.file.length };
+    const a = J.acces(s), z = s.chasse.zoneMax, p = { forge: 0, aventure: 0, heros: 0, guilde: 0, porte: 0, rapports: 0, quetes: 0, cite: 0, mine: 0, comptoir: 0, classement: 0, orvane: 0, visites: s.visite.file.length };
     p.forge = s.exceptions.length; p.heros = D.ordre.filter((k) => s.objets.some((o) => o.slot === k && J.mieux(s, o))).length;
     p.comptoir = s.commandes.filter((c) => J.commandes.candidats(s, c).length).length;
-    if (J.guilde.fondee(s)) { p.porte = J.guilde.porte(s).filter((c) => c.peut).length; p.rapports = J.missions.rentres ? J.missions.rentres(s).length : 0; p.guilde = p.porte + p.rapports; } else if (s.histoire.faits.fondation) p.guilde = 1; // un nom à graver
+    if (J.guilde.fondee(s)) { p.porte = J.guilde.porte(s).filter((c) => c.peut).length; p.rapports = J.missions.rentres ? J.missions.rentres(s).length : 0; p.quetes = J.quetes.pastille(s); p.guilde = p.porte + p.rapports + p.quetes; } else if (s.histoire.faits.fondation) p.guilde = 1; // un nom à graver
     if (a.classement) { const r = J.duels.prochain(s); p.classement = r && J.duels.peut(s, r) && C.pretRival(s, r) >= 0.7 ? 1 : 0; }
     if (C.porteOuverte(s, z) && !J.lire(s.chasse.boss, z) && !C.serieux(s) && C.pretBoss(s, z) >= 0.7) p.aventure = 1;
     p.cite = p.comptoir + p.classement; return p;

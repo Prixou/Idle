@@ -105,8 +105,8 @@
 
   // ------------------------------------------------------------------ fil rouge : une seule proposition, la plus utile maintenant
   /* D'abord ce qui n'attend pas. Ensuite les envies : tout ce qui vaut le coup, à tour de rôle, jamais plus de deux fois de suite la même chose ; une envie boudée 90 s laisse sa place. */
-  const FAMILLE = { ameliorer: 'or', batir: 'or', etabli: 'or', mineur: 'or', ardent: 'oeuvre', destin: 'oeuvre', recruter: 'guilde', candidat: 'guilde', envie: 'guilde', equiper: 'guilde' }, fam = (g) => FAMILLE[g.id] || g.id, somme = (l) => l.reduce((a, x) => a + x, 0);
-  const suivi = (s, f) => { const c = s.compteurs; return f === 'or' ? somme(s.etablis.map((b) => b.niv)) + somme(s.mineurs) + somme(Object.values(s.batiments)) : f === 'renforcer' ? c.renforts : f === 'duel' ? c.duels : f === 'visite' ? c.visites : f === 'equipe' ? s.equipe.length : f === 'appel' ? s.guilde.appel.n : f === 'envoyer' ? c.expeditions + s.guilde.encours.length + (J.missions.rentres ? J.missions.rentres(s).length : 0) : f === 'guilde' ? J.guilde.nb(s) + (s.guilde._eq || 0) + s.forges : s.forges; };
+  const FAMILLE = { ameliorer: 'or', batir: 'or', etabli: 'or', mineur: 'or', ardent: 'oeuvre', destin: 'oeuvre', recruter: 'guilde', candidat: 'guilde', envie: 'guilde', quete: 'guilde', equiper: 'guilde', offrir: 'legende' }, fam = (g) => FAMILLE[g.id] || g.id, somme = (l) => l.reduce((a, x) => a + x, 0);
+  const suivi = (s, f) => { const c = s.compteurs; return f === 'or' ? somme(s.etablis.map((b) => b.niv)) + somme(s.mineurs) + somme(Object.values(s.batiments)) : f === 'renforcer' ? c.renforts : f === 'duel' ? c.duels : f === 'visite' ? c.visites : f === 'equipe' ? s.equipe.length : f === 'appel' ? s.guilde.appel.n : f === 'envoyer' ? c.expeditions + s.guilde.encours.length + (J.missions.rentres ? J.missions.rentres(s).length : 0) : f === 'legende' ? 9 * (s.guilde.faits.legendes || 0) + somme(Object.values(s.guilde.quetes).map((q) => q.a + q.n)) : f === 'guilde' ? J.guilde.nb(s) + (s.guilde._eq || 0) + s.forges : s.forges; };
   const aTour = (s, l) => {
     const m = s._fil || (s._fil = { f: null, n: 0, c: 0, t: 0, i: 0, vu: {} }), c = m.f ? suivi(s, m.f) : 0;
     if (m.f && c !== m.c) { m.c = c; m.n++; m.t = s.joue; m.vu[m.f] = ++m.i; } else if (m.f && s.joue - m.t > 90) { m.n = 2; m.vu[m.f] = ++m.i; }
@@ -140,9 +140,10 @@
     if (guilde && !tot) { // la guilde ne prend qu'un tour parmi les autres : d'abord qui frappe, puis qui est mal équipé, puis qui attend une pièce
       if (J.missions.places && J.guilde.libres(s).length && J.missions.encours(s).length < J.missions.places(s)) l.push(g('envoyer', 'expeditions', {}));
       if (J.appel.peut(s, D.appel.lot)) l.push(g('appel', 'appel', {}));
+      const Q = J.quetes, lq = Q.liste(s), duel = !C.serieux(s) && lq.find((id) => Q.fiche(s, id).a === 2 && Q.pret(s, id) >= 0.7), don = !duel && lq.find((id) => Q.fiche(s, id).a === 1 && Q.pieces(s, id).some((o) => !o.nom && o.q < 5)); if (duel) l.push(g('legende', 'quetes', { qui: duel })); else if (don) l.push(g('offrir', 'quetes', { qui: don }));
       const venu = portes.find((x) => x.peut); if (venu) l.push(g('recruter', 'guilde', { qui: venu.id }));
       else if (J.guilde.preneurs(s).length) l.push(g('equiper', 'membres', {}));
-      else { const att = portes.find((x) => x.prix.t === 'piece' && pret(dePrix(x))); if (att) l.push(g('candidat', 'forge', { qui: att.id, plan: dePrix(att) })); else { const r = J.guilde.reveur(s, pret); if (r) l.push(g('envie', 'forge', { qui: r.id, plan: r.plan })); } }
+      else { const att = portes.find((x) => x.prix.t === 'piece' && pret(dePrix(x))); if (att) l.push(g('candidat', 'forge', { qui: att.id, plan: dePrix(att) })); else { const w = lq.filter((id) => Q.fiche(s, id).a === 1 && id !== don).map((id) => { const o = Q.offrande(s, id); return { id, plan: { slot: o.slot, famille: o.famille, t: o.t, cat: null } }; }).find((x) => pret(x.plan)); if (w) l.push(g('quete', 'forge', { qui: w.id, plan: w.plan })); const r = !w && J.guilde.reveur(s, pret); if (r) l.push(g('envie', 'forge', { qui: r.id, plan: r.plan })); } }
     }
     const voulues = tot ? [] : s.commandes.filter((c) => F.connu(s, c.slot, c.famille, c.t) && c.q <= (s.classe ? s.coups ? 4 : 3 : 1)).map((c) => ({ c, p: { slot: c.slot, famille: c.famille, t: c.t, cat: null } })).sort((x, y) => x.c.q - y.c.q || x.c.t - y.c.t), v = voulues.find((x) => pret(x.p));
     if (v) l.push(g('commande', 'forge', { commande: v.c.id, client: v.c.client, plan: v.p }));

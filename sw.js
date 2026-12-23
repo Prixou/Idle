@@ -1,6 +1,6 @@
 /* Jeu installable et jouable hors ligne. Fabriqué par outils/livrer.js : ne pas modifier à la main.
    Toute la version est mise de côté d'un coup, puis servie telle quelle : jamais un mélange d'ancien et de nouveau. */
-const CACHE = 'enclume-2-3e5a5a762f';
+const CACHE = 'enclume-2-d6a0a8a6d2';
 const FILES = [
  "./",
  "index.html",
@@ -20,6 +20,7 @@ const FILES = [
  "styles/guilde.css",
  "styles/appel.css",
  "styles/ombres.css",
+ "styles/quetes.css",
  "styles/missions.css",
  "styles/feuilles.css",
  "styles/moments.css",
@@ -52,6 +53,7 @@ const FILES = [
  "src/data/textes.js",
  "src/data/recits.js",
  "src/data/noms.js",
+ "src/data/quetes.js",
  "src/engine/base.js",
  "src/engine/forge.js",
  "src/engine/combat.js",
@@ -59,6 +61,7 @@ const FILES = [
  "src/engine/guilde.js",
  "src/engine/appel.js",
  "src/engine/ombres.js",
+ "src/engine/quetes.js",
  "src/engine/missions.js",
  "src/engine/temps.js",
  "src/engine/visites.js",
@@ -158,6 +161,7 @@ const FILES = [
  "src/ui/ecran-forge.js",
  "src/ui/mode-frappe.js",
  "src/ui/ecran-ombres.js",
+ "src/ui/ecran-quetes.js",
  "src/ui/ecran-aventure.js",
  "src/ui/mode-combat.js",
  "src/ui/ecran-heros.js",

@@ -46,3 +46,4 @@
 
 @media (max-width: 760px) { .ap-grille { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; max-height: calc(100% - 130px); overflow: auto; } .ap-carte { height: 190px; } .k .ap-tirage > * { max-width: 100%; } .ap-pied footer { grid-auto-columns: 1fr; width: 100%; } .ap-garanties { grid-template-columns: 1fr; gap: 6px; } }
 @media (max-height: 640px) { .ap-foyer { height: 220px; } .ap-carte { height: 196px; } .ap-tirage { gap: 8px; } .ap-pied { min-height: 84px; gap: 6px; } }
+.ap-quete { font: var(--t-nombre)/24px var(--f-titre); color: #ffcf5c; } .k .ap-sort[data-sort=quete] { color: #ffdb7c; border-color: #c08617; } .ap-carte em[data-sort=quete] { color: #ffcf5c; }

@@ -28,7 +28,7 @@
     e.file.push({ k, e: 0 }); ev(s, 'ombre:reste', { k }); return true;
   };
   /* pendant l'absence, l'équipe a chassé : de quoi remplir la file, pas davantage */
-  O.absence = (s, z, tues) => { if (!O.ouvert(s)) return 0; const l = D.zones[z].mobs.filter((k) => O.suivant(s, k)); let n = 0; if (!l.length) return 0; const seules = O.seules(s); for (let i = 0; i < P.file && (i + 1) * 3 <= tues * P.laisse.mob; i++) { const k = J.parmi(l); if (seules) lever(s, k, 1); else if (etat(s).file.length < P.file) etat(s).file.push({ k, e: 0 }); else break; n++; } return n; };
+  O.absence = (s, z, tues) => { if (!O.ouvert(s)) return 0; const l = J.zone(z).mobs.filter((k) => O.suivant(s, k)); let n = 0; if (!l.length) return 0; const seules = O.seules(s); for (let i = 0; i < P.file && (i + 1) * 3 <= tues * P.laisse.mob; i++) { const k = J.parmi(l); if (seules) lever(s, k, 1); else if (etat(s).file.length < P.file) etat(s).file.push({ k, e: 0 }); else break; n++; } return n; };
   function lever(s, k, seule) {
     const e = etat(s), av = O.grade(s, k); e.l[k] = O.combien(s, k) + 1; s.compteurs.ombres = (s.compteurs.ombres || 0) + 1; const grade = O.grade(s, k); if (!e.garde) e.garde = k; if (grade > av) J.touche(s); if (e.garde === k) J.combat.rappeler(s);
     ev(s, 'ombre:levee', { k, n: e.l[k], grade, monte: grade > av, neuve: av === 0, seule: !!seule }); return { ok: true, levee: true, k, n: e.l[k], grade, monte: grade > av, neuve: av === 0 };

@@ -18,7 +18,8 @@ class Robot {
       const cle = e.type + (e.id || e.k || e.cle || '') + (e.zone === undefined ? '' : e.zone); if (this.ses) this.ses.ev[e.type] = (this.ses.ev[e.type] || 0) + 1;
       if (e.type === 'boss:fin' && e.gagne && e.premiere) this.dit(`BOSS ${e.zone + 1} vaincu en ${e.bilan.duree.toFixed(0)} s (puissance ${J.puissance(s)}) ${this.tenue()}`);
       if (e.type === 'boss:fin' && !e.gagne) { this.echec = J.puissance(s); this.echecs = (this.echecs || 0) + 1; }
-      if (e.type === 'duel:fin' && !e.gagne) this.echecDuel = J.puissance(s);
+      if (e.type === 'duel:fin' && !e.gagne) { if (e.rival && e.rival.legende) { (this.echecL = this.echecL || {})[e.rival.id] = J.puissance(s); this.dit(`duel perdu contre ${e.rival.id} (reste ${(100 * e.reste).toFixed(0)} %)`); } else this.echecDuel = J.puissance(s); }
+      if (e.type === 'quete:gagnee') { this.legendes = (this.legendes || 0) + 1; this.dit(`LÉGENDE ${e.id} (${D.recrue[e.id].r === 5 ? 'Divin' : 'Légendaire'}) rejoint la guilde`); } if (e.type === 'quete:ouverte' || e.type === 'quete:acte') this.dit(`quête ${e.id} : ${e.acte === 1 ? 'épreuve réussie' : e.acte === 2 ? 'pièce offerte' : 'ouverte par ' + e.via}`);
       if (['scelle', 'classe', 'renaissance', 'rang', 'avantposte', 'client'].includes(e.type) && !this.vus[cle + s.vie]) { this.vus[cle + s.vie] = 1; this.dit(e.type + ' ' + (e.k || (e.rival && e.rival.nom) || e.client || (e.zone !== undefined ? 'zone ' + (e.zone + 1) : ''))); }
       if (e.type === 'forge:fini' && e.objet.q >= 4 && e.premiere) this.dit(`premier ${D.qualites[e.objet.q].nom}`);
       if (e.type === 'scene') { this.occupe += 5; J.histoire.lire(s, e.id); }
@@ -53,7 +54,10 @@ class Robot {
     const s = this.s, U = J.guilde, X = J.missions; if (!U.fondee(s)) { if (this.o.guilde === false || !s.histoire.faits.fondation || !U.fonder(s, 'Les Essais', [1, 2, 3, 4]).ok) return false; this.occupe += 25; this.dit('GUILDE fondée'); return true; }
     const lu = X.rentres && X.rentres(s)[0]; if (lu) { X.ouvrir(s, lu.id); this.occupe += 8; return true; }
     const c = U.porte(s).find((x) => x.peut && (x.prix.t !== 'or' || x.prix.n < s.or * 0.5) && !(x.prix.t === 'piece' && J.mieux(s, x.objets[0]))); if (c && U.recruter(s, c.id).ok) { this.occupe += 6; this.recrues = (this.recrues || 0) + 1; return true; }
-    const A = J.appel; if (this.o.appel !== false && A.ouvert(s)) { if (A.lauriers(s) >= D.appel.lauriers.prix) { const id = A.heros().find((x) => !U.est(s, x)); if (id && A.choisir(s, id).ok) { this.occupe += 12; return true; } } if (A.peut(s, D.appel.lot)) { const g = A.genres[s.guilde.appel.n / 10 & 1]; A.tirer(s, g, D.appel.lot); this.occupe += 16; this.appels = (this.appels || 0) + D.appel.lot; return true; } }
+    const A = J.appel; if (this.o.appel !== false && A.ouvert(s)) { if (A.lauriers(s) >= D.appel.lauriers.prix) { const id = A.heros().find((x) => !U.est(s, x) && !J.quetes.ouverte(s, x)); if (id && A.choisir(s, id).ok) { this.occupe += 12; return true; } } if (A.peut(s, D.appel.lot)) { const g = A.genres[s.guilde.appel.n / 10 & 1]; A.tirer(s, g, D.appel.lot); this.occupe += 16; this.appels = (this.appels || 0) + D.appel.lot; return true; } }
+    if (this.o.quetes !== false && this.t - (this.legende || 0) > 60 && !C.serieux(s)) { // les quêtes de légende : offrir la pièce, puis se battre dès que l'on a ses chances
+      this.legende = this.t; const Q = J.quetes; for (const id of Q.liste(s)) { const q = Q.fiche(s, id); if (q.a === 1 && Q.offrir(s, id).ok) { this.occupe += 5; return true; } if (q.a === 2 && J.puissance(s) > ((this.echecL || {})[id] || 0) * 1.05 && Q.pret(s, id) > 0.5 && Q.defier(s, id).ok) { this.occupe += 5; return true; } }
+    }
     if (this.t - (this.habille || 0) > 45) { this.habille = this.t; if (U.toutAuMieux(s).ok) { this.occupe += 4; return true; } }
     if (s.equipe.length < J.equipe.max(s) && !C.serieux(s)) { const id = U.plusFort(s); if (id && J.equipe.basculer(s, id).ok) { this.occupe += 3; return true; } }
     if (X.tableau && X.encours(s).length < X.places(s) && this.t - (this.cherche || 0) > 20 && U.libres(s).length) { // la plus longue que l'on ait de bonnes chances de réussir
@@ -78,7 +82,7 @@ class Robot {
     let best = null; for (const slot of D.ordre) for (let t = z; t >= Math.max(0, z - 1); t--) { const fam = slot === 'arme' ? st.famille : undefined; if (!F.connu(s, slot, fam, t) || F.manque(s, { slot, t }).length) continue; const c = chance(st.eq[slot], slot, t); if (c > 0.12 && (!best || c > best.c)) best = { c, slot, famille: fam, t }; break; }
     if (best) { vend(this.forger(best)); return; }
     for (const c of s.commandes) if (F.connu(s, c.slot, c.famille, c.t) && !F.manque(s, { slot: c.slot, t: c.t }).length) { this.forger({ slot: c.slot, famille: c.famille, t: c.t }); return; }
-    { const pret = (p) => F.connu(s, p.slot, p.famille, p.t) && !F.manque(s, p).length, x = J.guilde.porte(s).map((c) => c.prix).filter((p) => p.t === 'piece').map((p) => ({ slot: p.slot, famille: p.famille, t: p.m })).find(pret) || (J.guilde.reveur(s, pret) || {}).plan; if (x && s.objets.length < 30 && (this.pour = (this.pour || 0) + 1) % 3) { this.forger({ slot: x.slot, famille: x.famille, t: x.t }); return; } } // pour qui attend à la porte, ou en rêve ; une fois sur trois, on pense d'abord à soi
+    { const pret = (p) => F.connu(s, p.slot, p.famille, p.t) && !F.manque(s, p).length, x = J.guilde.porte(s).map((c) => c.prix).filter((p) => p.t === 'piece').map((p) => ({ slot: p.slot, famille: p.famille, t: p.m })).find(pret) || (J.guilde.reveur(s, pret) || {}).plan || J.quetes.liste(s).filter((id) => J.quetes.fiche(s, id).a === 1).map((id) => J.quetes.offrande(s, id)).find(pret); if (x && s.objets.length < 30 && (this.pour = (this.pour || 0) + 1) % 3) { this.forger({ slot: x.slot, famille: x.famille, t: x.t }); return; } } // pour qui attend à la porte, ou en rêve ; une fois sur trois, on pense d'abord à soi
     if (this.achats()) return;
     if (!s.dette.atelier && !F.manque(s, { slot: 'arme', t: 0 }).length) { vend(this.forger({ slot: 'arme', famille: 'lame', t: 0 })); return; }
     // chercher ce qui manque

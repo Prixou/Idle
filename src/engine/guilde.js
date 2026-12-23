@@ -12,7 +12,7 @@
   const J = root.Jeu, D = J.D, R = J.R, G = D.guilde, M = G.membre, F = J.forge, ev = J.ev, U = (J.guilde = {});
   const non = (raison, plus) => Object.assign({ ok: false, raison }, plus), a = (o, k) => Object.prototype.hasOwnProperty.call(o, k), fiche = (s, id) => (a(s.guilde.membres, id) ? s.guilde.membres[id] : null);
   const semence = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
-  const NB = '\u00a0', fr = (t) => t.replace(/'/g, '’').replace(/ ([:;!?%»])/g, NB + '$1').replace(/« /g, '«' + NB), nombre = (n) => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, NB);
+  const NB = '\u00a0', fr = J.fr = (t) => t.replace(/'/g, '’').replace(/ ([:;!?%»])/g, NB + '$1').replace(/« /g, '«' + NB), nombre = (n) => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, NB);
 
   // ------------------------------------------------------------------ qui est là
   const rec = (U.rec = (id) => (a(D.recrue, id) ? D.recrue[id] : null));
@@ -37,7 +37,7 @@
   const route = (s, id) => s.guilde.encours.find((e) => e.qui.includes(id)), enRoute = (s) => { const pris = new Set(); for (const e of s.guilde.encours) for (const id of e.qui) pris.add(id); return pris; };
   U.etat = (s, id) => { const m = fiche(s, id), e = m && route(s, id); if (!m) return { etat: 'inconnu', reste: 0 }; if (e) return { etat: 'voyage', reste: Math.max(0, e.reste || 0) }; if (s.equipe.includes(id)) return { etat: 'equipe', reste: m.rep }; return m.rep > 0 ? { etat: 'repos', reste: m.rep } : { etat: 'libre', reste: 0 }; };
   U.libres = (s) => { const pris = enRoute(s); for (const id of s.equipe) pris.add(id); return compte(s).liste.filter((id) => !pris.has(id) && !(s.guilde.membres[id].rep > 0)); };
-  U.portees = (s) => { const l = []; for (const id of compte(s).liste) for (const o of s.guilde.membres[id].e) if (o) l.push(o); return l; }; // toutes les pièces que la guilde a sur le dos
+  U.portees = (s) => { const l = []; for (const id of compte(s).liste) for (const o of s.guilde.membres[id].e) if (o) l.push(o); for (const id in s.guilde.quetes) if (s.guilde.quetes[id].p) l.push(s.guilde.quetes[id].p); return l; }; // toutes les pièces que la guilde a sur le dos
   U.personne = (s, id) => { if (J.ombres && J.ombres.espece(id)) return J.ombres.personne(id); const r = rec(id), c = D.clients[id], role = r ? r.role : c ? c.role : 'bouclier', arme = U.sur(s, id, 'arme'); return { id, nom: r ? r.nom : c ? c.nom : id, court: c ? c.court : r ? r.nom : id, role, cadence: G.roles[role].cadence, texte: G.roles[role].texte, famille: arme ? arme.famille : r ? r.fam : c ? c.famille : 'lame' }; };
 
   // ------------------------------------------------------------------ niveaux : la guilde
@@ -214,8 +214,9 @@
   U.hater = (s, secondes) => { s.guilde.porteT = Math.max(0, s.guilde.porteT - secondes); };
   function porter(s, d) { // d : temps écoulé ; le compteur s'arrête quand la porte est pleine
     const g = s.guilde; let t = d, tours = 0; while (t > 0 && !pleine(s) && tours++ < 40) { if (g.porteT > t) { g.porteT -= t; break; } t -= Math.max(0, g.porteT); const r = vivier(s); g._vide = !r; if (!r) { g.porteT = 600; break; } frapper(s, r.id, 'porte'); plus(s, 'venus'); g.porteT = delai(s); }
-    t = d; tours = 0; const voies = () => g.porte.reduce((n, c) => n + (c.via === 'voie'), 0); // les voies spéciales accomplies arrivent une par une, et jamais plus de trois à attendre : personne ne veut quarante visiteurs au réveil
-    while (g.file.length && voies() < G.porte.voies && g.fileT <= t && tours++ < 40) { t -= Math.max(0, g.fileT); g.fileT = G.porte.voie; const id = g.file.shift(); if (!frapper(s, id, 'voie')) g.fileT = 0; } g.fileT = Math.max(0, g.fileT - t);
+    t = d; tours = 0; const voies = () => g.porte.reduce((n, c) => n + (c.via === 'voie'), 0); // les voies spéciales accomplies arrivent une par une, et jamais plus de trois à attendre : personne ne veut quarante visiteurs au réveil. Les quêtes de légende s'ouvrent au même rythme, et le joueur peut en ouvrir une lui-même
+    const Q = J.quetes, suivant = () => g.file.findIndex((id) => (Q.demande(id) ? Q.enigmes(s) < D.quetes.enigmes : voies() < G.porte.voies)); let i;
+    while (g.file.length && g.fileT <= t && tours++ < 40 && (i = suivant()) >= 0) { t -= Math.max(0, g.fileT); g.fileT = G.porte.voie; const id = g.file.splice(i, 1)[0]; if (!(Q.demande(id) ? Q.ouvrir(s, id, 'enigme') : frapper(s, id, 'voie'))) g.fileT = 0; } g.fileT = Math.max(0, g.fileT - t);
   }
 
   // ------------------------------------------------------------------ la fondation
@@ -318,14 +319,22 @@
     appels: K((s) => s.guilde.appel.n, tel, (n) => `Faire ${nombre(n)} appels à l’enclume noire`),
     oboles: K((s) => s.guilde.appel.oboles, tel, (n) => `Avoir ${nombre(n)} oboles en poche, sans les dépenser`),
     ombres: K((s) => c(s, 'ombres'), tel, (n) => `Relever ${des(n, 'une ombre', 'ombres')}`),
+    gardien: K((s, z) => J.lire(s.chasse.boss, z), second, (z, n) => `Vaincre ${n > 1 ? nombre(n) + ' fois ' : ''}le gardien ${DE[z]}`),
+    gardiens: K((s) => somme(s.chasse.boss), tel, (n) => `Vaincre ${des(n, 'un gardien', 'gardiens')}`),
+    etincelles: K((s) => c(s, 'etincelles'), tel, (n) => `Frapper ${nombre(n)} fois les monstres de ta main`),
+    renforts: K((s) => c(s, 'renforts'), tel, (n) => `Tenter ${des(n, 'un renfort', 'renforts')}`),
+    longs: K((s, h) => fait(s, 'longs-' + h), second, (h, n) => `Réussir ${des(n, 'une expédition', 'expéditions')} de ${h} h ou plus`),
+    dormir: K((s) => fait(s, 'sommeil'), tel, (h) => `Laisser la forge dormir ${h} h en tout`),
+    gestes: K((s, x) => fait(s, 'geste-' + x), second, (x, n) => `Toucher ${nombre(n)} fois ${GESTE[x] || x} de la Salle`),
+    legendes: K((s) => fait(s, 'legendes'), tel, (n) => `Gagner ${des(n, 'une quête', 'quêtes')} de légende`),
     enigmes: K((s) => memo(s, 'enigmes', () => compte(s).liste.reduce((n, id) => n + (rec(id) && rec(id).v && !s.guilde.membres[id].ap ? 1 : 0), 0)), tel, (n) => `Résoudre ${nombre(n)} énigmes de la guilde`),
   };
   const remplie = (s, [cle, ...x]) => { const k = U.CONDITIONS[cle]; return !!k && k.n(s, ...x) >= k.but(...x); };
   U.conditions = (id, s) => { const r = rec(id), si = r && r.v ? r.v.si : r && D.clients[id] ? [['coeurs', id, 2]] : []; return si.map(([cle, ...x]) => { const k = U.CONDITIONS[cle]; if (!k) return { texte: '…', n: 0, but: 1, ok: false }; const but = k.but(...x), n = k.n(s, ...x); return { texte: fr(k.texte(...x)), n: Math.max(0, Math.min(but, Math.floor(n + 1e-9))), but, ok: n >= but }; }); };
   let SPECIALES = [], vues = -1; const speciales = () => { if (vues !== D.recrues.length) { vues = D.recrues.length; SPECIALES = D.recrues.filter((r) => r.v); } return SPECIALES; };
-  U.verifier = (s) => { // qui a de quoi venir ? Rend le nombre de nouveaux dans la file
-    const g = s.guilde; if (!g.fondee) return 0; g._m = {}; const neufs = [], j = J.jour(s);
-    for (const r of speciales()) { const id = r.id; if (a(g.membres, id) || g.econduits[id] >= j) continue; let ok = true; for (const x of r.v.si) if (!remplie(s, x)) { ok = false; break; } if (ok && !g.file.includes(id) && !aLaPorte(s, id)) neufs.push(id); }
+  U.verifier = (s) => { // qui a de quoi venir ? Rend le nombre de nouveaux dans la file. Un Légendaire ou un Divin n'ira pas jusqu'à la porte : son tour venu, sa quête s'ouvre (src/engine/quetes.js)
+    const g = s.guilde; if (!g.fondee) return 0; J.quetes.suivre(s); g._m = {}; const neufs = [], j = J.jour(s);
+    for (const r of speciales()) { const id = r.id; if (a(g.membres, id) || g.econduits[id] >= j || a(g.quetes, id)) continue; let ok = true; for (const x of r.v.si) if (!remplie(s, x)) { ok = false; break; } if (ok && !g.file.includes(id) && !aLaPorte(s, id)) neufs.push(id); }
     g._m = null; g._pauvre = false; const n = neufs.length; while (neufs.length) { const id = neufs.splice(J.de(neufs.length), 1)[0]; let i = g.file.length; if (rec(id).mythe) while (i > 0 && !(rec(g.file[i - 1]) || {}).mythe) i--; g.file.splice(i, 0, id); } return n; // une vieille partie en remplit beaucoup d'un coup : dans le désordre, on croise tout le monde ; mais les Héros des mythes passent devant
   };
   U.jourVu = (s) => { const d = date(s), n = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); if (s.compteurs.jourVu !== n) { s.compteurs.jourVu = n; s.compteurs.jours = (s.compteurs.jours || 0) + 1; } J.appel.jour(s); }; // les jours différents où l'on a joué
@@ -346,7 +355,7 @@
       if (!x.env && x.et < 3) { x.prog++; if (x.prog >= M.envies[x.et]) { rever(s, id); if (x.env) envies.push(id); } }
     }
     if (ok) {
-      plus(s, 'expe'); if (fait(s, 'expe') % D.appel.gains.expeditions === 0) J.appel.gagner(s, D.appel.gains.expedition, 'expedition'); if (m.z !== undefined) plus(s, 'expe-z' + Math.min(6, m.z)); if (m.type) plus(s, 'expe-' + m.type); haut(s, 'trajet', Math.round((m.d || 0) / 360) / 10); if (ids.length === 1) plus(s, 'seul');
+      plus(s, 'expe'); if (fait(s, 'expe') % D.appel.gains.expeditions === 0) J.appel.gagner(s, D.appel.gains.expedition, 'expedition'); if (m.z !== undefined) plus(s, 'expe-z' + Math.min(6, m.z)); if (m.type) plus(s, 'expe-' + m.type); haut(s, 'trajet', Math.round((m.d || 0) / 360) / 10); for (const h of [4, 8, 12]) if (m.d >= h * 3600) plus(s, 'longs-' + h); if (ids.length === 1) plus(s, 'seul');
       const e = {}, r = {}; for (const id of ids) { const x = rec(id); e[x.e] = (e[x.e] || 0) + 1; r[x.role] = (r[x.role] || 0) + 1; } for (const k in e) haut(s, 'equipe-e-' + k, e[k]); for (const k in r) haut(s, 'equipe-r-' + k, r[k]); for (const l of equipes()) if (l.every((id) => ids.includes(id))) g.faits['equipe-' + l.join('+')] = 1;
     } else plus(s, 'echecs');
     U.verifier(s); return { envies };
@@ -357,7 +366,7 @@
   U.avancer = (s, dt) => { // appelé à chaque image : ne travaille qu'une fois par seconde, et ne relit les conditions que toutes les deux secondes
     const g = s.guilde; if (!g.fondee) return; if (s.or < 10) g._pauvre = true; g._t = (g._t || 0) + dt; if (g._t < 1) return; const d = g._t; g._t = 0; tic(s, d); g._v = (g._v || 0) + d; if (g._v >= 2) { g._v = 0; J.appel.verifier(s); U.verifier(s); }
   };
-  U.absence = (s, secondes) => { haut(s, 'absence', secondes / 3600); if (!U.fondee(s)) return; U.verifier(s); tic(s, secondes); }; // ceux dont la condition est « revenir après… » arrivent avec le retour
+  U.absence = (s, secondes) => { haut(s, 'absence', secondes / 3600); plus(s, 'sommeil', secondes / 3600); if (!U.fondee(s)) return; J.quetes.suivre(s, secondes); U.verifier(s); tic(s, secondes); }; // ceux dont la condition est « revenir après… » arrivent avec le retour
 
   // ------------------------------------------------------------------ sauvegarde : J.relire et J.convertirV1 passent par ici
   const objet = (x) => !!x && typeof x === 'object' && !Array.isArray(x), fini = (x, d, min, max) => J.borne(typeof x === 'number' && isFinite(x) ? x : d, min, max), ent = (x, d, min, max) => Math.floor(fini(x, d, min, max)), tri = (o, f) => { const r = {}; if (objet(o)) for (const k of Object.keys(o)) { const v = f(k, o[k]); if (v !== undefined) r[k] = v; } return r; };
@@ -375,7 +384,7 @@
     });
     g._n = null; for (const id in s.clients) if (a(g.membres, id)) for (const k of ['arme', 'armure']) if (s.clients[id][k]) { sac.push(s.clients[id][k]); s.clients[id][k] = null; }
     { // un numéro par pièce, où qu'elle soit
-      const l = sac.concat(U.portees(s)); for (const id in s.clients) for (const k of ['arme', 'armure']) if (s.clients[id][k]) l.push(s.clients[id][k]); const bon = (o) => typeof o.id === 'number' && isFinite(o.id) && o.id > 0, pris = new Set(); s.prochain = Math.max(ent(s.prochain, 1, 1, 1e12), 1 + l.reduce((n, o) => (bon(o) && o.id < 1e12 ? Math.max(n, Math.floor(o.id)) : n), 0)); for (const o of l) { if (!bon(o) || pris.has(o.id)) o.id = s.prochain++; pris.add(o.id); }
+      const l = sac.concat(U.portees(s).filter((o) => o && typeof o === 'object')); for (const id in s.clients) for (const k of ['arme', 'armure']) if (s.clients[id][k]) l.push(s.clients[id][k]); const bon = (o) => typeof o.id === 'number' && isFinite(o.id) && o.id > 0, pris = new Set(); s.prochain = Math.max(ent(s.prochain, 1, 1, 1e12), 1 + l.reduce((n, o) => (bon(o) && o.id < 1e12 ? Math.max(n, Math.floor(o.id)) : n), 0)); for (const o of l) { if (!bon(o) || pris.has(o.id)) o.id = s.prochain++; pris.add(o.id); }
     }
     g.faits = tri(g.faits, (k, v) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : undefined)); if (!fondee) { s.guilde = Object.assign(neuve, { faits: g.faits }); s.equipe = equipiers(s); return; }
     g.fondee = fini(g.fondee, 1, 1, 1e15); g.nom = U.nomPropre(typeof g.nom === 'string' ? g.nom : '') || G.noms[0]; g.blason = U.blason(g.blason); g.xp = fini(g.xp, 0, 0, 1e9); if (g.faits.rang) g.faits.rang = ent(g.faits.rang, 0, 0, G.rangs.length); g.faits.vie = ent(g.faits.vie, 1, 1, s.vie);
@@ -386,7 +395,7 @@
     // les voyages : personne à deux endroits à la fois. Le détail des missions est contrôlé par J.missions.relire.
     const partis = new Set(); g.encours = g.encours.filter((e) => objet(e) && objet(e.m) && Array.isArray(e.qui)); for (const e of g.encours) { e.qui = e.qui.filter((id) => typeof id === 'string' && a(g.membres, id) && !partis.has(id) && !!partis.add(id)); e.reste = fini(e.reste, 0, 0, 1e6); } g.encours = g.encours.filter((e) => e.qui.length);
     g.rapports = g.rapports.filter((r) => objet(r) && objet(r.m) && Array.isArray(r.qui)); for (const r of g.rapports) r.qui = r.qui.filter((id) => typeof id === 'string' && a(g.membres, id)); g.tableau = g.tableau.filter(objet); g.tableauT = fini(g.tableauT, 0, 0, 1e6); g.prochain = ent(g.prochain, 1, 1, 1e12); g.sieges = Array.from({ length: Math.min(6, g.sieges.length) }, (_, z) => (g.sieges[z] ? 1 : 0));
-    J.appel.relire(s); J.ombres.relire(s); g.titan.assauts = tri(g.titan.assauts, (id, v) => (a(g.membres, id) ? fini(v, 0, 0, 1e6) : undefined)); if (J.missions.reparer) J.missions.reparer(s); s.equipe = equipiers(s); for (const id of D.ordreClients) U.client(s, id);
+    J.appel.relire(s); J.ombres.relire(s); J.quetes.relire(s, piece); g.titan.assauts = tri(g.titan.assauts, (id, v) => (a(g.membres, id) ? fini(v, 0, 0, 1e6) : undefined)); if (J.missions.reparer) J.missions.reparer(s); s.equipe = equipiers(s); for (const id of D.ordreClients) U.client(s, id);
   };
   const equipiers = (s) => { const pris = enRoute(s); return [...new Set(s.equipe)].filter((id) => typeof id === 'string' && (rec(id) || D.clients[id]) && J.equipe.peut(s, id) && !pris.has(id)).slice(0, J.equipe.max(s)); };
   /* une partie d'avant la guilde : ce qu'on y a déjà fait compte, à peu près (la maîtrise dit quels plans ont le plus servi) */

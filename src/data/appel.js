@@ -12,10 +12,10 @@
     membres: 3,                                      // il s'ouvre avec le troisième nom de la guilde
     bienvenue: [10, 2, 30],                          // oboles offertes à l'ouverture : tant, plus tant par niveau de guilde déjà gagné, au plus tant
     grave: { force: 0.06, max: 5, lauriers: [1, 2, 3, 5, 10, 25] }, // un double regrave le nom : +6 % de force, cinq fois au plus ; ensuite, des lauriers
-    lauriers: { appel: 1, prix: 100, prixDivin: 250 }, // un par appel ; cent : un héros au choix ; deux cent cinquante : un dieu
+    lauriers: { appel: 1, prix: 60, prixDivin: 150 }, // un par appel ; soixante : la quête du héros de son choix, ou un Unique ; cent cinquante : celle d'un dieu
     echange: { eclats: 60, zone: 40, parJour: 3 },   // éclats pour une obole (et tant de plus par zone ouverte), et combien par jour
-    gains: { jour: 3, expedition: 1, expeditions: 8, titan: 3, siege: 3, boss: 2, niveau: 1, titre: 1, duel: 1, groupe: [2, 8] }, // expedition : une obole toutes les huit réussies ; boss, duel : seulement au-delà de ce que l'on avait déjà fait dans une autre vie ; groupe : à moitié, puis complet
-    raisons: { bienvenue: 'pour allumer le premier feu', jour: 'le cadeau du jour', expedition: 'des équipes bien rentrées', titan: 'un Fléau est tombé', siege: 'un siège gagné', boss: 'un boss vaincu', niveau: 'la guilde grandit', titre: 'un nouveau titre', duel: 'un rival battu', groupe: 'un groupe du Registre', echange: 'contre des éclats' },
+    gains: { jour: 3, expedition: 1, expeditions: 8, titan: 3, siege: 3, boss: 2, niveau: 1, titre: 1, duel: 1, groupe: [2, 8], legende: [5, 12] }, // legende : une quête de légende gagnée, d'un Légendaire, d'un Divin ; expedition : une obole toutes les huit réussies ; boss, duel : seulement au-delà de ce que l'on avait déjà fait dans une autre vie ; groupe : à moitié, puis complet
+    raisons: { bienvenue: 'pour allumer le premier feu', jour: 'le cadeau du jour', expedition: 'des équipes bien rentrées', titan: 'un Fléau est tombé', siege: 'un siège gagné', boss: 'un boss vaincu', niveau: 'la guilde grandit', titre: 'un nouveau titre', duel: 'un rival battu', groupe: 'un groupe du Registre', legende: 'une légende conquise', echange: 'contre des éclats' },
   });
   /* trois bannières à la fois, changées le lundi ; toutes reviennent. heros : ceux qui sont à l'honneur, les Divins, les Légendaires, puis les Uniques */
   A.bannieres = {

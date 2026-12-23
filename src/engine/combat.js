@@ -48,10 +48,10 @@
     return { id: r.id, pv: r.score * d.pv, atk: r.score * d.atk * (lourd ? 1.05 : 1), def: r.score * d.def, periode: { lame: 1.2, masse: 2, jumelles: 0.7, lance: 1.5 }[r.famille], garde: d.garde, coups, faille: null };
   };
   function assaut(s, b, mode, infos) {
-    const h = hero(s), cic = mode === 'boss' ? J.lire(s.chasse.cicatrices, infos.zone) : 0;
+    const h = hero(s), cic = mode === 'boss' ? J.lire(s.chasse.cicatrices, infos.zone) : b.cicatrice || 0;
     const e = { k: b.id, i: 0, boss: true, pv: b.pv * (1 - cic), max: b.pv, atk: b.atk, def: b.def, periode: b.periode, cd: 1.6, elan: false, saigne: 0, saigneT: 0, feu: 0, feuT: 0, sonne: 0 };
     s._c = Object.assign({ mode, etape: 10, vague: 0, phase: 'entree', t: 2.4, horloge: 0, h, amis: mode === 'duel' ? [] : amis(s), e: [e],
-      boss: { id: b.id, garde: b.garde, gardeMax: b.garde, ruptures: 0, rupture: 0, lames: null, charge: null, tCharge: R.boss.charge[0] * 0.75, coups: b.coups, faille: b.faille === 'change' ? J.parmi(D.ordreFamilles) : b.faille, change: b.faille === 'change', carapace: b.carapace, englue: b.englue, rage: 0, depart: b.pv * (1 - cic) },
+      boss: { id: b.id, garde: b.garde, gardeMax: b.garde, ruptures: 0, rupture: 0, lames: null, charge: null, tCharge: R.boss.charge[0] * 0.75, coups: b.coups, faille: b.faille === 'change' ? J.parmi(D.ordreFamilles) : b.faille, change: b.faille === 'change', carapace: b.carapace, englue: b.englue, rage: 0, depart: b.pv * (1 - cic), releve: b.releve, colere: b.colere, soif: b.soif, vole: b.vole, presse: b.presse, enchaine: b.enchaine, dernier: b.dernier, temps: b.temps, nCharge: 0 }, // après cicatrice : la règle d'une légende, voir DATA.quetes.regles
       bilan: { inflige: 0, recu: 0, parfaits: 0, bons: 0, encaisses: 0, joue: 0, ruptures: 0, duree: 0 } }, infos);
     ev(s, mode === 'duel' ? 'duel:debut' : 'boss:debut', { id: b.id, cicatrice: cic, faille: s._c.boss.faille });
     return s._c;
@@ -62,6 +62,10 @@
     s.chasse.zone = z; assaut(s, C.statsBoss(s, z), 'boss', { zone: z }); return { ok: true };
   };
   C.defierRival = (s, r) => { if (C.serieux(s)) return non('combat'); assaut(s, C.statsRival(s, r), 'duel', { zone: s.chasse.zone, rival: r }); return { ok: true }; };
+  /* une légende se bat comme un rival, seule contre Ilan, avec ses coups et sa règle à elle : src/engine/quetes.js */
+  const legende = (s, id) => assaut(s, J.quetes.adversaire(s, id), 'duel', { zone: s.chasse.zone, decor: D.recrue[id].z, rival: J.quetes.duelliste(s, id) }); // decor : on se bat chez elle
+  C.defierLegende = (s, id) => { if (C.serieux(s)) return non('combat'); legende(s, id); return { ok: true }; };
+  C.pretLegende = (s, id) => { const q = J.quetes.fiche(s, id); return pret(s, `l${id}:${q ? q.z + ':' + (q.k + q.g).toFixed(3) : ''}`, (cop) => legende(cop, id)); };
   C.serieux = (s) => !!(s._c && s._c.mode !== 'chasse' && s._c.phase !== 'fini');
   C.abandonner = (s) => { if (C.serieux(s)) defaite(s, s._c, true); return { ok: true }; };
 
@@ -86,6 +90,7 @@
     if (st.dons.bourreau && !opt.ami && e.pv < 0.2 * e.max) d *= 2;
     d = Math.max(1, d); const reel = Math.min(e.pv, d); e.pv -= d; if (c.bilan) c.bilan.inflige += reel;
     if (st.run.vampire && !opt.ami) soigne(s, c, (d * st.run.vampire) / 100, true);
+    if (b && b.releve && e.pv <= 0) { e.pv = b.releve * e.max; b.releve = 0; b.charge = null; b.tCharge = 1.2; ev(s, 'legende:releve', { id: b.id }); }
     ev(s, 'touche', { qui: opt.ami || 'heros', cible: e.i, degats: d, crit: !!opt.crit, genre: opt.genre || 'coup', mort: e.pv <= 0 });
     if (e.pv <= 0) meurt(s, c, e); return d;
   }
@@ -161,7 +166,7 @@
   C.besoinPoste = (z) => R.avantPoste.pieces[0] * Math.pow(R.avantPoste.pieces[1], z);
 
   function victoire(s, c) {
-    if (c.mode === 'duel') { c.phase = 'fini'; c.issue = 'victoire'; c.t = 1.6; J.duels.gagne(s, c.rival); ev(s, 'duel:fin', { gagne: true, rival: c.rival, bilan: c.bilan }); return; }
+    if (c.mode === 'duel') { c.phase = 'fini'; c.issue = 'victoire'; c.t = 1.6; let gains = null; if (!c.rival.legende) J.duels.gagne(s, c.rival); else if (!s._muet) gains = J.quetes.gagne(s, c.rival.id); ev(s, 'duel:fin', { gagne: true, rival: c.rival, bilan: c.bilan, gains }); return; }
     const q = s.chasse, z = c.zone, prem = !J.lire(q.boss, z); J.ajoute(q.boss, z, 1); while (q.cicatrices.length <= z) q.cicatrices.push(0); q.cicatrices[z] = 0;
     const g = { or: prem ? Math.max(R.boss.prime[0] * Math.pow(R.boss.prime[1], z), J.atelier.revenu(s) * R.boss.prime[2]) : C.orParTete(s, z, 9) * 12, noyaux: R.butin.noyaux + (prem ? 1 : 0), composants: R.butin.composantsBoss * (prem ? 2 : 1) }, b = banniere(s, z); if (b > 1) { g.noyaux = Math.floor(g.noyaux * b + J.h()); g.composants = Math.round(g.composants * b); }
     J.gagne(s, g.or, 'orChasse'); J.ajoute(s.noyaux, z, g.noyaux); J.ajoute(s.composants, z, g.composants); C.apprendre(s, { plan: 'arme' + (z + 1), slot: 'arme', t: z + 1 }); if (z === 0) C.apprendre(s, { famille: 'masse' });
@@ -175,7 +180,7 @@
       const q = s.chasse; q.bloque = { zone: c.zone, etape: c.etape, puissance: J.puissance(s), t: 90 }; if (q.etape > 1) q.etape--; c.phase = 'repli'; c.t = 1.8; ev(s, 'repli', { etape: q.etape }); return;
     }
     c.phase = 'fini'; c.issue = 'defaite'; c.t = 2; if (!fuite) s.compteurs.defaites++;
-    let cic = 0; if (c.mode === 'boss') { const q = s.chasse, z = c.zone; while (q.cicatrices.length <= z) q.cicatrices.push(0); q.cicatrices[z] = Math.min(R.boss.cicatrice[1], q.cicatrices[z] + (R.boss.cicatrice[0] * c.bilan.inflige) / c.e[0].max); cic = q.cicatrices[z]; if (!fuite) J.forge.guigne(s, R.guigne.defaite); }
+    let cic = 0; if (c.mode === 'boss') { const q = s.chasse, z = c.zone; while (q.cicatrices.length <= z) q.cicatrices.push(0); q.cicatrices[z] = Math.min(R.boss.cicatrice[1], q.cicatrices[z] + (R.boss.cicatrice[0] * c.bilan.inflige) / c.e[0].max); cic = q.cicatrices[z]; if (!fuite) J.forge.guigne(s, R.guigne.defaite); } else if (c.rival && c.rival.legende && !s._muet) cic = J.quetes.perdu(s, c.rival.id, c.bilan.inflige / c.e[0].max);
     ev(s, c.mode === 'duel' ? 'duel:fin' : 'boss:fin', { gagne: false, fuite: !!fuite, id: c.boss.id, zone: c.zone, rival: c.rival, reste: c.e[0].pv / c.e[0].max, cicatrice: cic, bilan: c.bilan });
   }
 
@@ -197,7 +202,7 @@
     ev(s, 'parade', { note, auto, i: b.charge.temps.indexOf(x) });
     if (note === 2) { h.ferveur = Math.min(R.ferveur.max, h.ferveur + R.ferveur.parfait); c.bilan.parfaits++; s.compteurs.paradesParfaites++; s.compteurs.parades++; if (st.famille === 'lame') blesse(s, c, c.e[0], 2 * st.atk, { genre: 'riposte' }); if (st.dons.miroir) blesse(s, c, c.e[0], 3 * st.atk, { genre: 'riposte' }); }
     else if (note === 1) { h.ferveur = Math.min(R.ferveur.max, h.ferveur + R.ferveur.bien); c.bilan.bons++; if (!auto) s.compteurs.parades++; encaisse(s, c, c.e[0], brut, 0.5, 'charge'); }
-    else { c.bilan.encaisses++; encaisse(s, c, c.e[0], brut, 1, 'charge'); if (b.englue && !h.englue) { h.englue = b.englue; ev(s, 'englue', {}); } }
+    else { c.bilan.encaisses++; encaisse(s, c, c.e[0], brut, 1, 'charge'); if (b.englue && !h.englue) { h.englue = b.englue; ev(s, 'englue', {}); } if (b.vole) h.ferveur = 0; if (b.soif && c.e[0].pv > 0) { c.e[0].pv = Math.min(b.depart, c.e[0].pv + b.soif * c.e[0].max); ev(s, 'legende:soif', { id: b.id }); } }
     if (note > 0) use(s, c, R.boss.gardeParade[note] * (auto ? 0.6 : 1)); if (c.e[0].pv <= 0) victoire(s, c);
   }
 
@@ -242,13 +247,13 @@
     else if (cl.role === 'rune') for (const e of l) blesse(s, c, e, 2.4 * atk * k, { ami: a.id, genre: 'role' });
   }
   function gestionBoss(s, c, b, dt, st) {
-    if (c.bilan.duree > R.boss.rage[0]) b.rage = R.boss.rage[1] * (1 + Math.floor((c.bilan.duree - R.boss.rage[0]) / R.boss.rage[2]));
+    const calme = b.colere || R.boss.rage[0]; b.rage = c.bilan.duree > calme ? R.boss.rage[1] * (1 + Math.floor((c.bilan.duree - calme) / R.boss.rage[2])) : 0; if (b.dernier && c.e[0].pv < c.e[0].max / 3) b.rage += b.dernier;
     if (b.rupture > 0) {
       b.rupture -= dt; for (const f of b.lames) if (f.note === null && c.horloge > f.a + 0.2) { f.note = 0; ev(s, 'faille', { note: 0, i: b.lames.indexOf(f), passe: true }); }
       if (b.rupture <= 0) { b.gardeMax *= 1 + R.boss.gardePlus; b.garde = b.gardeMax; b.lames = null; b.tCharge = R.boss.charge[0] * 0.6; if (b.change) b.faille = J.parmi(D.ordreFamilles.filter((x) => x !== b.faille)); ev(s, 'rupture:fin', { faille: b.faille }); } return;
     }
     if (!b.charge) {
-      b.tCharge -= dt; if (b.tCharge <= 0) { const p = J.parmi(b.coups); b.charge = { nom: p.nom, mult: p.mult, depuis: c.horloge, temps: p.temps.map((t, i) => ({ a: c.horloge + p.avertit + t, genre: (p.genres && p.genres[i]) || p.genre || 'normal', note: null, fait: false })) }; ev(s, 'charge', { nom: p.nom, temps: b.charge.temps, depuis: c.horloge }); } return;
+      b.tCharge -= dt; if (b.tCharge <= 0) { const p = J.parmi(b.coups); const h = b.temps ? b.temps[0] + (b.temps[1] - b.temps[0]) * J.h() : 1; b.nCharge++; b.charge = { nom: p.nom, mult: p.mult, depuis: c.horloge, temps: p.temps.map((t, i) => ({ a: c.horloge + p.avertit + t * h, genre: (p.genres && p.genres[i]) || p.genre || 'normal', note: null, fait: false })) }; ev(s, 'charge', { nom: p.nom, temps: b.charge.temps, depuis: c.horloge }); } return;
     }
     const tard = 0.16 * (C.assiste ? 1.4 : 1); // une parade un peu en retard compte encore
     for (const x of b.charge.temps) {
@@ -256,7 +261,7 @@
       if (x.genre === 'feinte') { x.fait = true; if (x.note === null) x.note = 3; continue; }
       if (x.note === null) { x.note = J.h() < st.paradeAuto ? 1 : 0; pare(s, c, x, x.note, true); if (c.phase !== 'combat' || !b.charge) return; }
     }
-    if (b.charge.temps.every((x) => x.fait)) { b.charge = null; b.tCharge = R.boss.charge[0]; c.e[0].cd = Math.max(c.e[0].cd, 0.8); }
+    if (b.charge.temps.every((x) => x.fait)) { b.charge = null; b.tCharge = R.boss.charge[0] * (b.presse ? Math.max(0.35, Math.pow(b.presse, b.nCharge)) : 1); if (b.enchaine && b.nCharge % 2) b.tCharge = 0.7; c.e[0].cd = Math.max(c.e[0].cd, 0.8); }
   }
   function prochaine(s, c) { // vague ou étape suivante
     const q = s.chasse; c.vague++; if (c.vague < R.ennemis.vagues) { soigne(s, c, R.soin.vague * c.h.max); return vague(s, c); }

@@ -115,6 +115,13 @@
   };
   const tenueAmi = (s, id) => { const U = root.Jeu.guilde; if (!D().clients[id] || U.est(s, id)) return tenueMembre(s, id); const g = U.tenue(s, id); return tenue(id, { famille: g.famille, arme: Math.max(0, g.arme), armure: g.armure }); }; // un client qui n'est pas de la guilde vient au moins avec une arme de cuivre
 
+  /* celui que l'on affronte pour sa quête : sa propre allure, une arme de la force du duel, et la pièce qu'on lui a forgée. Un Divin est plus grand que nature. */
+  const COLOSSES = new Set(['gaia', 'ocean', 'atlas', 'hyperion', 'cronos', 'rhea', 'loki', 'quetzalcoatl', 'ra']); // déjà immenses : les agrandir encore cacherait leur tête derrière la jauge
+  const tenueLegende = (s, id) => {
+    const r = D().recrue[id], q = s && s.guilde.quetes[id], z = Math.min(9, q ? q.z : 5), p = q && q.p, e = { famille: r.fam, arme: z }, k = r.r === 5 ? (COLOSSES.has(id) ? 1.05 : 1.25) : 1; if (p) { e[p.slot] = Math.min(9, p.t); if (p.slot === 'arme') e.famille = p.famille; }
+    if (r && RIG.RC && (r.e === 'gens' || genreMembre(id) !== 'humain')) return RIG.RC.tenue(r, e, k); const t = tenue(id, e); t.k = k; return t;
+  };
+
   RIG.SCENES = {};
-  Object.assign(RIG, { Acteur, Monde, monde, Scene, LOOT, spriteLettres: icon, tenue, tenueIlan, tenueAmi, tenueMembre, genreMembre, tenueNuit });
+  Object.assign(RIG, { Acteur, Monde, monde, Scene, LOOT, spriteLettres: icon, tenue, tenueIlan, tenueAmi, tenueMembre, tenueLegende, genreMembre, tenueNuit });
 })(window);

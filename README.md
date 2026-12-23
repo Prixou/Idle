@@ -20,6 +20,7 @@ Au clavier : 1 à 6 pour changer de lieu, ← → pour les sections, Espace pour
 - **Équiper** : 7 sortes de pièces, 10 métaux, 20 runes, 12 dons, renforts jusqu'à +10, un livre à compléter.
 - **Mener une guilde** : 519 personnages à recruter, rarement humains, dont 253 qui ne viennent que si l'on remplit leur condition. On les équipe avec ce qu'on forge, on les envoie en expédition, on lit leurs rapports, on assiège des forteresses et on affronte un Fléau par semaine. Parmi eux, cinquante-huit héros des mythologies (Achille, Méduse, Ulysse, Mulan, Anansi, Sun Wukong…), trente-quatre dieux et Titans qui bénissent toute la forge, et la Compagnie des Ombres, qui relève les monstres vaincus.
 - **Appeler des héros** : une obole dans le feu de l'enclume, et quelqu'un en sort, au hasard. Les oboles se gagnent en jouant, jamais avec de l'argent ; les chances sont écrites, un Légendaire vient au plus tard au cinquantième appel, et un double rend plus fort.
+- **Mériter les légendes** : un héros Légendaire ou un dieu ne suit pas n'importe qui. L'appel ouvre sa quête : une épreuve tirée de son mythe, une pièce à forger pour lui, puis un duel contre lui. Il y en a 117, toutes différentes.
 - **Renommer** : un crayon sur la fiche de chaque personnage, et tout le jeu suit. Pour changer un nom chez tous les joueurs, une ligne dans `src/data/noms.js`.
 - **Vivre** : une dette à rembourser, six clients qui deviennent des compagnons, des apprentis, un classement de rivaux à remonter, des visiteurs à la porte.
 - **Recommencer** : rendre au feu sa plus belle pièce pour nourrir l'Œuvre, et repartir plus fort.
@@ -42,6 +43,7 @@ Au clavier : 1 à 6 pour changer de lieu, ← → pour les sections, Espace pour
 ```bash
 node tests/test-moteur.js
 node tests/test-guilde.js
+node tests/test-quetes.js
 node tests/test-missions.js
 node tests/test-textes.js
 node tests/test-page.js

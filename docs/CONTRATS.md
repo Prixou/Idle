@@ -118,6 +118,7 @@ Chaque événement est un objet `{ type, … }`. L'interface les reçoit une seu
 | `commande`, `livraison`, `confiance`, `client`, `equipe` | le comptoir |
 | `expedition:depart`, `expedition:retour`, `expedition:butin` | `qui`, `zone`, `gains` |
 | `ombre:reste`, `ombre:levee`, `ombre:rate`, `ombre:garde` | docs/GUILDE.md, section 13 |
+| `quete:ouverte`, `quete:acte`, `quete:gagnee`, `legende:releve`, `legende:soif` | docs/GUILDE.md, section 15 |
 | `batiment`, `scelle`, `rang`, `renaissance`, `arbre`, `classe`, `titre`, `scene`, `objectif`, `visite`, `visite:fin` | grands moments |
 
 ## 6. Les textes (`DATA.textes`)

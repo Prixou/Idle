@@ -1,6 +1,6 @@
 /* Moteur, l'Appel : une obole au feu, l'enclume noire appelle quelqu'un. Chances, garanties, doubles, lauriers, et tout ce qui donne des oboles. Nombres et mots : src/data/appel.js ; contrat : docs/GUILDE.md, section 12.
    Précisions utiles à l'écran :
-   · tirer(s, genre, n) rend { ok, banniere, tirages: [{ id, r, neuf, copies, lauriers, vedette, sur }] } : neuf, il vient d'entrer ; copies, combien de fois son nom est regravé ; lauriers, ceux reçus en plus parce qu'il l'était déjà au plus ; sur, une garantie a joué.
+   · tirer(s, genre, n) rend { ok, banniere, tirages: [{ id, r, neuf, quete, copies, lauriers, vedette, sur }] } : neuf, il vient d'entrer, ou sa quête vient de s'ouvrir (quete : 1) ; copies, combien de fois son nom est regravé ; lauriers, ceux reçus en plus parce qu'il l'était déjà au plus ; sur, une garantie a joué.
    · tout le monde est déjà dans la guilde quand tirer rend la main : l'écran ne fait que montrer, une page fermée au milieu ne perd rien. */
 (function (root) {
   'use strict';
@@ -31,7 +31,7 @@
   const joignable = (s, r) => !D.clients[r.id] && (!!r.mythe || (!r.v && r.z <= s.chasse.zoneMax)); // tous les héros, et ceux qui auraient pu frapper à la porte ; les autres énigmes gardent leur secret
   const vivier = (s, r) => D.recrues.filter((x) => x.r === r && joignable(s, x)).map((x) => x.id);
   A.vivier = (s) => P.chances.map((x, r) => vivier(s, r).length);
-  const un = (s, l) => l[J.tirage(l.map((id) => (U.est(s, id) ? 1 : P.nouveau)))];
+  const un = (s, l) => l[J.tirage(l.map((id) => (U.est(s, id) || J.quetes.ouverte(s, id) ? 1 : P.nouveau)))];
   const G = P.garantie;
   function rarete(e) { // e.u, e.l, e.d : appels depuis le dernier Unique, le dernier Légendaire, le dernier Divin (ou mieux), celui-ci compris
     if (e.d >= G.divin) return [5, 1]; const r = J.tirage(P.chances); return r === 5 ? [5, 0] : e.l >= G.legendaire ? [4, 1] : r < 3 && e.u >= G.unique ? [3, 1] : [r, 0];
@@ -44,9 +44,12 @@
     while (!id) { const l = vivier(s, r); if (l.length) id = un(s, l); else r--; } // les premières zones ont un peu de tout ; par prudence, on descend d'un cran
     if (r >= 3) e.u = 0; if (r >= 4) e.l = 0; if (r === 5) e.d = 0; return Object.assign({ id, r, vedette, sur }, accueillir(s, id, 'appel'));
   }
-  /* il entre, ou son nom est regravé, ou il apporte des lauriers */
+  /* il entre, ou son nom est regravé, ou il apporte des lauriers. Un Légendaire ou un Divin n'entre pas : sa quête s'ouvre */
   function accueillir(s, id, via) {
-    const e = etat(s), r = rec(id).r; if (!U.est(s, id)) { U.entrer(s, id, via, []).ap = 1; return { neuf: 1, copies: 0, lauriers: 0 }; }
+    const e = etat(s), r = rec(id).r, Q = J.quetes; if (!U.est(s, id) && Q.demande(id)) {
+      if (Q.ouvrir(s, id, via)) return { neuf: 1, quete: 1, copies: 0, lauriers: 0 }; if (Q.regraver(s, id)) return { neuf: 0, quete: 1, copies: Q.fiche(s, id).g, lauriers: 0 }; const n = P.grave.lauriers[r]; e.lauriers += n; return { neuf: 0, quete: 1, copies: P.grave.max, lauriers: n };
+    }
+    if (!U.est(s, id)) { U.entrer(s, id, 'appel', []).ap = 1; return { neuf: 1, copies: 0, lauriers: 0 }; }
     const m = s.guilde.membres[id]; if (m.copies >= P.grave.max) { const n = P.grave.lauriers[r]; e.lauriers += n; return { neuf: 0, copies: m.copies, lauriers: n }; }
     m.copies = (m.copies || 0) + 1; if (s.equipe.includes(id)) J.touche(s); return { neuf: 0, copies: m.copies, lauriers: 0 };
   }
@@ -58,10 +61,10 @@
 
   // ------------------------------------------------------------------ les lauriers : un héros au choix
   A.heros = () => D.recrues.filter((r) => r.mythe).map((r) => r.id);
-  A.prix = (id) => ((rec(id) || {}).r === 5 ? P.lauriers.prixDivin : P.lauriers.prix); // un dieu se fait prier plus longtemps
+  A.prix = (id) => ((rec(id) || {}).r === 5 ? P.lauriers.prixDivin : P.lauriers.prix); A.plein = (s, id) => (U.est(s, id) ? s.guilde.membres[id].copies || 0 : (J.quetes.fiche(s, id) || { g: 0 }).g) >= P.grave.max; // un dieu se fait prier plus longtemps
   A.choisir = (s, id) => {
-    const e = etat(s), r = rec(id); if (!A.ouvert(s)) return non('ferme'); if (!r || !r.mythe) return non('rien'); if (U.est(s, id) && (s.guilde.membres[id].copies || 0) >= P.grave.max) return non('plein'); const prix = A.prix(id); if (e.lauriers < prix) return non('lauriers', { manque: prix - e.lauriers });
-    e.lauriers -= prix; const x = Object.assign({ id, r: r.r, vedette: 0, sur: 0 }, accueillir(s, id, 'appel')); ev(s, 'appel:choix', { id }); return { ok: true, banniere: '', tirages: [x] };
+    const e = etat(s), r = rec(id); if (!A.ouvert(s)) return non('ferme'); if (!r || !r.mythe) return non('rien'); if (A.plein(s, id)) return non('plein'); const prix = A.prix(id); if (e.lauriers < prix) return non('lauriers', { manque: prix - e.lauriers });
+    e.lauriers -= prix; const x = Object.assign({ id, r: r.r, vedette: 0, sur: 0 }, accueillir(s, id, 'lauriers')); ev(s, 'appel:choix', { id }); return { ok: true, banniere: '', tirages: [x] };
   };
 
   // ------------------------------------------------------------------ des éclats contre une obole, quelques-unes par jour
