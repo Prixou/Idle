@@ -1,6 +1,6 @@
 /* Jeu installable et jouable hors ligne. Fabriqué par outils/livrer.js : ne pas modifier à la main.
    Toute la version est mise de côté d'un coup, puis servie telle quelle : jamais un mélange d'ancien et de nouveau. */
-const CACHE = 'enclume-2-f39ae532cf';
+const CACHE = 'enclume-2-0e02d9b568';
 const FILES = [
  "./",
  "index.html",

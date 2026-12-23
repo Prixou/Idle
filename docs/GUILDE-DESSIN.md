@@ -137,6 +137,33 @@ Dessinés dans `src/gfx/recrues-accessoires.js` par une seule personne ; **n'uti
 - `sol` (à ses pieds, derrière) : chat poule caisse valise flaque champignons petit-chien fleurs crane lampe tabouret
 - `autour` (vole autour) : lucioles papillons bulles notes etoiles feuilles mouches neige braises ames eclairs pages abeilles
 
+## La manière : ce qui rend chacun unique (`src/data/manieres.js`)
+
+Le métal forgé donne la **couleur et l'éclat**, la personne donne la **forme**. Sans cela, tout le monde finit sous le même casque. Chaque recrue, chaque client, chaque rival a donc sa ligne, écrite à la main ; Ilan n'en a pas, il porte ses pièces telles qu'il les forge.
+
+```
+nom = arme coiffe épaule torse pans attitude carrure     (un corps humain)
+nom = arme coiffe épaule attitude                        (un autre corps)
+```
+
+| Mot | Choix (« - » pour rien) | Dessiné dans |
+| --- | --- | --- |
+| arme, lame | xiphos khopesh katana rapiere flamberge couperet scie brisee os cle plume cimeterre claymore harpe faucille ciseaux parapluie tison eclair | `formes.js` |
+| arme, masse | massue hache bipenne fleau etoile enclume ancre cloche poele crane ailettes colonne racine pioche louche | `formes.js` |
+| arme, jumelles | sai griffes hachettes croissants kunai faucilles stylets eventails crochets pennes | `formes.js` |
+| arme, lance | trident hallebarde harpon lune feuille glaive fourche sceptre etendard rame faux caducee lanterne aiguille balai ankh | `formes.js` |
+| coiffe | bandeau ailettes cornes belier mentonniere masque visiere crete couronne lunettes halo laurier plumet mailles frontal eclats capuchon | `ports.js` |
+| épaule | ronde lames pennes pointes targe fourrure crane feuilles sode bande cristaux chaines | `ports.js` |
+| torse | plates harnais ventriere oblique ecailles pectoral cotes gorgerin coeur lamelles broche | `ports.js` |
+| pans | lames plaque chaine | `ports.js` |
+| attitude | fier epaule escrime basse haute brute mur calme croise mage priere felin defi revers nerveux las jovial | `manieres.js` (gfx) |
+| carrure | grand geant petit large colosse sec fin trapu jambes buste, à joindre par `+` | `manieres.js` (gfx) |
+
+- **L'arme** doit être de la famille de la recrue ; si le joueur lui en donne une autre, elle prend une forme sobre, toujours la même pour elle.
+- **La coiffe** ne cache jamais le visage. Celui qui porte déjà un chapeau prend plutôt `mentonniere`, `masque`, `halo`, `eclats`, `mailles` ou `capuchon` ; celui qui n'a pas de place pour un casque prend « - ».
+- **L'attitude** dit qui il est : on la voit au repos, à la marche, et il la reprend après chaque coup. Penser au titre de la recrue avant de choisir.
+- `node outils/recrues.js tout vite` refuse un mot inconnu, une recrue sans manière, et deux personnes qui auraient la même arme, la même coiffe et la même épaule.
+
 ## 6. Regarder son travail
 ```
 node outils/apercu.js recrues   sortie.png <groupe | id,id… | fichier.json> [geste] [t] [zoom] [métal | mixte] [colonnes]

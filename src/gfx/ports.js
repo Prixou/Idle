@@ -21,9 +21,9 @@ RIGMOD(function (root) {
     ailettes(P, m, g, r) { // une aile à l'oreille
       const n = 2 + (r > 1) + (r > 3), k = 1 + r * .1; for (let i = n - 1; i >= 0; i--) vers(P, -2.4, -8.6 - i * .5, -2.4 - (7.4 - i * 1.6) * k, -9.6 - (3 + i * 2.6) * k, 3, -1.2).commit(m, { bias: i * .05, edge: i ? 1 : 2 }); P.begin().ball(-2.4, -8.6, 2.1).commit(m, S1); if (r >= 2) P.dot(-2.4, -8.8, g, .95); feu(P, g, r, [[-4.4, -10.4], [-7.4 * k, -12.6 * k]]);
     },
-    cornes(P, m, g, r) { // deux cornes sur un cercle
-      const k = .8 + r * .14, c = (x, y, s, b) => P.begin().poly(spline([[x - 1.8, y + 1], [x - 3.4 * s, y - 4 * k], [x - 1.6 * s, y - 9 * k], [x + 1.4 * s, y - 11.4 * k], [x + .2 * s, y - 7 * k], [x + .4 * s, y - 3.4 * k], [x + 1.8, y]], true, 4), { bevel: 1.8 }).commit(m, { bias: b });
-      c(4.6, -13, .8, -.1); P.begin().poly(spline([[-6.6, -9.6], [-6, -12.6], [0, -14.4], [6.4, -13.4], [7.4, -11.4], [0, -12.2], [-5.6, -9.4]], true, 3), { bevel: 1 }).commit(m, S); c(-1.8, -12.6, 1.1, .04); feu(P, g, r, [[-3.4, -14.6], [-4.6, -17.6 * k], [-2.8, -21 * k]]);
+    cornes(P, m, g, r) { // deux cornes de taureau : l'une part vers l'avant, l'autre vers l'arrière, les pointes remontent
+      const k = .86 + r * .1, c = (x, y, s, b, q) => { const X = (u) => x + s * u * k * q, Y = (v) => y - v * k * q; P.begin().poly(spline([[X(-.6), Y(-1.9)], [X(4.6), Y(-1.7)], [X(8.4), Y(1.8)], [X(9), Y(8.6)], [X(6.8), Y(4)], [X(3.8), Y(1.8)], [X(-.4), Y(1.9)]], true, 4), { bevel: 1.7 }).commit(m, { bias: b, shadow: [0, 1, .2] }); for (const u of [1.4, 3.4]) P.path([[X(u), Y(1.7)], [X(u + .5), Y(-1.5)]], 'ink', .2); if (r >= 3) P.dot(X(8.7), Y(7), g, .9); };
+      c(4.8, -13, 1, -.1, .82); P.begin().poly(spline([[-6.8, -8.8], [-6.4, -12.4], [0, -14.8], [6, -14.2], [7.4, -11.4], [0, -12], [-5.6, -8.6]], true, 3), { bevel: 1.1 }).commit(m, S); c(-4, -12, -1, .05, 1); P.begin().ball(-3.6, -11.8, 1.8).commit('gold', { edge: 1 });
     },
     belier(P, m, g, r) { // une corne enroulée autour de l'oreille
       const k = .86 + r * .08, A = []; for (let i = 0; i <= 9; i++) { const u = i / 9, a = -1.2 - u * 4.6, q = (5.2 - u * 2.6) * k; A.push([-3.2 + cos(a) * q * 1.05, -8.6 + sin(a) * q]); } P.begin(.8); for (let i = 1; i < A.length; i++) P.limb(A[i - 1][0], A[i - 1][1], 2.3 - (i - 1) * .17, A[i][0], A[i][1], 2.3 - i * .17); P.commit(m, S1); for (let i = 2; i < 9; i += 2) P.dot(A[i][0], A[i][1], r >= 3 ? g : m, r >= 3 ? .9 : .16);

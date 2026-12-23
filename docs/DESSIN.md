@@ -28,6 +28,7 @@ Deux sortes de fichiers dans `src/gfx/`.
 | `objets.js` | enclume, marteau, pinces, meubles de la forge |
 | `armes.js`, `armures.js` | tout l'équipement, dix métaux |
 | `humain.js`, `gestes.js` | les gens, leurs habits, leurs gestes |
+| `formes.js`, `ports.js`, `manieres.js` | les formes d'armes, les façons de porter le métal, les attitudes et les carrures (`docs/GUILDE-DESSIN.md`, « La manière ») |
 | `betes-<zone>.js` | les monstres et le boss de chaque zone |
 | `decor.js`, `decor-<zone>.js` | les décors |
 | `cimes.js` | ce qu'il y a au-dessus des lieux des récits sur les écrans très hauts : charpente, ciel, plafond de la tanière |

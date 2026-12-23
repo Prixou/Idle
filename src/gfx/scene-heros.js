@@ -78,7 +78,7 @@
       if (this.force > 0) { ctx.globalAlpha = Math.min(.75, .16 + this.force * .035) + .05 * Math.sin(T * 2.2); ctx.drawImage(glow(58, q[2], .5), Math.round(a.sx) - 58 + dx, L.pied - 106 + dy); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#07050f'; ctx.globalAlpha = .55; ctx.fillRect(cx - 32 + dx, L.pied - 2 + dy, 58, 5); ctx.fillRect(cx - 25 + dx, L.pied - 4 + dy, 44, 9); ctx.globalAlpha = 1;
 
-      st.clear(); if (!this.oI) { this.lampes = [{ x: 0, y: 0, z: 26, r: 60, c: [255, 226, 170], i: .8, gain: .16 }, { x: 0, y: 0, z: 20, r: 40, c: [255, 140, 56], i: .55, gain: .1 }]; this.oI = { rim: [150, 200, 255], rimK: .6, lights: this.lampes, amb: -.02 }; this.oA = { rim: [110, 160, 255], rimK: .4, amb: -.28, tint: [.56, .58, .82] }; }
+      st.clear(); if (!this.oI) { this.lampes = [{ x: 0, y: 0, z: 26, r: 60, c: [255, 226, 170], i: .8, gain: .16 }, { x: 0, y: 0, z: 20, r: 40, c: [255, 140, 56], i: .55, gain: .1 }]; this.oI = { rim: [150, 200, 255], rimK: .6, lights: this.lampes, amb: -.02 }; this.oA = { rim: [110, 160, 255], rimK: .55, amb: -.05, tint: [.84, .84, .96] }; }
       this.lampes[0].x = cx + 26; this.lampes[0].y = L.pied - 128; this.lampes[1].x = cx + this.ecart; this.lampes[1].y = L.sol - 20; this.oI.flash = this.chute ? clamp((this.chute.t - .36) * 6, 0, .5) : 0;
       for (const c of this.compagnie) { c.dessine(px, W, H, this.oA); }
       if (this.force > 9) this.cercle(px, W, H);

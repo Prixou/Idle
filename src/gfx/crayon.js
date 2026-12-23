@@ -311,7 +311,7 @@ RIGMOD(function (root) {
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (M[y * w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       if (x1 < 0) { x0 = y0 = 0; x1 = y1 = 0; }
       const W = x1 - x0 + 1, H = y1 - y0 + 1, n = W * H;
-      const f = { w: W, h: H, ax: this.ox - x0, ay: this.oy - y0, fin: this.fin ? 1 : 0, sombre: 0, mat: new Uint8Array(n), tone: new Uint8Array(n), nx: new Int8Array(n), ny: new Int8Array(n), flag: new Uint8Array(n) };
+      const f = { w: W, h: H, ax: this.ox - x0, ay: this.oy - y0, fin: this.fin ? 1 : 0, mat: new Uint8Array(n), tone: new Uint8Array(n), nx: new Int8Array(n), ny: new Int8Array(n), flag: new Uint8Array(n) };
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = (y + y0) * w + x + x0, j = y * W + x; f.mat[j] = M[i]; f.flag[j] = this.flag[i];
         f.tone[j] = clamp(Math.round(this.tone[i] * 200) + 20, 0, 255); f.nx[j] = this.nx[i] * 127; f.ny[j] = this.ny[i] * 127;
@@ -343,9 +343,9 @@ RIGMOD(function (root) {
             t += k * (l.gain == null ? .42 : l.gain); lr += k * l.c[0]; lg += k * l.c[1]; lb += k * l.c[2];
           }
         }
-        if (g & LINE) { const c = f.sombre ? RIG.trait(m, g & LIT) : (g & LIT) ? m.lit : m.line; r = c[0]; gg = c[1]; b = c[2]; if (lr + lg + lb > 0) { r += lr * .16; gg += lg * .16; b += lb * .16; } }
+        if (g & LINE) { const c = (g & LIT) ? m.lit : m.line; r = c[0]; gg = c[1]; b = c[2]; if (lr + lg + lb > 0) { r += lr * .16; gg += lg * .16; b += lb * .16; } }
         else {
-          const R = f.sombre ? RIG.rampe(m) : m.ramp, N = R.length; let q = t <= 0 ? 0 : t >= .999 ? N - 1 : (t * N) | 0; const rm = rim && (g & RIM); if (rm && q < N - 1) q++;
+          const R = m.ramp, N = R.length; let q = t <= 0 ? 0 : t >= .999 ? N - 1 : (t * N) | 0; const rm = rim && (g & RIM); if (rm && q < N - 1) q++;
           const c = R[q]; r = c[0]; gg = c[1]; b = c[2];
           if (rm) { r = 255 - (255 - r) * (255 - rim[0] * rk) / 255; gg = 255 - (255 - gg) * (255 - rim[1] * rk) / 255; b = 255 - (255 - b) * (255 - rim[2] * rk) / 255; }
           if (lr + lg + lb > 0) { r = r * (1 + lr / 600) + lr * .13; gg = gg * (1 + (lg - lr * .5) / 500) + lg * .10; b = b * (1 + (lb - lr) / 420) + lb * .08; }

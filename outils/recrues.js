@@ -7,7 +7,7 @@ const D = donnees(), RIG = charge(), RC = RIG.RC, C = RIG.CLIPS, G = D.guilde;
 const [, , quoi = 'tout', mode] = process.argv, fautes = [], avis = [], L = D.recrues.filter((r) => quoi === 'tout' || r.g === quoi);
 if (!L.length) { console.error('aucune recrue pour « ' + quoi + ' » ; groupes : ' + D.groupes.map((g) => g.id + ' (' + g.liste.length + ')').join(', ')); process.exit(1); }
 const reserves = new Set([...Object.keys(D.clients), ...D.rivaux.map((r) => r.id), ...Object.keys(D.boss), ...Object.keys(D.monstres), 'ilan', 'suie', 'orvane', 'gaspard', 'azrel']), vus = new Map(), noms = new Map(), looks = new Map(), dits = new Map(), signes = new Map();
-const LONG = { nom: 22, titre: 40, dit: 92, merci: 72 }, OK_CHAMPS = new Set(['id', 'nom', 'court', 'titre', 'e', 'p', 'o', 'a', 'k', 'r', 'role', 'fam', 'z', 't', 'dit', 'merci', 'veut', 'v', 'g', 'n', 'f', 'brut', 'mythe']);
+const LONG = { nom: 22, titre: 40, dit: 92, merci: 72 }, OK_CHAMPS = new Set(['id', 'nom', 'court', 'titre', 'e', 'p', 'o', 'a', 'k', 'r', 'role', 'fam', 'z', 't', 'dit', 'merci', 'veut', 'v', 'g', 'n', 'f', 'brut', 'mythe', 'm']);
 const TYPES = { n: (x) => typeof x === 'number', z: (x) => x >= 0 && x <= 6, q: (x) => x >= 0 && x <= 5, t: (x) => x >= 0 && x <= 9, r: (x) => x >= 0 && x <= 4, fam: (x) => !!D.familles[x], slot: (x) => !!D.emplacements[x], role: (x) => !!G.roles[x], esp: (x) => !!D.especes[x], gr: (x) => D.groupes.some((g) => g.id === x) || (avis.push('groupe pas encore chargé : ' + x), true), id: (x) => !!D.recrue[x] || (avis.push('recrue pas encore chargée : ' + x), true), cl: (x) => !!D.clients[x], riv: (x) => D.rivaux.some((r) => r.id === x), bat: (x) => !!D.batiments[x], type: (x) => !!G.missions[x], mj: (x) => /^\d\d-\d\d$/.test(x), mot: (x) => typeof x === 'string' && x.length > 1 };
 for (const r of L) {
   const f = (m) => fautes.push(`${r.g}/${r.id} : ${m}`);
@@ -24,6 +24,13 @@ for (const r of L) {
   if (r.v) { if (!r.v.enigme) f('voie spéciale sans énigme'); else if ([...r.v.enigme].length > 100) f('énigme trop longue : ' + [...r.v.enigme].length); if (!Array.isArray(r.v.si) || !r.v.si.length) f('voie spéciale sans condition'); else for (const [cle, ...a] of r.v.si) { const s = G.cles[cle]; if (s == null) { f('condition inconnue : ' + cle); continue; } const T = s.split(' ').filter(Boolean), libre = T[T.length - 1] === '…'; if (libre) T.pop(); if (libre ? a.length < T.length : a.length !== T.length) f(`condition ${cle} : ${a.length} valeur(s), attendu « ${s} »`); a.forEach((x, i) => { const t = T[Math.min(i, T.length - 1)]; if (t && !TYPES[t](x)) f(`condition ${cle} : valeur ${JSON.stringify(x)} pour « ${t} »`); }); } }
   if (r.r === 4 && !r.v) f('un Légendaire ne vient que par une voie spéciale');
   const cle = JSON.stringify([r.e, r.p, r.o, r.a]); if (looks.has(cle)) f('même allure que ' + looks.get(cle)); looks.set(cle, r.id);
+  /* la manière (src/data/manieres.js) : sept mots connus, l'arme de sa famille, et personne n'a deux fois la même */
+  if (!r.m) f('sans manière : une ligne à écrire dans src/data/manieres.js'); else {
+    const q = r.m.split(' '), [fo, te, ep, to, pa, at, ca] = q, M = RIG.MANIERES, P = RIG.PORTS; if (q.length !== 7) f('manière : ' + q.length + ' mots au lieu de sept');
+    if (!(RIG.FORMES[r.fam] || {})[fo]) f(`manière : « ${fo} » n'est pas une arme de la famille ${r.fam}`); for (const [k, x] of [['tete', te], ['epaule', ep], ['torse', to], ['pans', pa]]) if (x !== '-' && x !== 'plates' && !P[k][x]) f(`manière : ${k} inconnu : ${x}`);
+    if (!M.ATTITUDES[at]) f('manière : attitude inconnue : ' + at); if (!['-', 'normal'].includes(ca) && !(ca || '').split('+').every((x) => M.CARRURES[x])) f('manière : carrure inconnue : ' + ca); if (te !== '-' && r.e !== 'gens' && !(D.especes[r.e].places || []).includes('casque')) f('manière : une coiffe, mais nulle part où la mettre');
+    const deja = 'm ' + [fo, te, ep].join(' '); if (looks.has(deja)) f('même arme, même coiffe et même épaule que ' + looks.get(deja)); looks.set(deja, r.id);
+  }
 }
 const temps = {}; if (mode !== 'vite') for (const r of L) {
   const kind = RC.kind(r); if (!C.ACTORS[kind] || (r.e === 'gens' && r.o && r.o.tete && !RC.TETES[r.o.tete])) continue; const pl = (D.especes[r.e] || {}).places || [], a = (s) => pl.includes(s);

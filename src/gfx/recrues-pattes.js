@@ -12,7 +12,7 @@ RIGMOD(function (root) {
   const peint = (P, id, pts, m, b = 0) => P.begin().poly(pts, { bevel: 0 }).commit(m, { only: [id], bias: b });
 
   /* l'angle de l'arme tenue en h, borné pour que la pointe reste au-dessus du sol */
-  const borne = (g, h, a, k = 1) => { if (!(g.arme >= 0) || abs(a) > 1.5) return a; const f = g.famille || 'lame', x = f === 'lame' && g.arme === 4, l = (x ? 9 : RIG.ARMES.fiche(f, g.arme).L) * k, d = (x ? 17 : f === 'masse' ? 7 : 2.6) * k; return min(a, Math.asin(min(1, max(0, ((x ? 5 : 1) - h[1]) / Math.hypot(l, d)))) - Math.atan2(d, l)); };
+  const borne = (g, h, a, k = 1) => { if (!(g.arme >= 0) || abs(a) > 1.5) return a; const f = g.famille || 'lame', x = f === 'lame' && (g.m ? /^(harpe|faucille)/.test(g.m) : g.arme === 4), l = (x ? 9 : RIG.ficheArme(g).L) * k, d = (x ? 17 : f === 'masse' ? 7 : 2.6) * k; return min(a, Math.asin(min(1, max(0, ((x ? 5 : 1) - h[1]) / Math.hypot(l, d)))) - Math.atan2(d, l)); };
   const talon = (g, h, a, k) => { const f = g.famille || 'lame', q = (f === 'lance' ? 21 : f === 'masse' ? 8 : g.arme === 4 ? 17 : 5) * k, d = a < -.25 ? max(0, (h[1] - sin(a) * q + .6) / -sin(a)) : 0; return [h[0] + cos(a) * d, h[1] + sin(a) * d]; };
 
   /* l'arme posée par terre : la masse s'appuie sur sa tête, la faux dresse son croissant vers le haut */
