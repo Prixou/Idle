@@ -215,4 +215,5 @@ RIGMOD(function (root) {
       return { hand: Z(r.hand), wa: r.wa, head: Z(r.head), mouth: Z(r.mouth), eye: Z([r.head[0] + 3, r.head[1]]), chest: Z(r.chest) };
     },
   });
+  RC.corpsRares = { corps, arme, epaule, paire, las, tete, homme, RIEN }; // servent aussi à recrues-grecs3.js
 });

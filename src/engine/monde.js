@@ -122,7 +122,7 @@
     ouvert: (s) => !!s.histoire.faits.rang || s.classe,
     peut: (s, r) => r && J.puissance(s) >= R.duel.seuil * r.score,
     defier: (s) => { const r = U.prochain(s); if (!r) return non('rien'); if (!U.peut(s, r)) return non('puissance', { besoin: Math.ceil(R.duel.seuil * r.score) }); return C.defierRival(s, r); },
-    gagne: (s, r) => { s.rang.vaincus[r.id] = 1; if (r.ligue) s.rang.suite++; s.compteurs.duels++; const i = U.liste(s).findIndex((x) => x.id === r.id), g = { renom: 10 * (i + 1), eclats: 8 * (i + 1), or: Math.max(40 * Math.pow(2.1, i), A.revenu(s) * 900) }; s.renom += g.renom; s.eclats += g.eclats; J.gagne(s, g.or); ev(s, 'rang', { rival: r, rang: U.rang(s), gains: g }); },
+    gagne: (s, r) => { s.rang.vaincus[r.id] = 1; if (r.ligue) s.rang.suite++; s.compteurs.duels++; const i = U.liste(s).findIndex((x) => x.id === r.id), g = { renom: 10 * (i + 1), eclats: 8 * (i + 1), or: Math.max(40 * Math.pow(2.1, i), A.revenu(s) * 900) }; s.renom += g.renom; s.eclats += g.eclats; J.gagne(s, g.or); ev(s, 'rang', { rival: r, rang: U.rang(s), gains: g }); J.appel.exploit(s, 'duel', Object.keys(s.rang.vaincus).length); },
   });
 
   // ------------------------------------------------------------------ renaissance : tout rendre au feu

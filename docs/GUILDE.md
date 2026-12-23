@@ -10,7 +10,7 @@ Quatre envies, à quatre rythmes :
 - **deux minutes** : quelqu'un frappe à la porte ; une équipe rentre, on lit son rapport ; on la rééquipe ; on la renvoie ;
 - **la journée** : la mission du jour, une envie à exaucer, un membre à faire monter ;
 - **la semaine** : le Titan, un siège à préparer ;
-- **les semaines** : le Registre, 400 personnages, dont une centaine cachés derrière une énigme.
+- **les semaines** : le Registre, 474 personnages, dont deux cents cachés derrière une énigme.
 
 Règles d'or : **on ne perd jamais** un membre ni une pièce ; **rien n'expire dans le dos du joueur** (un candidat attend, un rapport attend) sauf la mission du jour et le Titan ; tout ce qui prend plus de deux gestes a un bouton qui le fait bien (« Équiper au mieux », « Équipe conseillée », « Tout relancer ») ; jamais plus d'une fenêtre à la fois ; chiffres courts, mots simples.
 
@@ -146,9 +146,25 @@ Vignette d'une recrue : `RIG.balise` avec la tâche `recrue` ; silhouette par la
 `J.stat` (vécu) · `J.stats` et `C.atkAmi`, `amis`, rôles (membres au lieu des clients) · `J.commandes` (un client membre porte ce qu'on lui livre si c'est mieux que ce qu'il a, sinon il le garde au chaud : la commande est payée dans tous les cas) · `J.equipe` · suppression de `J.expeditions` (l'Auberge ajoute un voyage en même temps et 5 % de gains par niveau) · `J.lignee.renaitre` garde `guilde` et `equipe` · `J.sauvegarde` valide `s.guilde` et convertit les anciennes parties (compagnons à deux cœurs prêts à entrer, anciennes expéditions versées d'un coup) · `J.absence` (la guilde avance pendant l'absence, sans limite de durée pour les voyages) · `J.acces`, `J.pastilles`, `J.guide`, titres, visites, histoire.
 Au passage : `J.commandes.creer` ne demande jamais une qualité au-dessus de `F.plafond(s)`.
 
-## 12. Objectifs d'équilibre
+## 12. L'Appel (`src/data/appel.js`, `src/engine/appel.js`)
 
-- Guilde fondée vers 12-18 min ; 3 recrues dans les 10 minutes qui suivent ; 8 à 10 à la fin de la première heure ; 20 à 25 après une journée ; 60 à 80 après une semaine à 20 min par jour ; la moitié du Registre vers 3-4 semaines ; tout en plusieurs mois.
+Un tirage au sort, sans piège. **Une obole, un appel, quelqu'un.** Les oboles se gagnent en jouant : il n'existe aucun moyen d'en acheter avec de l'argent, et il ne doit jamais y en avoir. Les chances sont écrites dans le jeu, telles qu'elles sont vraiment (`A.reelles()`, garanties comprises).
+
+- **Ouverture** : au troisième nom gravé, avec de quoi faire dix appels et plus (`bienvenue`).
+- **Chances** par appel : 40 / 32 / 18 / 7 / 3 sur cent, du Commun au Légendaire. **Garanties** : un Unique ou mieux au plus tard au 10e appel, un Légendaire au 50e (au 20e pour le premier). Les compteurs sont communs aux deux bannières et ne se perdent jamais.
+- **Bannières** : une grecque, une du reste du monde, changées le lundi, dans l'ordre de `DATA.appel.bannieres` ; la suivante est annoncée et toutes reviennent. Un Légendaire sur deux est à l'honneur ; après un autre, le suivant l'est à coup sûr. Tout héros doit être dans au moins une bannière.
+- **Qui peut venir** : ceux qui viennent par la route, et les soixante héros. Les autres énigmes gardent leur secret. À rareté égale, un nouveau vient trois fois plus souvent.
+- **Un double n'est jamais perdu** : le nom est regravé, +6 % de force, cinq fois au plus (`membre.copies`) ; ensuite, des lauriers.
+- **Lauriers** : un par appel. Cent lauriers, le héros que l'on veut (`A.choisir`).
+- **Gagner des oboles** : cadeau du jour, expéditions réussies (une toutes les huit), Titan, sièges, boss, rivaux, niveaux de guilde, titres, groupes du Registre ; et trois par jour contre des éclats. Boss et rivaux ne comptent qu'au-delà de ce qui a déjà été fait, toutes vies confondues (`A.exploit`).
+- **Rien ne se perd** : le tirage est rangé dans la partie avant la moindre animation ; fermer la page au milieu ne change rien. Reculer l'horloge ne donne rien.
+- L'énigme d'un héros reste valable : l'Appel est un second chemin, pas un remplacement. Un membre venu par l'Appel porte `ap: 1`.
+
+API : `J.appel` = `ouvert oboles lauriers gagner exploit verifier jour reste banniere bannieres vivier peut tirer(s, genre, n) heros choisir(s, id) prixObole resteEchange echanger compteurs reelles relire`. État : `s.guilde.appel` = `{ ouvert, oboles, n, u, l, gu, gl, lauriers, jour, ech, echJ }` (`u`, `l` : appels depuis le dernier Unique, le dernier Légendaire ; `gu`, `gl` : le prochain est à l'honneur). Événement `appel:oboles` { n, de }.
+
+## 13. Objectifs d'équilibre
+
+- Guilde fondée vers 12-18 min ; 3 recrues dans les 10 minutes qui suivent ; 8 à 10 à la fin de la première heure sans l'Appel, 25 à 40 avec ; 20 à 25 après une journée sans l'Appel, une soixantaine avec ; ensuite 10 à 20 appels par jour ; la moitié du Registre vers 3-4 semaines ; tout en plusieurs mois.
 - L'histoire principale garde son rythme à ± 15 % (mesures de `tests/robot.js`).
 - Toujours quelque chose à faire en ouvrant le jeu après 3 h, jamais plus de cinq minutes obligatoires.
 - Le joueur qui équipe bien ses membres va nettement plus vite que celui qui les laisse nus.

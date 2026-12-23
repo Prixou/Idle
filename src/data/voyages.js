@@ -634,6 +634,186 @@
         '{a} et son frère ont échangé leurs casques. Le monstre a frappé le bon. C’était l’autre.',
         'Une chauve-souris est passée. {a} a baissé la tête, très vite. Il y a eu un précédent.',
       ],
+      'sauf-le-talon': [
+        '{a} a traversé la bataille debout, sans une égratignure. {Il} avait mis deux paires de chaussettes.',
+        'Une tortue précédait l’équipe. {a} a couru tout le trajet. Elle est arrivée la première.',
+        'Une flèche est tombée près du pied de {a}. {Il} a demandé une pause. Personne n’a discuté.',
+      ],
+      rempart: [
+        '{a} s’est mis entre le monstre et les autres. Le petit, dans son dos, a tiré la langue au monstre.',
+        'On a fait le guet à tour de rôle. {a} a pris tous les tours. {Il} dit que c’est l’habitude des murs.',
+        'Le petit a crié « encore ! » au milieu du combat. {a} a recommencé.',
+      ],
+      'premiere-a-la-charge': [
+        '{a} a chargé avant la fin du plan. Le plan était mauvais, de toute façon.',
+        'Le chef des bandits a demandé un duel. {a} avait déjà gagné quand il a fini sa phrase.',
+        '{a} a rendu son arme au vaincu. « Entraîne-toi. Je repasse jeudi. »',
+      ],
+      'mille-ruses': [
+        'Le garde a demandé : « Qui va là ? » {a} a répondu : « Personne. » Il a noté « personne » et ouvert.',
+        '{a} a proposé un cadeau au camp d’en face. Un grand cadeau, creux. Ils ont dit merci.',
+        'On devait rentrer tout droit. {a} connaissait un détour. On est quand même rentrés, ce qui {lui} a fait bizarre.',
+      ],
+      'sept-peaux': [
+        'Il a grêlé des rochers. Toute l’équipe a tenu derrière le bouclier de {a}. On a joué aux cartes.',
+        'Le mouton de {a} a chargé le premier. {a} dit qu’il ne lui a rien demandé.',
+        '{a} a posé son bouclier en travers du col. Voilà : il n’y a plus de col.',
+      ],
+      'elle-l-avait-dit': [
+        '{a} avait annoncé la pluie, le pont cassé et le troll. On avait ri. On a eu les trois, dans l’ordre.',
+        '« Ne prenez pas cette porte », a dit {a}. On a pris cette porte.',
+        '{a} a raconté le combat avant le combat. On a suivi le texte. Il était très bien écrit.',
+      ],
+      'trois-generations': [
+        'Le père de {a} a indiqué la route pendant tout le voyage. On a fait le tour de la même colline.',
+        '{a} a trouvé un bel endroit pour une ville. Il y avait déjà une ville. {Il} a félicité les habitants.',
+        'Le petit voulait descendre, le père voulait s’arrêter, et {a} portait tout le monde. {Il} avance quand même.',
+      ],
+      'cinquante-rameurs': [
+        'La proue de {a} a donné son avis à chaque carrefour. Elle avait raison une fois sur deux.',
+        '{a} a rallié trois inconnus en chemin. {Il} leur a donné des rames. On était en montagne.',
+        'Il a fallu passer entre deux rochers qui claquent. {a} a envoyé un pigeon d’abord. Le pigeon va bien.',
+      ],
+      'chaudron-de-jouvence': [
+        '{a} a fait bouillir la vieille mule. Il en est sorti un ânon. Il porte moins, mais il est ravi.',
+        'Les deux dragons de {a} se sont disputé une branche. On a gagné le combat dans la confusion.',
+        'La soupe de {a} rajeunit. {b} a retrouvé une dent de lait dans son bol.',
+      ],
+      'ne-te-retourne-pas': [
+        '{a} a joué, et la rivière s’est arrêtée pour écouter. On a traversé à pied sec, sur la pointe des pieds.',
+        'Il y avait un bruit derrière. {a} n’a pas regardé. {Il} a seulement souri, et joué un peu plus bas.',
+        'Le monstre s’est assis pour la chanson. Au refrain, il chantait. Au couplet, on était passés.',
+      ],
+      'un-jour-sur-deux': [
+        'La nuit est tombée d’un coup. {a} a dit : « C’est mon frère. » Une étoile a baissé un peu la lumière.',
+        '{a} est parti devant, son frère est resté derrière. C’était le même endroit. On n’a pas cherché.',
+        'Ils ont partagé une pomme, une couverture et le tour de garde. {a} a tout pris en premier.',
+      ],
+      'bien-recus': [
+        '{a} a invité les bandits à dîner. On est rentrés avec six cochons. Il y avait six bandits.',
+        'Un inconnu a goûté au plat de {a}. Il a dit « exquis », puis il a dit « grouik ».',
+        '{a} a échangé une recette contre un raccourci. Le raccourci était bon. La recette, on ne sait pas.',
+      ],
+      'bon-berger': [
+        '{a} a compté l’équipe en la touchant du doigt, une tête après l’autre. Il en manquait une. {Il} l’a retrouvée.',
+        'On a dormi dans la laine. {a} a roulé une pierre devant l’entrée. Personne n’est venu.',
+        'L’agneau de {a} a trouvé un passage. {Il} l’a félicité longuement. On a perdu un quart d’heure.',
+      ],
+      patience: [
+        '{a} a dit aux brigands : « Quand j’aurai fini ce rang. » Ils ont attendu. Ils attendent encore.',
+        'Le filet de {a} était prêt le soir et défait le matin. Le monstre s’est pris dedans vers minuit.',
+        'On a attendu trois heures. {a} n’a pas trouvé ça long. {Il} a dit : « C’est mignon. »',
+      ],
+      'le-fil-d-ariane': [
+        '{a} a déroulé sa pelote dès la porte de l’auberge. Au retour, on a dû embobiner tout le pays.',
+        'Quatre couloirs, trois culs-de-sac. {a} a pris le quatrième. {Il} a l’œil, et du fil.',
+        'On a suivi le fil. Au bout, il y avait {a}, qui suivait le fil dans l’autre sens.',
+      ],
+      'chez-lui-dans-le-noir': [
+        'Les torches se sont éteintes. {a} a pris la tête de la file. On a senti l’écharpe, on a suivi.',
+        '{a} a fini un bonnet pendant le guet. Il a deux trous, pour les cornes. {b} le porte quand même.',
+        'Le brigand s’est perdu dans la grotte. {a} est allé le chercher. {Il} sait ce que c’est.',
+      ],
+      inventeur: [
+        '{a} a construit un pont, puis un toit sur le pont, puis une porte. On a dû sonner pour passer.',
+        'Il y avait un mur. {a} a sorti un plan. Il y a maintenant un mur avec un escalier.',
+        '{a} a dessiné la carte. Elle est très belle. Elle n’a pas de sortie.',
+      ],
+      'tour-de-l-ile': [
+        '{a} A FAIT LE TOUR DU CAMP TROIS FOIS. {Il} l’a dit à chaque fois. Très fort.',
+        'Le monstre a frappé {a}. On a entendu une cloche. Deux villages sont venus à la messe.',
+        'Quelqu’un a regardé le clou de {a}. {Il} a dit NON. Tout le monde a regardé ailleurs.',
+      ],
+      'l-autre-bout': [
+        '{a} a noué un fil au poignet de chacun. On a perdu une chaussure, un chapeau, et personne.',
+        'La panthère de {a} a dormi sur les provisions. On a mangé froid, mais on n’a rien osé dire.',
+        '« Cette fois, c’est moi qui pars la première », a dit {a}. Et {il} a laissé un mot.',
+      ],
+      'toujours-plus-haut': [
+        '{a} a vu le camp ennemi d’en haut. {Il} a tout raconté pendant la chute. C’était très complet.',
+        '{a} a promis de voler bas. {Il} a volé bas. Pendant une minute entière.',
+        'Il pleuvait de la cire. {b} en a fait une bougie. {a} a dit : « De rien. »',
+      ],
+      'trois-gardes': [
+        'La première tête de {a} a monté la garde. La deuxième aussi. La troisième a ronflé pour trois.',
+        'On a lancé un bâton. {a} en a rapporté trois. Aucun n’était le bon.',
+        'Le voleur a caressé une tête. Les deux autres ont pris ça très mal.',
+      ],
+      'lampe-allumee': [
+        '{a} a levé la lampe. Il y avait un monstre endormi. On a tous trouvé qu’il dormait bien.',
+        '{a} a trié trois sacs de graines avant l’aube. Des fourmis {lui} ont donné un coup de main.',
+        'Une goutte d’huile est tombée sur le garde. Il s’est réveillé amoureux. On est passés.',
+      ],
+      'feu-vole': [
+        'Il faisait froid. {a} a ouvert la main, et il n’a plus fait froid.',
+        'L’aigle de {a} est arrivé à l’heure habituelle. {Il} lui a gardé une chaise.',
+        '{a} a montré à {b} comment allumer un feu. Puis comment l’éteindre. Un peu tard, pour la tente.',
+      ],
+      passeur: [
+        'Il y avait un fleuve. {a} avait une barque. {Il} a fait payer tout le monde, même le monstre.',
+        '{a} a demandé une pièce pour passer le pont. Ce n’était pas son pont.',
+        'Quelqu’un a voulu payer avec un bouton. {a} l’a pris. On n’a pas revu le bouton. Ni quelqu’un.',
+      ],
+      'encore-une-fois': [
+        'On est arrivés en haut. La pierre de {a} est redescendue. On l’a attendu. {Il} avait l’habitude.',
+        'La pierre de {a} a dévalé sur le camp ennemi. {Il} s’est excusé auprès de la pierre.',
+        '« Et si on la laissait en bas ? » a demandé {e}. {a} n’y avait jamais pensé. {Il} a dit non.',
+      ],
+      'regard-de-pierre': [
+        '{a} a éternué, et les lunettes ont glissé. On a maintenant un très bel ours, dans l’entrée du bois.',
+        'Le monstre a demandé à voir ses yeux. {a} a dit : « Tu es sûr ? » C’était gentil de demander.',
+        'Les serpents de {a} ont voté l’itinéraire. Quatre contre trois. On est passés par la prairie.',
+      ],
+      'par-les-airs': [
+        '{a} a dit : « À gauche. » Pégase est allé à droite. C’était la bonne route. On n’en a pas parlé.',
+        'Pégase a refusé de se poser dans la boue. {a} a fait la mission suspendu par une botte.',
+        'D’en haut, {a} a vu le piège, le trésor et la sortie. Pégase avait surtout vu un pommier.',
+      ],
+      'question-simple': [
+        '{a} a posé son énigme aux gardes. Ils réfléchissent encore. On est passés deux fois.',
+        'Un enfant a trouvé la réponse avant la fin de la question. {a} a boudé jusqu’au col.',
+        '{a} a dit : « Sinon, je vous mange. » Le monstre a révisé toute la nuit.',
+      ],
+      'cent-yeux': [
+        '{a} a vu l’embuscade, l’embuscade derrière l’embuscade, et un très joli papillon.',
+        'On a essayé de jouer aux cartes avec {a}. On ne le refera pas.',
+        '{a} a dormi d’un œil. Il lui en restait quatre-vingt-dix-neuf. Le camp était bien gardé.',
+      ],
+      'tout-en-or': [
+        '{a} a retiré une moufle pour nouer son lacet. On a vendu le lacet. Et la chaussure.',
+        '{a} a voulu cueillir une pomme. On a mangé autour.',
+        'Le monstre a serré la main de {a}. On l’a revendu au poids.',
+      ],
+      'taillee-pour-ca': [
+        '{a} est restée immobile trois heures. Les bandits ont posé leur butin à ses pieds, comme on fait aux statues.',
+        'Une flèche a rebondi sur {a}. {Il} a pris le ciseau, et arrondi l’éclat.',
+        '{a} a sculpté l’équipe pendant la halte. {b} se trouve le nez trop grand. C’est ressemblant.',
+      ],
+      'ce-qui-reste-au-fond': [
+        '{a} avait promis de ne pas ouvrir le coffre. On a couru longtemps.',
+        'Il ne restait plus rien : ni pain, ni torche, ni moral. {a} a ouvert sa jarre. Il restait la petite lumière.',
+        '{a} a trouvé une porte marquée « danger ». {Il} a dit que c’était mal écrit, et qu’il fallait vérifier.',
+      ],
+      'toile-parfaite': [
+        '{a} a tissé un pont en dix minutes, avec un motif. Le motif représentait le pont.',
+        'Le monstre s’est pris dans la toile de {a}. {Il} a corrigé la tension des fils avant d’appeler.',
+        '{a} a recousu la tente, les sacs et une chauve-souris. La chauve-souris a dit merci.',
+      ],
+      'sans-regarder': [
+        '« Une marche », a dit la petite. {a} a levé le pied. C’était un serpent. {Il} l’avait bien enjambé.',
+        'Dans le noir complet, {a} a pris la tête. Pour {lui}, rien n’avait changé.',
+        'Le gardien a posé une énigme. {a} a soupiré, et répondu avant la fin.',
+      ],
+      'armee-de-poche': [
+        '{a} a semé une dent près du feu. Au matin, il y avait un petit soldat, et plus de petit déjeuner.',
+        'Les soldats de {a} se sont battus entre eux jusqu’au pont. Puis contre le pont.',
+        '{a} a arrosé ses troupes. Elles ont pris deux centimètres et le col.',
+      ],
+      enracinee: [
+        '{a} a fait semblant d’être un arbre. Les gardes se sont assis à son ombre. On a pris leurs clés.',
+        'Un cerf a mangé une mèche de {a}. {Il} a dit que ça repousse au printemps.',
+        '{a} a demandé la route aux racines. Elles sont lentes à répondre, mais elles connaissent tout le monde.',
+      ],
     },
 
     // ================================================================== {a} en est ; « g:… » : tout un groupe du Registre
@@ -884,6 +1064,15 @@
         '{a} a examiné le monstre comme au comptoir : dessus, dessous, et le prix.',
         'Avant, {a} venait chercher des armes. Maintenant, {il} rapporte des histoires.',
         '{a} a retrouvé le chemin les yeux fermés. « C’est la route de la forge. »',
+      ],
+      'g:grece': [
+        'On a croisé une vieille connaissance de {a}. Elle avait huit têtes. Ils ont parlé du bon temps.',
+        '{a} a voulu consulter un oracle. L’oracle a dit : « Encore toi. »',
+        '« Chez nous, ça finirait par une constellation », a dit {a}. Ça a fini par une soupe.',
+        '{a} s’est disputé avec un dieu du coin. Petit dieu, petite averse.',
+        'L’aubergiste a demandé à {a} de signer le mur. Il y avait déjà douze signatures. Toutes grecques.',
+        '{a} a raconté une histoire de famille. On a eu besoin d’un dessin. Puis d’un deuxième dessin.',
+        'Il restait une chaise à l’ombre. {a} l’a laissée à {b}. Les légendes, ça tient debout.',
       ],
       'g:mythes': [
         '{a} a dit : « On a déjà fait ça. » On ne savait pas de quel siècle {il} parlait.',

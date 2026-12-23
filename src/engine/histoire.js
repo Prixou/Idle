@@ -39,7 +39,8 @@
     { id: 'azrel', si: (s) => !!s.rang.vaincus.azrel },
     // la guilde : chaque scène vient juste après le fait, une fois l'arrivée, le rapport ou l'étoile vus à l'écran
     { id: 'premiere-recrue', guilde: 1, si: (s) => compte(s, 'recrues') >= 1 },                             // le premier candidat vient de graver son nom
-    { id: 'appel-aux-heros', guilde: 1, si: (s) => J.guilde.fondee(s) && fait(s, 'premiere-recrue') && J.guilde.nb(s) >= 4 && !s.enclume }, // une petite maison, une affiche dehors : le Registre s'ouvre sur les Héros des mythes
+    { id: 'appel-aux-heros', guilde: 1, si: (s) => J.guilde.fondee(s) && fait(s, 'premiere-recrue') && J.guilde.nb(s) >= 2 && !s.enclume }, // une petite maison, une affiche dehors : le Registre s'ouvre sur les Héros des mythes
+    { id: 'l-appel', guilde: 1, si: (s) => J.appel.ouvert(s) && fait(s, 'appel-aux-heros') && !s.enclume }, // la bourse contient déjà de quoi essayer
     { id: 'premier-heros', guilde: 1, si: (s) => heros(s) },                                                 // le premier d'entre eux a gravé son nom
     { id: 'premier-rapport', guilde: 1, si: (s) => compte(s, 'rapports') >= 1 },                            // on vient de lire le premier rapport, réussi ou non
     { id: 'premiere-etoile', guilde: 1, si: (s) => compte(s, 'voeux') >= 1 },                               // une première envie exaucée
@@ -98,13 +99,14 @@
     ['tueur-de-gelee', (s) => vaincu(s, 0)], ['gardien-de-vaur', (s) => vaincu(s, 3)], ['etoile-tombee', (s) => vaincu(s, 5)], ['puisatier', (s) => s.chasse.zoneMax >= 10],
     ['heritier', (s) => s.classe], ['deuxieme-vie', (s) => s.vie >= 2], ['cinquieme-vie', (s) => s.vie >= 5], ['oeuvre', (s) => s.oeuvre.niveau >= 1], ['bibliotheque', (s) => Object.keys(s.livre).length >= 60], ['encyclopedie', (s) => Object.keys(s.livre).length >= 160], ['garnison', (s) => C.tenue(s, 0) && C.tenue(s, 1) && C.tenue(s, 2)], ['hospitalier', (s) => k(s).visites >= 30],
   ];
+  T.push(['appels', (s) => s.guilde.appel.n >= 50], ['appels-max', (s) => s.guilde.appel.n >= 300]);
   for (const x of D.groupes) T.push(['groupe-' + x.id, (s) => (s.guilde.groupes[x.id] || 0) >= 2]); // un groupe du Registre au complet : ses mots sont préparés dans textes.js
-  J.titres = { liste: T.map((x) => x[0]), verifier: (s) => { for (const [id, si] of T) if (!s.titres[id] && si(s)) { s.titres[id] = 1; J.touche(s); ev(s, 'titre', { id }); } } };
+  J.titres = { liste: T.map((x) => x[0]), verifier: (s) => { for (const [id, si] of T) if (!s.titres[id] && si(s)) { s.titres[id] = 1; J.touche(s); ev(s, 'titre', { id }); J.appel.gagner(s, D.appel.gains.titre, 'titre'); } } };
 
   // ------------------------------------------------------------------ fil rouge : une seule proposition, la plus utile maintenant
   /* D'abord ce qui n'attend pas. Ensuite les envies : tout ce qui vaut le coup, à tour de rôle, jamais plus de deux fois de suite la même chose ; une envie boudée 90 s laisse sa place. */
   const FAMILLE = { ameliorer: 'or', batir: 'or', etabli: 'or', mineur: 'or', ardent: 'oeuvre', destin: 'oeuvre', recruter: 'guilde', candidat: 'guilde', envie: 'guilde', equiper: 'guilde' }, fam = (g) => FAMILLE[g.id] || g.id, somme = (l) => l.reduce((a, x) => a + x, 0);
-  const suivi = (s, f) => { const c = s.compteurs; return f === 'or' ? somme(s.etablis.map((b) => b.niv)) + somme(s.mineurs) + somme(Object.values(s.batiments)) : f === 'renforcer' ? c.renforts : f === 'duel' ? c.duels : f === 'visite' ? c.visites : f === 'equipe' ? s.equipe.length : f === 'envoyer' ? c.expeditions + s.guilde.encours.length + (J.missions.rentres ? J.missions.rentres(s).length : 0) : f === 'guilde' ? J.guilde.nb(s) + (s.guilde._eq || 0) + s.forges : s.forges; };
+  const suivi = (s, f) => { const c = s.compteurs; return f === 'or' ? somme(s.etablis.map((b) => b.niv)) + somme(s.mineurs) + somme(Object.values(s.batiments)) : f === 'renforcer' ? c.renforts : f === 'duel' ? c.duels : f === 'visite' ? c.visites : f === 'equipe' ? s.equipe.length : f === 'appel' ? s.guilde.appel.n : f === 'envoyer' ? c.expeditions + s.guilde.encours.length + (J.missions.rentres ? J.missions.rentres(s).length : 0) : f === 'guilde' ? J.guilde.nb(s) + (s.guilde._eq || 0) + s.forges : s.forges; };
   const aTour = (s, l) => {
     const m = s._fil || (s._fil = { f: null, n: 0, c: 0, t: 0, i: 0, vu: {} }), c = m.f ? suivi(s, m.f) : 0;
     if (m.f && c !== m.c) { m.c = c; m.n++; m.t = s.joue; m.vu[m.f] = ++m.i; } else if (m.f && s.joue - m.t > 90) { m.n = 2; m.vu[m.f] = ++m.i; }
@@ -137,6 +139,7 @@
     const portes = guilde && !tot ? J.guilde.porte(s) : [], dePrix = (x) => ({ slot: x.prix.slot, famille: x.prix.famille, t: x.prix.m, cat: null });
     if (guilde && !tot) { // la guilde ne prend qu'un tour parmi les autres : d'abord qui frappe, puis qui est mal équipé, puis qui attend une pièce
       if (J.missions.places && J.guilde.libres(s).length && J.missions.encours(s).length < J.missions.places(s)) l.push(g('envoyer', 'expeditions', {}));
+      if (J.appel.peut(s, D.appel.lot)) l.push(g('appel', 'appel', {}));
       const venu = portes.find((x) => x.peut); if (venu) l.push(g('recruter', 'guilde', { qui: venu.id }));
       else if (J.guilde.preneurs(s).length) l.push(g('equiper', 'membres', {}));
       else { const att = portes.find((x) => x.prix.t === 'piece' && pret(dePrix(x))); if (att) l.push(g('candidat', 'forge', { qui: att.id, plan: dePrix(att) })); else { const r = J.guilde.reveur(s, pret); if (r) l.push(g('envie', 'forge', { qui: r.id, plan: r.plan })); } }

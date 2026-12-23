@@ -88,7 +88,7 @@ Repère : regard vers la **droite**, origine au sol entre les pieds, y négatif 
 | `v` | facultatif : une **voie spéciale**, voir plus bas |
 | `f` | `1` si l'on dit « elle » |
 | `court` | facultatif : le petit nom quand la place manque et que le premier mot n'est pas le bon (« Wukong » pour Sun Wukong) |
-| `mythe` | réservé au groupe `mythes` : l'adjectif de sa mythologie (`grecque`, `maya`…), affiché « Mythologie grecque » |
+| `mythe` | réservé aux groupes `mythes` et `grece` : l'adjectif de sa mythologie (`grecque`, `maya`…), affiché « Mythologie grecque » |
 
 `places` (dans `D.espece`) : ce que le corps peut porter, 2 à 4 emplacements parmi `arme armure casque anneau`, et `arme` peut y être deux fois (une pieuvre à deux armes : `RC.arme` est alors appelée deux fois, la seconde avec `g.arme2`, `g.famille2`, −1 si rien). Un corps à deux places vaut un corps à quatre : le moteur rééquilibre.
 
@@ -115,13 +115,14 @@ Repère : regard vers la **droite**, origine au sol entre les pieds, y négatif 
 | `heure a b` · `jour j` · `date 'MM-JJ' 'MM-JJ'` · `lune` · `treize` | entre a h et b h (peut passer minuit) · jour de la semaine (0 : dimanche) · entre deux dates, chaque année · nuit de pleine lune · un vendredi 13 |
 | `geste nom` · `nomme mot` | avoir touché beaucoup trop souvent, dans la Salle de la guilde, `enclume feu banniere porte chaise lustre` · la guilde porte ce mot dans son nom |
 
-### Les Héros des mythes (`src/data/recrues-mythes.js`)
-Vingt-quatre Légendaires tirés de seize mythologies : récits anciens et contes du domaine public, **jamais** la version d'un film, d'un jeu ou d'un manga. Le dessin part des textes et des objets d'époque (Héraclès et sa peau de lion, Momotarō dans sa pêche), avec une idée drôle à nous. On les traite comme des héros : on sourit de leur légende, jamais d'un peuple ni d'une croyance.
+### Les héros (`src/data/recrues-mythes.js`, `src/data/recrues-grecs.js`)
+Soixante héros de seize mythologies : le groupe `mythes` (vingt Légendaires, tous les pays sauf la Grèce) et le groupe `grece` (quarante : vingt-six Légendaires, quatorze Uniques), tirés de récits anciens et contes du domaine public, **jamais** la version d'un film, d'un jeu ou d'un manga. Le dessin part des textes et des objets d'époque (Héraclès et sa peau de lion, Momotarō dans sa pêche), avec une idée drôle à nous. On les traite comme des héros : on sourit de leur légende, jamais d'un peuple ni d'une croyance.
 - Dessins : `src/gfx/recrues-mythes1.js` (les dix-huit à corps humain : têtes, coiffes, ailes, objets) puis `src/gfx/recrues-mythes2.js` (six corps à part : `centaure sauvage roi-singe peche araignee-conteuse jumeaux`). Les charger dans cet ordre.
-- Tous viennent par une voie spéciale, et passent **devant les autres** dans `file`.
+- Les Grecs : `src/gfx/recrues-grecs1.js`, `recrues-grecs2.js`, `recrues-grecs3.js`, après les deux précédents.
+- Tous viennent par une voie spéciale, et passent **devant les autres** dans `file`. Ils répondent aussi à l'Appel : inscrire tout nouveau héros dans une bannière de `src/data/appel.js`.
 - Chacun a un **trait signature** (`signe: 1` dans `DATA.guilde.traits`), premier de sa liste `t`, que personne d'autre ne porte : le hasard de la deuxième étoile ne le donne jamais. Il lui faut trois phrases dans `src/data/voyages.js`.
 - Tenue `tunique` de l'acteur humain : bras et jambes nus, pour l'Antiquité. `o.habit` précise ce qu'une tenue a de particulier (jambe, botte, manche…).
-- `node outils/recrues.js mythes` vérifie tout cela.
+- `node outils/recrues.js mythes` et `node outils/recrues.js grece` vérifient tout cela.
 
 ### Le ton
 Celui de `src/data/recits.js` : phrases courtes, humour sec et absurde, tendresse sans le dire, une chute. Le monde : une forge endettée, un « système » qui affiche des fenêtres, des monstres, des clients qui paient mal. Ne pas répéter les mêmes ressorts (l'espèce ne fait pas toute la blague ; ils ont un métier, un passé, un défaut, une manie). Pas d'anglais, pas de jeu de mots par fiche. Typographie française : `’` courbe, `« »`, `…`, une espace avant `! ? : ; »` et après `«` (ordinaire : le chargement la rend insécable). Pas de tiret long.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-version="a0c3d85ee9">
+<html lang="fr" data-version="c919a47f16">
 <head>
 <meta charset="utf-8">
 <title>L'Héritier de l'Enclume</title>
@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="styles/mine.css">
 <link rel="stylesheet" href="styles/cite.css">
 <link rel="stylesheet" href="styles/guilde.css">
+<link rel="stylesheet" href="styles/appel.css">
 <link rel="stylesheet" href="styles/missions.css">
 <link rel="stylesheet" href="styles/feuilles.css">
 <link rel="stylesheet" href="styles/moments.css">
@@ -40,6 +41,7 @@
 <script src="src/data/guilde.js"></script>
 <script src="src/data/noms-guilde.js"></script>
 <script src="src/data/missions.js"></script>
+<script src="src/data/appel.js"></script>
 <script src="src/data/recrues-connus.js"></script>
 <script src="src/data/recrues-coquilles.js"></script>
 <script src="src/data/recrues-pierres.js"></script>
@@ -51,6 +53,7 @@
 <script src="src/data/recrues-betes.js"></script>
 <script src="src/data/recrues-legendes1.js"></script>
 <script src="src/data/recrues-legendes2.js"></script>
+<script src="src/data/recrues-grecs.js"></script>
 <script src="src/data/recrues-mythes.js"></script>
 <script src="src/data/voyages.js"></script>
 <script src="src/data/textes.js"></script>
@@ -60,6 +63,7 @@
 <script src="src/engine/combat.js"></script>
 <script src="src/engine/monde.js"></script>
 <script src="src/engine/guilde.js"></script>
+<script src="src/engine/appel.js"></script>
 <script src="src/engine/missions.js"></script>
 <script src="src/engine/temps.js"></script>
 <script src="src/engine/visites.js"></script>
@@ -92,6 +96,9 @@
 <script src="src/gfx/recrues-legendes2.js"></script>
 <script src="src/gfx/recrues-mythes1.js"></script>
 <script src="src/gfx/recrues-mythes2.js"></script>
+<script src="src/gfx/recrues-grecs1.js"></script>
+<script src="src/gfx/recrues-grecs2.js"></script>
+<script src="src/gfx/recrues-grecs3.js"></script>
 <script src="src/gfx/betes-carriere.js"></script>
 <script src="src/gfx/betes-bois.js"></script>
 <script src="src/gfx/betes-galeries.js"></script>
@@ -115,8 +122,10 @@
 <script src="src/gfx/icones-dessin.js"></script>
 <script src="src/gfx/icones-signes.js"></script>
 <script src="src/gfx/icones-guilde.js"></script>
+<script src="src/gfx/icones-appel.js"></script>
 <script src="src/gfx/blason.js"></script>
 <script src="src/gfx/salle.js"></script>
+<script src="src/gfx/appel-dessin.js"></script>
 <script src="src/gfx/portraits-dessin.js"></script>
 <script src="src/gfx/toile.js"></script>
 <script src="src/gfx/effets.js"></script>
@@ -129,6 +138,7 @@
 <script src="src/gfx/scene-heros.js"></script>
 <script src="src/gfx/scene-cite.js"></script>
 <script src="src/gfx/scene-guilde.js"></script>
+<script src="src/gfx/scene-appel.js"></script>
 <script src="src/gfx/scene-voyage.js"></script>
 <script src="src/gfx/scene-recit.js"></script>
 <script src="src/gfx/memoire.js"></script>
@@ -149,6 +159,7 @@
 <script src="src/ui/ecran-heros.js"></script>
 <script src="src/ui/ecran-mine.js"></script>
 <script src="src/ui/ecran-cite.js"></script>
+<script src="src/ui/ecran-appel.js"></script>
 <script src="src/ui/ecran-guilde.js"></script>
 <script src="src/ui/ecran-missions.js"></script>
 <script src="src/ui/feuilles.js"></script>

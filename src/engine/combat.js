@@ -165,7 +165,7 @@
     const g = { or: prem ? Math.max(R.boss.prime[0] * Math.pow(R.boss.prime[1], z), J.atelier.revenu(s) * R.boss.prime[2]) : C.orParTete(s, z, 9) * 12, noyaux: R.butin.noyaux + (prem ? 1 : 0), composants: R.butin.composantsBoss * (prem ? 2 : 1) }, b = banniere(s, z); if (b > 1) { g.noyaux = Math.floor(g.noyaux * b + J.h()); g.composants = Math.round(g.composants * b); }
     J.gagne(s, g.or, 'orChasse'); J.ajoute(s.noyaux, z, g.noyaux); J.ajoute(s.composants, z, g.composants); C.apprendre(s, { plan: 'arme' + (z + 1), slot: 'arme', t: z + 1 }); if (z === 0) C.apprendre(s, { famille: 'masse' });
     for (const o of J.portes(s)) if (o.q >= 3 && prem) { o.chronique = o.chronique || []; if (o.chronique.length < 6) o.chronique.push({ c: 'boss', z, jour: J.jour(s), vie: s.vie }); }
-    if (prem) { q.zoneMax = Math.max(q.zoneMax, z + 1); while (q.sommet.length <= z + 1) q.sommet.push(1); s.renom += 5 * (z + 1); J.touche(s); /* le métal suivant se réveille au dos des compagnons */ }
+    if (prem) { q.zoneMax = Math.max(q.zoneMax, z + 1); while (q.sommet.length <= z + 1) q.sommet.push(1); s.renom += 5 * (z + 1); J.touche(s); J.appel.exploit(s, 'boss', z + 1); /* le métal suivant se réveille au dos des compagnons */ }
     if (!c.bilan.encaisses && c.bilan.parfaits + c.bilan.bons > 0) s.compteurs.exploits = (s.compteurs.exploits || 0) + 1; if (!s._muet) for (const a of c.amis) s.guilde.faits[`boss-${Math.min(6, z)}-${a.id}`] = 1;
     c.phase = 'fini'; c.issue = 'victoire'; c.t = 2.6; c.premiere = prem; q.bloque = null; ev(s, 'boss:fin', { gagne: true, id: c.boss.id, zone: z, premiere: prem, gains: g, bilan: c.bilan });
   }

@@ -53,6 +53,7 @@ class Robot {
     const s = this.s, U = J.guilde, X = J.missions; if (!U.fondee(s)) { if (this.o.guilde === false || !s.histoire.faits.fondation || !U.fonder(s, 'Les Essais', [1, 2, 3, 4]).ok) return false; this.occupe += 25; this.dit('GUILDE fondée'); return true; }
     const lu = X.rentres && X.rentres(s)[0]; if (lu) { X.ouvrir(s, lu.id); this.occupe += 8; return true; }
     const c = U.porte(s).find((x) => x.peut && (x.prix.t !== 'or' || x.prix.n < s.or * 0.5) && !(x.prix.t === 'piece' && J.mieux(s, x.objets[0]))); if (c && U.recruter(s, c.id).ok) { this.occupe += 6; this.recrues = (this.recrues || 0) + 1; return true; }
+    const A = J.appel; if (this.o.appel !== false && A.ouvert(s)) { if (A.lauriers(s) >= D.appel.lauriers.prix) { const id = A.heros().find((x) => !U.est(s, x)); if (id && A.choisir(s, id).ok) { this.occupe += 12; return true; } } if (A.peut(s, D.appel.lot)) { const g = A.genres[s.guilde.appel.n / 10 & 1]; A.tirer(s, g, D.appel.lot); this.occupe += 16; this.appels = (this.appels || 0) + D.appel.lot; return true; } }
     if (this.t - (this.habille || 0) > 45) { this.habille = this.t; if (U.toutAuMieux(s).ok) { this.occupe += 4; return true; } }
     if (s.equipe.length < J.equipe.max(s) && !C.serieux(s)) { const id = U.plusFort(s); if (id && J.equipe.basculer(s, id).ok) { this.occupe += 3; return true; } }
     if (X.tableau && X.encours(s).length < X.places(s) && this.t - (this.cherche || 0) > 20 && U.libres(s).length) { // la plus longue que l'on ait de bonnes chances de réussir

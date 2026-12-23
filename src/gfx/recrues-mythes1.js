@@ -246,4 +246,5 @@ RIGMOD(function (root) {
     for (let i = 0; i < 3; i++) { const u = (p.ph + i / 3) % 1; P.dot(16 + u * 9, -28 - 2 * i + 4 * sin(u * 5 + i), 'G', .95 - u * .5); }
   });
   accessoire('poupee-en-poche', 'autour', (P, p) => { const k = sin(p.ph * TAU * 2) * .5, x = 4.4, y = 13; dans(P, xf(x, y, .06 + p.v * -.08), () => { P.begin(1).ball(0, -4.6 + k, 3, 2.9).commit('hPale', { shadow: [0, 1, .2] }); co(P, [[-3.4, -3 + k], [-3.4, -7 + k], [0, -8.6 + k], [3.4, -7 + k], [3.4, -3.4 + k], [2, -5.8 + k], [-2, -5.8 + k]], 'j3', 1.2, { edge: 1 }); P.dot(-.4, -4.8 + k, 'ink', .1); P.dot(1.6, -4.8 + k, 'ink', .1); P.dot(.6, -3.2 + k, 'scarf', .6); P.dot(-1.6, -3.4 + k, 'scarf', .8); co(P, [[-4.4, -1.6], [4.6, -1.8], [4.4, 4.6], [-4, 4.8]], 'hBlanc', 1.4, { bias: -.04, shadow: [0, 1, .2] }); P.path([[-4, -.6], [4.4, -.8]], 'scarf', .6); P.dot(-1, 1.8, 'scarf', .6); P.dot(1, 1.8, 'scarf', .6); P.dot(0, 1, 'scarf', .7); P.dot(0, 2.8, 'scarf', .5); }); });
+  RC.trait = { bo, pl, co, me, li, touffe, corde, arc, cape, couronne, ailette, grandeAile, fleur, heros }; // servent aussi aux héros grecs, dans recrues-grecs1.js et recrues-grecs2.js
 });

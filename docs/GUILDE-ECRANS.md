@@ -7,6 +7,7 @@
 | Fichier | Rôle | Préfixe CSS |
 |---|---|---|
 | `src/ui/ecran-guilde.js`, `styles/guilde.css` | l'onglet : fondation, Salle, Membres, Registre ; feuilles `membre`, `membre-piece`, `registre` ; l'arrivée d'une recrue ; l'intégration dans la coque | `gu-` |
+| `src/ui/ecran-appel.js`, `styles/appel.css`, `src/gfx/scene-appel.js` | la section Appel, le mode `appel` (le rituel), les cartes, les feuilles `appel-heros` et `appel-regles` | `ap-` |
 | `src/ui/ecran-missions.js`, `styles/missions.css` | la section Expéditions, les modes `mission` et `rapport`, le siège, le Titan | `ms-` |
 | `src/gfx/vignettes.js` (fait) | `Recrues.img(id, taille, o)`, `Recrues.vivant(el, id, o)` | |
 
@@ -56,8 +57,14 @@ La pièce portée, puis les pièces du sac, meilleures d'abord, chacune avec l'�
 
 - En tête : « 87 / 412 », une jauge avec les paliers (25, 50, 100, 200, 300, tous) et la récompense du prochain.
 - Un groupe par ligne : nom, `12 / 34`, jauge, et ce que donne la moitié et le groupe complet. Un seul groupe ouvert à la fois : grille de 5 cases. Membre : en couleurs. Déjà vu : silhouette et nom. Énigme : silhouette et « ? » doré. Inconnu : silhouette grise.
-- **Les Héros des mythes** ouvrent la liste ; leurs cases sont rangées par mythologie, avec son nom au-dessus. « Mythologie grecque » (`UI.mythe(id)`) s'affiche aussi à la porte, à l'arrivée, sur la fiche et sur l'énigme : c'est un premier indice. On peut chercher un membre par sa mythologie.
+- **Les héros** ouvrent la liste, les Grecs d'abord ; les cases des autres sont rangées par mythologie, avec son nom au-dessus. « Mythologie grecque » (`UI.mythe(id)`) s'affiche aussi à la porte, à l'arrivée, sur la fiche et sur l'énigme : c'est un premier indice. On peut chercher un membre par sa mythologie.
 - Toucher une énigme ouvre la feuille `registre` { id } : la silhouette en grand, l'énigme en belles lettres, puis `Demander un indice` (prix en éclats) ; ensuite les conditions en clair avec leur avancement (`3 / 10` et jauge), cochées quand elles sont vraies. Toucher un membre ouvre sa fiche.
+
+### Section Appel (`UI.appel`)
+
+- Scène : l'enclume en feu devant un temple (Grèce) ou un port à l'aube (monde), un héros à l'honneur au milieu, son nom dessous. Panneau : les deux bannières, les visages à l'honneur (un toucher ouvre la fiche ou l'énigme), les deux garanties en clair, oboles et lauriers, puis « Les chances, et comment gagner des oboles ». Quai : `Un appel`, `Dix appels`.
+- Un tirage : le feu prend la couleur de la plus belle rareté, puis dix cartes se retournent une à une ; un héros a droit à son grand moment. Un toucher abrège, `Tout retourner` montre tout, Échap ferme. En mode calme, le bilan vient tout de suite.
+- **Ne rien dire avant les cartes** : le panneau reste figé et les avis attendent pendant un tirage.
 
 ## 6. L'arrivée (`UI.arrivee`)
 

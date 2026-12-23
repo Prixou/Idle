@@ -48,6 +48,7 @@
     guilde: { // docs/GUILDE.md, section 2
       fondee: 0, nom: '', blason: [0, 0, 0, 1], xp: 0, membres: {}, porte: [], porteT: 0, file: [], fileT: 0, econduits: {}, vus: {}, indices: {}, tableau: [], tableauT: 0, jour: { j: 0, faite: 0, m: null },
       encours: [], rapports: [], prochain: 1, sieges: [], titan: { sem: 0, id: '', pv: 0, max: 0, paliers: 0, assauts: {} }, groupes: {}, faits: {},
+      appel: { ouvert: 0, oboles: 0, n: 0, u: 0, l: 0, gu: 0, gl: 0, lauriers: 0, jour: 0, ech: 0, echJ: 0 }, // src/engine/appel.js : u et l, appels depuis le dernier Unique, le dernier Légendaire ; gu et gl, le prochain sera à l'honneur
     },
     batiments: {}, renom: 0, rang: { vaincus: {}, ligue: 0, essais: {}, suite: 0 }, avantPostes: [],
     arbre: {}, oeuvre: { points: 0, niveau: 0, verse: [] },
