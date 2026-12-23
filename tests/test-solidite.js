@@ -11,7 +11,7 @@ async function ouvrir(ctx, url, partie, avant) {
     window.doigt = (t, id, el) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: id, clientX: 5, clientY: 5 })); if (code) eval(code);
     if (q) try { if (!localStorage.getItem('enclume-save')) localStorage.setItem('enclume-save', window.PARTIES[q].replace(/"vu":\d+/, '"vu":' + n())); localStorage.setItem('enclume-reglages', JSON.stringify({ vus: { 'lieu-mine': 1, 'lieu-aventure': 1, 'lieu-forge': 1, 'lieu-heros': 1, 'lieu-cite': 1 } })); } catch (e) { /* refusée */ }
   }, [partie, avant]);
-  await p.goto(url); await p.waitForFunction(() => window.UI && UI.s); await p.evaluate(() => { UI.s.histoire.file.length = 0; UI.s.visite.file.length = 0; if (UI.etat.mode) UI.sortir(); }); await p.waitForTimeout(300); return p;
+  await p.goto(url); await p.waitForFunction(() => window.UI && UI.s); await p.evaluate(() => { for (const x of Jeu.histoire.scenes) UI.s.histoire.faits[x.id] = 1; UI.s.histoire.file.length = 0; UI.s.visite.file.length = 0; if (UI.etat.mode) UI.sortir(); }); await p.waitForTimeout(300); return p;
 }
 const ESSAIS = {
   async 'une absence ne compte qu’une fois'(ctx, u) { const p = await ouvrir(ctx, u, 'classe'), r = await p.evaluate(async () => { const a = Jeu.absence; let n = 0; Jeu.absence = (s, t) => { n++; return a(s, t); }; cacher(true); await dors(200); __decal += 3600e3; cacher(false); await dors(600); return n; }); return r === 1 || `${r} fois`; },
