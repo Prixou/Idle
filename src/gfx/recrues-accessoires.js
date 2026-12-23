@@ -12,7 +12,7 @@ RIGMOD(function (root) {
   const galet = (P, m, pts, o = {}) => bloc(P, m, spline(pts, true, o.n || 3), Object.assign({ b: 2, c: .5 }, o)); // n : finesse de la courbe, 2 pour les grandes formes (le coût suit la surface fois le nombre de points)
   const tige = (P, m, x, y, r, X, Y, R = r, o) => P.begin().limb(x, y, r, X, Y, R).commit(m, o);
   const meche = (P, m, x, y, dx, dy, w, c = 0, o) => P.begin().lock(x, y, dx, dy, w, c).commit(m, o);
-  const E1 = { edge: 1 }, PORTE = { shadow: [0, 1, .2] };
+  const E1 = { edge: 1 };
   /* onde(p, n, d) : n battements par boucle, décalés de d ; part(u) : de 0 à 1 puis recommence */
   const onde = (p, n = 1, d = 0) => sin((p.ph * n + d) * TAU), part = (u) => ((u % 1) + 1) % 1;
   /* un motif au pixel, centré en (x, y) quelle que soit la taille du porteur */
@@ -364,7 +364,8 @@ RIGMOD(function (root) {
 
   /* ================= AU SOL, DERRIÈRE LES PIEDS =================
      origine au sol ; ce qui a des pattes court avec lui, ce qui n'en a pas suit en sautillant */
-  const court = (p) => p.ma > .5 || (p.wa === undefined && p.v > .9 && p.lean > .2), S = (nom, f) => A(nom, 'sol', (P, p, g) => dans(P, xf(g.allure && g.allure.queue ? -11 : 0, 0), () => f(P, p, g))); // une queue touffue cacherait tout : on recule
+  const court = (p) => p.ma > .5 || (p.wa === undefined && p.v > .9 && p.lean > .2), RECUL = { touffue: 11, raton: 11, toupet: 14, castor: 18, crins: 18, ecailles: 16, fine: 14 }; // une queue qui traîne cacherait tout : on recule
+  const S = (nom, f) => A(nom, 'sol', (P, p, g) => dans(P, xf(-((g.allure && RECUL[g.allure.queue]) || 0), 0), () => f(P, p, g)));
   const I = (nom, f) => S(nom, (P, p, g) => { const c = court(p), s = c ? abs(onde(p)) : 0; dans(P, xf(0, -5 * s, c ? .16 * onde(p, 2) : 0, 1 + .08 * (c ? .5 - s : 0), 1 - .1 * (c ? .5 - s : 0)), () => f(P, p, g)); });
   /* quatre pattes au trot : i de 0 à 3 → avance et levée */
   const patte = (p, i, a = 3) => { const u = (p.ph * 2 + [0, .5, .5, 0][i]) * TAU; return [sin(u) * a, max(0, cos(u)) * -2]; };

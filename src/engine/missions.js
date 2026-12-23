@@ -26,7 +26,8 @@
   const contrats = (m) => (m.type === 'titan' ? E.titres.titan[m.titan] : (E.titres[m.type] || [])[niche(m.z)]) || [['', '']], mots = (m) => { const l = contrats(m); return l[pos(m.n) % l.length]; };
   const titre = (m) => (m ? mots(m)[0] : ''), ligne = (m) => (m ? mots(m)[1] : '');
   const phrase = (cle, x) => E.mots[cle].replace(/\{(\w+)\}/g, (_, k) => (x[k] === undefined ? '' : x[k])), pc = (v) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100)}${NB}%`, points = (v) => `+${Math.round(v * 100)} points`;
-  const court = (id) => (D.clients[id] || {}).court || (U.rec(id) || {}).nom || '';
+  /* un nom qui tient dans une phrase au singulier : « Ninon et son Chevalier » donne « Ninon », « Les Dondaine » « La famille Dondaine » */
+  const court = (id) => { const n = (D.clients[id] || {}).court || (U.rec(id) || {}).nom || ''; return /^les /i.test(n) ? 'La famille ' + n.slice(4) : /^(?:le |la |l’)/i.test(n) ? n : n.split(/, | et /)[0]; };
 
   // ------------------------------------------------------------------ ce que rapporte une réussite
   const heures = (d) => (d / 3600) * Math.pow(E.usure, d / 3600), banniere = (s, z) => (s.guilde.sieges[z] ? 1 + E.banniere : 1);
@@ -64,6 +65,8 @@
     for (let i = 0; i < q.length; i++) for (let j = 0; j < n; j++) if (l[j].role === q[i]) { ok++; break; } if (ok) eq += E.bonus.role * ok + (ok === q.length ? E.bonus.roles : 0);
     let r = (f * eq) / b; const tetus = defi > 0 && chances(r) < E.bonus.tetu; if (tetus) r += (defi * eq) / b; return { r, ok, tetus };
   }
+  const refaite = (m) => { const n = Object.assign({}, m, { d: Math.max(m.d, E.durees[0]) }); delete n.jour; return n; }; // une mission que l'on rejoue : ni doublement du jour, ni sortie de cinq minutes payée une demi-heure
+  const laquelle = (s, g, x) => { const m = trouver(s, g, x), v = !m && saine(x); return m || (v ? refaite(v) : null); }; // celle du tableau, ou celle d'un rapport que l'on pense à relancer
   /* Tout ce que vaut cette équipe pour cette mission : sert à l'écran comme au départ, pour que l'on joue exactement ce qui est annoncé. */
   function juger(s, m, ids) {
     const titan = m.type === 'titan', T = E.types[m.type], cx = contexte(s, m), notes = [], gens = [...new Set(liste(ids))].filter((id) => U.est(s, id)), l = gens.map((id) => apport(s, m, id, cx, notes)), n = l.length, b = titan ? 1 : besoin(m), x = ensemble(m, l, b), traits = gens.map((id) => U.traits(s, id).map((c) => G.traits[c]).filter(Boolean));
@@ -88,26 +91,33 @@
   }
   const dire = (x) => ({ qui: x.qui, v: x.v, sur: x.sur, texte: phrase(x.cle, { qui: x.qui ? court(x.qui) : '', trait: x.trait, v: x.sur === 'grande' || x.sur === 'rencontre' ? points(x.v) : pc(x.v) }) });
   function calcul(s, mission, ids) {
-    const g = etat(s), m = g && (trouver(s, g, mission) || (objet(mission) && saine(mission))); if (!m) return null; const x = juger(s, m, ids), r = { force: Math.round(x.force), besoin: Math.round(x.besoin), chances: x.chances, grande: x.grande, duree: x.d, roles: x.roles, bonus: x.notes.map(dire), gains: estime(x.gains), repos: Math.round(x.rep), echec: x.echec };
+    const g = etat(s), m = g && laquelle(s, g, mission); if (!m) return null; const x = juger(s, m, ids), r = { force: Math.round(x.force), besoin: Math.round(x.besoin), chances: x.chances, grande: x.grande, duree: x.d, roles: x.roles, bonus: x.notes.map(dire), gains: estime(x.gains), repos: Math.round(x.rep), echec: x.echec };
     if (m.type === 'titan') { const [u, v] = E.titan.coup; r.degats = Math.round((x.force * (u + v)) / 2); r.bornes = [Math.round(x.force * u), Math.round(x.force * v)]; r.part = Math.min(1, r.degats / Math.max(1, g.titan.pv)); } return r;
   }
 
   // ------------------------------------------------------------------ l'équipe conseillée
   /* On compose en ajoutant, en échangeant, en retirant quelqu'un tant que l'équipe y gagne. Ce qui compte, dans l'ordre : les chances, jusqu'à 98 % ; garder les plus forts pour plus dur ; les traits utiles à ce genre de contrat ;
      emmener quelqu'un de plus s'il y a du monde (il apprendra), quelqu'un de moins si les bras manquent pour les autres départs. */
+  const RANG = {}, PERSONNE = { f: 0, k: 0, seul: 0, nombre: 0, equipe: 0, defi: 0, bit: 0, u: 0, r: 0 }; Object.keys(G.roles).forEach((r, i) => { RANG[r] = 1 << i; });
   function conseil(s, mission) {
-    const g = etat(s), m = g && (trouver(s, g, mission) || (objet(mission) && saine(mission))); if (!m || barre(s, g, m)) return []; const C = E.conseil, titan = m.type === 'titan', cx = contexte(s, m), P = U.libres(s).filter((id) => !titan || !(g.titan.assauts[id] > 0)).map((id) => apport(s, m, id, cx)), max = Math.min(m.max, P.length); if (!max) return [];
+    const g = etat(s), m = g && laquelle(s, g, mission); if (!m || barre(s, g, m)) return []; const C = E.conseil, titan = m.type === 'titan', cx = contexte(s, m), P = U.libres(s).filter((id) => !titan || !(g.titan.assauts[id] > 0)).map((id) => apport(s, m, id, cx)), max = Math.min(m.max, P.length); if (!max) return [];
     const T = E.types[m.type], cle = T.or >= 0.1 ? 'or' : T.noyaux >= 1 ? 'noyau' : 'butin', b = titan ? 1 : besoin(m), voies = Math.max(1, places(s) - g.encours.length), tete = P.length < m.max * voies ? -C.tete : C.seul; P.sort((x, y) => y.f * (1 + y.k) - x.f * (1 + x.k)); let haut = 0; for (let i = 0; i < max; i++) haut += P[i].f; haut = Math.max(haut, b);
-    const roles = Object.keys(G.roles); for (const x of P) { x.u = -(C.force * x.f) / haut + tete; for (const c of U.traits(s, x.id)) { const t = G.traits[c]; if (t) x.u += C.gain * ((t[cle] || 0) + 0.4 * (t.duree || 0) + 0.5 * (t.grande || 0) + 0.1 * (t.rencontre || 0) + 0.2 * (t.xpEquipe || 0)); } const e = G.roles[x.role].effet || {}; x.r = C.gain * ((e[cle] || 0) + 0.4 * (e.duree || 0)); x.bit = 1 << roles.indexOf(x.role); }
-    const vaut = titan ? (l) => ensemble(m, l, b).r : (l) => { const r = ensemble(m, l, b).r; let v = r >= C.vise ? E.chances.max : Math.min(E.chances.max, E.chances.base * Math.pow(r, E.chances.pente)), vu = 0; for (let i = 0; i < l.length; i++) { const x = l[i]; v += x.u; if (!(vu & x.bit)) { vu |= x.bit; v += x.r; } } return v; };
-    const l = [], n = P.length; let v = 0, tours = 0; for (const x of P) x.pris = false;
-    while (tours++ < 40) {
-      let mieux = v + 1e-9, qui = null, ou = -1; if (l.length < max) { const i = l.length; for (let k = 0; k < n; k++) if (!P[k].pris) { l[i] = P[k]; const y = vaut(l); if (y > mieux) { mieux = y; qui = P[k]; ou = i; } } l.length = i; }
-      if (!qui) for (let i = 0; i < l.length; i++) { const av = l[i]; for (let k = 0; k < n; k++) if (!P[k].pris) { l[i] = P[k]; const y = vaut(l); if (y > mieux) { mieux = y; qui = P[k]; ou = i; } } l[i] = av; }
-      if (!qui) for (let i = 0; i < l.length && l.length > 1; i++) { const y = vaut(l.filter((x, j) => j !== i)); if (y > mieux) { mieux = y; ou = i; } }
-      if (ou < 0) break; if (l[ou]) l[ou].pris = false; if (qui) { l[ou] = qui; qui.pris = true; } else l.splice(ou, 1); v = mieux;
+    for (const x of P) { // u : ce que la personne apporte ou coûte en plus des chances ; r : ce qu'apporte son rôle, une fois par équipe
+      x.u = -(C.force * x.f) / haut + tete; for (const c of U.traits(s, x.id)) { const t = G.traits[c]; if (t) x.u += C.gain * ((t[cle] || 0) + 0.4 * (t.duree || 0) + 0.5 * (t.grande || 0) + 0.1 * (t.rencontre || 0) + 0.2 * (t.xpEquipe || 0)); } const e = G.roles[x.role].effet || {}; x.r = C.gain * ((e[cle] || 0) + 0.4 * (e.duree || 0)); x.bit = RANG[x.role]; x.pris = false;
     }
-    if (!l.length) l.push(P[0]); return l.sort((x, y) => y.f - x.f).map((x) => x.id);
+    const demande = m.roles.reduce((x, r) => x | RANG[r], 0), avecRoles = (bits) => { let n = 0; for (let y = bits & demande; y; y &= y - 1) n++; return n ? E.bonus.role * n + (n === m.roles.length ? E.bonus.roles : 0) : 0; };
+    /* ce que valent les autres, additionnés une fois (sauf la place i, dans une équipe de n), puis une personne de plus : même calcul que ensemble, cent fois plus vite */
+    let l; const autres = (i, n) => { const o = { f: 0, e: 1, d: 0, u: 0, bits: 0 }; for (let j = 0; j < l.length; j++) if (j !== i) { const x = l[j]; o.f += x.f * (1 + x.k + (n === 1 ? x.seul : x.nombre * (n - 1))); o.e += x.equipe; o.d += x.f * x.defi; o.u += x.u + (o.bits & x.bit ? 0 : x.r); o.bits |= x.bit; } return o; };
+    const vaut = (o, x, n) => { const q = o.e + x.equipe + avecRoles(o.bits | x.bit), d = o.d + x.f * x.defi; let r = ((o.f + x.f * (1 + x.k + (n === 1 ? x.seul : x.nombre * (n - 1)))) * q) / b; if (d > 0 && chances(r) < E.bonus.tetu) r += (d * q) / b; return titan ? r : (r >= C.vise ? E.chances.max : Math.min(E.chances.max, E.chances.base * Math.pow(r, E.chances.pente))) + o.u + x.u + (o.bits & x.bit ? 0 : x.r); };
+    const grimpe = (depart) => { // depuis cette équipe, la meilleure amélioration, tant qu'il y en a une ; rend ce qu'elle vaut
+      l = depart; for (const x of P) x.pris = l.includes(x); let v = l.length ? vaut(autres(-1, l.length), PERSONNE, l.length) : 0;
+      for (let tours = 0; tours < 40; tours++) {
+        let mieux = v + 1e-9, qui = null, ou = -1; const essaie = (i, n) => { const o = autres(i, n); for (let k = 0; k < P.length; k++) if (!P[k].pris) { const y = vaut(o, P[k], n); if (y > mieux) { mieux = y; qui = P[k]; ou = i; } } };
+        if (l.length < max) essaie(l.length, l.length + 1); if (!qui) for (let i = 0; i < l.length; i++) essaie(i, l.length); if (!qui && l.length > 1) for (let i = 0; i < l.length; i++) { const y = vaut(autres(i, l.length - 1), PERSONNE, l.length - 1); if (y > mieux) { mieux = y; ou = i; } }
+        if (ou < 0) break; if (l[ou]) l[ou].pris = false; if (qui) { l[ou] = qui; qui.pris = true; } else l.splice(ou, 1); v = mieux;
+      } return v;
+    };
+    const u = grimpe([]), seuls = l, w = grimpe(P.slice(0, max)); if (u >= w) l = seuls; /* deux départs, personne ou les plus forts : un solitaire, très bon seul, cachait parfois une bien meilleure équipe */ if (!l.length) l.push(P[0]); return l.sort((x, y) => y.f - x.f).map((x) => x.id);
   }
 
   // ------------------------------------------------------------------ remise d'aplomb : une partie abîmée redevient jouable
@@ -125,7 +135,7 @@
   }
   function rapportSain(s, r) {
     const v = voyageSain(s, r); if (!v) return null; if (objet(r.titan)) { const l = [...new Set(liste(r.titan.franchis))].filter((i) => Number.isInteger(i) && i >= 0 && i < E.titan.paliers.length); v.titan = { degats: pos(r.titan.degats), paliers: l.length, franchis: l, abattu: r.titan.abattu ? 1 : 0 }; } if (!r.lu) return v;
-    v.lu = 1; delete v.k; delete v.echec; v.niveaux = parMembre(r.niveaux, v.qui); v.niv = parMembre(r.niv, v.qui); v.rencontre = connu(r.rencontre) ? r.rencontre : null; const t = r.trouvaille; v.trouvaille = objet(t) && a(D.emplacements, t.slot) ? { slot: t.slot, t: ent(t.t, 0, 999), q: ent(t.q, 0, 5), plus: 0, runes: [] } : null; if (v.trouvaille && pos(t.eclats)) v.trouvaille.eclats = t.eclats; if (objet(r.vecu) && v.qui.includes(r.vecu.id)) v.vecu = { id: r.vecu.id, n: ent(r.vecu.n, 0, 99) }; return v;
+    v.lu = 1; delete v.k; delete v.echec; v.niveaux = parMembre(r.niveaux, v.qui); v.niv = parMembre(r.niv, v.qui); v.rencontre = connu(r.rencontre) ? r.rencontre : null; const t = r.trouvaille; v.trouvaille = objet(t) && a(D.emplacements, t.slot) ? { slot: t.slot, t: ent(t.t, 0, 999), q: ent(t.q, 0, 5), plus: 0, runes: [] } : null; if (v.trouvaille && pos(t.eclats)) v.trouvaille.eclats = t.eclats; if (objet(r.vecu) && v.qui.includes(r.vecu.id)) v.vecu = { id: r.vecu.id, n: ent(r.vecu.n, 0, 99), arme: r.vecu.arme ? 1 : 0 }; v.plume = ent(r.plume, 0, 99); return v;
   }
   function relire(s) { // appelé au chargement (J.guilde.relire), et au premier regard
     if (!objet(s.guilde) || !(s.guilde.fondee > 0)) return;
@@ -157,8 +167,9 @@
   }
   /* Une mission neuve. o : { temps: 'courte' | 'longue', force: 'facile' | 'reve', jour: genre, sauf: mission à ne pas reproposer tout de suite }.
      Le tirage est libre, puis la mission descend (difficulté, ensuite zone) tant que la meilleure équipe n'y aurait vraiment aucune chance : tout ce qui est au tableau peut servir. */
-  function creer(s, g, o) {
-    const der = derniere(s), eq = U.effets(s).equipe, n = pos(g.faits.departs), T = E.types; if (o.temps === 'courte' && n < E.sorties.length) return { id: g.prochain++, type: 'reconnaissance', z: 0, d: E.sorties[n], diff: 0, max: Math.min(2, eq), roles: [], n: n ? 0 : 1 };
+  function creer(s, g, o) { let m; for (let i = 0; i < 20; i++) if ((m = ebauche(s, g, o)).n >= 0) return m; m.n = 0; return m; } // jamais deux fois le même contrat sous les yeux
+  function ebauche(s, g, o) {
+    const der = derniere(s), eq = U.effets(s).equipe, n = pos(g.faits.departs), T = E.types; if (o.temps === 'courte' && n < E.sorties.length) return { id: g.prochain++, type: 'reconnaissance', z: 0, d: E.sorties[n], diff: 0, max: Math.min(2, eq), roles: [], n: [1, 0, 2].find((i) => ![...g.tableau, g.jour.m, o.sauf].some((m) => m && m.type === 'reconnaissance' && !m.z && m.n === i)) || 0 };
     const bonD = (i) => !o.temps || (o.temps === 'courte' ? E.durees[i] <= E.courte : E.durees[i] >= E.longue), bonF = (p, i) => (o.force === 'facile' ? (i ? 0 : p) : o.force === 'reve' ? (i > 1 ? p : 0) : p), dit = (t) => g.tableau.reduce((k, m) => k + (m.type === t), 0);
     let type = o.jour || GENRES[J.tirage(GENRES.map((t) => (T[t].poids && (t !== 'contrebande' || s.classe) && dit(t) < (T[t].seule ? 1 : 2) && T[t].d.some(bonD) && T[t].diff.some(bonF) ? T[t].poids * (dit(t) ? 0.4 : 1) * (o.sauf && o.sauf.type === t ? 0.4 : 1) : 0)))], X = T[type];
     const d = E.durees[J.parmi(o.jour ? E.jourDurees : X.d.filter(bonD))], max = Math.max(1, Math.min(X.places || 5, eq) - J.tirage(E.places)), poids = o.jour ? E.jourDiff : X.diff.map(bonF), bas = poids.findIndex((p) => p > 0), k = o.force ? 0 : J.tirage([E.zones[0], der > 0 ? E.zones[1] : 0, der > 1 ? E.zones[2] : 0]);
@@ -166,8 +177,8 @@
     const espoir = () => { let x = 0; for (let i = 0; i < max; i++) x += Math.max(f[i] || 0, neuf); return chances((E.espoir.bonus * x) / besoin({ max, z, diff })); }; for (let i = 0; i < 999 && espoir() < vise; i++) if (diff > bas) diff--; else if (z > 0) z--; else break;
     const qui = type === 'sauvetage' ? perdu(s, g, z, diff) : null; if (type === 'sauvetage' && !qui) { type = E.remplace; X = T[type]; } // plus personne à sauver : tout le monde est là
     const tous = Object.keys(G.roles), siens = [...new Set(U.liste(s).map((id) => U.rec(id).role))], roles = []; for (let i = Math.min(max, J.tirage(E.roles[diff])); i > 0; i--) { const l = (J.h() < E.rolesConnus ? siens : tous).filter((r) => !roles.includes(r)); roles.push(J.parmi(l.length ? l : tous.filter((r) => !roles.includes(r)))); }
-    const pris = [...g.tableau, ...g.encours.map((e) => e.m), g.jour.m, o.sauf].filter((m) => m && m.type === type && niche(m.z) === niche(z)).map((m) => m.n), l = E.titres[type][niche(z)].map((x, i) => i), neufs = l.filter((i) => !pris.includes(i));
-    const m = { id: g.prochain++, type, z, d, diff, max, roles, n: J.parmi(neufs.length ? neufs : l) }; if (o.jour) m.jour = 1; if (qui) m.qui = qui; return m;
+    const dits = (l) => l.filter((m) => m && m.type === type && niche(m.z) === niche(z)).map((m) => m.n), vus = dits([...g.tableau, o.jour ? null : g.jour.m]), l = E.titres[type][niche(z)].map((x, i) => i).filter((i) => !vus.includes(i)), ailleurs = dits([...g.encours.map((e) => e.m), o.sauf]), neufs = l.filter((i) => !ailleurs.includes(i));
+    const m = { id: g.prochain++, type, z, d, diff, max, roles, n: l.length ? J.parmi(neufs.length ? neufs : l) : -1 }; if (o.jour) m.jour = 1; if (qui) m.qui = qui; return m;
   }
   function remplir(s, g, place, sauf) { // remet le tableau au complet : toujours une courte, une longue, une facile, une ambitieuse
     const l = g.tableau, neuve = pos(g.faits.departs) < E.sorties.length; while (l.length < E.tableau.n) {
@@ -236,9 +247,9 @@
     const g = etat(s), i = g ? g.encours.findIndex((e) => e.id === id) : -1; if (i < 0) return non('rien'); const e = g.encours[i]; g.encours.splice(i, 1); if (e.m.jour && g.jour.m && g.jour.m.id === e.m.id) g.jour.faite = 0; if (e.m.type === 'titan') for (const q of e.qui) delete g.titan.assauts[q]; return { ok: true, qui: e.qui };
   }
   /* la même mission, avec les mêmes : les gains sont ceux d'aujourd'hui, sans le doublement du jour. Un sauvetage raté se retente ; réussi, il n'y a plus personne à sauver. */
-  const encore = (s, g, r) => { const m = r.m; if (m.type === 'siege') return missionSiege(g, m.z); if (m.type === 'titan') return g.titan.sem ? missionTitan(g.titan) : null; if (m.qui && (r.issue !== 'echec' || !aSauver(s, g, m.qui))) return null; const n = Object.assign({}, m); delete n.jour; return n; };
+  const encore = (s, g, r) => { const m = r.m; if (m.type === 'siege') return missionSiege(g, m.z); if (m.type === 'titan') return g.titan.sem ? missionTitan(g.titan) : null; if (m.qui && (r.issue !== 'echec' || !aSauver(s, g, m.qui))) return null; return refaite(m); };
   function repartir(s, idRapport) {
-    const g = etat(s), r = g && g.rapports.find((x) => x.id === idRapport); if (!r) return non('rien'); if (r.m.type === 'titan') return assaut(s, r.qui); if (r.m.type === 'siege') return partir(s, 's' + r.m.z, r.qui); const m = encore(s, g, r); if (!m) return non('unique'); const x = refus(s, g, m, r.qui); if (x) return x; m.id = g.prochain++; return { ok: true, exp: lancer(s, g, m, r.qui.slice()) };
+    const g = etat(s), r = g && g.rapports.find((x) => x.id === idRapport); if (!r) return non('rien'); if (!r.lu) return non('rapport'); if (r.m.type === 'titan') return assaut(s, r.qui); if (r.m.type === 'siege') return partir(s, 's' + r.m.z, r.qui); const m = encore(s, g, r); if (!m) return non('unique'); const x = refus(s, g, m, r.qui); if (x) return x; m.id = g.prochain++; return { ok: true, exp: lancer(s, g, m, r.qui.slice()) };
   }
   /* La mission la plus sensée à lancer sans réfléchir, avec l'équipe conseillée : celle du jour d'abord, un sauvetage ensuite, puis ce qui rapporte. Et tout le monde dehors d'un seul geste. */
   function meilleure(s) { let b = null; for (const m of tableau(s)) { const ids = conseil(s, m); if (!ids.length) return null; const c = calcul(s, m, ids); if (c.chances < E.espoir.lance) continue; const v = c.chances * (1 + m.diff * 0.25) * (m.jour ? 3 : 1) * (m.qui ? 1.6 : 1) * Math.pow(m.d / 3600, 0.35); if (!b || v > b.v) b = { mission: m, ids, calcul: c, v }; } return b; }
@@ -254,7 +265,7 @@
   function rentrer(s, g, e, trop) { // trop : ce qui s'est écoulé depuis leur retour. Le repos commence, le rapport attend ; rien n'est encore versé
     g.encours = g.encours.filter((x) => x !== e); for (const id of e.qui) if (U.est(s, id)) g.membres[id].rep = Math.max(0, pos((e.repos || {})[id]) - trop);
     const r = { id: e.id, m: e.m, qui: e.qui, d: e.d, issue: e.issue, graine: e.graine, gains: e.gains, k: e.k, xp: e.xp, echec: e.echec, rencontre: e.rencontre, armes: e.armes }, t = g.titan;
-    if (e.m.type === 'titan') { const debout = t.id === e.m.titan && t.pv > 0; r.titan = { degats: e.degats, paliers: 0, franchis: [], abattu: 0 }; if (debout) { t.pv = Math.max(0, t.pv - e.degats); while (t.paliers < E.titan.paliers.length && 1 - t.pv / t.max >= E.titan.paliers[t.paliers].part - 1e-9) r.titan.franchis.push(t.paliers++); r.titan.paliers = r.titan.franchis.length; if (!t.pv) r.titan.abattu = 1; } } // ses blessures restent ; ce qu'elles valent est écrit dans le rapport
+    if (e.m.type === 'titan') { const debout = e.m.id === 't' + t.sem && t.pv > 0; r.titan = { degats: e.degats, paliers: 0, franchis: [], abattu: 0 }; if (debout) { t.pv = Math.max(0, t.pv - e.degats); while (t.paliers < E.titan.paliers.length && 1 - t.pv / t.max >= E.titan.paliers[t.paliers].part - 1e-9) r.titan.franchis.push(t.paliers++); r.titan.paliers = r.titan.franchis.length; if (!t.pv) r.titan.abattu = 1; } } // ses blessures restent ; ce qu'elles valent est écrit dans le rapport
     g.rapports.push(r); ev(s, 'guilde:retour', { exp: vue(Object.assign({}, e, { reste: 0 })) });
   }
   const encours = (s) => { const g = etat(s); return g ? g.encours.map(vue) : []; }, rentres = (s) => { const g = etat(s); return g ? g.rapports.filter((r) => !r.lu).map((r) => ({ id: r.id, m: r.m, qui: r.qui.slice(), d: r.d })) : []; };
@@ -274,48 +285,56 @@
     const ok = r.issue !== 'echec', m = r.m, { v, piece, croise } = bilan(s, r), bonus = r.rencontre; let guilde = ((G.xp.voyage * Math.max(m.d, E.durees[0])) / 3600) * (ok ? 1 : E.issues.echec); r.lu = 1; r.gains = v; r.rencontre = r.trouvaille = null; r.niveaux = {}; r.niv = {}; delete r.k; delete r.echec; ev(s, 'guilde:rapport', { rapport: r });
     if (m.type === 'siege') { if (ok) { while (g.sieges.length <= m.z) g.sieges.push(0); g.sieges[m.z] = 1; guilde += G.xp.siege[m.z]; J.touche(s); ev(s, 'guilde:siege', { z: m.z }); } else U.fait(s, 'siege-' + m.z); }
     if (r.titan) for (const i of r.titan.franchis) { const p = E.titan.paliers[i], x = gainsPalier(s, p); v.eclats = (v.eclats || 0) + x.eclats; if (x.ardents) v.ardents = (v.ardents || 0) + x.ardents; for (const k in x.noyaux || {}) (v.noyaux || (v.noyaux = {}))[k] = (v.noyaux[k] || 0) + x.noyaux[k]; guilde += G.xp.titan[i]; ev(s, 'guilde:titan', { palier: i + 1, part: p.part, id: m.titan }); if (p.trophee) { U.fait(s, 'titans'); U.fait(s, 'trophee-' + m.titan); } }
-    if (v.qui) { if (U.admettre(s, v.qui, 'sauvetage')) r.rencontre = v.qui; else v.eclats = (v.eclats || 0) + E.sauveTrop * (U.rec(v.qui).r + 1); } // entré par une autre porte entre-temps : il offre une tournée
+    if (v.qui) { const c = g.porte.find((x) => x.id === v.qui); if (c) { c.prix = { t: 'rien' }; c.via = 'sauvetage'; } if (c || U.admettre(s, v.qui, 'sauvetage')) r.rencontre = v.qui; else v.eclats = (v.eclats || 0) + E.sauveTrop * (U.rec(v.qui).r + 1); } // déjà devant la porte : il ne demande plus rien ; déjà de la maison : il offre une tournée
     if (v.or) J.gagne(s, v.or); if (v.eclats) s.eclats += v.eclats; for (const k of TABLES) for (const i in v[k] || {}) J.ajoute(s[k], +i, v[k][i]); if (v.porte) U.hater(s, v.porte); if (v.ardents) { g.faits.ardents = pos(g.faits.ardents) + v.ardents; chaud(s, g); }
     if (piece) { r.trouvaille = piece; if (s.objets.length < R.sac) { const o = F.creer(s, piece); s.objets.push(o); r.trouvaille = Object.assign({ id: o.id }, piece); } else { piece.eclats = J.valeurEclats(piece); s.eclats += piece.eclats; } } // plus de place au sac : ses éclats
-    const vecu = {}, use = (x) => U.pieces(s, x).reduce((n, o) => Math.max(n, (o && o.vecu) || 0), 0); for (const x of r.qui) { vecu[x] = use(x); const p = Math.round(pos(r.xp[x]) * E.xpIssue[r.issue]), n = U.former(s, x, p); r.xp[x] = p; if (n) { r.niveaux[x] = n; r.niv[x] = U.niveauMembre(s, x); } }
-    r.guilde = Math.round(guilde); U.gagner(s, r.guilde); U.finVoyage(s, r); for (const x of r.qui) { const n = use(x); if (Math.floor(n / 10) > Math.floor(vecu[x] / 10)) r.vecu = { id: x, n: Math.floor(n) }; } // une pièce vient de passer 10, 20 ou 30 % de vécu
+    const vecu = {}; for (const x of r.qui) { vecu[x] = U.pieces(s, x).map((o) => (o && o.vecu) || 0); const p = Math.round(pos(r.xp[x]) * E.xpIssue[r.issue]), n = U.former(s, x, p); r.xp[x] = p; if (n) { r.niveaux[x] = n; r.niv[x] = U.niveauMembre(s, x); } }
+    r.guilde = Math.round(guilde); U.gagner(s, r.guilde); U.finVoyage(s, r); for (const x of r.qui) U.pieces(s, x).forEach((o, i) => { const n = (o && o.vecu) || 0; if (Math.floor(n / 10) > Math.floor(vecu[x][i] / 10)) r.vecu = { id: x, n: Math.floor(n), arme: o.slot === 'arme' ? 1 : 0 }; }); // une pièce vient de passer 10, 20 ou 30 % de vécu : le journal en parle
     if (ok && !m.qui && m.type !== 'siege' && m.type !== 'titan') for (let i = croise ? 6 : 1; i > 0 && !r.rencontre; i--) r.rencontre = U.rencontrer(s, croise ? 1 : bonus, niche(m.z)); // une grande reconnaissance ramène toujours quelqu'un, s'il reste quelqu'un
-    g.rapports = g.rapports.filter((x) => x !== r).concat(r); const l = g.rapports.filter((x) => x.lu); if (l.length > E.lus) g.rapports = g.rapports.filter((x) => x !== l[0]); return Object.assign({ ok: true, rapport: r }, r);
+    g.rapports = g.rapports.filter((x) => x !== r).concat(r); tailler(g, r); const l = g.rapports.filter((x) => x.lu); if (l.length > E.lus) g.rapports = g.rapports.filter((x) => x !== l[0]); return Object.assign({ ok: true, rapport: r }, r);
   }
   function renaitre(s) { // une nouvelle vie : ce qui est en route, ou pas encore lu, vaudra ce que vaut une mission d'aujourd'hui. Sans cela, l'or d'une fin de vie achèterait la suivante
     const g = etat(s); if (!g) return; const der = derniere(s); for (const e of g.encours.concat(g.rapports.filter((r) => !r.lu))) if (e.m.type !== 'titan') e.gains = chaque(gainsDe(s, Object.assign({}, e.m, { z: Math.min(e.m.z, der) }), e.k), (v) => Math.round(v * 1000) / 1000);
   }
 
   // ------------------------------------------------------------------ le journal : trois à cinq phrases de DATA.voyages, toujours les mêmes pour un même rapport
-  const VOYELLE = /^(?:[aeiouœæàâäéèêëîïôöùûü]|y(?![aeiouyéèêàâô]))/i, ARTICLE = /^(?:(le|la|les) |(l)’)/i, propre = (t) => t.replace(/'/g, '’').replace(/[ \u00a0]([!?:;»%])/g, NB + '$1').replace(/«[ \u00a0]/g, '«' + NB);
-  const DEBUT = /(?:^|[.!?…] +|« ?|«\u00a0)$/, maj = (t) => t.charAt(0).toUpperCase() + t.slice(1), arme = (x) => { const n = J.nomPlan('arme', x[0], x[1]), nom = `${n.nom.toLowerCase()} ${J.metal(x[1]).de}`; return n.p ? 'les ' + nom : VOYELLE.test(nom) ? 'l’' + nom : (n.g === 'f' ? 'la ' : 'le ') + nom; };
-  /* « de {a} » donne « d’Ysolde », « du Vieil Archiviste » ; « à {lieu} », « au Bois des Crocs » ; « que {il} », « qu’elle ». lien : le petit mot juste avant. */
-  function coudre(lien, mot, debut) {
-    const l = lien.toLowerCase().replace(/’$/, 'e'), t = ARTICLE.exec(mot), art = t ? (t[1] || 'l’').toLowerCase() : '', reste = t ? mot.slice(t[0].length) : mot, haut = lien && lien[0] !== lien[0].toLowerCase(), fini = (x) => (haut ? maj(x) : x); if (!lien) return debut ? maj(mot) : t ? (t[2] ? 'l’' : art + ' ') + reste : mot;
-    if (art && /^(?:le|la|les)$/.test(l)) return fini((t[2] ? 'l’' : art + ' ') + reste); if (l === 'de' && (art === 'le' || art === 'les')) return fini((art === 'le' ? 'du ' : 'des ') + reste); if (l === 'à' && (art === 'le' || art === 'les')) return fini((art === 'le' ? 'au ' : 'aux ') + reste);
-    const suite = t ? (t[2] ? 'l’' : art + ' ') + reste : mot; if (l === 'si') return /^ils?(?![\p{L}])/iu.test(suite) ? fini('s’' + suite) : `${lien} ${suite}`; if (l !== 'à' && /e$/.test(l) && l !== 'le' && VOYELLE.test(suite)) return fini(l.slice(0, -1) + '’' + suite); return fini(`${l} ${suite}`);
+  const VOYELLE = /^(?:[aeiouœæàâäéèêëîïôöùûü]|y(?![aeiouyéèêàâô]))/i, ARTICLE = /^(?:(le|la|les) |(l)’)/i, DEBUT = /(?:^|[.!?…][ \u00a0]+|«[ \u00a0]?)$/, propre = (t) => t.replace(/'/g, '’').replace(/[ \u00a0]([!?:;»%])/g, NB + '$1').replace(/«[ \u00a0]/g, '«' + NB), maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const nomArme = (x) => { const n = J.nomPlan('arme', x[0], x[1]), nom = n.nom.toLowerCase() + ' ' + J.metal(x[1]).de; return n.p ? 'les ' + nom : VOYELLE.test(nom) ? 'l’' + nom : (n.g === 'f' ? 'la ' : 'le ') + nom; };
+  /* Pose un mot dans la phrase, avec le petit mot juste avant (lien) : « de » + « Ysolde » donne « d’Ysolde », « de » + « Le Vieil Archiviste » « du Vieil Archiviste », « à » + « le Bois » « au Bois », « que » + « elle » « qu’elle ». */
+  function coudre(lien, mot, debut, nom) {
+    const l = lien.toLowerCase().replace(/’$/, 'e'), t = ARTICLE.exec(mot), art = t ? (t[1] || 'l').toLowerCase() : '', reste = t ? mot.slice(t[0].length) : mot, plein = t ? (art === 'l' ? 'l’' : art + ' ') + reste : mot, fini = (x) => (lien[0] === lien[0].toLowerCase() ? x : maj(x));
+    if (!lien) return debut && (t || !nom) ? maj(plein) : plein; if (t && /^l[ea]s?$/.test(l)) return fini(plein); if (art === 'le' || art === 'les') { if (l === 'de') return fini((art === 'le' ? 'du ' : 'des ') + reste); if (l === 'à') return fini((art === 'le' ? 'au ' : 'aux ') + reste); }
+    if (l === 'si' ? /^ils?$/i.test(mot) : (/e$/.test(l) || l === 'la') && VOYELLE.test(plein)) return fini(l.slice(0, -1) + '’' + plein); return fini(l + ' ' + plein);
   }
-  function remplir1(t, x, y, lieu, n, armes) { // x, y : les fiches de {a} et {b}
-    const il = (r) => (r && r.f ? 'elle' : 'il'), mot = { a: () => court(x.id), b: () => (y ? court(y.id) : ''), il: () => il(x), il2: () => il(y), lui: () => (x.f ? 'elle' : 'lui'), lui2: () => (y && y.f ? 'elle' : 'lui'), lieu: () => lieu, arme: () => (armes[x.id] ? arme(armes[x.id]) : ''), n: () => String(n) };
-    t = t.replace(/\{(e2?)\}/g, (_, k) => ((k === 'e' ? x : y || {}).f ? 'e' : '')); let sortie = '', i = 0; const re = /(^|[^\p{L}])(?:(jusque|lorsque|puisque|quoique|parce que|que|qu’|de|d’|si|à|le|la|les|l’)[ \u00a0]?)?\{(\p{L}+2?)\}/giu;
-    for (let m; (m = re.exec(t)); ) { const k = m[3].toLowerCase(), v = mot[k] ? mot[k]() : ''; sortie += t.slice(i, m.index) + m[1]; const debut = DEBUT.test(sortie) || m[3][0] !== k[0]; sortie += coudre(m[2] || '', v, debut && !m[2]); i = re.lastIndex; } return propre(sortie + t.slice(i));
+  function accorder(t, x, y, lieu, n, armes) { // x, y : les fiches de {a} et de {b}
+    const il = (r) => (r.f ? 'elle' : 'il'), lui = (r) => (r.f ? 'elle' : 'lui'), b = y || x, mot = { a: () => court(x.id), b: () => court(b.id), il: () => il(x), il2: () => il(b), lui: () => lui(x), lui2: () => lui(b), lieu: () => lieu, arme: () => (armes[x.id] ? nomArme(armes[x.id]) : 'son arme'), n: () => String(n) };
+    t = t.replace(/\{e(2?)\}/g, (_, k) => ((k ? b : x).f ? 'e' : '')); const re = /(^|[^\p{L}])(?:(jusque|lorsque|puisque|quoique|parce que|que|qu’|de|d’|si|à|le|la|les|l’)[ \u00a0]?)?\{(\p{L}+2?)\}/giu; let sortie = '', i = 0;
+    for (let m; (m = re.exec(t)); ) { const k = m[3].toLowerCase(), debut = DEBUT.test((sortie += t.slice(i, m.index) + m[1])); sortie += coudre(m[2] || '', mot[k] ? mot[k]() : '', debut || m[3][0] !== k[0], k === 'a' || k === 'b'); i = re.lastIndex; } return propre(sortie + t.slice(i));
   }
-  function journal(s, r) {
-    const V = D.voyages; if (r && r.rapport) r = r.rapport; if (!V || !r || !r.m) return []; const m = r.m, gens = liste(r.qui).map((id) => U.rec(id)).filter(Boolean), armes = r.armes || {}, B = E.journal, lieu = E.lieux[niche(m.z)]; if (!gens.length) return [];
-    return J.graine(pos(r.graine), () => {
-      const dits = new Set(), cites = {}, page = [], possible = (t, l) => typeof t === 'string' && !dits.has(t) && (gens.length > 1 || !/\{(?:b|il2|lui2|e2)\}/i.test(t)) && (!/\{arme\}/i.test(t) || l.some((x) => armes[x.id])), choix = (l) => { const k = Math.min(...l.map((x) => cites[x.id] || 0)); return J.parmi(l.filter((x) => (cites[x.id] || 0) === k)); }; // d'abord ceux dont on n'a pas encore parlé
-      const dire = (phrases, place, sujets, n) => { // une phrase de cette liste, si l'on en a une à dire
-        const l = sujets || gens, p = liste(phrases).filter((t) => possible(t, l)); if (!p.length) return false; const t = J.parmi(p), x = choix(/\{arme\}/i.test(t) ? l.filter((y) => armes[y.id]) : l), autres = gens.filter((y) => y !== x), y = autres.length ? choix(autres) : null; dits.add(t);
-        if (/\{(?:a|il|lui|e|arme)\}/i.test(t)) cites[x.id] = (cites[x.id] || 0) + 1; if (y && /\{(?:b|il2|lui2|e2)\}/i.test(t)) cites[y.id] = (cites[y.id] || 0) + 1; page.push({ place: place + page.length / 100, t: remplir1(t, x, y, lieu, n === undefined ? 3 + J.de(38) : n, armes) }); return true;
+  function ecrire(r) { // les phrases d'un rapport, dans l'ordre où elles se lisent : { brut, t }. Ne regarde que le rapport : il se relit dans dix ans pareil
+    const V = D.voyages, m = r.m, gens = liste(r.qui).map((id) => U.rec(id)).filter(Boolean), armes = r.armes || {}, B = E.journal, seul = gens.length < 2; if (!V || !m || !gens.length) return [];
+    return J.graine(pos(r.graine) + 7919 * pos(r.plume), () => {
+      const page = [], cites = {}, pris = {}, dits = new Set(), arme = (t) => /\{arme\}/i.test(t), moins = (l) => { const k = Math.min(...l.map((x) => cites[x.id] || 0)); return J.parmi(l.filter((x) => (cites[x.id] || 0) === k)); }; // d'abord ceux dont on n'a pas encore parlé
+      const choix = (phrases, l) => liste(phrases).filter((t) => typeof t === 'string' && !dits.has(t) && !(seul && /\{(?:b|il2|lui2|e2)\}/i.test(t)) && (!arme(t) || l.some((x) => armes[x.id]))); // {b} demande quelqu'un d'autre, {arme} une arme
+      const dire = (phrases, place, l, n) => {
+        l = l || gens; const c = choix(phrases, l); if (!c.length) return false; const t = J.parmi(c), x = moins(arme(t) ? l.filter((z) => armes[z.id]) : l), y = seul ? null : moins(gens.filter((z) => z !== x)); dits.add(t);
+        if (/\{(?:a|il|lui|e|arme)\}/i.test(t)) cites[x.id] = (cites[x.id] || 0) + 1; if (y && /\{(?:b|il2|lui2|e2)\}/i.test(t)) cites[y.id] = (cites[y.id] || 0) + 1; page.push({ place: place + page.length / 100, brut: t, t: accorder(t, x, y, E.lieux[niche(m.z)], n === undefined ? 3 + J.de(38) : n, armes) }); return true;
       };
-      const perso = () => { // ce que les membres présents ont de particulier : leur espèce, leur caractère, leur rôle, leur solitude
-        const l = [], ajoute = (p, x, poids) => { if (liste(p).some((t) => possible(t, x || gens))) l.push({ p, x, poids: poids * (x && cites[x[0].id] ? 0.25 : 1) }); }; for (const x of gens) { ajoute((V.espece || {})[x.e], [x], B.espece); ajoute((V.espece || {})['g:' + x.g], [x], B.espece); for (const t of x.t || []) ajoute((V.trait || {})[t], [x], B.trait); ajoute((V.role || {})[x.role], [x], B.role); }
-        if (gens.length > 1) ajoute(V.duo, null, B.duo); else ajoute(V.seul, gens, B.seul); if (!l.length) return false; const c = l[J.tirage(l.map((x) => x.poids))]; return dire(c.p, 3, c.x);
+      const de = { espece: (x) => liste((V.espece || {})[x.e]).concat(liste((V.espece || {})['g:' + x.g])), trait: (x) => liste(x.t).flatMap((c) => liste((V.trait || {})[c])), role: (x) => liste((V.role || {})[x.role]) };
+      const portrait = () => { // ce que les présents ont de particulier : leur espèce, leur caractère, leur rôle, leur entente, leur solitude
+        const c = Object.keys(de).map((k) => [k, gens.filter((x) => choix(de[k](x), [x]).length)]).filter((o) => o[1].length), k = seul ? 'seul' : 'duo'; if (choix(V[k], gens).length) c.push([k, null]); if (!c.length) return false;
+        const [sorte, qui] = c[J.tirage(c.map((o) => B[o[0]] * (pris[o[0]] ? 0.3 : 1)))]; pris[sorte] = 1; if (!qui) return dire(V[sorte], 3); const x = moins(qui); return dire(de[sorte](x), 3, [x]);
       };
-      const long = 3 + J.tirage(B.longueur), monte = gens.filter((x) => (r.niv || {})[x.id]), genre = () => dire((V.type || {})[m.type], 2); dire((V.lieu || {})[niche(m.z)], 0); dire(V[r.issue], 8); perso();
-      if (r.trouvaille) dire(V.trouvaille, 6); if (r.rencontre && !m.qui) dire(V.rencontre, 10, [U.rec(r.rencontre)].filter(Boolean).length ? null : null); if (page.length < long) genre(); if (page.length < long && monte.length && J.h() < B.encore) { const x = J.parmi(monte); dire(V.niveau, 9, [x], r.niv[x.id]); } if (page.length < long && r.vecu && U.rec(r.vecu.id)) dire(V.vecu, 9, [U.rec(r.vecu.id)], r.vecu.n);
-      for (let i = 0; i < 8 && page.length < long; i++) if (!perso() && !genre()) break; return page.sort((x, y) => x.place - y.place).slice(0, 5).map((x) => x.t);
+      const lieu = () => dire((V.lieu || {})[niche(m.z)], 0), genre = () => dire((V.type || {})[m.type], 2), faits = (r.trouvaille ? 1 : 0) + (r.rencontre && !m.qui ? 1 : 0), long = Math.max(3 + J.tirage(B.longueur), 3 + faits), debout = m.type === 'titan' && !(r.titan && r.titan.abattu);
+      if (debout) dire((V.type || {}).titan, 9); else dire(V[m.type === 'titan' ? 'grande' : r.issue], 9); /* la chute ; un Titan encore debout n'est pas une victoire */ portrait(); if (r.trouvaille) dire(V.trouvaille, 5); if (r.rencontre && !m.qui) dire(V.rencontre, 6); if (J.h() < 0.5 ? !lieu() : !genre()) if (!genre()) lieu();
+      const l = [[B.lieu, lieu], [B.type, genre], [B.portrait, portrait]], monte = gens.filter((x) => (r.niv || {})[x.id]), use = r.vecu && gens.find((x) => x.id === r.vecu.id); if (page.some((x) => x.place < 1)) l.shift(); else if (page.some((x) => x.place < 3)) l.splice(1, 1);
+      if (monte.length) l.push([B.niveau, () => { const x = J.parmi(monte); return dire(V.niveau, 7, [x], r.niv[x.id]); }]); if (use) l.push([B.vecu, () => dire(liste(V.vecu).filter((t) => r.vecu.arme || !arme(t)), 7, [use], r.vecu.n)]);
+      while (page.length < long && l.length) { const i = J.tirage(l.map((x) => x[0])), x = l[i]; if (!x[1]() || x[1] !== portrait) l.splice(i, 1); } return page.sort((x, y) => x.place - y.place).slice(0, 5);
     });
+  }
+  const journal = (s, r) => (r && r.m ? ecrire(r).map((x) => x.t) : r && r.rapport ? journal(s, r.rapport) : []);
+  function tailler(g, r) { // la plume : la première version du journal qui ne répète rien des derniers rapports lus
+    const vus = new Set(); for (const x of g.rapports) if (x.lu && x !== r) for (const l of ecrire(x)) vus.add(l.brut); let b = 0, mieux = 99; for (let i = 0; i < 24 && mieux; i++) { r.plume = i; const n = ecrire(r).reduce((k, l) => k + vus.has(l.brut), 0); if (n < mieux) { mieux = n; b = i; } } r.plume = b;
   }
 
   J.missions = {

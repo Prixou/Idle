@@ -12,8 +12,8 @@
   const fiche = (id) => (D().recrue || {})[id], genre = (id) => (RIG.genreMembre ? RIG.genreMembre(id) : fiche(id) ? RC.kind(fiche(id)) : ''), connu = (id) => !!fiche(id) && !!CLIPS.ACTORS[genre(id)];
   const tenue = (s, id) => { if (RIG.tenueMembre) return RIG.tenueMembre(s, id); const r = fiche(id), m = G(s) && G(s).membres[id]; return RC.tenue(r, m && JG().tenue ? JG().tenue(s, id) : {}, 1); };
   const etape = (s) => { const n = (D().guilde || {}).niveaux, g = JG(); if (g.effets && n && n.length) return clamp((g.effets(s).salle || 0) - (n[0].salle || 0), 0, 3); const v = g.niveau ? g.niveau(s) : 1; return v >= 15 ? 3 : v >= 10 ? 2 : v >= 5 ? 1 : 0; };
-  /* les Titans abattus : faits['titan-<id>'] ; à défaut, les premiers de la liste, autant qu'on en a compté */
-  const titans = (s) => { const f = G(s).faits || {}, l = ((D().guilde || {}).titans || []).map((t) => t.id), q = l.filter((id) => f['titan-' + id] > 0); return (q.length ? q : l.slice(0, f.titans || 0)).join('.'); };
+  /* les Titans abattus : faits['trophee-<id>'] */
+  const titans = (s) => { const f = G(s).faits || {}; return ((D().guilde || {}).titans || []).map((t) => t.id).filter((id) => f['trophee-' + id] > 0).join('.'); };
   /* le râtelier : les plus belles armes de la guilde, une par famille d'abord ; plus elle a de monde, plus il se remplit */
   function ratelier(s) {
     const l = [], g = G(s); for (const id in g.membres) for (const o of g.membres[id].e || RIEN) if (o && o.slot === 'arme') l.push([o.famille || 'lame', Math.min(9, o.t), o.t * 10 + o.q]); l.sort((a, b) => b[2] - a[2]); const n = Math.min(7, l.length, 1 + (Object.keys(g.membres).length >> 2)), k = {}, r = [], reste = [];

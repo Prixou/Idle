@@ -22,7 +22,8 @@
     lire() {
       const s = this.s, p = this.p.heros, essai = (p && p.essai) || null, cle = SLOTS.map((k) => s.porte[k]).join() + '|' + (essai ? [essai.id, essai.slot, essai.famille, essai.t].join() : ''); if (cle !== this.cleTenue) {
         this.cleTenue = cle; this.essai = essai; this.eq = {}; let n = 0, best = 0; for (const k of SLOTS) { const o = (this.eq[k] = this.porte(k)); if (o) { n += POIDS[o.q] + (o.plus >= 7 ? .5 + (o.plus - 7) * .25 : 0); best = Math.max(best, o.q); } } this.force = n; this.best = best; this.sobre = this.tenue(); this.ilan.tenue = essai ? this.tenue(essai) : this.sobre; this.ilan.prepare(['repos', 'regard', 'contemple']); }
-      const a = s.equipe.slice(0, 2).join(); if (a !== this.amis) { this.amis = a; const L = this.L; this.compagnie = a ? a.split(',').map((id, i) => { const t = RIG.tenueAmi(s, id); t.k = 1.35 * (t.k || 1); const c = new Acteur(RIG.genreMembre(id), Math.round(L.cx + (i ? 1 : -1) * Math.min(66, this.W * .33)), L.pied - 9, t); c.flip = !!i; c.t = .4 * i; return c.prepare(['repos']); }) : []; }
+      const a = s.equipe.slice(0, 3).join(); if (a !== this.amis) { // un de chaque côté, le troisième plus loin, dans l'ombre ; un corps large s'écarte
+        this.amis = a; const L = this.L, W = this.W; this.compagnie = a ? a.split(',').map((id, i) => { const t = RIG.tenueAmi(s, id); t.k = [1.35, 1.35, 1.08][i] * (t.k || 1); const c = new Acteur(RIG.genreMembre(id), 0, L.pied - [9, 9, 21][i], t), l = RIG.large(c), d = i > 1 ? Math.min(92, W * .44) : clamp(Math.min(66, W * .33) + (l - 40) * .22, W * .28, W * .5 - l * .3); c.x = Math.round(L.cx + (i === 1 ? 1 : -1) * d); c.flip = i === 1; c.t = .4 * i; c.vit = rnd(4, 9); return c.prepare(['repos', 'regard', 'salue']); }) : []; this.compagnie.sort((p, q) => p.y - q.y); }
     }
     /* où tombe chaque pièce sur lui (pixels de scène) : pour le toucher et les étiquettes de l'interface */
     reperes() {
@@ -48,7 +49,7 @@
 
     avancer(dt) {
       this.lire(); const a = this.ilan, L = this.L, fx = this.fx; if (this.chute) { const c = this.chute; c.t += dt; if (c.t > .46) this.impact(); }
-      a.update(dt); for (const c of this.compagnie) c.update(dt); this.reflet = this.reflet >= 0 ? this.reflet + dt * 1.5 : -1; if (this.reflet > 1) this.reflet = -1;
+      a.update(dt); for (const c of this.compagnie) { c.update(dt); if (c.clip === 'repos' && (c.vit -= dt) < 0) { c.vit = rnd(7, 14); c.play(rnd() < .6 ? 'regard' : 'salue'); } } this.reflet = this.reflet >= 0 ? this.reflet + dt * 1.5 : -1; if (this.reflet > 1) this.reflet = -1;
       if ((this.attente -= dt) < 0) { // il change de pose ; les gestes en boucle durent un temps, puis il revient au repos
         if (a.clip !== 'repos') { a.play('repos'); this.attente = rnd(3.5, 6); } else { const l = ['regard', this.eq.arme ? 'contemple' : 'regard', 'garde', 'regard', 'joie', 'fier'], g = l[this.tour++ % l.length]; a.play(g); this.attente = CLIPS.clipOf('humain', g).loop ? 2.6 : a.dur + rnd(3.5, 6); if (g === 'contemple') this.reflet = 0; } }
       if ((this.fini -= dt) < 0) { this.fini = rnd(2.4, 4.6); if (this.reflet < 0) this.reflet = 0; }

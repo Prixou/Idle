@@ -19,6 +19,11 @@
   const ALLURES = new Map();
   function allureDe(kind, tenue) { let v = ALLURES.get(kind); if (v == null) { const C = ACTORS[kind].clips, y = (g, t) => C[g].pose(t, tenue).y || 0; v = !ACTORS[kind].recrue ? '' : y('repos', .25) < -1 ? 'vole' : y('course', .5) < -5 ? 'saute' : !y('course', .25) ? 'rampe' : 'pas'; ALLURES.set(kind, v); } return v; }
 
+  /* la place que prend un corps, humain ou pas : largeur au sol, hauteur du sommet de la tête, allure ('' pour les humains). Pour les ombres, les bulles, les rangs */
+  RIG.large = (a) => Math.max(14, a.kind === 'humain' ? 26 : a.fiche.shadow[0]) * ((a.tenue && a.tenue.k) || 1);
+  RIG.haut = (a) => { const k = (a.tenue && a.tenue.k) || 1, l = a.tenue && a.tenue.allure; if (a.kind === 'humain') return (l && l.corps === 'nain' ? 44 : 53) * k; const m = a.frame.meta; if (m && m.head && (a.clip === 'repos' || !a.sommet)) a.sommet = Math.max(18, 9 * k - m.head[1]); return a.sommet || 44 * k; };
+  RIG.allure = (a) => allureDe(a.kind, a.tenue);
+
   /* ---------- quelqu'un qui se bat : un Acteur dont les coups tombent à l'heure ---------- */
   const CHEMIN = new Map(); // avance du corps pendant un geste, calée sur son impact
   function chemin(kind, clip, C, famille) { if (droite(kind) && C.path) return C.path; const k = kind + clip + (famille || ''); let p = CHEMIN.get(k); if (!p) { const h = C.hit || .4; p = h < .3 ? [[0, 0], [h, 1, 'i2'], [h + .34, 1], [.96, 0], [1, 0]] : [[0, 0], [h * .62, -.09, 'o'], [h * .96, 1, 'i2'], [Math.min(.8, h + .24), 1.02], [.96, 0], [1, 0]]; CHEMIN.set(k, p); } return p; }

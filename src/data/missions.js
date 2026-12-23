@@ -65,7 +65,7 @@
       paliers: [{ part: 0.25, eclats: 6 }, { part: 0.5, eclats: 8, ardents: 1 }, { part: 0.75, eclats: 10, noyaux: 3 }, { part: 1, eclats: 20, noyaux: 3, ardents: 2, trophee: 1 }], // éclats × (dernière zone + 1)
     },
 
-    journal: { longueur: [2, 4, 3], espece: 5, trait: 4, role: 2, duo: 3, seul: 5, encore: 0.6 }, // poids d'un journal de 3, 4 ou 5 lignes ; poids de chaque sorte de phrase ; chance de citer un niveau gagné
+    journal: { longueur: [2, 4, 3], espece: 5, trait: 5, role: 2, duo: 4, seul: 4, lieu: 4, type: 4, portrait: 4, niveau: 4, vecu: 6 }, // poids d'un journal de 3, 4 ou 5 lignes ; de chaque sorte de portrait ; de ce que l'on ajoute quand il reste de la place
   });
 
   // ================================================================== les mots
@@ -84,47 +84,47 @@
     niveau: 'La guilde est encore trop jeune : niveau {besoin}.', assaut: 'Déjà monté à l’assaut. Une nuit de sommeil, et on en reparle.', unique: 'Ce contrat-là ne se présentait qu’une fois.', rapport: 'Une équipe est rentrée : lis d’abord son rapport.', personne: 'Tout le monde est en route, ou au lit.',
   };
 
-  /* Les contrats : pour chaque genre et chaque coin (0 Carrière … 5 Nid, 6 le Puits), [titre, une ligne]. Titre : 38 signes au plus ; ligne : 80. */
+  /* Les contrats : pour chaque genre et chaque coin (0 Carrière … 5 Nid, 6 le Puits), [titre, une ligne]. Titre : 38 signes au plus ; ligne : 80. Trois contrats dans les coins des premiers jours, deux ailleurs. */
   E.titres = {
     recolte: [
-      [['Récupérer la brouette de Dorn', 'Elle est au fond, pleine de gelée. Rapporter aussi la gelée.'], ['Gelée en pot, série limitée', 'Berthe au Four en veut douze pots. Elle refuse de dire pourquoi.']],
-      [['Le dentiste passe en forêt', 'Les loups ont mal aux crocs. On les soulage. On garde les crocs.'], ['Ramasser ce que l’automne laisse', 'Les feuilles, les champignons, les crocs. Surtout les crocs.']],
-      [['Le linge des chauves-souris', 'Leurs membranes sèchent au plafond. On passe avant le repassage.'], ['Pêcher au plafond', 'Ici, ça mord par le haut. Prévoir un filet et un chapeau.']],
+      [['Récupérer la brouette de Dorn', 'Elle est au fond, pleine de gelée. Rapporter aussi la gelée.'], ['Gelée en pot, série limitée', 'Berthe au Four en veut douze pots. Elle refuse de dire pourquoi.'], ['Ramoner une gelée', 'De haut en bas, au hérisson. Garder la suie, relâcher la gelée.']],
+      [['Le dentiste passe en forêt', 'Les loups ont mal aux crocs. On les soulage. On garde les crocs.'], ['Ramasser ce que l’automne laisse', 'Les feuilles, les champignons, les crocs. Surtout les crocs.'], ['Raser la souche barbue', 'Elle a demandé un rafraîchissement. La mousse se vend au poids.']],
+      [['Le linge des chauves-souris', 'Leurs membranes sèchent au plafond. On passe avant le repassage.'], ['Pêcher au plafond', 'Ici, ça mord par le haut. Prévoir un filet et un chapeau.'], ['Récolter de l’ombre au seau', 'Elle est épaisse, ici. Bien remuer, sinon elle fait des grumeaux.']],
       [['Balayer la grand-place de Vaur', 'Mille ans de poussière. Elle brille un peu, et elle proteste.'], ['Un puzzle de neuf cents pièces', 'Une statue est tombée. On ramasse tout. On ne la remonte pas.']],
       [['Le grand ménage des armures', 'Elles sont vides, mais elles bougent. Commencer par les genoux.'], ['Ferraille au pied des remparts', 'Ce qui tombe d’en haut est à nous. Regarder en l’air, souvent.']],
       [['La mue de printemps', 'Il change de peau. On ramasse les écailles. On ne commente pas.'], ['Des tuiles pour le notaire', 'Il veut un toit en écailles. Les trois précédents ont brûlé.']],
       [['Mettre la nuit en bouteille', 'Elle suinte des murs. Prévoir des bouchons. Beaucoup de bouchons.'], ['Vider les seaux du palier', 'Quelqu’un a mis des seaux sous les fuites. On ne sait pas qui.']],
     ],
     filon: [
-      [['La veine que personne n’a finie', 'Le dernier carrier est parti déjeuner. Il y a quarante ans.'], ['Suivre le rat qui brille', 'Il a du métal plein les moustaches. Il l’a bien trouvé quelque part.']],
-      [['L’arbre aux racines de métal', 'Il ne pousse pas droit. Vu ce qu’il mange, on le comprend.'], ['Creuser sous le terrier', 'Le loup est sorti. C’est écrit sur la porte, à coups de griffes.']],
-      [['Piocher en apnée', 'Le filon est sous l’eau. L’eau est froide. Sinon, tout va bien.'], ['Le wagonnet numéro sept', 'Parti plein le jour de la crue. À l’oreille, il roule encore.']],
+      [['La veine que personne n’a finie', 'Le dernier carrier est parti déjeuner. Il y a quarante ans.'], ['Suivre le rat qui brille', 'Il a du métal plein les moustaches. Il l’a bien trouvé quelque part.'], ['La pioche plantée au plafond', 'Personne n’avoue l’avoir lancée. Autour, la roche brille beaucoup.']],
+      [['L’arbre aux racines de métal', 'Il ne pousse pas droit. Vu ce qu’il mange, on le comprend.'], ['Creuser sous le terrier', 'Le loup est sorti. C’est écrit sur la porte, à coups de griffes.'], ['Le rocher qui fait semblant', 'Un rocher déguisé en ours, un ours derrière. Taper sur le bon.']],
+      [['Piocher en apnée', 'Le filon est sous l’eau. L’eau est froide. Sinon, tout va bien.'], ['Le wagonnet numéro sept', 'Parti plein le jour de la crue. À l’oreille, il roule encore.'], ['Un filon qui ronfle', 'Quelque chose dort derrière. Piocher en rythme, et s’arrêter s’il s’arrête.']],
       [['La réserve des premiers forgerons', 'Ils gardaient du métal pour plus tard. C’est plus tard.'], ['Sous la marche qui manque', 'Orvane jure qu’elle était là. Dessous, il y a de quoi la refaire.']],
       [['Démonter la prison, côté nord', 'De très bons barreaux. Les prisonniers étaient juste très minces.'], ['La mine sous le donjon', 'Creusée pour tenir un long siège. Personne n’est venu l’assiéger.']],
       [['Miner une étoile tiède', 'Un côté brûle, l’autre gèle. Creuser au milieu, et vite.'], ['Le cratère d’à côté', 'Une deuxième étoile est tombée. Plus petite. Elle est vexée.']],
       [['Creuser plus bas que le fond', 'Le filon est dessous. Oui, on a relu la phrase. Dessous.'], ['Le mur qui sonne creux', 'On a frappé. Ça a répondu. On y retourne avec des pioches.']],
     ],
     escorte: [
-      [['Raccompagner la chèvre Duchesse', 'Gontran paie d’avance. C’est elle qui choisit le chemin.'], ['Promener un inspecteur des mines', 'Il note tout. Il faudra le porter au-dessus des flaques.']],
-      [['Livrer une tarte à la cabane', 'Elle sort du four. Toute la forêt est déjà au courant.'], ['Le colporteur qui siffle', 'On lui a dit que ça attirait les loups. Il siffle plus fort.']],
-      [['Faire traverser un piano', 'Commandé avant la crue. Il flotte. En la mineur.'], ['Le géomètre qui craint le noir', 'Il compte ses pas à voix haute. Ne surtout pas l’interrompre.']],
+      [['Raccompagner la chèvre Duchesse', 'Gontran paie d’avance. C’est elle qui choisit le chemin.'], ['Promener un inspecteur des mines', 'Il note tout. Il faudra le porter au-dessus des flaques.'], ['Livrer douze fromages à pied', 'Les rats ont proposé leur aide. Refuser poliment, toutes les dix minutes.']],
+      [['Livrer une tarte à la cabane', 'Elle sort du four. Toute la forêt est déjà au courant.'], ['Le colporteur qui siffle', 'On lui a dit que ça attirait les loups. Il siffle plus fort.'], ['La harpiste et sa harpe', 'La harpe pèse plus que la harpiste. Les loups réclament un rappel.']],
+      [['Faire traverser un piano', 'Commandé avant la crue. Il flotte. En la mineur.'], ['Le géomètre qui craint le noir', 'Il compte ses pas à voix haute. Ne surtout pas l’interrompre.'], ['Le plongeur qui a peur de l’eau', 'Il plonge très bien, une fois poussé. Prévoir quelqu’un pour pousser.']],
       [['Douze savants, un parapluie', 'Ils visitent Vaur. En rapporter douze. Le parapluie est en prime.'], ['La tournée de la marchande', 'Des poires, rue Haute. La rue n’existe plus. La tournée, si.']],
       [['Conduire un ambassadeur, de loin', 'Il veut parler aux armures. Les armures ont un autre programme.'], ['La solde du régiment', 'Mille ans de paye en retard. On la transporte. On n’en parle pas.']],
       [['L’astronome qui regarde en l’air', 'Le trou est en bas. Il l’a déjà trouvé deux fois.'], ['Livrer de la glace au nid', 'Cent pains de glace au départ. Le client signera pour un verre d’eau.']],
       [['Descendre un notaire au palier', 'Il vient pour un héritage. Le défunt l’attend pour la signature.'], ['Celui qui cherche son chapeau', 'Il redescend pour la quatrième fois. Il en a perdu trois autres.']],
     ],
     noyaux: [
-      [['La gelée qui a avalé l’horloge', 'On l’entend venir. Elle sonne tous les quarts d’heure.'], ['Dénoyauter la carrière', 'Comme des cerises. Sauf que ces cerises-là se défendent.']],
-      [['Six loups, six chefs', 'Ils se disent tous chef de meute. On va vérifier, un par un.'], ['Trois meutes, un seul pont', 'Elles se disputent le passage. On arrive au milieu, avec des gants.']],
-      [['Soutenir un long regard', 'Elles ont de très beaux yeux. C’est d’ailleurs pour ça qu’on vient.'], ['Éteindre la lampe, attendre', 'Les yeux s’allument tout seuls. Après, il faut être rapide.']],
+      [['La gelée qui a avalé l’horloge', 'On l’entend venir. Elle sonne tous les quarts d’heure.'], ['Dénoyauter la carrière', 'Comme des cerises. Sauf que ces cerises-là se défendent.'], ['Une gelée, trois noyaux', 'Elle a eu les yeux plus gros que le ventre. Elle a aussi trois ventres.']],
+      [['Six loups, six chefs', 'Ils se disent tous chef de meute. On va vérifier, un par un.'], ['Trois meutes, un seul pont', 'Elles se disputent le passage. On arrive au milieu, avec des gants.'], ['Le loup qui brille la nuit', 'Il a avalé quelque chose. Il en est fier. Il faudra négocier.']],
+      [['Soutenir un long regard', 'Elles ont de très beaux yeux. C’est d’ailleurs pour ça qu’on vient.'], ['Éteindre la lampe, attendre', 'Les yeux s’allument tout seuls. Après, il faut être rapide.'], ['Cache-cache avec les yeux', 'Ils comptent jusqu’à cent sans cligner. Se placer derrière.']],
       [['Soigner un cœur de pierre', 'Le patient pèse trois tonnes et refuse de s’allonger.'], ['Les follets jouent aux quilles', 'Les quilles sont des sentinelles. Ramasser après la partie.']],
       [['Rompre quelques serments', 'Ils ont juré de ne pas bouger. On va les aider à changer d’avis.'], ['Le molosse et sa gamelle', 'Elle est vide depuis mille ans. Il la garde très bien.']],
       [['Souffler sur les braises', 'Elles sont vivantes. Elles soufflent aussi.'], ['Le drake qui tousse des étoiles', 'Il est enrhumé. C’est le moment. On emporte un mouchoir.']],
       [['Entendre battre le Puits', 'Un coup toutes les deux heures. Entre les deux, se faire petit.'], ['Ce qui éteint les torches', 'Personne ne l’a jamais vu. Forcément.']],
     ],
     fouille: [
-      [['Les poches du contremaître', 'Sa veste est restée au clou. Elle penche d’un côté.'], ['Vider l’estomac de la carrière', 'La Grande Gelée avalait tout. Elle digérait très mal.']],
-      [['La carte aux quatre cents croix', 'Une seule est la bonne. Vend_Tout les facture à l’unité.'], ['La cabane du trappeur méfiant', 'Il a piégé ses propres tiroirs. Les ouvrir avec un long bâton.']],
+      [['Les poches du contremaître', 'Sa veste est restée au clou. Elle penche d’un côté.'], ['Vider l’estomac de la carrière', 'La Grande Gelée avalait tout. Elle digérait très mal.'], ['Le vestiaire des carriers', 'Quarante casiers, une seule clé. Elle ouvre la boîte à goûter.']],
+      [['La carte aux quatre cents croix', 'Une seule est la bonne. Vend_Tout les facture à l’unité.'], ['La cabane du trappeur méfiant', 'Il a piégé ses propres tiroirs. Les ouvrir avec un long bâton.'], ['Le nid de la pie d’acier', 'Elle vole tout ce qui brille. Monter sans boucles de ceinture.']],
       [['Le bureau des objets mouillés', 'Un parapluie, deux bottes gauches, un coffre. Commencer par le coffre.'], ['Vider la galerie neuf au seau', 'On a deux seaux. Le premier fuit. Le second aussi, mais moins.']],
       [['Mille ans de courrier en retard', 'La boîte aux lettres de Vaur est pleine. Certains plis sont lourds.'], ['Rendre deux sous à une statue', 'Orvane les lui doit. Elle tend la main. Regarder ce qu’il y a dedans.']],
       [['Les oubliettes, étage du milieu', 'On y jetait ce dont on avait honte. Il y a de très belles choses.'], ['L’inventaire de l’armurerie', 'Cocher ce qui manque. Emporter ce qui dépasse.']],
@@ -132,8 +132,8 @@
       [['Ce que les gens font tomber', 'Des clés, des alliances, une enclume. Rien n’est étiqueté.'], ['Le caillou d’Ilan', 'Il l’a lâché il y a longtemps. Il voudrait savoir où il en est.']],
     ],
     sauvetage: [
-      [['Quelqu’un tape sous les gravats', 'Trois coups, une pause, trois coups. C’est plutôt entraînant.'], ['Un pied dépasse de la gelée', 'Il remue. C’est bon signe. Tirer doucement.']],
-      [['Dans l’arbre depuis mardi', 'Quelqu’un s’y est réfugié. Les loups ont apporté des chaises.'], ['La carte sans la sortie', 'Vend_Tout en a encore vendu une. On nous écrit de l’intérieur.']],
+      [['Quelqu’un tape sous les gravats', 'Trois coups, une pause, trois coups. C’est plutôt entraînant.'], ['Un pied dépasse de la gelée', 'Il remue. C’est bon signe. Tirer doucement.'], ['La grue a gardé quelqu’un', 'Quelqu’un réparait le crochet. Il est réparé. Il ne lâche plus rien.']],
+      [['Dans l’arbre depuis mardi', 'Quelqu’un s’y est réfugié. Les loups ont apporté des chaises.'], ['La carte sans la sortie', 'Vend_Tout en a encore vendu une. On nous écrit de l’intérieur.'], ['Perdu entre deux souches', 'Chacune indique un chemin différent. Quelqu’un les suit tous.']],
       [['Une lampe, tout au fond', 'Elle s’allume, elle s’éteint. Ça veut dire « au secours » ou « bonsoir ».'], ['Il reste cinq doigts', 'L’eau monte d’un doigt par jour. Quelqu’un est sur l’armoire.']],
       [['La statue qui éternue', 'Les statues ne s’enrhument pas. Quelqu’un est coincé derrière.'], ['La voix au fond de la citerne', 'Elle donne des conseils aux passants. Ils sont plutôt bons.']],
       [['Cellule douze, étage oublié', 'Le gardien a perdu la clé. Ensuite, on a perdu le gardien.'], ['Un invité qui ne peut pas partir', 'La porte ne s’ouvre que pour la relève. Aujourd’hui, c’est nous.']],
@@ -141,8 +141,8 @@
       [['Une chute qui dure depuis jeudi', 'On entend passer quelqu’un tous les deux étages. Prévoir un filet.'], ['L’écho qui répond autre chose', 'On crie « bonjour ». Il répond « enfin ». Allons voir.']],
     ],
     contrebande: [
-      [['Trois tonneaux sans étiquette', 'Ne pas secouer. Ne pas ouvrir. Ne pas demander.'], ['La carrière ouvre la nuit', 'Un monsieur très poli y échange du feu contre du silence.']],
-      [['Passer la braise sous le manteau', 'Ça brûle un peu. Courir aide. Les loups aident à courir.'], ['Du bois qui brûle deux fois', 'Interdit partout. Il pousse ici. On y va sans lanterne.']],
+      [['Trois tonneaux sans étiquette', 'Ne pas secouer. Ne pas ouvrir. Ne pas demander.'], ['La carrière ouvre la nuit', 'Un monsieur très poli y échange du feu contre du silence.'], ['Le rat qui ne dit pas son nom', 'Il vend des étincelles au détail. Il veut du fromage, et de la discrétion.']],
+      [['Passer la braise sous le manteau', 'Ça brûle un peu. Courir aide. Les loups aident à courir.'], ['Du bois qui brûle deux fois', 'Interdit partout. Il pousse ici. On y va sans lanterne.'], ['Rendez-vous à la souche', 'La troisième à gauche. Le mot de passe est un hurlement. S’entraîner.']],
       [['Une barque, pas de rames', 'On y vend du feu, sous l’eau. Ne pas poser la question.'], ['Le péage du fond', 'Le passeur accepte l’or, les bottes et les compliments.']],
       [['Voler leur feu aux follets', 'Ils ne le surveillent pas. Ils sont le feu. C’est plus compliqué.'], ['La forge qu’on a murée', 'Mille ans après, le mur est encore tiède. On apporte une masse.']],
       [['Se faire passer pour la relève', 'Ils l’attendent depuis mille ans. Marcher au pas. Ne pas sourire.'], ['Le cellier du Capitaine', 'Du feu en bouteille. Vingt gardes, une clé, un seul bouchon.']],
@@ -150,8 +150,8 @@
       [['Le marché de l’étage en dessous', 'On y vend ce qui n’existe plus. Bien recompter la monnaie.'], ['Le feu qui brûle vers le bas', 'Personne n’en veut, là-haut. Sauf un forgeron que l’on connaît.']],
     ],
     reconnaissance: [
-      [['Vérifier que la carrière est vide', 'Elle ne l’est pas. On voudrait un chiffre.'], ['Faire le tour du trou', 'Trois équipes sont tombées dedans. Il est signalé, maintenant.']],
-      [['Compter les loups, puis courir', 'Respecter l’ordre.'], ['Retrouver le sentier', 'Il était là hier. Les souches ont encore déménagé.']],
+      [['Vérifier que la carrière est vide', 'Elle ne l’est pas. On voudrait un chiffre.'], ['Faire le tour du trou', 'Trois équipes sont tombées dedans. Il est signalé, maintenant.'], ['Compter les marches deux fois', 'Cent douze à la montée, cent dix à la descente. Trouver les deux autres.']],
+      [['Compter les loups, puis courir', 'Respecter l’ordre.'], ['Retrouver le sentier', 'Il était là hier. Les souches ont encore déménagé.'], ['Vérifier qui hurle', 'C’est peut-être le vent. Le vent a laissé des empreintes.']],
       [['Mesurer l’eau, garder ses bottes', 'Une règle, une corde. Rapporter au moins la règle.'], ['Écouter au bord du treuil', 'Si c’est du bruit, noter. Si ce sont des mots, remonter.']],
       [['Dessiner un plan de Vaur', 'Les rues changent de place la nuit. Dessiner vite.'], ['Saluer les sentinelles', 'Si l’une d’elles répond, ne pas engager la conversation.']],
       [['Regarder par-dessus le rempart', 'Une seconde suffit. À la deuxième, ils regardent aussi.'], ['Compter les fenêtres allumées', 'Personne n’habite là. Hier, il y en avait sept.']],

@@ -81,7 +81,9 @@ class Robot {
     if (this.achats()) return;
     if (!s.dette.atelier && !F.manque(s, { slot: 'arme', t: 0 }).length) { vend(this.forger({ slot: 'arme', famille: 'lame', t: 0 })); return; }
     // chercher ce qui manque
-    if (z > 0 && !C.serieux(s)) { let veut = z; for (const slot of D.ordre) { const o = st.eq[slot]; if (o && o.t >= z) continue; const m = F.manque(s, { slot, t: z }); if (m.some((x) => x.type === 'composants')) veut = z - 1; if (m.some((x) => x.type === 'noyaux') && F.connu(s, 'arme', st.famille, z)) { if (C.pretBoss(s, z - 1) > 1) { C.defier(s, z - 1); this.occupe += 3; return; } } } if (q.zone !== veut) { C.aller(s, veut); this.occupe += 1.5; return; } }
+    if (z > 0 && !C.serieux(s)) { let veut = z; for (const slot of D.ordre) { const o = st.eq[slot]; if (o && o.t >= z) continue; const m = F.manque(s, { slot, t: z }); if (m.some((x) => x.type === 'composants')) veut = z - 1; if (m.some((x) => x.type === 'noyaux') && F.connu(s, 'arme', st.famille, z)) { if (C.pretBoss(s, z - 1) > 1) { C.defier(s, z - 1); this.occupe += 3; return; } } }
+      if (veut === z && !J.lire(q.boss, z)) for (const { peut, prix: p } of J.guilde.porte(s)) { if (peut || p.t !== 'piece' || !F.connu(s, p.slot, p.famille, p.m)) continue; const l = F.manque(s, { slot: p.slot, t: p.m }), c = l.find((x) => x.type === 'composants'), n = l.find((x) => x.type === 'noyaux'); if (c) veut = c.i; else if (n && C.pretBoss(s, n.i) > 1) { C.defier(s, n.i); this.occupe += 3; return; } if (c) break; } // pour quelqu'un qui attend devant la porte
+      if (q.zone !== veut) { C.aller(s, veut); this.occupe += 1.5; return; } }
     const besoin = D.ordre.map((slot) => { const o = st.eq[slot]; const t = o && o.t >= z ? null : z; return t; }).find((t) => t !== null); const tm = besoin === undefined ? z : besoin; J.mine.piocher(s, tm); this.occupe += 0.35;
   }
   achats() {

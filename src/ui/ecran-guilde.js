@@ -51,7 +51,9 @@
   // ================================================================== avant la fondation
   const NOMS = () => DG.noms, hasard = (n) => (Math.random() * n) | 0, B = () => DG.blason, dit = (l, i, d) => (l && l[i] ? UI.txt(l[i]) : d), BL = () => (root.RIG && root.RIG.BLASON) || {};
   const naissance = () => { const e = etat(); if (!e.naissance) e.naissance = { nom: NOMS()[hasard(NOMS().length)], b: autreBlason() }; return e.naissance; };
-  function autreBlason() { const b = B(), n = b.couleurs.length, c = hasard(n); return [hasard(b.formes), hasard(b.motifs), c, (c + 1 + hasard(n - 1)) % n]; }
+  /* au hasard, mais lisible de loin : le motif tranche toujours sur le fond */
+  const clarte = (c) => { const h = /#([0-9a-f]{6})/i.exec(Array.isArray(c) ? c.join() : (c && c.hex) || c || ''), v = h ? parseInt(h[1], 16) : 0; return 0.3 * (v >> 16) + 0.59 * ((v >> 8) & 255) + 0.11 * (v & 255); };
+  function autreBlason() { const b = B(), n = b.couleurs.length; let c = 0, m = 0, k = 0; do { c = hasard(n); m = hasard(n); } while (k++ < 60 && Math.abs(clarte(b.couleurs[c]) - clarte(b.couleurs[m])) < 85); return [hasard(b.formes), hasard(b.motifs), c, m]; }
   const blason = (b, px, cls) => (root.Icones && root.Icones.blason ? root.Icones.blason(b, px, cls) : UI.ico('guilde', px, cls)); UI.blason = blason;
   function choixBlason(b) {
     const m = B(), i = etat().teinte === 3 ? 3 : 2, tour = (k, nom, l) => `<div class="gu-tour"><button class="k-btn k-btn--carre" data-act="blason" data-i="${k}" data-pas="-1" aria-label="${nom} : précédent">${UI.ico('gauche', 24)}</button><span>${dit(l, b[k], nom)}</span><button class="k-btn k-btn--carre" data-act="blason" data-i="${k}" data-pas="1" aria-label="${nom} : suivant">${UI.ico('droite', 24)}</button></div>`;
