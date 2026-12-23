@@ -12,7 +12,7 @@
     sac: 40,                              // places dans le sac
 
     // ---------------------------------------------------------------- forge
-    cout: { minerai: [1, 2], composants: [0, 8, 14, 24, 36, 50], composantsPlus: 14, noyau: 0.5 }, // minerai × (1 + 2t) ; noyaux 1 + t/2
+    cout: { minerai: [1, 2], composants: [0, 8, 14, 24, 36, 50], composantsPlus: 14, noyau: 0.5, petite: 0.5 }, // minerai × (1 + 2t) ; noyaux 1 + t/2 ; une petite pièce demande moitié moins de composants
     chances: [0.88, 0.48, 0.18, 0.01, 0.0006], // pour un tirage : chance de sortir Rare ou mieux, Épique ou mieux, Unique, Légendaire, Mythique
     chanceBrute: 0.62,                    // avant la classe : Rare, ou rien
     sort: { ardent: 2, flamme: 0.25, maitre: 1.25, exception: 2 }, // tirages : × 2 avec un lingot ardent, + 25 % avec la Flamme d'Orvane, × 1,25 avec la Main du maître ; deux pour finir la pièce d'un apprenti
@@ -75,7 +75,7 @@
         [8600, 72000, 800, 6700],
         [54000, 700000, 5000, 67000],
       ],
-      puits: [4.3, 3.9, 0.7],             // au-delà : × par palier (PV, dégâts) ; début d'un palier par rapport à la fin du précédent
+      puits: [7, 6.2, 0.7],               // au-delà : × par palier (PV, dégâts) ; début d'un palier par rapport à la fin du précédent
       vagues: 3, etapes: 10,
     },
     boss: {

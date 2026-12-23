@@ -10,9 +10,10 @@
   F.ouvert = (s, slot) => { const e = D.emplacements[slot]; return !e.des || s.chasse.zoneMax >= e.des || s.vie > 1; };
   F.plan = (s, slot, t) => !!s.plans[(D.emplacements[slot].avec || slot) + t] && F.ouvert(s, slot);
   F.connu = (s, slot, famille, t) => F.plan(s, slot, t) && (slot !== 'arme' || !!s.familles[famille]);
+  const petite = (slot) => (D.petites.includes(slot) ? R.cout.petite : 1);
   F.cout = (slot, t) => ({
     minerai: D.emplacements[slot].minerai * (R.cout.minerai[0] + R.cout.minerai[1] * t),
-    composants: t < R.cout.composants.length ? R.cout.composants[t] : R.cout.composants[R.cout.composants.length - 1] + R.cout.composantsPlus * (t - R.cout.composants.length + 1),
+    composants: Math.round(petite(slot) * (t < R.cout.composants.length ? R.cout.composants[t] : R.cout.composants[R.cout.composants.length - 1] + R.cout.composantsPlus * (t - R.cout.composants.length + 1))),
     noyaux: t && slot === 'arme' ? 1 + Math.floor(t * R.cout.noyau) : 0,
   });
   /* tout ce que demande un plan : le métal, l'ensemble, la rune et la façon de forger, additionnés */

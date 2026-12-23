@@ -38,6 +38,8 @@
     total: (s) => D.ordreGemmes.reduce((a, id) => a + s.gemmes[id].reduce((x, y) => x + y, 0), 0),
     nom: (id, r) => `${D.gemmes[id].nom} ${['I', 'II', 'III', 'IV', 'V'][r - 1]}`,
     valeur: (r) => G.valeur[r - 1],
+    /* l'Éveil laisse une pierre brute de chaque sorte : de quoi sertir une première pièce, ou lancer une première arme de légende */
+    depart: (s) => { const l = D.ordreGemmes.map((id) => { s.gemmes[id][0]++; return { id, r: 1 }; }); J.ev(s, 'gemme', { gemmes: l, depart: 1 }); return l; },
     trouver: (s, z, n, d) => { // n gemmes, d'autant plus belles que la zone est profonde
       const l = []; if (!Gm.ouvertes(s)) return l; for (let i = 0; i < n; i++) { const id = J.parmi(D.ordreGemmes), r = Math.min(3, 1 + Math.floor(z / 3) + (J.h() < 0.2 ? 1 : 0)); s.gemmes[id][r - 1]++; l.push({ id, r }); }
       if (l.length) J.ev(s, 'gemme', Object.assign({ gemmes: l }, d)); return l;

@@ -118,7 +118,7 @@
     async reforger(d, el) { const s = UI.s, o = K.objet(s, d.id), a = K.armes(s, d.id)[0]; if (!a) return; if (!(await UI.demander({ titre: `Reforger ${UI.txt(X[d.id].nom)} ?`, texte: `Elle prend le métal de ${UI.nomObjet(a)}, qui part au feu : ${UI.txt(J.metal(o.t).nom)}, puis ${UI.txt(J.metal(a.t).nom)}.`, oui: 'Reforger', non: 'Plus tard' }))) return; if (UI.tente(K.reforger(s, d.id, a.id), el, 'fonte')) KIT.etincelles(UI.app.querySelector('.cr-fiche'), { n: 24 }); },
   };
 
-  UI.creuset = { rendre, quai, sur, actions, pretes, ouvrir(o) { const e = E(); if (o && o.arme && X[o.arme]) { e.page = 'armes'; e.arme = o.arme; e.fam = X[o.arme].fam; } else if (o && o.page) e.page = o.page; }, dit: { eveil: (id) => annoncer(id, 'Elle s’éveille.') } };
+  UI.creuset = { rendre, quai, sur, actions, pretes, ouvrir(o) { const e = E(); if (o && o.arme && X[o.arme]) { e.page = 'armes'; e.arme = o.arme; e.fam = X[o.arme].fam; setTimeout(() => { const x = UI.app.querySelector('.k-panneau .cr-fiche'); if (x) x.scrollIntoView({ block: 'nearest' }); }, 40); } else if (o && o.page) e.page = o.page; }, dit: { eveil: (id) => annoncer(id, 'Elle s’éveille.') } };
 
   // ================================================================== feuilles
   UI.feuille('cr-pieces', {
