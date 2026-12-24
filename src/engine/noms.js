@@ -11,7 +11,7 @@
 
   /* le petit nom, quand la place manque : « Pamphile » pour le Soldat Pamphile, « Anatole » pour Anatole Névé */
   const RANGS = /^(le|la|les|dame|maître|capitaine|vieux|vieil|vieille|soldat|frère|sœur|oncle|tante|madame|monsieur|mademoiselle|comtesse|comte|docteur|sire|mère|père|petit|petite|grand|grande|gros|grosse|dom|don|saint|sainte|baron|baronne|duc|duchesse|prince|princesse|reine|roi|sergent|caporal|colonel|général|amiral|juge|notaire|professeur|abbé|du|de|des|m\.|mme)$/i;
-  N.petit = (nom) => { const l = nom.split(/\s+/); while (l.length > 1 && RANGS.test(l[0])) l.shift(); return l[0]; };
+  N.petit = (nom) => { const l = nom.split(/\s+/); while (l.length > 1 && RANGS.test(l[0])) l.shift(); return l[0].replace(/[,;:]$/, ''); };
   const court = (nom) => (nom.length <= 10 ? nom : N.petit(nom));
   N.premier = (id) => (PREMIERS[id] ? PREMIERS[id].nom : '');                       // celui de sa fiche
   N.base = (id) => officiels()[id] || N.premier(id);                               // celui que tout le monde voit
