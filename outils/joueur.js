@@ -25,7 +25,6 @@ const DANS = () => { // ce qui tourne dans la page
     const m = E.mode; if (m) {
       const Z = A.querySelector('.j-mode'); if (m.nom === 'recit' || m.nom === 'titre') { const p = A.getBoundingClientRect(); l = boutons(Z, '.k-btn--chaud'); return l.length ? geste(l[0], m.nom) : { quoi: m.nom, x: p.left + p.width / 2, y: p.top + p.height * .75, vite: 1 }; }
       if (m.nom === 'combat') { const t = boutons(Z, '.k-technique.is-pret, [data-act=technique]:not([disabled])')[0], fin = boutons(Z, '.k-btn--chaud')[0]; if (fin) return geste(fin, 'combat'); if (t && Math.random() < .2) return geste(t, 'combat'); return { quoi: '' }; }
-      if (m.nom === 'renfort') { const fin = boutons(Z, '[data-act=partir]')[0]; if (!boutons(Z, '.k-btn').length) return { quoi: '' }; R.renforts = (R.renforts || 0) + 1; if (R.renforts > 2 && fin) { R.renforts = 0; return geste(fin, 'renfort'); } } // deux renforts de suite, puis on passe à autre chose
       l = boutons(Z, '.k-btn--chaud'); if (!l.length) l = boutons(Z, '[data-act=don], .k-carte[data-act]'); if (l.length) return geste(l[0], m.nom); l = boutons(Z, '.k-btn:not(.k-btn--nu)'); return l.length && Math.random() < .3 ? geste(moins(l, m.nom), m.nom) : { quoi: '' };
     }
     const g = UI.guide(), id = g ? g.id + JSON.stringify(g.plan || g.objet || g.k || '') : '-', ec = [...A.querySelectorAll('.j-guide')].map((e) => ({ e, p: vu(e) }))[0]; if (id !== R.id) { R.id = id; R.pas = 0; } R.pas++; const P = A.querySelector('.k-panneau'), Q = A.querySelector('.k-quai');

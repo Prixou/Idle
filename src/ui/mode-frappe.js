@@ -1,4 +1,4 @@
-/* Interface, la forge : quelques coups de marteau, la trempe, la surprise, le don, le nom, le bilan ; la forge en série ; le renfort.
+/* Interface, la forge : quelques coups de marteau, la trempe, la surprise, le don, le nom, le bilan ; la forge en série.
    Le moteur décide (J.forge) : un seul tirage, avec les chances écrites sous l'enclume. La scène « frappe » dessine. Rien à réussir : on regarde, ou l'on touche pour aller plus vite.
    Étapes : frappe → souffle → trempe → (systeme) → (don → nom) → bilan. */
 (function (root) {
@@ -194,51 +194,6 @@
       porter(d, el) { UI.tente(J.porter(UI.s, +d.id), el); }, encore(d, el) { const p = UI.etat.feuilles[UI.etat.feuilles.length - 1].params; UI.serie(p.plan, p.n, el); },
       vendre(d, el) { const s = UI.s, p = UI.etat.feuilles[UI.etat.feuilles.length - 1].params, b = p.classes[0] && p.classes[0].mieux ? p.classes[0].o.id : -1, r = J.vendre(s, aCeder(s, p, b)); if (UI.tente(r.ok ? r : { ok: false, raison: 'objet' }, el)) { p.cede = { n: r.n, or: r.or }; p.val = null; } },
       annuler(d, el) { const p = UI.etat.feuilles[UI.etat.feuilles.length - 1].params; if (UI.tente(J.annuler(UI.s), el, 'fonte')) { p.cede = false; p.val = null; p.classes = null; } },
-    },
-  });
-
-  // ================================================================== le renfort : un clic, un coup, une chance écrite
-  // Le verdict ne chasse personne : « Encore » relance le marteau tout de suite, et si le fil rouge pense à une autre pièce, elle attend à côté.
-  let N = null; const finRenfort = () => { const id = N && N.id; UI.sortir(); if (J.objet(UI.s, id)) UI.ouvrir('renforcer', { id }); };
-  function renforcer() {
-    const s = UI.s; partage().coups[0].note = 2; const r = J.renfort.faire(s, N.id, { protege: N.protege }); if (!UI.tente(r)) { finRenfort(); return; }
-    N.r = r; N.etape = 'suspense'; N.fin = performance.now() + 330; UI.son('parfait'); UI.vibre(14); UI.rendre();
-  }
-  function armer(s, id, protege, attente) {
-    const o = J.objet(s, +id), t = performance.now(); N = null; if (!o) return; UI.partage.frappe = { t: 0, coups: [{ a: attente, vole: attente, x: 0.5, note: null }] };
-    N = { id: o.id, protege: !!protege, avant: o.plus, perd: J.renfort.perd(o), p: J.renfort.chance(s, o), etape: 'coup', debut: t, arrivee: t };
-  }
-  function apresCoup(s) { // ce que l'on propose une fois le verdict tombé, calculé une seule fois
-    const o = J.objet(s, N.id), max = o.plus >= R.renfort.max, protege = N.protege && J.renfort.perd(o), m = max ? { raison: 'max' } : UI.manqueRenfort ? UI.manqueRenfort(s, o, protege) : null, x = J.portes(s).filter((y) => y.id !== N.id && y.plus < Math.min(8, max ? 8 : o.plus + 1) && J.renfort.cout(s, y).or < s.or * 0.4).sort((a, b) => a.plus - b.plus)[0] /* portée, en retard et pas ruineuse */, c = max ? null : J.renfort.cout(s, o);
-    return { max, m, c, protege, autre: x && !(UI.manqueRenfort && UI.manqueRenfort(s, x)) ? x : null, p: max ? 0 : J.renfort.chance(s, o), perd: !max && J.renfort.perd(o), plus: o.plus };
-  }
-  function rSuite(s) {
-    const S = N.suite, x = S.autre, hasard = S.perd && !S.protege && S.p < 0.7, encore =                      // au-delà de +5, sans protection : le bouton en fusion conseille de s'arrêter
-      S.m ? '' : UI.btn(`Encore : +${S.plus + 1}<small>${UI.pct(S.p)} · ${UI.ico('or', 16)}${UI.n(S.c.or)}${S.protege ? ` · ${UI.ico('eclats', 16)}${UI.n(S.c.eclats)}` : ''}</small>`, { act: 'encore', cls: hasard ? 'fr-chaud' : 'k-btn--chaud fr-chaud', d: { muet: '' } });
-    return `<div class="fr-pied" data-k="suite"><div class="fr-actions">${encore || UI.btn('Continuer', { act: 'partir', cls: 'k-btn--chaud fr-chaud' })}${x ? `<button class="k-btn fr-autre" data-act="autre" data-muet data-id="${x.id}" aria-label="Au tour de ${UI.nomObjet(x)}">${UI.icoObjet(x, 32)}<span>+${x.plus + 1}</span></button>` : ''}${encore ? UI.btn('Assez', { act: 'partir', cls: hasard ? 'k-btn--chaud' : '' }) : ''}</div></div>`;
-  }
-  const calme = () => performance.now() - N.depuis > 250;                                                      // le doigt qui vient de frapper ne choisit pas la suite
-  UI.mode('renfort', {
-    musique: 'forge', hauteur: (H) => H * 0.6, scene: (s, p) => ({ nom: 'frappe', params: { mode: 'renfort', objet: +p.id } }), actions: {
-      partir: () => { if (N && (N.etape !== 'verdict' || calme())) finRenfort(); },
-      encore() { if (N && N.etape === 'verdict' && calme() && !N.suite.m) { armer(UI.s, N.id, N.suite.protege, 340); UI.rendre(); } },
-      autre(d) { if (N && N.etape === 'verdict' && calme()) UI.entrer('renfort', { id: +d.id }); },
-    },
-    entrer(s, p) { armer(s, p.id, p.protege, 560); },
-    sortir() { UI.partage.frappe = undefined; },
-    sur: (s) => { const o = N && J.objet(s, N.id); return o ? `<p class="k-enseigne fr-enseigne">${UI.nomObjet(o)}</p>${N.etape !== 'suspense' ? `<button class="k-btn k-btn--nu fr-partir" data-act="partir" aria-label="Revenir">${UI.ico('fermer', 24)}</button>` : ''}` : ''; },
-    rendre(s) {
-      const o = N && J.objet(s, N.id); if (!o) return ''; const v = N.etape === 'verdict', r = N.r, chute = v && r.plus < r.avant;
-      return `<div class="fr-corps fr-corps--anneau k-plaque k-plaque--rivets"><p class="fr-plus${v ? (r.reussi ? ' is-monte' : ' is-chute') : ''}" data-k="p${N.etape === 'verdict' ? 1 : 0}" role="status">${v ? `<b class="${r.reussi ? 't-or' : ''}">+${r.plus}</b>` : `<b>+${N.avant}</b>${UI.ico('droite', 24)}<b class="t-or">+${N.avant + 1}</b>`}</p>
-        ${v ? '' : `<div class="fr-rail q-4" style="--p:${(N.p * 100).toFixed(1)}%" aria-hidden="true"><i class="fr-rail__oui"></i></div>
-        <p class="fr-chance fr-chance--s" data-k="c"><b>${UI.pct(N.p)}</b></p>`}
-        <p class="fr-notes">${v ? `<b class="${r.reussi ? 't-vert' : 't-rouge'}">${r.reussi ? 'Le métal a pris.' : chute ? 'Un niveau de moins.' : r.protege ? 'Les éclats ont tenu.' : 'Rien ne bouge.'}</b>` : ''}</p>
-        <p class="k-petit fr-risque">${v ? (N.suite.m ? (N.suite.max ? 'À +10, plus rien à lui apprendre.' : UI.raison(N.suite.m)) : N.suite.perd && !N.suite.protege ? `<span class="t-rouge">Le prochain échec : +${N.suite.plus - 1}</span>` : N.suite.protege ? `${UI.ico('protege', 24)}Toujours protégée` : '') : N.protege && N.perd ? `${UI.ico('protege', 24)}Protégée` : N.perd ? `Un échec : +${N.avant - 1}` : 'Un échec : rien de perdu'}</p></div>${v ? rSuite(s) : ''}`;
-    },
-    pointe() { if (N && N.etape === 'coup' && performance.now() - N.debut > 180) partage().coups[0].a = 0; },
-    image(dt, t, s) {
-      if (!N || !J.objet(s, N.id)) { UI.sortir(); return; } const p = partage(), c = scene(); if (N.etape === 'coup') { if (c && c.pret === false && t - N.arrivee < 4000) N.debut = t; p.t = t - N.debut; if (p.t >= p.coups[0].a) renforcer(); }
-      if (N.fin && t >= N.fin) { N.fin = 0; if (N.etape === 'suspense') { N.suite = apresCoup(s); N.etape = 'verdict'; N.depuis = t; UI.rendre(); } }
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

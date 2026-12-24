@@ -61,7 +61,7 @@ class Robot {
     const s = this.s; let t = 1; while (s.enclume.phase === 'frappe') F.frapper(s);
     const o = F.tremper(s).objet; if (s.enclume.phase === 'don') { F.choisirDon(s, s.enclume.dons[0]); t += 6; } F.ranger(s); this.occupe += t + 2.5; if (this.ses) this.ses.forges++; return o;
   }
-  porteMieux() { const s = this.s; for (const o of s.objets) if (J.mieux(s, o)) { J.porter(s, o.id); this.occupe += 2; return true; } return false; }
+  porteMieux() { const s = this.s; for (const o of s.objets) if (J.mieux(s, o)) { if (this.vain) this.vain[o.slot + o.t] = 0; J.porter(s, o.id); this.occupe += 2; return true; } return false; }
   trier() { const s = this.s; if (J.sac.n(s) > (s.classe ? 36 : 18)) { const l = J.surplus(s, 5).filter((id) => { const o = J.objet(s, id); return !s.commandes.some((c) => J.commandes.convient(s, c, o)); }); J.vendre(s, l); this.occupe += 3; return true; } return false; }
   guilde() { // comme une vraie personne : ouvrir ce qui attend, équiper d'un geste, renvoyer tout le monde
     const s = this.s, U = J.guilde, X = J.missions; if (!U.fondee(s)) { if (this.o.guilde === false || !s.histoire.faits.fondation || !U.fonder(s, 'Les Essais', [1, 2, 3, 4]).ok) return false; this.occupe += 25; this.dit('GUILDE fondée'); return true; }
@@ -93,8 +93,8 @@ class Robot {
     if (q.zone < z && !J.lire(q.boss, z) && C.pretBoss(s, z) >= 0.9) { C.aller(s, z); this.occupe += 1.5; return; } // prêt pour le gardien : inutile de traîner en bas
     // forger pour soi, pour une commande, pour vendre
     const st = J.stats(s), chance = (o, slot, t) => { if (!o || o.t < t) return 1; const v = J.base(slot, o.t) * MULT[o.q]; const p = s.classe ? [0.15, 0.1, 0.35, 0.3, 0.09, 0.01] : [0.45, 0.55, 0, 0, 0, 0]; let c = 0; for (let k = 0; k < 6; k++) if (J.base(slot, t) * MULT[k] > v) c += p[k]; return c; };
-    let best = null; for (const slot of [...D.ordre, ...D.petites]) for (let t = z; t >= Math.max(0, z - 1); t--) { const fam = slot === 'arme' ? st.famille : undefined; if (!F.connu(s, slot, fam, t) || F.manque(s, { slot, t }).length) continue; const p = st.eq[slot], c = chance(p, slot, t) * (p && p.ens && p.t >= t ? 0.1 : 1); /* une pièce d'ensemble vaut plus que sa qualité */ if (c > 0.12 && (!best || c > best.c + (D.petites.includes(slot) ? 0.2 : 0))) best = { c, slot, famille: fam, t }; break; }
-    if (best) { vend(this.forger(best)); return; }
+    let best = null; for (const slot of [...D.ordre, ...D.petites]) for (let t = z; t >= Math.max(0, z - 1); t--) { const fam = slot === 'arme' ? st.famille : undefined; if (!F.connu(s, slot, fam, t) || F.manque(s, { slot, t }).length) continue; const p = st.eq[slot], c = chance(p, slot, t) * (p && p.ens && p.t >= t ? 0.1 : 1) * ((this.vain || {})[slot + t] > 12 ? 0.1 : 1); /* douze essais pour rien : on passe à autre chose. Et une pièce d'ensemble vaut plus que sa qualité */ if (c > 0.12 && (!best || c > best.c + (D.petites.includes(slot) ? 0.2 : 0))) best = { c, slot, famille: fam, t }; break; }
+    if (best) { const k = best.slot + best.t; this.vain = this.vain || {}; this.vain[k] = (this.vain[k] || 0) + 1; vend(this.forger(best)); return; }
     const moi = D.ordre.some((slot) => { const o = st.eq[slot]; return (!o || o.t < z) && F.connu(s, slot, st.famille, z) && F.manque(s, { slot, t: z }).some((x) => x.type === 'composants'); }); // de quoi s'habiller d'abord
     for (const c of s.commandes) if (!(moi && c.t === z) && F.connu(s, c.slot, c.famille, c.t) && !F.manque(s, { slot: c.slot, t: c.t }).length) { this.forger({ slot: c.slot, famille: c.famille, t: c.t }); return; }
     { const pret = (p) => F.connu(s, p.slot, p.famille, p.t) && !F.manque(s, p).length, x = J.guilde.porte(s).map((c) => c.prix).filter((p) => p.t === 'piece').map((p) => ({ slot: p.slot, famille: p.famille, t: p.m })).find(pret) || (J.guilde.reveur(s, pret) || {}).plan || J.quetes.liste(s).filter((id) => J.quetes.fiche(s, id).a === 1).map((id) => J.quetes.offrande(s, id)).find(pret); if (x && s.objets.length < 30 && (this.pour = (this.pour || 0) + 1) % 3) { this.forger({ slot: x.slot, famille: x.famille, t: x.t }); return; } } // pour qui attend à la porte, ou en rêve ; une fois sur trois, on pense d'abord à soi
@@ -110,7 +110,7 @@ class Robot {
   }
   achats() {
     const s = this.s, z = s.chasse.zoneMax;
-    if (s.dette.etabli) for (const o of J.portes(s)) { if (o.plus >= (o.t === z ? 8 : 5)) continue; const c = J.renfort.cout(s, o); if (c.or < s.or * (s.dette.atelier ? 0.3 : 0.12) && J.lire(s.minerai, o.t) >= c.minerai) { J.renfort.faire(s, o.id); this.occupe += 1.8; return true; } }
+    if (s.dette.etabli) for (const o of J.portes(s)) { if (o.plus >= (o.t < z ? 6 : s.eclats > 400 * (o.t + 1) ? 12 : 9)) continue; const c = J.renfort.cout(s, o), opt = { protege: J.renfort.perte(o) > 0 && (o.plus >= 10 || s.eclats > 40 * c.eclats) }; if (c.or < s.or * (s.dette.atelier ? 0.3 : 0.12) && !J.renfort.manque(s, o, opt)) { J.renfort.faire(s, o.id, opt); this.occupe += o.plus < 6 ? 0.8 : 1.4; return true; } }
     if (!s.dette.atelier) return false; if (s.etablis.length < J.atelier.max(s) && s.or >= J.atelier.coutEtabli(s)) { J.atelier.ouvrirEtabli(s); this.occupe += 1.5; return true; }
     for (let t = z; t >= Math.max(0, z - 1); t--) if (J.lire(s.mineurs, t) < 4 && J.mine.cout(s, t) < s.or * 0.6) { J.mine.embaucher(s, t); this.occupe += 0.8; return true; }
     if (z >= 2 && s.etablis.length >= 2 && this.o.postes !== false) { const i = s.etablis.length - 1, e = s.etablis[i]; if (e.poste === undefined) for (let k = 0; k < z; k++) if (!C.tenue(s, k)) { J.atelier.affecter(s, i, { poste: k }); this.occupe += 2; return true; } }

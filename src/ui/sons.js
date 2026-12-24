@@ -13,7 +13,7 @@
     'forge:serie': () => UI.son('piece'), 'forge:don': () => UI.son('etoile'),
     ardent: () => calme('soufflet', 800), coupdusort: () => UI.son('etoile'), niveau: () => UI.son('niveau'), maitrise: () => UI.son('etoile', { delay: 0.3 }), livre: () => calme('quete', 1500, { vol: 0.6 }),
     porter: () => UI.son('equiper'), vente: () => calme('vente', 120), fonte: () => calme('fonte', 150),
-    renfort: (e) => { UI.son(e.reussi ? 'reussite' : 'echec', { delay: 0.3, pitch: e.reussi ? 1 + Math.min(10, e.plus || 0) * 0.03 : 1 }); setTimeout(() => UI.vibre(e.reussi ? [10, 30, 20] : 30), 300); }, refonte: () => UI.son('trempe'),
+    renfort: (e) => { UI.son(e.reussi ? 'reussite' : 'echec', { pitch: e.reussi ? 1 + (e.plus || 0) * 0.025 : e.protege ? 1.3 : 1 }); if (e.brise) UI.son('brise', { delay: 0.05 }); if (e.reussi && [6, 10, 12, 15].includes(e.plus)) UI.son('etoile', { delay: 0.2 }); UI.vibre(e.reussi ? [10, 30, 20] : e.brise ? [40, 30, 60] : 30); }, refonte: () => UI.son('trempe'),
     touche: (e) => { if (aventure()) { if (e.mort) calme('mort', 140, { vol: 0.7 }); else calme(e.crit ? 'critique' : 'coup', 90, { vol: e.qui === 'heros' ? 0.7 : 0.4 }); } },
     blesse: () => { if (aventure()) calme('touche', 160, { vol: 0.7 }); }, soin: () => { if (aventure()) calme('soin', 900, { vol: 0.5 }); }, technique: () => { if (aventure()) UI.son('competence'); },
     signature: (e) => { if (!aventure()) return; nommer(e); UI.son('competence', { pitch: { pierre: 0.7, foudre: 1.35, vent: 1.25, glace: 1.3, etoile: 1.2, sang: 0.85, dragon: 0.65, heritage: 0.8 }[e.effet] || 1 }); UI.son('frappe', { delay: 0.09, pitch: 0.7, vol: 0.6 }); }, // l'arme tombe un dixième de seconde plus tard

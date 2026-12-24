@@ -6,7 +6,8 @@
   const RIG = root.RIG, { Scene, Acteur, SCENES, glow, clamp, lerp, rnd, toCanvas, blitTo, plot, pxline, c32, hash2, CLIPS, MATS } = RIG, SLOTS = root.DATA.corps;
   /* couleurs par qualité, du cœur au bord : [blanc, clair, plein, sombre] ; la dernière rangée sert au tourbillon */
   const QUAL = [['#ffffff', '#dfe6ee', '#a1acbe', '#495067'], ['#ffffff', '#b8dcff', '#5ca0f8', '#2348a8'], ['#ffffff', '#ecc8ff', '#b060ff', '#5a1fb0'], ['#ffffff', '#ffd0b0', '#ff6a3c', '#a81e24'], ['#ffffff', '#fff0a0', '#ffc030', '#c8641c'], ['#ffffff', '#ffb8d8', '#ff3c78', '#8c1464'], ['#ffffff', '#d8ccff', '#8a6cff', '#3c2aa8']];
-  const TON = QUAL.map((q) => q.map((c) => c32(c))), POIDS = [0, 0, 1.2, 2.4, 4.2, 6];
+  const FEUX = QUAL.concat(RIG.LUEURS.slice(1)), feu = (o) => { const l = root.Jeu.renfort.lueur(o); return l ? 6 + l : o.q; }; // une arme renforcée brûle de la couleur de son palier
+  const TON = FEUX.map((q) => q.map((c) => c32(c))), POIDS = [0, 0, 1.2, 2.4, 4.2, 6];
   const PETALES = ['#ffd0ea', '#f68cc4', '#d85ea8'], POSES = ['regard', 'contemple', 'garde', 'fier', 'joie'];
 
   /* la cité de nuit, montée pièce par pièce ; petite : celle de la vitrine */
@@ -41,7 +42,7 @@
     }
     /* la partie change rarement : on ne refait la tenue que quand il le faut */
     lire() {
-      const s = this.s, p = this.p.heros, essai = (p && p.essai) || null, cle = SLOTS.map((k) => { const o = this.porte(k); return o ? o.id + '.' + o.q + '.' + o.t : ''; }).join() + '|' + (essai ? [essai.id, essai.slot, essai.famille, essai.t].join() : ''); if (cle !== this.cleTenue) {
+      const s = this.s, p = this.p.heros, essai = (p && p.essai) || null, cle = SLOTS.map((k) => { const o = this.porte(k); return o ? [o.id, o.q, o.t, o.plus].join('.') : ''; }).join() + '|' + (essai ? [essai.id, essai.slot, essai.famille, essai.t].join() : ''); if (cle !== this.cleTenue) {
         this.cleTenue = cle; this.essai = essai; this.eq = {}; let n = 0, best = 0; for (const k of SLOTS) { const o = (this.eq[k] = this.porte(k)); if (o) { n += (POIDS[o.q] + (o.plus >= 7 ? .5 + (o.plus - 7) * .25 : 0)) * (root.DATA.petites.includes(k) ? .4 : 1); best = Math.max(best, o.q); } } this.force = n; this.best = best; this.sobre = this.tenue(); this.ilan.tenue = essai ? this.tenue(essai) : this.sobre; this.ilan.prepare(['repos', 'regard', 'contemple']); }
       if (this.cadre) return; const a = s.equipe.slice(0, 2).join(); if (a !== this.amis) { // au téléphone, la vitrine est large : ses compagnons l'encadrent
         this.amis = a; const W = this.C.w; this.compagnie = a ? a.split(',').map((id, i) => { const t = RIG.tenueAmi(s, id); t.k = 1.2 * (t.k || 1); const c = new Acteur(RIG.genreMembre(id), 0, this.pied - 7, t), l = RIG.large(c), d = clamp(Math.min(66, W * .33) + (l - 40) * .22, W * .28, W * .5 - l * .3); c.x = Math.round(this.cx + (i === 1 ? 1 : -1) * d); c.flip = i === 1; c.t = .4 * i; c.vit = rnd(4, 9); return c.prepare(['repos', 'regard', 'salue']); }) : []; }
@@ -77,7 +78,7 @@
         if (a.clip !== 'repos') { a.play('repos'); this.attente = rnd(3.5, 6); } else { this.tour = (this.tour + 1) % POSES.length; const g = POSES[this.tour]; a.play(g); this.attente = CLIPS.clipOf('humain', g).loop ? 2.6 : a.dur + rnd(3.5, 6); if (g === 'contemple') this.reflet = 0; } }
       if ((this.fini -= dt) < 0) { this.fini = rnd(2.4, 4.6); if (this.reflet < 0) this.reflet = 0; }
       // éclats au fil de la lame, d'autant plus nombreux que l'arme est belle
-      const o = this.arme(), m = a.frame.meta; if (o && m.hand) { const n = Math.max(0, o.q - 1) * .9 + (o.plus >= 7 ? 1.5 + (o.plus - 7) : 0); if (rnd() < dt * n * 2.4) { const u = rnd(.25, 1) * (m.len || 20) * 2, q = QUAL[o.q], x = a.sx + m.hand[0] + Math.cos(m.wa) * u, y = a.y + m.hand[1] + Math.sin(m.wa) * u; if (rnd() < .4) fx.star(x, y, rnd(3, 5), q, { life: .22 }); else fx.ember(x, y, { cols: q, vy: rnd(-26, -8), big: rnd() < .4 }); } }
+      const o = this.arme(), m = a.frame.meta; if (o && m.hand) { const n = Math.max(0, o.q - 1) * .9 + (o.plus >= 7 ? 1.5 + (o.plus - 7) * .8 : 0); if (rnd() < dt * n * 2.4) { const u = rnd(.25, 1) * (m.len || 20) * 2, q = FEUX[feu(o)], x = a.sx + m.hand[0] + Math.cos(m.wa) * u, y = a.y + m.hand[1] + Math.sin(m.wa) * u; if (rnd() < .4) fx.star(x, y, rnd(3, 5), q, { life: .22 }); else fx.ember(x, y, { cols: q, vy: rnd(-26, -8), big: rnd() < .4 }); } }
       if (rnd() < dt * this.force * .7) fx.ember(a.sx + rnd(-24, 24), a.y - rnd(2, 60), { cols: QUAL[this.best], big: rnd() < .3 });
       if ((this.pas += dt) > .045) { this.pas = 0; this.bruler(); }
     }
@@ -88,7 +89,7 @@
       const { chaud: C, teinte: T } = this, W = this.C.w, H = this.C.h, temps = (this.t * 14) | 0; for (let y = 0; y < H - 1; y++) for (let x = 1, i = y * W + 1; x < W - 1; x++, i++) { const k = Math.imul(x * 73 + 11, 374761393) ^ Math.imul(y * 57 + temps * 131, 668265263), v = Math.imul(k ^ (k >>> 13), 1274126177) >>> 22, j = i + W + (v < 200 ? -1 : v > 823 ? 1 : 0), h = (C[j - 1] + 2 * C[j] + C[j + 1]) >> 2; if (h > 14) { C[i] = h - 4 - (v & 7); T[i] = T[C[j] ? j : C[j - 1] ? j - 1 : j + 1]; } else C[i] = 0; } C.fill(0, (H - 1) * W);
       const seme = (x, y, h, q) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (h > C[i]) { C[i] = h; T[i] = q; } }, langue = (x, y) => .45 + .55 * Math.max(0, Math.sin(x * .5 + temps * .16) * Math.sin(x * .21 - temps * .11 + y * .13)); // des langues, pas du bruit
       const a = this.ilan, f = a.frame, X = Math.round(a.sx) - f.ax, Y = Math.round(a.y) - f.ay; if (this.force > 0 && f.w) { const h = Math.min(235, 92 + this.force * 12), q = this.best; for (let y = 1; y < f.h - 1; y++) for (let x = 1; x < f.w - 1; x++) { const i = y * f.w + x; if (f.mat[i] && (!f.mat[i - 1] || !f.mat[i + 1] || !f.mat[i - f.w]) ) seme(X + x, Y + y, h * langue(x, y), q); } }
-      const o = this.arme(), m = f.meta; if (o && m.hand && (o.q > 1 || o.plus >= 7)) { const h = Math.min(230, 110 + o.q * 16 + Math.max(0, o.plus - 6) * 9), l = (m.len || 20) * 2, c = Math.cos(m.wa), s = Math.sin(m.wa); for (let u = l * .2; u < l + 2; u++) for (let k = -4; k < 5; k++) seme(a.sx + m.hand[0] + c * u - s * k, a.y + m.hand[1] + s * u + c * k, h * (1 - Math.abs(k) * .09) * langue(u, 0), o.q); }
+      const o = this.arme(), m = f.meta; if (o && m.hand && (o.q > 1 || o.plus >= 7)) { const h = Math.min(230, 110 + o.q * 16 + Math.max(0, o.plus - 6) * 9), l = (m.len || 20) * 2, c = Math.cos(m.wa), s = Math.sin(m.wa); for (let u = l * .2; u < l + 2; u++) for (let k = -4; k < 5; k++) seme(a.sx + m.hand[0] + c * u - s * k, a.y + m.hand[1] + s * u + c * k, h * (1 - Math.abs(k) * .09) * langue(u, 0), feu(o)); }
     }
 
     dessiner() {
@@ -109,7 +110,7 @@
       const n = this.force > 4 ? Math.min(10, 2 + Math.round(this.force * .4)) : 0; this.orbite(px, W, H, n, false); a.dessine(px, W, H, this.oI); if (this.reflet >= 0) this.briller(px, W, H, f, a); if (this.essai) this.clignote(px, W, H, f, a); this.tourbillon(px, W, H, ton, true); this.orbite(px, W, H, n, true);
       if (this.chute && this.chute.s) { const c = this.chute, r = this.reperes()[c.o.slot], u = clamp(c.t / .46, 0, 1), y = lerp(-20, r[1], u * u), S = c.s, W2 = TON[c.o.q]; for (let j = 0; j < 5; j++) { const x = r[0] - 8 + j * 4; pxline(px, W, H, x, y - 14 - hash2(j, c.t * 30 | 0) * 40 * u, x, y - 8, W2[j & 1 ? 2 : 1]); } blitTo(px, W, H, S, r[0] - S.w / 2, y - S.h / 2); }
       this.fx.draw(px, W, H); this.fx.stars(px, W, H); this.fx.numbers(px, W, H); tx.putImageData(img, 0, 0); ctx.drawImage(toile, X, Y); this.halos(X, Y);
-      const o = this.arme(), m = f.meta; if (o && m.hand && (o.q > 1 || o.plus >= 7)) { const l = (m.len || 20) * 1.25; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .2 + o.q * .05 + .06 * Math.sin(T * 3); ctx.drawImage(glow(26, QUAL[o.q][2], .5), Math.round(a.sx + m.hand[0] + Math.cos(m.wa) * l) - 26 + X, Math.round(a.y + m.hand[1] + Math.sin(m.wa) * l) - 26 + Y); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+      const o = this.arme(), m = f.meta; if (o && m.hand && (o.q > 1 || o.plus >= 7)) { const l = (m.len || 20) * 1.25; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .2 + o.q * .05 + root.Jeu.renfort.lueur(o) * .06 + .06 * Math.sin(T * 3); ctx.drawImage(glow(26, FEUX[feu(o)][2], .5), Math.round(a.sx + m.hand[0] + Math.cos(m.wa) * l) - 26 + X, Math.round(a.y + m.hand[1] + Math.sin(m.wa) * l) - 26 + Y); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
       this.fond.dessine(ctx, X, Y, this.cam, true); petales(ctx, X, Y, W, H, T + 30, 14);
     }
     /* le tourbillon : trois rubans de lumière tournent autour de ses jambes, plus vifs quand ce qu'il porte est beau */

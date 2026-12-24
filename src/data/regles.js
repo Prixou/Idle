@@ -29,19 +29,24 @@
     ardents: { max: 3, secondes: 2700 },  // un toutes les 45 min, ici ou ailleurs
 
     // ---------------------------------------------------------------- guigne et coup du sort
-    guigne: { max: 100, avant: 3, normal: 3, forge: 1, renfort: 4, perte: 8, defaite: 12 }, // avant : à la forge, avant l'Éveil, elle monte trois fois plus vite
+    guigne: { max: 100, avant: 3, normal: 3, forge: 1, renfort: 4, perte: 8, brise: 16, defaite: 12 }, // avant : à la forge, avant l'Éveil, elle monte trois fois plus vite
     coupsMax: 3,
 
-    // ---------------------------------------------------------------- renfort (+1 à +10)
+    // ---------------------------------------------------------------- renfort (+1 à +15)
     renfort: {
-      max: 10,
-      chance: [1, 0.98, 0.94, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35, 0.25],
-      acharnement: 0.08,                  // par échec d'affilée sur le même objet
-      seuilPerte: 3,                      // à partir de +3 un échec coûte un niveau…
-      palier: 5,                          // … mais jamais sous +5 une fois atteint
+      max: 15,
+      sur: 6,                             // jusqu'à +6, on réussit toujours ; et une pièce n'en redescend jamais
+      brise: 10,                          // de +7 à +10, un échec coûte un niveau ; à partir de +10, il brise le renfort : retour à +6
+      chance: [1, 1, 1, 1, 1, 1, 0.8, 0.7, 0.6, 0.5, 0.42, 0.35, 0.28, 0.22, 0.16],
+      acharnement: 0.05,                  // par échec d'affilée sur le même objet
       or: [12, 6, 1.8],                   // 12 × 6^métal × (niveau visé)^1,8
-      minerai: [2, 1],                    // 2 + niveau actuel
-      protection: 8,                      // éclats × (métal + 1) pour ne rien perdre
+      minerai: [2, 1],                    // (2 + niveau actuel) × (métal + 1)
+      composants: [4, 2],                 // à partir de +7 : 4, puis 2 de plus par niveau
+      noyaux: 1,                          // à partir de +11
+      cire: [6, 0.5],                     // la cire de garde, en éclats : 6 × (métal + 1), et moitié plus par niveau au-dessus de +7. Avec elle, un échec ne prend rien
+      paliers: [6, 10, 12, 15],           // où s'arrête « Jusqu'à »
+      lueurs: [7, 10, 12, 15],            // où l'arme change de lumière
+      resonance: { 6: 0.05, 8: 0.09, 10: 0.15, 12: 0.23, 15: 0.35 }, // les dix pièces portées à ce niveau, ou plus : tant d'attaque, de défense et de vie en plus
       transmission: 2,                    // niveaux perdus en passant à un meilleur métal
     },
 

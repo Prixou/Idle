@@ -200,26 +200,47 @@
   const Rf = R.renfort;
   J.renfort = {
     ouvert: (s) => s.dette.etabli,
-    cout: (s, o) => ({ or: Math.round((D.emplacements[o.slot].part || 1) * Rf.or[0] * Math.pow(Rf.or[1], o.t) * Math.pow(o.plus + 1, Rf.or[2])), minerai: (Rf.minerai[0] + Rf.minerai[1] * o.plus) * (1 + o.t), eclats: Rf.protection * (o.t + 1) }),
-    chance: (s, o) => (o.plus >= Rf.max ? 0 : Math.min(1, Rf.chance[o.plus] + o.echecs * Rf.acharnement)),
-    perd: (o) => o.plus >= Rf.seuilPerte && o.plus !== Rf.palier,
+    /* ce que demande un essai. z : la zone des composants et du noyau, celle d'avant le métal de la pièce. eclats : la cire de garde, payée seulement si on la fond */
+    cout: (s, o) => {
+      const n = o.plus, t = 1 + o.t, e = D.emplacements[o.slot];
+      return { or: Math.round((e.part || 1) * Rf.or[0] * Math.pow(Rf.or[1], o.t) * Math.pow(n + 1, Rf.or[2])), minerai: (Rf.minerai[0] + Rf.minerai[1] * n) * t, z: Math.max(0, o.t - 1),
+        composants: n < Rf.sur ? 0 : Math.round((D.petites.includes(o.slot) ? R.cout.petite : 1) * (Rf.composants[0] + Rf.composants[1] * (n - Rf.sur))), noyaux: n < Rf.brise ? 0 : Rf.noyaux, eclats: J.renfort.perte(o) ? Math.round(Rf.cire[0] * t * (1 + Rf.cire[1] * (n - Rf.sur - 1))) : 0 };
+    },
+    chance: (s, o) => (o.plus >= Rf.max ? 0 : Math.min(1, Rf.chance[o.plus] + (o.echecs || 0) * Rf.acharnement)),
+    /* combien de niveaux coûte un échec : aucun jusqu'à +6, un seul ensuite, puis tout ce qui dépasse +6 */
+    perte: (o) => (o.plus <= Rf.sur ? 0 : o.plus < Rf.brise ? 1 : o.plus - Rf.sur),
+    /* ce qui empêche l'essai, ou null */
+    manque: (s, o, opt) => {
+      if (!s.dette.etabli) return { raison: 'ferme' }; if (o.plus >= Rf.max) return { raison: 'max' }; const c = J.renfort.cout(s, o), reste = (l, i, n) => n - Math.floor(J.lire(l, i));
+      if (s.or < c.or) return { raison: 'or', manque: c.or - s.or }; if (reste(s.minerai, o.t, c.minerai) > 0) return { raison: 'minerai', manque: reste(s.minerai, o.t, c.minerai) };
+      if (reste(s.composants, c.z, c.composants) > 0) return { raison: 'composants', manque: reste(s.composants, c.z, c.composants), z: c.z }; if (reste(s.noyaux, c.z, c.noyaux) > 0) return { raison: 'noyaux', manque: reste(s.noyaux, c.z, c.noyaux), z: c.z };
+      if (opt && opt.forcer) return s.coups > 0 ? null : { raison: 'sort' }; return opt && opt.protege && s.eclats < c.eclats ? { raison: 'eclats' } : null;
+    },
     faire: (s, id, opt) => {
-      opt = opt || {}; const o = J.objet(s, id); if (!o) return non('objet'); if (!s.dette.etabli) return non('ferme'); if (o.plus >= Rf.max) return non('max');
-      const c = J.renfort.cout(s, o); if (s.or < c.or) return non('or', { manque: c.or - s.or }); if (J.lire(s.minerai, o.t) < c.minerai) return non('minerai', { manque: c.minerai - J.lire(s.minerai, o.t) });
-      const protege = !!opt.protege && J.renfort.perd(o); if (protege && s.eclats < c.eclats) return non('eclats');
-      let p = J.renfort.chance(s, o); if (opt.forcer) { if (s.coups <= 0) return non('sort'); s.coups--; p = 1; }
-      s.or -= c.or; J.ajoute(s.minerai, o.t, -c.minerai); if (protege) s.eclats -= c.eclats;
-      const avant = o.plus, reussi = J.h() < p; s.compteurs.renforts++;
-      if (reussi) { o.plus++; o.echecs = 0; } else { o.echecs++; s.compteurs.renfortsRates++; const perte = !protege && J.renfort.perd(o); if (perte) o.plus--; F.guigne(s, perte ? R.guigne.perte : R.guigne.renfort, o.t); }
-      J.touche(s); J.ev(s, 'renfort', { objet: o, reussi, avant, plus: o.plus, protege });
-      return { ok: true, reussi, avant, plus: o.plus, protege };
+      opt = opt || {}; const o = J.objet(s, id); if (!o) return non('objet'); const m = J.renfort.manque(s, o, opt); if (m) return non(m.raison, m);
+      const c = J.renfort.cout(s, o), perte = J.renfort.perte(o), protege = !!opt.protege && perte > 0 && !opt.forcer; let p = J.renfort.chance(s, o); if (opt.forcer) { s.coups--; p = 1; }
+      s.or -= c.or; J.ajoute(s.minerai, o.t, -c.minerai); if (c.composants) J.ajoute(s.composants, c.z, -c.composants); if (c.noyaux) J.ajoute(s.noyaux, c.z, -c.noyaux); if (protege) s.eclats -= c.eclats;
+      const avant = o.plus, reussi = J.h() < p, brise = !reussi && !protege && perte > 0 && avant >= Rf.brise; s.compteurs.renforts++;
+      if (reussi) { o.plus++; o.echecs = 0; } else { o.echecs = (o.echecs || 0) + 1; s.compteurs.renfortsRates++; if (!protege) o.plus -= perte; F.guigne(s, brise ? R.guigne.brise : perte && !protege ? R.guigne.perte : R.guigne.renfort, o.t); }
+      J.touche(s); const r = { reussi, avant, plus: o.plus, protege, brise }; J.ev(s, 'renfort', Object.assign({ objet: o }, r)); return Object.assign({ ok: true }, r);
     },
-    // enchaîne jusqu'à un niveau, tant qu'il reste de quoi payer
-    jusqua: (s, id, cible, orMax) => {
-      let n = 0, depense = 0; const o = J.objet(s, id); if (!o) return non('objet'); const avant = o.plus;
-      while (o.plus < cible && n < 200) { const c = J.renfort.cout(s, o); if (orMax !== undefined && depense + c.or > orMax) break; const r = J.renfort.faire(s, id); if (!r.ok) break; depense += c.or; n++; }
-      return { ok: n > 0, n, depense, avant, plus: o.plus };
+    /* jusqu'où va « Jusqu'à » : le prochain palier */
+    cible: (o) => Rf.paliers.find((n) => n > o.plus) || Rf.max,
+    /* ce que coûterait d'aller jusqu'à +N, en moyenne : on rejoue l'affaire 200 fois, à part */
+    devis: (s, o, cible, protege) => {
+      const al = J.rng(7), x = { slot: o.slot, t: o.t, plus: 0, echecs: 0 }, N = 200, r = { n: 0, or: 0, minerai: 0, composants: 0, noyaux: 0, eclats: 0 };
+      for (let k = 0; k < N; k++) { x.plus = o.plus; x.echecs = o.echecs || 0; for (let g = 0; x.plus < cible && g < 300; g++) { const c = J.renfort.cout(s, x), p = J.renfort.perte(x); r.n++; for (const q of ['or', 'minerai', 'composants', 'noyaux']) r[q] += c[q]; if (protege) r.eclats += c.eclats; if (al() < J.renfort.chance(s, x)) { x.plus++; x.echecs = 0; } else { x.echecs++; if (!protege) x.plus -= p; } } }
+      for (const q in r) r[q] = Math.ceil(r[q] / N); return r;
     },
+    /* la résonance : ce que valent dix pièces portées, toutes à +6, +8… et ce qu'il manque pour la suivante */
+    resonance: (pieces) => {
+      let niveau = 0, bonus = 0; const l = Object.keys(Rf.resonance).map(Number), a = (n) => pieces.filter((o) => o.plus >= n).length, sur = D.corps.length; for (const n of l) if (a(n) >= sur) { niveau = n; bonus = Rf.resonance[n]; }
+      const suite = l.find((n) => n > niveau); return { niveau, bonus, sur, suite: suite ? { niveau: suite, bonus: Rf.resonance[suite], n: a(suite) } : null };
+    },
+    /* ce qui reste d'un renfort en passant à un meilleur métal : deux niveaux de moins, sans jamais entamer les six premiers */
+    passe: (plus) => (plus <= Rf.sur ? plus : Math.max(Rf.sur, plus - Rf.transmission)),
+    /* la lumière de l'arme : 0 rien, puis 1 à 4 */
+    lueur: (o) => (o ? Rf.lueurs.filter((n) => o.plus >= n).length : 0),
   };
 
   // ------------------------------------------------------------------ œuvres : refondre dans un meilleur métal, regraver une rune
@@ -232,7 +253,7 @@
     faire: (s, id) => {
       const o = J.objet(s, id), r = J.refonte.peut(s, o); if (!r.ok) return r; const c = r.cout;
       J.ajoute(s.minerai, c.t, -c.minerai); J.ajoute(s.composants, c.t - 1, -c.composants); J.ajoute(s.noyaux, c.t - 1, -c.noyaux);
-      o.t++; o.plus = Math.max(0, o.plus - Rf.transmission); o.echecs = 0; F.inscrire(s, o, true); J.touche(s); J.ev(s, 'refonte', { objet: o }); return { ok: true, objet: o };
+      o.t++; o.plus = J.renfort.passe(o.plus); o.echecs = 0; F.inscrire(s, o, true); J.touche(s); J.ev(s, 'refonte', { objet: o }); return { ok: true, objet: o };
     },
   };
   J.regraver = {

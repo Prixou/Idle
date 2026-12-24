@@ -1,6 +1,6 @@
 /* Jeu installable et jouable hors ligne. Fabriqué par outils/livrer.js : ne pas modifier à la main.
    Toute la version est mise de côté d'un coup, puis servie telle quelle : jamais un mélange d'ancien et de nouveau. */
-const CACHE = 'enclume-2-0fe6928fc8';
+const CACHE = 'enclume-2-3e74dfdb99';
 const FILES = [
  "./",
  "index.html",
@@ -24,6 +24,7 @@ const FILES = [
  "styles/quetes.css",
  "styles/missions.css",
  "styles/feuilles.css",
+ "styles/renfort.css",
  "styles/moments.css",
  "styles/reglages.css",
  "styles/noms.css",
@@ -168,6 +169,7 @@ const FILES = [
  "src/gfx/scene-mine.js",
  "src/gfx/scene-heros.js",
  "src/gfx/scene-creuset.js",
+ "src/gfx/autel.js",
  "src/gfx/scene-cite.js",
  "src/gfx/scene-guilde.js",
  "src/gfx/scene-appel.js",
@@ -184,6 +186,7 @@ const FILES = [
  "src/ui/cadres.js",
  "src/ui/infobulle.js",
  "src/ui/feuilles-parure.js",
+ "src/ui/renfort.js",
  "src/ui/sons.js",
  "src/ui/ecran-creuset.js",
  "src/ui/ecran-forge.js",

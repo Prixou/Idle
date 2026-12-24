@@ -1,4 +1,4 @@
-/* Interface, feuilles d'un objet : fiche, renforcer, enchaîner, refonte, regraver, renommer, tri. Et la feuille « visite » : quelqu'un frappe à la porte. */
+/* Interface, feuilles d'un objet : fiche, refonte, regraver, renommer, tri. Et la feuille « visite » : quelqu'un frappe à la porte. */
 (function (root) {
   'use strict';
   const UI = root.UI, J = root.Jeu, D = root.DATA, KIT = root.KIT, T = D.textes, Rf = D.regles.renfort, doc = root.document, NB = '\u00a0';
@@ -42,7 +42,7 @@
     sortir() { UI.partage.heros = null; },
     rendre(s, p) {
       const o = pieceDe(s, p); if (!o) return perdue(); const lu = !!p.objet && !J.objet(s, o.id), porte = s.porte[o.slot] === o.id; let note = '';
-      if (!porte && !lu && J.mieux(s, o)) { const an = J.objet(s, s.porte[o.slot]), n = an ? J.renfortTransmis(an, o) : 0; if (an && n > o.plus) note = `<p class="fe-note">${UI.ico('renforcer', 24)}<span>${n === an.plus ? `Porte-la : le <b class="t-or">+${n}</b> passe sur elle.` : `Porte-la : ton +${an.plus} passe sur elle, moins deux. Métal neuf, <b class="t-or">+${n}</b>.`}</span></p>`; }
+      if (!porte && !lu && J.mieux(s, o)) { const an = J.objet(s, s.porte[o.slot]), n = an ? J.renfortTransmis(an, o) : 0; if (an && n > o.plus) note = `<p class="fe-note">${UI.ico('renforcer', 24)}<span>${n === an.plus ? `Porte-la : le <b class="t-or">+${n}</b> passe sur elle.` : `Porte-la : ton +${an.plus} passe sur elle, un peu usé. Métal neuf, <b class="t-or">+${n}</b>.`}</span></p>`; }
       const l = o.chronique || [], hist = l.length ? `<ul class="fe-chronique">${l.slice(-2).reverse().map((c) => `<li>${UI.ico('crane', 16)}<span>${UI.txt(chron(c))}</span></li>`).join('')}</ul>` : '';
       const mieux = !lu && !porte && J.mieux(s, o), ou = lu ? [] : porte ? [] : outils(s, o, mieux), qui = !lu && !porte && !mieux && UI.pourQui ? UI.pourQui(s, o) : [];
       const pour = qui.length ? `<section class="fe-pour" data-k="pour"><h3>Elle irait bien à</h3><div>${qui.map((x) => `<button data-act="donner-a" data-id="${x.id}" data-i="${x.i}" data-o="${o.id}" data-k="${x.id}">${UI.recrue(x.id, 56, { s, envie: x.reve })}<b>${UI.nomRecrue(x.id)}</b>${UI.ecart(Math.round(x.gain))}</button>`).join('')}</div></section>` : '';
@@ -68,65 +68,7 @@
     },
   });
 
-  // ================================================================== renforcer
-  let bilan = null;                                                                               // ce que le dernier coup a donné : { id, avant, plus, reussi, protege, n, or, t }
-  UI.ecouter((e) => { if (e.type === 'renfort' && !(bilan && bilan.n && Date.now() - bilan.t < 1500)) bilan = { id: e.objet.id, avant: e.avant, plus: e.plus, reussi: e.reussi, protege: e.protege, t: Date.now() }; });
-  const manque = (s, o, protege) => { const c = J.renfort.cout(s, o), mi = J.lire(s.minerai, o.t); return !s.dette.etabli ? { raison: 'ferme' } : o.plus >= Rf.max ? { raison: 'max' } : s.or < c.or ? { raison: 'or', manque: c.or - s.or } : mi < c.minerai ? { raison: 'minerai', manque: c.minerai - mi } : protege && J.renfort.perd(o) && s.eclats < c.eclats ? { raison: 'eclats' } : null; };
-  UI.manqueRenfort = manque;                                                                      // le mode « renfort » s'en sert pour proposer le coup suivant
-  const echelle = (o, cible) => `<ol class="fe-echelle" aria-label="Renfort +${o.plus} sur 10">${Array.from({ length: Rf.max }, (_, i) => { const n = i + 1; return `<li class="${n <= o.plus ? 'is-faite' : n === cible ? 'is-encours' : ''}${n === Rf.palier ? ' is-palier' : ''}"><b>${n}</b></li>`; }).join('')}</ol>`;
-  const motBilan = (b) => (b.n ? `<b class="${b.plus > b.avant ? 't-vert' : 't-rouge'}">${b.n} coup${b.n > 1 ? 's' : ''} : +${b.avant} → +${b.plus}.</b> ${UI.n(b.or)} or de sueur.`
-    : b.reussi ? '<b class="t-vert">Ça a pris.</b> Elle tinte plus clair.' : b.protege ? '<b class="t-or">Elle grince</b>, mais les éclats ont tenu.' : b.plus < b.avant ? `<b class="t-rouge">Elle grince.</b> +${b.avant} redevient +${b.plus}.` : '<b class="t-rouge">Elle grince.</b> Rien de perdu, sauf le prix.');
-  UI.feuille('renforcer', {
-    titre: 'Renforcer', cls: 'fe-renforcer',
-    rendre(s, p) {
-      const o = pieceDe(s, p); if (!o) return perdue(); const b = bilan && bilan.id === o.id && Date.now() - bilan.t < 12000 ? bilan : null, max = o.plus >= Rf.max, k = stat(o), v = J.stat(s, o), suite = v * (1 + D.regles.plusStat * (o.plus + 1)) / (1 + D.regles.plusStat * o.plus);
-      const haut = `<header class="k-fiche__tete fe-tete${b ? (b.plus > b.avant ? ' fe-flambe' : b.reussi === false ? ' fe-grince' : '') : ''}" data-k="t${b ? b.t : 0}">${UI.vitrine(o)}<div><h2 class="fe-nom r-${o.q}">${UI.nomObjet(o)}</h2><p class="fe-saut"><span class="k-grand">+${o.plus}</span>${max ? '' : `${KIT.ico('chevron-d')}<b class="k-grand fe-but">+${o.plus + 1}</b>`}</p>
-        <p class="fe-gain">${UI.ico(k, 16)}${STAT[k]} ${UI.n(v)}${max ? '' : ` → <b class="t-vert">${UI.n(suite)}</b>`}</p></div>${croix()}</header>`;
-      const mot = b ? `<p class="fe-bilan" role="status">${motBilan(b)}</p>` : '';
-      if (max) return haut + echelle(o, 0) + mot + `<p class="fe-note">${UI.ico('oeuvre', 24)}<span>+10. Plus rien à lui apprendre. Regarde-la briller, c’est tout.</span></p>`;
-      const c = J.renfort.chance(s, o), perd = J.renfort.perd(o), prot = perd && p.protege, cout = J.renfort.cout(s, o), pc = Math.round(c * 100);
-      const risque = prot ? `<span class="t-vert">Protégée : au pire, elle reste à +${o.plus}.</span>` : perd ? `<span class="t-rouge">Un échec la ramène à +${o.plus - 1}.</span>` : o.plus === Rf.palier ? 'À +5, c’est acquis : un échec ne coûte que le prix.' : c >= 1 ? 'Celui-là, personne ne le rate.' : 'Un échec ne coûte que le prix.';
-      return haut + echelle(o, o.plus + 1) + mot + `<div class="fe-chance"><p><b class="k-grand">${pc}${NB}%</b><span>de chances</span>${o.echecs ? `<span class="fe-acharne">Acharnement<small class="t-vert">+${Math.round(o.echecs * Rf.acharnement * 100)}${NB}%</small></span>` : ''}</p>
-        <div class="k-chances__barre" role="img" aria-label="${pc} % de chances"><i class="fe-sur" style="--p:${pc}"></i>${pc < 100 ? `<i class="fe-rate" style="--p:${100 - pc}"></i>` : ''}</div></div>
-        <p class="fe-risque">${UI.ico(prot ? 'protege' : perd ? 'baisse' : 'coche', 16)}<span>${risque}</span></p>${perd ? UI.bascule(`Protéger avec ${UI.prix({ eclats: cout.eclats })}`, prot, { act: 'proteger', off: !prot && s.eclats < cout.eclats, cls: 'fe-protege' }) : ''}`;
-    },
-    pied(s, p) {
-      const o = pieceDe(s, p); if (!o || o.plus >= Rf.max) return ''; const m = manque(s, o, p.protege), c = J.renfort.cout(s, o), l = [];
-      if (m && m.raison === 'minerai' && J.acces(s).mine) l.push(UI.btn('À la mine', { act: 'aller', d: { lieu: 'mine' }, ico: 'nav-mine', cls: 'k-btn--pile' })); else if (o.plus < Rf.max - 1) l.push(UI.btn('Jusqu’à…', { act: 'enchainer', d: { id: o.id }, ico: 'serie', cls: 'k-btn--pile', off: !!m })); if (s.coups > 0) l.push(UI.btn(`Sort ×${s.coups}`, { act: 'sort', d: { id: o.id }, ico: 'coupdusort', cls: 'k-btn--pile', maintien: 700, off: !!manque(s, o), aria: `Coup du sort, réussite sûre, ${s.coups} en réserve` }));
-      return `${m ? raison(UI.raison(m)) : s.coups > 0 ? raison('Coup du sort : garde le doigt, ça réussit. Point.') : ''}<div class="fe-prix">${UI.prix({ or: c.or })}${minerai(s, o.t, c.minerai)}${p.protege && J.renfort.perd(o) ? UI.prix({ eclats: c.eclats }) : ''}</div><div class="fe-actions">${l.join('')}${UI.btn('Renforcer', { act: 'renforcer', d: { id: o.id }, cls: 'k-btn--chaud k-btn--forge fe-main', off: !!m })}</div>`;
-    },
-    actions: {
-      proteger(d, el, ev, p = haute()) { p.protege = !p.protege; },
-      renforcer(d, el) { const p = haute(), prot = !!p.protege; bilan = null; if (UI.modes.renfort) { UI.entrer('renfort', { id: +d.id, protege: prot }); return; } UI.tente(J.renfort.faire(UI.s, +d.id, { protege: prot }), el, 'frappe'); },
-      sort(d, el) { const r = J.renfort.faire(UI.s, +d.id, { forcer: true }); if (UI.tente(r, el, 'reussite')) apres(60, () => { const v = corps('.k-vitrine'); if (v) KIT.etincelles(v, { n: 30 }); }); },
-      enchainer(d) { UI.ouvrir('enchainer', { id: +d.id }); },
-    },
-  });
   const haute = () => { const l = UI.etat.feuilles; return l.length ? l[l.length - 1].params : {}; };
-
-  /* ce que coûterait « jusqu'à +N » : on rejoue 200 fois, à part, et on fait la moyenne */
-  const devis = new Map();
-  function estimer(s, o, cible) {
-    const cle = [o.t, o.plus, o.echecs, cible].join(), deja = devis.get(cle); if (deja) return deja; const al = J.rng(7), x = { t: o.t, plus: 0, echecs: 0 }; let or = 0, mi = 0, n = 0, N = 200;
-    for (let k = 0; k < N; k++) { x.plus = o.plus; x.echecs = o.echecs; for (let g = 0; x.plus < cible && g < 200; g++) { const c = J.renfort.cout(s, x); or += c.or; mi += c.minerai; n++; if (al() < J.renfort.chance(s, x)) { x.plus++; x.echecs = 0; } else { x.echecs++; if (J.renfort.perd(x)) x.plus--; } } }
-    const r = { or: or / N, minerai: Math.ceil(mi / N), n: Math.max(1, Math.round(n / N)) }; if (devis.size > 80) devis.clear(); devis.set(cle, r); return r;
-  }
-  const plafond = (s, e) => Math.min(s.or, Math.ceil(e.or * 1.6));
-  UI.feuille('enchainer', {
-    titre: 'Jusqu’à +N',
-    entrer(s, p) { const o = J.objet(s, p.id); if (!o) return; let c = o.plus + 1; for (let n = o.plus + 1; n <= Rf.max; n++) { const e = estimer(s, o, n); if (e.or <= s.or && e.minerai <= J.lire(s.minerai, o.t) && (n <= Rf.palier || n === o.plus + 1)) c = n; } p.cible = c; },
-    rendre(s, p) {
-      const o = J.objet(s, p.id); if (!o) return perdue(); const e = estimer(s, o, p.cible), mi = J.lire(s.minerai, o.t), l = []; for (let n = o.plus + 1; n <= Rf.max; n++) l.push(`<button class="k-puce" data-act="cible" data-n="${n}" aria-pressed="${n === p.cible}">+${n}</button>`);
-      return `<header class="fe-titre"><h2 class="k-titre">Jusqu’à +${p.cible}</h2>${croix()}</header><div class="k-puces fe-cibles" role="group" aria-label="Viser">${l.join('')}</div>
-        <ul class="fe-devis"><li>${UI.ico('marteau', 24)}<span>Coups, à peu près</span><b>${UI.n(e.n)}</b></li><li>${UI.ico('or', 24)}<span>Or</span><b class="${s.or < e.or ? 't-rouge' : ''}">${UI.n(e.or)}</b></li><li>${UI.ico(UI.icoMatiere('minerai', o.t), 24)}<span>Minerai<small>${UI.n(mi)} en réserve</small></span><b class="${mi < e.minerai ? 't-rouge' : ''}">${UI.n(e.minerai)}</b></li></ul>
-        <p class="fe-risque">${UI.ico('info', 16)}<span>D’une traite, et sans protection. Ça s’arrête à ${UI.n(plafond(s, e))} or.</span></p>`;
-    },
-    pied(s, p) { const o = J.objet(s, p.id); if (!o) return ''; const m = manque(s, o); return raison(m ? UI.raison(m) : '') + UI.btn(`Marteler jusqu’à +${p.cible}`, { act: 'marteler', cls: 'k-btn--chaud k-btn--large', off: !!m }); },
-    actions: {
-      cible(d) { haute().cible = +d.n; },
-      marteler(d, el) { const s = UI.s, p = haute(), o = J.objet(s, p.id), r = J.renfort.jusqua(s, p.id, p.cible, plafond(s, estimer(s, o, p.cible))); if (!UI.tente(r.ok ? r : r.raison ? r : { raison: 'or', manque: 1 }, el, r.plus > r.avant ? 'reussite' : 'echec')) return; bilan = { id: p.id, avant: r.avant, plus: r.plus, n: r.n, or: r.depense, t: Date.now() }; UI.fermer(); apres(80, () => { const v = corps('.k-vitrine'); if (v && r.plus > r.avant) KIT.etincelles(v, { n: 30 }); }); },
-    },
-  });
 
   // ================================================================== refondre dans le métal suivant
   UI.feuille('refonte', {
@@ -134,7 +76,7 @@
     rendre(s, p) {
       const o = J.objet(s, p.id); if (!o) return perdue(); const k = stat(o);
       if (p.fait) return tete(o, `<p class="k-petit">${UI.ico(k, 16)}${STAT[k]} ${UI.n(p.fait)} → <b class="t-vert">${UI.n(J.stat(s, o))}</b></p>`) + `<p class="fe-note">${UI.ico('refondre', 24)}<span>Même nom, même caractère, meilleur métal. Elle fait semblant de ne pas te reconnaître.</span></p>`;
-      const n = Object.assign({}, o, { t: o.t + 1, plus: Math.max(0, o.plus - Rf.transmission) }), c = J.refonte.cout(o), z = c.t - 1, carte = (x, t) => `<figure>${UI.vitrine(x, 64)}<figcaption>${UI.txt(J.metal(x.t).nom)}<b class="k-nombre ${t}">${UI.n(J.stat(s, x))}</b></figcaption></figure>`;
+      const n = Object.assign({}, o, { t: o.t + 1, plus: J.renfort.passe(o.plus) }), c = J.refonte.cout(o), z = c.t - 1, carte = (x, t) => `<figure>${UI.vitrine(x, 64)}<figcaption>${UI.txt(J.metal(x.t).nom)}<b class="k-nombre ${t}">${UI.n(J.stat(s, x))}</b></figcaption></figure>`;
       return `<header class="fe-titre"><h2 class="k-titre r-${o.q}">${UI.nomObjet(o)}</h2>${croix()}</header><div class="fe-passage">${carte(o, '')}<span class="fe-fleche">${KIT.ico('chevron-d')}</span>${carte(n, J.stat(s, n) >= J.stat(s, o) ? 't-vert' : 't-rouge')}</div>
         <p class="k-petit fe-centre">Elle garde son nom, son don et ses runes.${o.plus ? ` Le +${o.plus} devient +${n.plus}.` : ''}</p><ul class="k-besoins fe-besoins">${UI.besoin('minerai', c.t, J.lire(s.minerai, c.t), c.minerai)}${UI.besoin('composant', z, J.lire(s.composants, z), c.composants)}${UI.besoin('noyau', z, J.lire(s.noyaux, z), c.noyaux)}</ul>`;
     },

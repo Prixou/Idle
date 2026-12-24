@@ -1,0 +1,37 @@
+/* La fenêtre du renfort (préfixe rf-) : ses pièces, le cercle, ce que ça coûte, la chance, le bouton. */
+.rf-atelier { display: grid; gap: 10px; } .rf-cote, .rf-main { min-width: 0; display: grid; align-content: start; gap: 8px; }
+.rf-cote h3 { font: var(--t-nombre)/20px var(--f-titre); color: var(--encre-2); }
+.rf-cases { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .rf-cases .k-case { min-width: 0; } .rf-cases .k-case[aria-pressed=true]::after { inset: -4px; }
+.rf-reso { padding: 6px 10px 8px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; display: grid; gap: 4px; line-height: 18px; } .rf-reso h3 { display: flex; align-items: center; gap: 6px; color: var(--encre); } .rf-reso h3 b { margin-left: auto; }
+.rf-reso p b { font: var(--t-nombre)/18px var(--f-titre); color: var(--or); } .rf-reso small { font-size: var(--t-petit); color: var(--encre-2); }
+
+/* le cercle : avant à gauche, après à droite, la pièce au milieu */
+.rf-scene { position: relative; height: clamp(212px, 100vh - 436px, 372px); overflow: hidden; border: 6px solid transparent; border-image: var(--cadre-laiton) 8 / 16px repeat; background: #0c0914; }
+.rf-autel { position: absolute; inset: 0; } .rf-autel canvas { position: absolute; left: 0; bottom: 0; image-rendering: pixelated; }
+.rf-nom { position: absolute; left: 0; right: 0; top: 4px; z-index: 1; text-align: center; font: 24px/26px var(--f-titre); text-shadow: var(--contour), 0 2px 0 var(--noir); }
+.rf-cote-n { position: absolute; z-index: 1; top: 50%; width: 27%; margin-top: -48px; display: grid; justify-items: center; line-height: 18px; text-shadow: var(--contour); } .rf-avant { left: 2%; } .rf-apres { right: 2%; }
+.rf-cote-n b { font: 52px/56px var(--f-titre); --l: #c4d6ec; color: var(--l); text-shadow: 0 3px 0 var(--noir), var(--contour); } .rf-cote-n span { font-size: var(--t-petit); color: var(--encre-2); } .rf-cote-n em { font: 24px/24px var(--f-titre); font-style: normal; color: var(--encre); } .rf-apres em { color: var(--vert); }
+.l-1 b { --l: #8fc2ff; } .l-2 b { --l: #d49cff; } .l-3 b { --l: #ffd050; } .l-4 b { --l: #ff8a70; } .rf-fin { display: block; }
+.rf-dit { position: absolute; z-index: 2; left: 0; right: 0; top: 2px; width: max-content; max-width: 94%; margin: 0 auto; padding: 3px 16px 5px; text-align: center; line-height: 20px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; animation: fe-pose .24s steps(4) both, rf-part .3s 5s steps(3) forwards; } .rf-dit b { font: 22px/20px var(--f-titre); }
+.rf-dit.is-oui { color: var(--vert); } .rf-dit.is-non { color: var(--rouge); } .rf-dit.is-casse { color: #ff7a60; animation: fe-grince .36s steps(1) both, rf-part .3s 5s steps(3) forwards; } .rf-dit.is-cire, .rf-dit.is-serie { color: var(--or); } .rf-dit.is-serie { animation: none; } @keyframes rf-part { to { opacity: 0; } }
+.rf-cote-n .is-monte { animation: rf-monte .36s steps(6) both; } .rf-cote-n .is-baisse { animation: rf-baisse .4s steps(6) both; } @keyframes rf-monte { from { transform: translateY(14px) scale(1.5); color: #fff; } } @keyframes rf-baisse { 0% { transform: translateY(-12px); color: var(--rouge); } 60% { transform: translateY(5px); color: var(--rouge); } }
+
+/* les cinq cases : trois matériaux, la cire de garde, le coup du sort */
+.rf-mats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.rf-mat, .rf-mat > button { position: relative; display: grid; justify-items: center; align-content: center; min-width: 0; } .rf-mat { height: 76px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; } .rf-mat > button { position: absolute; inset: 0; width: 100%; background: none; border: 0; color: inherit; }
+.rf-mat b { display: flex; align-items: center; gap: 2px; font: var(--t-nombre)/18px var(--f-titre); white-space: nowrap; } .rf-mat i { font-style: normal; color: var(--encre-2); } .rf-mat small { font: var(--t-petit)/16px var(--f-texte); color: var(--encre-2); }
+.rf-mat.is-ok b { color: var(--vert); } .rf-mat.is-ko b { color: var(--rouge); } .rf-mat--choix.is-ok b { color: var(--encre); } .rf-mat.is-vide > :not(button), .rf-mat.is-vide > button > * { opacity: .42; } .rf-mat.is-vide .ico { filter: grayscale(1); }
+.rf-mat > button[aria-pressed=true]::after { content: ''; position: absolute; inset: -6px; border: 2px solid transparent; border-image: var(--cadre-curseur) 10 / 20px repeat; pointer-events: none; } .rf-mat:has(> button[aria-pressed=true]) small, .rf-mat:has(> button[aria-pressed=true]) b { color: var(--or); }
+
+/* la chance, et ce que coûte un échec */
+.rf-chance { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px; } .rf-pc { display: flex; align-items: center; gap: 8px; } .rf-pc b { font: 44px/44px var(--f-titre); color: var(--or); text-shadow: 0 2px 0 var(--noir); white-space: nowrap; } .rf-pc span { line-height: 18px; } .rf-pc small { display: block; font-size: var(--t-petit); color: var(--vert); }
+.rf-risque { display: flex; align-items: center; gap: 6px; margin-top: 4px; min-height: 18px; line-height: 18px; } .rf-risque .ico { flex: none; }
+.rf-actions { display: flex; gap: 8px; } .rf-actions > .k-btn { flex: 1 1 0; min-width: 0; min-height: 60px; } .rf-actions > .rf-grand { flex: 1.7 1 0; } .rf-actions small .ico { margin-right: 4px; } .rf-actions .k-btn--forge small { font: var(--t-petit)/16px var(--f-texte); }
+
+/* au téléphone : les pièces sur un rang qui défile, le nom se fait petit */
+.j-app:not(.j-large) .rf-portees { display: flex; gap: 6px; overflow: auto hidden; scrollbar-width: none; padding: 4px; margin: -4px; } .j-app:not(.j-large) .rf-portees .k-case { flex: 0 0 60px; } .j-app:not(.j-large) .rf-cote > h3 { display: none; } .j-app:not(.j-large) .rf-cote { display: contents; } .j-app:not(.j-large) .rf-reso { order: 2; }
+.j-app:not(.j-large) .rf-scene { height: clamp(180px, 100vh - 632px, 260px); } .j-app:not(.j-large) .rf-nom { font-size: 20px; } .j-app:not(.j-large) .rf-cote-n b { font-size: 40px; line-height: 44px; } .j-app:not(.j-large) .rf-cote-n em { font-size: 20px; } .j-app:not(.j-large) .rf-chance { grid-template-columns: 1fr; } .j-app:not(.j-large) .rf-risque { min-height: 36px; } .j-app:not(.j-large) .rf-cote .j-aide { order: 2; }
+
+/* au grand écran : une vraie fenêtre, au milieu */
+.j-large > .fe-renfort { left: 104px; right: 0; margin: 0 auto; width: min(1000px, calc(100% - 136px)); max-height: calc(100% - 66px); } .j-large .rf-atelier { grid-template-columns: 316px minmax(0, 1fr); gap: 16px; padding: 0 6px; } .j-large .rf-sac { max-height: clamp(130px, 100vh - 500px, 330px); overflow: hidden auto; padding: 4px; margin: -4px; scrollbar-width: thin; scrollbar-color: #6d4434 #1a0f12; }
+.j-large .fe-renfort .k-tiroir__pied { padding-left: 346px; }

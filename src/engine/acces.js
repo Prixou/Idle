@@ -32,9 +32,9 @@
       if (D.petites.includes(slot) && (!F.ouvert(s, slot) || (st.eq[slot] && st.eq[slot].t >= z - 1))) continue; // les petites pièces ne se rappellent que si elles manquent, ou datent
       const o = st.eq[slot], fam = slot === 'arme' ? st.famille : undefined; let t = Math.min(z, 99); while (t > 0 && !F.connu(s, slot, fam, t)) t--;
       if (!o) { if (F.connu(s, slot, fam, t)) { const neuf = F.creer(s, { slot, famille: fam, t, q: 1 }); s.prochain--; s.objets.push(neuf); s.porte[slot] = neuf.id; J.touche(s); l.push({ type: 'forger', plan: { slot, famille: fam, t }, q: 1, pret: C.pretBoss(s, z) }); s.objets.pop(); s.porte[slot] = null; J.touche(s); } continue; }
-      if (o.t < t) l.push({ type: 'forger', plan: { slot, famille: o.famille, t }, q: s.classe ? 2 : 1, pret: essai(o, { t, q: s.classe ? 2 : 1, plus: Math.max(0, o.plus - R.renfort.transmission) }) });
+      if (o.t < t) l.push({ type: 'forger', plan: { slot, famille: o.famille, t }, q: s.classe ? 2 : 1, pret: essai(o, { t, q: s.classe ? 2 : 1, plus: J.renfort.passe(o.plus) }) });
       else if (o.q < (s.classe ? 3 : 1)) l.push({ type: 'forger', plan: { slot, famille: o.famille, t: o.t }, q: o.q + 1, pret: essai(o, { q: o.q + 1 }) });
-      if (s.dette.etabli && o.plus < 8) l.push({ type: 'renforcer', objet: o.id, slot, plus: Math.min(8, o.plus + 2), pret: essai(o, { plus: Math.min(8, o.plus + 2) }) });
+      { const but = Math.min(R.renfort.brise, o.plus < R.renfort.sur ? R.renfort.sur : o.plus + 2); if (s.dette.etabli && o.plus < but) l.push({ type: 'renforcer', objet: o.id, slot, plus: but, pret: essai(o, { plus: but }) }); }
     }
     return { base, liste: l.filter((x) => x.pret > base + 0.005).sort((a, b) => b.pret - a.pret).slice(0, n || 2) };
   };

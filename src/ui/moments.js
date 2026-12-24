@@ -220,7 +220,7 @@
   const REACTIONS = {
     'boss:fin': (e) => { if (e.fuite) return; const b = D.boss[e.id] || {}, v = { boss: b.nom, zone: J.zone(e.zone != null ? e.zone : UI.s.chasse.zone).nom }; if (e.gagne) reagir('boss', v, e.premiere ? 1 : 0.4); else reagir('boss-perdu', v); },
     'forge:fini': (e) => { const o = e.objet; if (o && o.q >= 3) reagir(['unique', 'legendaire', 'mythique'][Math.min(2, o.q - 3)], { objet: J.nomObjet(o) }); }, rang: (e) => { if (!e.perdu && e.rival) reagir('rang', { rival: e.rival.nom, rang: e.rang }); },
-    'duel:fin': (e) => { if (!e.gagne && e.rival) reagir('duel-perdu', { rival: e.rival.nom || UI.nomGens(e.rival) }); }, livraison: (e) => reagir('livraison', { client: D.clients[e.client].court, objet: J.nomObjet(e.objet) }, 0.6), renfort: (e) => { if (e.reussi && (e.plus === 8 || e.plus === 10)) reagir('plus' + e.plus, { objet: J.nomObjet(e.objet) }); },
+    'duel:fin': (e) => { if (!e.gagne && e.rival) reagir('duel-perdu', { rival: e.rival.nom || UI.nomGens(e.rival) }); }, livraison: (e) => reagir('livraison', { client: D.clients[e.client].court, objet: J.nomObjet(e.objet) }, 0.6), renfort: (e) => { if (e.reussi && [8, 10, 15].includes(e.plus)) reagir('plus' + e.plus, { objet: J.nomObjet(e.objet) }); },
     classe: () => reagir('classe'), renaissance: () => reagir('renaissance'), scelle: () => reagir('scelle'), titre: (e) => reagir('titre', { titre: (T.titres[e.id] || {}).nom }, 0.35), avantposte: (e) => reagir('avantposte', { zone: J.zone(e.zone).nom }), client: (e) => reagir('client', { client: D.clients[e.client].court }),
   };
   function canal(t) {

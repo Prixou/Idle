@@ -1,7 +1,7 @@
 /* scene-frappe.js : le cœur du jeu. Gros plan sur l'enclume : le marteau, la pièce qui prend forme, la trempe, la surprise.
    La scène ne décide de rien : elle lit p.frappe.coups (l'heure de chaque coup, pour lever le marteau à temps) et s.enclume, et suit les événements forge:*.
    L'écran titre pose des anneaux (p.frappe.anneaux) : eux seuls se dessinent.
-   params : { mode: 'renfort', objet } la pièce finie, froide, un seul coup ; { mode: 'noir', objet? } l'Éveil ;
+   params : { objet } une pièce finie, froide ; { mode: 'noir', objet? } l'Éveil ;
    { mode: 'braise' } l'écran titre et la renaissance : foyer, lingot, marteau, sans lire s.enclume ni rien écrire.
    abreger() finit l'animation en cours (vrai s'il y en avait une) ; occupe : vrai tant qu'elle joue. */
 (function (root) {
@@ -50,7 +50,7 @@
     remise() {
       const s = this.s, o = this.params.objet && typeof this.params.objet === 'object' ? this.params.objet : this.params.objet != null && s ? s.objets.find((x) => x.id === this.params.objet) : null, e = (this.enc = o ? null : (s && s.enclume) || null), q = o || e || { slot: 'arme', famille: 'lame', t: 0 };
       this.genre = q.emb ? 'emb:' + q.emb : q.slot === 'arme' ? q.famille || 'lame' : q.slot; this.metal = q.t; this.objQ = q.q || 0; this.P = cuirePiece(this.genre, this.metal); this.pal = F.CHAUD[this.metal]; this.gerbe = [8, 7, 6, 5, 4, 3, 2].map((i) => this.pal[i]); this.E = null;
-      this.nb = 0; this.base = null; this.serie = 0; this.pos = {}; this.tc = 9; this.note = 1; this.hit = [this.cx, this.y0 - 14]; this.mh = [this.cx + 40, this.y0 - 110, 6]; this.ecl = 0; this.chauffe = .7; this.blanc = 0; this.onde = { x: 0, k: 0, age: 0 }; this.arr = 0; this.sombre = 0; this.balai = 9; this.q = null; this.pouls = 0; this.sus = null; this.fin = null; this.sort = 9; this.eteint = 0; this.froid = this.mode === 'renfort'; this.or = 0; this.vol.length = 0; this.grince = 0; this.ex = null;
+      this.nb = 0; this.base = null; this.serie = 0; this.pos = {}; this.tc = 9; this.note = 1; this.hit = [this.cx, this.y0 - 14]; this.mh = [this.cx + 40, this.y0 - 110, 6]; this.ecl = 0; this.chauffe = .7; this.blanc = 0; this.onde = { x: 0, k: 0, age: 0 }; this.arr = 0; this.sombre = 0; this.balai = 9; this.q = null; this.pouls = 0; this.fin = null; this.sort = 9; this.froid = false; this.or = 0; this.vol.length = 0; this.grince = 0; this.ex = null;
       if (e && this.mode === 'frappe') { if (e.phase === 'trempe') { this.arr = 1; this.chauffe = .62; } else if (e.phase === 'fini' || e.phase === 'don') { const x = s.objets.find((z) => z.id === e.objet); this.arr = 1; this.tremper(x || { q: e.q }); this.fin.t = this.fin.T; } } if (this.froid) { this.arr = 1; this.chauffe = 0; }
     }
     get liste() { const p = this.p.frappe || {}; return p.coups || p.anneaux || []; }
@@ -90,44 +90,31 @@
     evenement(e) {
       if (e.type === 'forge:debut') { this.remise(); return; }
       if (e.type === 'forge:frappe') { this.forger(); if (this.E) while (this.nb < e.n) this.frapper(this.chant[this.nb] || .5, e.note); if (e.fini && this.s.enclume && this.s.enclume.sort) this.sort = 0; return; } // le coup du sort : le fer à cheval tombe sur la pièce
-      if (e.type === 'renfort' && this.mode === 'renfort') { if (this.tc > .1) this.coupSeul(); this.sus = { t: .2, e }; return; }
       if (e.type === 'forge:fini') this.tremper(e.objet);
-    }
-    coupSeul() { if (!this.E) return; this.frapper(.5, 2); this.nb = 0; this.N.length = 0; }
-    /* le dénouement d'un renfort */
-    denouer() {
-      const { e } = this.sus, fx = this.fx, x = this.cx, y = this.milieu, C3 = QUAL[4]; this.sus = null; this.blanc = 0;
-      if (e.reussi) {
-        this.pouls = 1; this.secouer(5.6); this.ecl = 1; this.balai = 0; this.eclair(.53, C3[0]); this.or = 1.6; fx.num(x, y - 30, '+' + e.plus, 'gold');
-        this.explose(x, y, 100, 4); fx.sparks(x, y, 72, [BLANC, C3[0], C3[1], C3[1], C3[2]], { v0: 90, v1: 350, g: 210, life: 1.1 }); this.lueur(x, y, C3[1], 1, 60, .6); this.chauffe = 0;
-      } else { // le métal n'a pas pris : il fume
-        this.eteint = .5; this.grince = .3; this.secouer(1.4); fx.sparks(x + 10, y - 4, 1, ROUILLE, { a: -1.1, spread: .1, v0: 90, v1: 100, g: 260, life: 1.2, floor: this.y0 - 2 }); for (let i = 0; i < 26; i++) fx.add({ k: 'dust', x: x + rnd(-46, 46), y: y - rnd(0, 8), vx: rnd(-8, 8), vy: rnd(-74, -34), d: 1.1, life: rnd(.7, 1.5), r: rnd(2.6, 5.4), s: rnd(99), cols: i % 3 ? FUMEE : ['#7a6e84', '#4a4054'], wait: rnd(0, .3) });
-      }
     }
     get milieu() { const A = this.P.a; return A.debout ? this.axe - (A.h >> 1) : this.axe; }
 
     /* ---------- la trempe et la naissance ---------- */
-    tremper(o) { const q = clamp(o.q || 0, 0, 5); this.fin = { t: 0, q, T: DUREE[q], p: PLONGE[q], vu: 0 }; this.sus = null; this.q = q; this.sombre = 0; }
+    tremper(o) { const q = clamp(o.q || 0, 0, 5); this.fin = { t: 0, q, T: DUREE[q], p: PLONGE[q], vu: 0 }; this.q = q; this.sombre = 0; }
     souffle(n, r, bas) { for (let i = 0; i < n; i++) this.vol.push({ x: rnd(-10, this.W + 10), y: bas ? this.H - rnd(10, 60) : rnd(0, this.H), vx: rnd(-22, 22), vy: rnd(-90, -30), f: (rnd() * 3) | 0, r, t: -rnd(.1), v: rnd(.35, .6) * (this.fin.q > 3 ? 1.3 : this.fin.q ? 1 : .72) }); }
     abreger() {
       if (this.fin && this.fin.t < this.fin.T) { this.fin.t = this.fin.T; this.fin.vu = 9; this.vol.length = 0; this.white = 0; this.eclat(); return true; }
-      if (this.sus) { this.denouer(); return true; } if (this.arr < 1 && this.E) { this.arr = 1; return true; } return false;
+      if (this.arr < 1 && this.E) { this.arr = 1; return true; } return false;
     }
-    get occupe() { return !!(this.sus || (this.fin && this.fin.t < this.fin.T)); }
+    get occupe() { return !!(this.fin && this.fin.t < this.fin.T); }
     eclat() { const q = this.fin.q, c = QUAL[q], x = this.cx, y = this.H * .46; this.explose(x, y, 56 + q * 16, q); this.fx.sparks(x, y, 14 + q * 14, [BLANC, c[0], c[1], c[2]], { v0: 60, v1: 170 + q * 34, g: 120, life: 1 }); this.eclair(.15 + q * .09, c[0]); this.secouer(q); }
 
     /* ---------- le temps ---------- */
     avancer(dt, reel) {
       if (this.mode === 'frappe' && this.s && this.s.enclume && this.enc && this.s.enclume !== this.enc) this.remise(); this.forger(); const E = this.E; if (!E) return; const p = this.p.frappe || {}, L = this.liste, f = this.fin;
-      // à la forge et au renfort, les coups viennent des événements du moteur ; ailleurs (l'écran titre), de la main du joueur : le marteau y est déjà
+      // à la forge, les coups viennent des événements du moteur ; ailleurs (l'écran titre), de la main du joueur : le marteau y est déjà
       if (!f && p.anneaux) { let c = 0; for (const a of L) if (a.note != null) c++; if (this.base == null || c < this.vus) this.base = Math.max(0, this.nb - c); this.vus = c; while (this.nb < this.base + c) { const a = L[this.nb - this.base]; this.frapper(a.x, a.note); } }
       if (this.arr < 1 && dt) { const a = this.arr; this.arr = Math.min(1, a + dt / .42); if (a < .62 && this.arr >= .62) { this.secouer(1.6); this.ecl = .4; this.fx.sparks(this.cx, this.y0 - 6, 12, this.gerbe, { spread: 1.5, v0: 40, v1: 130, life: .4 }); } }
       // le métal : il s'étire vite, il refroidit lentement
-      const k = 1 - Math.exp(-dt * 24), fr = 1 - Math.exp(-dt * .9), re = this.chauffe * (this.eteint > 0 ? .4 : 1) + Math.min(.16, this.serie * .03); if (this.q != null && !this.sus && this.chauffe > .52) this.chauffe = Math.max(.52, this.chauffe - dt * .4); for (let u = 0; u < E.n; u++) { E.forme[u] += (this.B[u] - E.forme[u]) * k; E.chaud[u] += (re - E.chaud[u]) * fr * 3.4; if (this.B[u] >= 1) { E.tors[u] *= 1 - k * .5; E.cal[u] *= 1 - k * .3; } }
+      const k = 1 - Math.exp(-dt * 24), fr = 1 - Math.exp(-dt * .9), re = this.chauffe + Math.min(.16, this.serie * .03); if (this.q != null && this.chauffe > .52) this.chauffe = Math.max(.52, this.chauffe - dt * .4); for (let u = 0; u < E.n; u++) { E.forme[u] += (this.B[u] - E.forme[u]) * k; E.chaud[u] += (re - E.chaud[u]) * fr * 3.4; if (this.B[u] >= 1) { E.tors[u] *= 1 - k * .5; E.cal[u] *= 1 - k * .3; } }
       this.onde.age += dt; this.onde.k *= Math.exp(-dt * 7); this.tc += dt; this.balai += dt; if (this.ex) this.ex.t += dt; this.sort += dt; this.ecl *= Math.exp(-dt * 7); this.pouls = Math.max(0, this.pouls - dt * 2); this.grince = Math.max(0, this.grince - dt); this.eteint = Math.max(0, this.eteint - dt); this.or = Math.max(0, this.or - dt);
       if (this.mode === 'noir') this.lum = Math.max((this.lumB || 0) * .72, this.lum - dt * 1.7);
-      if (this.sus) { this.sus.t += dt; this.blanc = clamp(this.sus.t * 1.1, 0, .6); if (Math.random() < dt * 60) { const a = rnd(TAU), r = rnd(50, 90); this.fx.add({ k: 'spark', x: this.cx + Math.cos(a) * r, y: this.milieu + Math.sin(a) * r * .7, vx: -Math.cos(a) * r * 4, vy: -Math.sin(a) * r * 2.8, life: .2, cols: QUAL[this.q || 0] }); } if (this.sus.t >= .5) this.denouer(); }
-      const so = this.sus ? .62 : this.enc && !f && this.enc.phase === 'trempe' ? .5 : 0; /* le silence avant la trempe */ this.sombre += clamp(so - this.sombre, -dt * 3, dt * 4);
+      const so = this.enc && !f && this.enc.phase === 'trempe' ? .5 : 0; /* le silence avant la trempe */ this.sombre += clamp(so - this.sombre, -dt * 3, dt * 4);
       this.fl += ((this.serie / 5) * .3 + noise(this.t * 6, 3) * .16 - this.sombre * .5 - this.fl) * Math.min(1, dt * 5); this.manche(dt, L, p.t || 0); if (f) this.naitre(dt, f);
       if (Math.random() < dt * (3 + this.serie * 2) && this.mode !== 'noir') this.fx.ember(this.G.x + rnd(-44, 44), this.G.y - rnd(4, 20), { vy: rnd(-60, -24), life: rnd(1, 2.2) });
       if (!this.froid && !f && Math.random() < dt * 5) this.fx.ember(rnd(E.x0, E.x1), this.axe - 6, { vy: rnd(-26, -10), life: rnd(.5, 1.1) });
@@ -166,9 +153,9 @@
       st.clear(); if (this.sort < .62 && C.fer) this.fer(px, W, H); this.anneaux(px, W, H); this.fx.numbers(px, W, H, dx, dy); st.flush();
     }
     dessinerPiece(px, W, H, dx, dy, f) {
-      const A = this.P.a, E = this.E; let x = this.cx + dx, y = this.axe + dy, h = H; if (this.arr < 1) y += K(this.arr, [[0, -this.H * .8], [.62, 0, 'i2'], [.8, -7, 'o'], [1, 0, 'i']]); if (this.sus) x += Math.round(Math.sin(this.t * 90)); if (this.grince > 0) x += Math.round(Math.sin(this.t * 120) * this.grince * 8); if (f) { const u = clamp(f.t / f.p, 0, 1), s = H - 40 + dy; y = K(u, [[0, y], [.45, y - 22, 'o'], [1, s + 40, 'i2']]); h = s; }
-      if (this.froid) { E.x0 = Math.round(this.cx - A.w / 2); E.x1 = E.x0 + A.w; const l = this.LF || (this.LF = [{ x: 0, y: 0, z: 22, r: 60, c: [255, 170, 90], i: .8, gain: .3 }]); l[0].x = this.cx + Math.sin(this.t * .7) * 50; l[0].y = this.y0 - 50; RIG.draw(px, W, h, A, Math.round(x - A.w / 2) + A.ax, y - (A.debout ? A.h - 1 : A.ay) + A.ay, { lights: l, flash: clamp((this.or - 1) * .9 + (this.sus ? .3 : 0) + (this.tc < .06 ? .5 : 0), 0, .85), flashC: this.OC || (this.OC = [255, 226, 120]) }); return; }
-      const o = this.oc || (this.oc = { t: 0, temps: 0, onde: this.onde, aura: null, blanc: 0, au: { cols: null, k: 1 } }); o.t = this.metal; o.temps = this.t; o.onde = this.onde; o.blanc = this.blanc + (this.tc < .05 && this.note === 2 ? .16 : 0) - (this.mode === 'noir' ? .3 * (1 - clamp(this.lum, 0, 1)) : 0); o.aura = null; if (this.q != null && !f) { o.aura = o.au; o.au.cols = Q32[this.q]; o.au.k = this.sus ? .5 : this.eteint > 0 ? .3 : .8 + Math.sin(this.t * 4.4) * .24 + this.pouls * .7; } F.coule(px, W, h, A, E, x, y, o);
+      const A = this.P.a, E = this.E; let x = this.cx + dx, y = this.axe + dy, h = H; if (this.arr < 1) y += K(this.arr, [[0, -this.H * .8], [.62, 0, 'i2'], [.8, -7, 'o'], [1, 0, 'i']]); if (this.grince > 0) x += Math.round(Math.sin(this.t * 120) * this.grince * 8); if (f) { const u = clamp(f.t / f.p, 0, 1), s = H - 40 + dy; y = K(u, [[0, y], [.45, y - 22, 'o'], [1, s + 40, 'i2']]); h = s; }
+      if (this.froid) { E.x0 = Math.round(this.cx - A.w / 2); E.x1 = E.x0 + A.w; const l = this.LF || (this.LF = [{ x: 0, y: 0, z: 22, r: 60, c: [255, 170, 90], i: .8, gain: .3 }]); l[0].x = this.cx + Math.sin(this.t * .7) * 50; l[0].y = this.y0 - 50; RIG.draw(px, W, h, A, Math.round(x - A.w / 2) + A.ax, y - (A.debout ? A.h - 1 : A.ay) + A.ay, { lights: l, flash: clamp((this.or - 1) * .9 + (this.tc < .06 ? .5 : 0), 0, .85), flashC: this.OC || (this.OC = [255, 226, 120]) }); return; }
+      const o = this.oc || (this.oc = { t: 0, temps: 0, onde: this.onde, aura: null, blanc: 0, au: { cols: null, k: 1 } }); o.t = this.metal; o.temps = this.t; o.onde = this.onde; o.blanc = this.blanc + (this.tc < .05 && this.note === 2 ? .16 : 0) - (this.mode === 'noir' ? .3 * (1 - clamp(this.lum, 0, 1)) : 0); o.aura = null; if (this.q != null && !f) { o.aura = o.au; o.au.cols = Q32[this.q]; o.au.k = .8 + Math.sin(this.t * 4.4) * .24 + this.pouls * .7; } F.coule(px, W, h, A, E, x, y, o);
     }
     dessinerMarteau(px, W, H, dx, dy) {
       const M = this.mh, i = clamp(Math.round(M[2]) - F.MIN, 0, F.NM - 1), f = C.mar[i]; if (!f || M[0] > W + 60) return; const o = this.om || (this.om = { amb: 0, lights: [{ x: 0, y: 0, z: 26, r: 60, c: [255, 160, 74], i: 1, gain: .34 }], rim: [255, 150, 70], rimK: .6, tint: [.92, .86, 1] }), l = o.lights[0]; l.x = this.cx; l.y = this.y0 - 6; l.i = (this.froid ? .3 : .8) + this.ecl * 1.5; o.amb = -.16 + this.ecl * .1 - this.sombre * .16 - (this.mode === 'noir' ? .5 * (1 - clamp(this.lum, 0, 1)) : 0); RIG.draw(px, W, H, f, M[0] + dx, M[1] + dy, o);
@@ -184,7 +171,7 @@
     lumieres(dx, dy) {
       const { ctx } = this.st, E = this.E, x = this.cx + dx, y = this.milieu + dy; ctx.globalCompositeOperation = 'lighter'; const n = this.mode === 'noir' ? clamp(this.lum, 0, 1) : 1, pas = (v) => Math.round(clamp(v, 0, 1) * 8) / 8;
       ctx.globalAlpha = pas((.4 + this.fl * .5) * (1 - this.sombre) * n); ctx.drawImage(glow(84, '#ff7a24', .3), this.G.x - 84 + dx, this.G.y - 112 + dy); if (!this.froid && !this.fin && this.arr > .5) { const c = E.chaud[E.n >> 1]; ctx.globalAlpha = pas((c * .3 + this.ecl * .5) * (.4 + n * .6)); ctx.drawImage(glow(62, this.metal === 8 ? '#2a78e0' : this.metal === 4 ? '#c02c9c' : '#f0601c', .42), x - 62, y - 50); }
-      if (this.q != null && !this.fin && !this.eteint) { ctx.globalAlpha = pas(.34 + Math.sin(this.t * 4.4) * .16 + this.pouls * .4); ctx.drawImage(glow(76, QUAL[this.q][1], .42), x - 76, y - 76); } if (this.or > 0) { ctx.globalAlpha = pas(this.or); ctx.drawImage(glow(76, '#ffc83c', .5), x - 76, y - 80); } this.halos(dx, dy);
+      if (this.q != null && !this.fin) { ctx.globalAlpha = pas(.34 + Math.sin(this.t * 4.4) * .16 + this.pouls * .4); ctx.drawImage(glow(76, QUAL[this.q][1], .42), x - 76, y - 76); } if (this.or > 0) { ctx.globalAlpha = pas(this.or); ctx.drawImage(glow(76, '#ffc83c', .5), x - 76, y - 80); } this.halos(dx, dy);
     }
     volute(ctx, v) { if (v.t <= 0) return; const u = v.t / v.v, c = C.vap[v.f * 16 + Math.max(0, v.r - (u < .12 ? 1 : 0)) * 4 + clamp(((u - .3) / .7 * 4) | 0, 0, 3)]; if (c) ctx.drawImage(c, Math.round(v.x - c.width / 2), Math.round(v.y - c.height / 2)); }
 

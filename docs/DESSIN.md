@@ -284,7 +284,7 @@ Côté page. `Vue.creer(parent, { reduit })` rend la vue ; l'interface appelle `
 
 Fonds de `recit` : `forge`, `forge-nuit`, `route`, `taniere`, `cite`, `comptoir`, `galeries`, `ruines`, `forteresse`, `nid`, `noir`.
 
-**`p.frappe`** : `{ t, coups: [{ a, vole, x, note }] }` à la forge et au renfort : le marteau tombe seul. `t` : millisecondes depuis le début ; `a` : instant de l'impact ; `vole` : durée de la descente ; `x` : endroit de la pièce, de 0 à 1 ; `note` : `null` tant que le coup n'est pas tombé. L'Éveil, lui, attend la main du joueur : `anneaux`, de la même forme, dessinés en cercles qui se referment.
+**`p.frappe`** : `{ t, coups: [{ a, vole, x, note }] }` à la forge : le marteau tombe seul. `t` : millisecondes depuis le début ; `a` : instant de l'impact ; `vole` : durée de la descente ; `x` : endroit de la pièce, de 0 à 1 ; `note` : `null` tant que le coup n'est pas tombé. L'Éveil, lui, attend la main du joueur : `anneaux`, de la même forme, dessinés en cercles qui se referment.
 
 **Les parades** se lisent dans `s._c.boss.charge.temps` (`{ a, genre, note }`, `a` sur l'horloge du combat, à comparer à `Jeu.combat.instant(s)`) et les fêlures de la rupture dans `s._c.boss.lames` (`{ a, x, y, note }`).
 
@@ -339,7 +339,8 @@ node outils/capture.js "scene=aventure&partie=classe&zone=1&boss=1&auto=1&h=470"
 
 - **Gestes** : `RIG.clipOf(kind, nom, tenue)` : passer la tenue, sinon on obtient la version lame. Un geste peut porter `hits` (tous ses instants d'impact), `path` (le déplacement du corps), `vol` (le moment où il ne touche plus terre), `vitesse` (défilement sans glissement des pieds : 24 px/s pour `marche`, 105 pour `course`), `outil`, `assise`. `bladeAt(nom, t, tenue, 1)` : la seconde lame des jumelles. Gestes en plus : `contemple`, `regard` (`heros-dessin.js`), `lit`.
 - **Gens** : pour n'afficher qu'une tête, appeler `RIG.HUMAIN.nuque(…)` avant `head(…)`. Un passant : `RIG.HUMAIN.passant(graine)`, avec un identifiant propre à chaque graine.
-- **Frappe** : `vue.courante.abreger()` termine l'animation en cours et rend vrai s'il y en avait une ; `vue.courante.occupe` ; `RIG.SCENES.frappe.prechauffer(W, H, genre, t)` prépare la pièce avant d'entrer (`genre` : famille d'arme, ou `armure`, `casque`, `anneau`). Paramètres de scène : `{ renfort: id }`, `{ mode: 'noir' }` pour l'Éveil (cinq anneaux). Le résultat d'un renfort se révèle 0,3 s après `renfort` : l'interface attend ce moment pour le dire.
+- **Frappe** : `vue.courante.abreger()` termine l'animation en cours et rend vrai s'il y en avait une ; `vue.courante.occupe` ; `RIG.SCENES.frappe.prechauffer(W, H, genre, t)` prépare la pièce avant d'entrer (`genre` : famille d'arme, ou `armure`, `casque`, `anneau`). Paramètres de scène : `{ mode: 'noir' }` pour l'Éveil (cinq anneaux).
+- **Le cercle du renfort** (`autel.js`, `window.Autel`) : `Autel.sur(el)` pose une petite scène animée dans un élément (elle s'arrête quand il quitte la page) ; `.montrer(o)`, `.monter(secondes)`, `.dire({ reussi, avant, plus, protege, brise })`. Couleurs par palier : `RIG.LUEURS` (`effets.js`).
 - **Mine** : appeler `vue.toucher(x, y)` avant `J.mine.piocher`, la scène retient le point d'impact. `partage.mine.filon` repasse à faux dès que le filon doré est pris.
 - **Héros** : `vue.courante.reperes()` rend la place de chaque pièce en pixels de scène (à multiplier par `vue.st.u` ; objet réutilisé, copier les valeurs).
 - **Visages** : `Portraits.prepare(ids, humeurs, taille)` avant une scène ; `Portraits.vivant(el, id, humeur)` : un buste qui respire et parle tant que l'élément porte `data-parle` ; taille par la variable CSS `--portrait` ; un rival se donne entier : `{ id, allure }` ; à droite de l'écran, retourner le buste (`transform: scaleX(-1)`).

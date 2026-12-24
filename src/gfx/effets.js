@@ -194,5 +194,7 @@
     halos(st, dx = 0, dy = 0) { const { ctx } = st, G = this.M && this.M.glow; if (!G) return; ctx.globalCompositeOperation = 'lighter'; for (const q of this.m) if (q.k === 'lucioles') { const a = Math.sin(this.t * 1.7 + q.s) * .5 + .5; if (a < .25) continue; const r = q.z > 1 ? 6 : 4, x = Math.round(q.x + dx), y = Math.round(q.y + dy); ctx.globalAlpha = a; ctx.drawImage(RIG.glow(r, G, .5), x - r, y - r); ctx.fillStyle = '#fffde0'; ctx.fillRect(x, y, 1, 1); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
   }
 
-  Object.assign(RIG, { Air, anneau, felure, court, FX, plot, pxline: line, pxdisc: disc, pxfill: fill, number, mot, blitTo: blit, TRAIL, FIRE, EMBER, rnd });
+  /* la lumière d'une pièce renforcée : l'acier, puis +7, +10, +12, +15 (J.renfort.lueur) */
+  const LUEURS = [['#ffffff', '#c4d6ec', '#7f93b4', '#2c3a58'], ['#ffffff', '#b8dcff', '#4c98ff', '#1c3ca0'], ['#ffffff', '#ecc8ff', '#b060ff', '#5a1fb0'], ['#ffffff', '#fff0a0', '#ffc030', '#b0541c'], ['#ffffff', '#ffc0a8', '#ff4a3c', '#96142c']];
+  Object.assign(RIG, { LUEURS, Air, anneau, felure, court, FX, plot, pxline: line, pxdisc: disc, pxfill: fill, number, mot, blitTo: blit, TRAIL, FIRE, EMBER, rnd });
 })(typeof window !== 'undefined' ? window : globalThis);

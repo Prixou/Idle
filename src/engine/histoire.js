@@ -90,7 +90,7 @@
     ['tison', (s) => s.forges >= 10], ['forgeron', (s) => s.forges >= 100], ['maitre', (s) => s.forges >= 500], ['inepuisable', (s) => s.forges >= 2500],
     ['metronome', (s) => [0, 1, 2, 3, 4, 5].some((q) => k(s)['suite' + q] >= 5)], ['oreille', (s) => k(s).belles2 >= 10], ['mille-coups', (s) => k(s).frappes >= 1000], ['maladroit', (s) => J.lire(s.parQualite, 0) >= 50],
     ['premier-epique', (s) => J.lire(s.parQualite, 2) >= 1], ['premier-unique', (s) => J.lire(s.parQualite, 3) >= 1], ['premier-legendaire', (s) => J.lire(s.parQualite, 4) >= 1], ['premier-mythique', (s) => J.lire(s.parQualite, 5) >= 1], ['dix-legendaires', (s) => legendaires(s) >= 10],
-    ['plus-cinq', (s) => s.objets.some((o) => o.plus >= 5)], ['plus-dix', (s) => s.objets.some((o) => o.plus >= 10)], ['tetu', (s) => k(s).renfortsRates >= 50],
+    ['plus-cinq', (s) => s.objets.some((o) => o.plus >= 5)], ['plus-dix', (s) => s.objets.some((o) => o.plus >= 10)], ['plus-quinze', (s) => s.objets.some((o) => o.plus >= 15)], ['tetu', (s) => k(s).renfortsRates >= 50],
     ['chasseur', (s) => k(s).tues >= 100], ['fleau', (s) => k(s).tues >= 5000], ['legion', (s) => k(s).tues >= 100000],
     ['bouclier', (s) => k(s).paradesParfaites >= 10], ['miroir', (s) => k(s).paradesParfaites >= 200], ['sept-vies', (s) => k(s).defaites >= 7],
     ['libre', (s) => J.dette.reste(s) === 0], ['riche', (s) => k(s).orGagne >= 1e5], ['cresus', (s) => k(s).orGagne >= 1e8], ['patron', (s) => s.etablis.length >= 4], ['cinq-etoiles', (s) => etoilesMax(s) >= 5],
@@ -140,7 +140,7 @@
     const vieux = (slot, t) => { const o = st.eq[slot]; return !o || (o.t < t && J.apercu(s, Object.assign(plan(slot, t), { id: -1, q: s.classe ? 3 : 1, plus: 0, runes: [] })).puissance[1] > st.puissance * 1.004); }; // une pièce Unique d'un métal passé peut encore tenir tête : inutile d'insister
     for (let t = z; t >= 0 && !l.length; t--) for (const slot of PIECES) { const o = st.eq[slot], p = plan(slot, t); if (!vieux(slot, t) && !(o.t === t && o.q < (s.classe ? 2 : 1))) continue; if (pret(p)) { l.push(g('forger', 'forge', { plan: p })); break; } }
     if (!tot && s.visite.file.length) l.push(g('visite', 'visite', { visite: s.visite.file[0] }));
-    if (s.dette.etabli) { let b = null; for (const o of J.portes(s)) { const c = J.renfort.cout(s, o), part = du ? 0.25 : o.plus < 5 ? 0.4 : 0.15; if (o.plus < (du ? 2 : tot ? 5 : 8) && c.or < s.or * part /* endetté : un ou deux renforts, puis on garde l'or pour le scellé */ && J.lire(s.minerai, o.t) >= c.minerai && (!b || o.plus < b.plus)) b = o; } if (b) l.push(g('renforcer', 'heros', { objet: b.id })); }
+    if (s.dette.etabli) { let b = null; for (const o of J.portes(s)) { const c = J.renfort.cout(s, o), part = du ? 0.25 : o.plus < R.renfort.sur ? 0.4 : 0.15; if (o.plus < (du ? 2 : tot ? R.renfort.sur : 8) && c.or < s.or * part /* endetté : un ou deux renforts, puis on garde l'or pour le scellé */ && !J.renfort.manque(s, o) && (!b || o.plus < b.plus)) b = o; } if (b) l.push(g('renforcer', 'heros', { objet: b.id })); }
     if (s.dette.atelier) { if (s.etablis.length < J.atelier.max(s) && s.or >= J.atelier.coutEtabli(s)) l.push(g('etabli', 'atelier')); if (!J.lire(s.mineurs, z) && s.or >= J.mine.cout(s, z)) l.push(g('mineur', 'mine', { t: z })); }
     const arme = armePrete(s); if (arme) l.push(g('embleme', 'creuset', { arme }));
     if (J.contrats.aRemplir(s)) l.push(g('contrat', 'contrats', {}));

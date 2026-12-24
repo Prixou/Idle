@@ -132,7 +132,21 @@ Feuille qui monte du bas, la même partout.
 - Actions : `Porter` ou `Renforcer` en principal ; vendre, fondre, verrouiller ; pour un Légendaire, `Refondre` dans le métal suivant ; `Regraver` une rune ; `Renommer`.
 
 ### Renforcer
-La pièce sur l'établi, `+4 → +5`, la chance, le prix, ce qu'on risque (« un échec : +3 »). Un clic, un coup de marteau, un court suspense, le verdict. Interrupteur « protéger » (éclats). `Jusqu'à +N` enchaîne, avec le coût. Réussite : le numéro grimpe et la pièce s'embrase. Échec : elle grince, jamais de message moqueur.
+Une seule fenêtre (`src/ui/renfort.js`, scène `src/gfx/autel.js`), rien à réussir : on choisit, on clique, on regarde.
+- **À gauche**, ses pièces portées, puis celles du sac (au téléphone : un rang qui défile), et la **résonance** : combien de pièces sur dix ont atteint le prochain palier, et ce que ça rapporte.
+- **Au milieu**, la pièce dans un cercle de quinze runes, une par niveau ; celles qu'elle a gagnées brillent, la suivante bat. `+8` et sa force à gauche, `+9` et sa force à droite. La couleur change à +7, +10, +12 et +15, et l'arme d'Ilan brûle de la même sur sa page.
+- **Dessous**, cinq cases : minerai, composants (dès +7), noyau (dès +11), la **cire de garde** (se coche ; payée en éclats ; un échec ne prend plus rien) et le **coup du sort** (se coche ; l'essai réussit). Puis la chance, en grand, et ce que coûte un échec, en toutes lettres.
+- **Deux boutons** : `Renforcer` (un essai) et `Jusqu'à +N` (enchaîne jusqu'au prochain palier : +6, +10, +12, +15 ; coût moyen écrit ; s'arrête quand on veut, ou s'il manque quelque chose).
+- La cire se coche toute seule là où un échec briserait le renfort. Le moteur ne tire au sort qu'à la fin du suspense (0,6 s) : fermer avant n'a rien coûté.
+
+| Essai | Chance | Si ça rate |
+|---|---|---|
+| jusqu'à +6 | 100 % | |
+| +7 | 80 % | rien, sauf les matériaux |
+| +8 à +10 | 70, 60, 50 % | un niveau de moins |
+| +11 à +15 | 42, 35, 28, 22, 16 % | brisé : retour à +6 |
+
+Chaque échec ajoute 5 points à l'essai suivant. En changeant de métal ou de pièce, les six premiers niveaux suivent toujours (`J.renfort.passe`). Les nombres sont dans `src/data/regles.js`, bloc `renfort`.
 
 ## 9. Grands moments
 

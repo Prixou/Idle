@@ -23,28 +23,13 @@
 .fe-actions .k-btn--pile > span { white-space: nowrap; } .fe-actions .k-btn--pile small { line-height: 14px; } .fe-actif { color: var(--or); }
 .fe-actions--2 > .k-btn { flex: 1 1 0; min-width: 0; min-height: 56px; } .fe-actions--2 .k-btn--chaud small { font: var(--t-petit)/16px var(--f-texte); }
 
-/* renforcer */
-.fe-saut { display: flex; align-items: center; gap: 6px; height: 44px; } .fe-saut .k-grand { font-size: 44px; line-height: 44px; color: var(--encre-2); } .fe-saut .fe-but { color: var(--or); }
-.fe-gain { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; } .fe-gain b { font: var(--t-nombre)/18px var(--f-titre); }
-.fe-renforcer .fe-nom { margin-top: 0; padding-right: 40px; font-size: 22px; line-height: 22px; }
-.fe-echelle { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
-.fe-echelle li { position: relative; height: 32px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; text-align: center; } .fe-echelle b { position: relative; z-index: 1; font: var(--t-nombre)/26px var(--f-titre); color: var(--encre-3); }
-.fe-echelle .is-faite::before { content: ''; position: absolute; inset: 0; background: var(--tex-braises) 0 0 / 128px 16px; } .fe-echelle .is-faite:nth-child(2n)::before { background-position-x: -52px; } .fe-echelle .is-faite b { color: #fff; text-shadow: var(--contour); }
-.fe-echelle .is-encours::after { content: ''; position: absolute; inset: -4px; border: 2px solid transparent; border-image: var(--cadre-laiton) 8 / 16px repeat; animation: fe-guette .8s steps(3) infinite alternate; } .fe-echelle .is-encours b { color: var(--or); } @keyframes fe-guette { to { opacity: .35; } }
-.fe-echelle .is-palier { box-shadow: 0 4px 0 -2px var(--or); }
-.fe-chance { display: grid; gap: 4px; } .fe-chance > p { display: flex; align-items: center; gap: 8px; line-height: 18px; } .fe-chance p > span { flex: 1; } .fe-chance small { display: block; font-size: var(--t-petit); line-height: 18px; color: var(--encre-2); } .fe-chance p > .fe-acharne { flex: none; text-align: right; font-size: var(--t-petit); } .fe-chance .fe-acharne small { color: var(--vert); }
-.fe-chance .k-grand { min-width: 64px; }
+/* la chance, le risque, ce qui prend feu et ce qui grince */
 .k-chances__barre .fe-sur { background: linear-gradient(#e4ffc4 2px, #7ed05a 2px 6px, #3f8a3c 6px); } .k-chances__barre .fe-coup { background: linear-gradient(#fff0b0 2px, #ffcd55 2px 6px, #c2851f 6px); animation: fe-guette .8s steps(3) infinite alternate; } .k-chances__barre .fe-rate { background: linear-gradient(#3a1c24 2px, #2a121a 2px); }
-.fe-risque { display: flex; align-items: center; gap: 6px; line-height: 18px; } .fe-protege { margin: -4px 0; } .fe-protege .k-prix { vertical-align: middle; }
-.fe-prix { display: flex; justify-content: center; gap: 18px; margin: 0 0 6px; }
+.fe-risque { display: flex; align-items: center; gap: 6px; line-height: 18px; }
 .fe-bilan { padding: 4px 10px 6px; text-align: center; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; } .fe-bilan b { font: var(--t-nombre)/18px var(--f-titre); }
 .fe-flambe .k-vitrine { animation: fe-flambe .5s steps(6) both; } @keyframes fe-flambe { from { transform: scale(1.2); filter: brightness(3) sepia(1) saturate(4); } 50% { filter: brightness(1.6); } }
 .fe-grince .k-vitrine { animation: fe-grince .36s steps(1) both; } @keyframes fe-grince { 0%, 40% { transform: translateX(-6px); filter: brightness(.5); } 20%, 60% { transform: translateX(6px); } 80% { transform: translateX(-2px); } }
-
-/* jusqu'à +N */
-.fe-cibles .k-puce { flex: 1 1 0; min-width: 0; padding: 0 2px 2px; font: var(--t-nombre)/18px var(--f-titre); }
-.fe-cibles:has(.k-puce:nth-child(8)) { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 4px; }
-.fe-devis { padding: 2px 10px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; } .fe-devis li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 8px; min-height: 40px; } .fe-devis li + li { box-shadow: inset 0 2px 0 #26262f; } .fe-devis small { display: block; font-size: var(--t-mini); line-height: 14px; color: var(--encre-2); } .fe-devis b { font: var(--t-titre)/28px var(--f-titre); }
+@keyframes fe-guette { to { opacity: .35; } }
 
 /* refondre, regraver */
 .fe-passage, .fe-faces { display: grid; grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr); align-items: center; justify-items: center; } .fe-fleche { animation: fe-pousse .5s steps(2) infinite alternate; } @keyframes fe-pousse { to { transform: translateX(4px); } }

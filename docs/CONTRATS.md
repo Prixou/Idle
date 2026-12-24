@@ -76,7 +76,7 @@ Toutes les actions rendent `{ ok:true, … }` ou `{ ok:false, raison, manque? }`
 | Héros | `J.stats(s)` (atk, def, pv, crit, periode, puissance, eq, run, dons, famille), `J.puissance(s)`, `J.talent(s)`, `J.niveau(s)`, `J.xpDuNiveau(n)`, `J.apercu(s, o)` (avant/après), `J.mieux(s, o)`, `J.porter(s, id)` |
 | Forge | `J.forge.connu / cout / manque / coups / commencer / frapper / plafond / sortUtile / sortArme / tremper / choisirDon / nommer / ranger / finition / peutSerie / serie / catalyseursPour`, `J.forge.chances(s, plan, { bonus, brut })` (la part de chacune des six qualités, somme 1 ; `brut` : avant le coup du sort ; c'est cette liste, et elle seule, qui sert au tirage), `J.forge.essai(s, plan, q)` → `{ objet, stat, apercu }` (ce que vaudrait la pièce) |
 | Sac | `J.vendre(s, ids)`, `J.fondre(s, ids)`, `J.annuler(s)` (reprend la dernière vente ou fonte), `J.surplus(s, qMax)`, `J.verrouiller(s, id)`, `J.regarder(s, id)` (plus « neuf »), `J.libre(s, o)` |
-| Renfort, œuvres | `J.renfort.ouvert / cout / chance / perd / faire(s, id, { note, protege, forcer }) / jusqua(s, id, cible, orMax)`, `J.refonte.cout / peut / faire`, `J.regraver.cout / essayer / garder` |
+| Renfort, œuvres | `J.renfort.ouvert / cout / chance / perte(o) / manque(s, o, opt) / faire(s, id, { protege, forcer }) → { ok, reussi, avant, plus, protege, brise } / cible(o) / devis(s, o, cible, protege) / resonance(pieces) / passe(plus) / lueur(o)`, `J.refonte.cout / peut / faire`, `J.regraver.cout / essayer / garder` |
 | Combat | `J.combat.etat / aller(s, z, e, fixe) / fixer(s, oui) / techniqueAuto(s, oui) / porteOuverte / defier(s, z) / abandonner / technique / etincelle(s, index) / parer(s, decalage) / instant(s) / serieux / pretBoss / pretRival / statsBoss / statsRival / tenue / besoinPoste`, drapeaux `J.combat.direct` (le joueur regarde) et `J.combat.assiste` |
 | Mine, atelier | `J.mine.cout / debit / embaucher / piocher`, `J.reserve(s, t)`, `J.atelier.max / coutEtabli / cout / ouvrirEtabli / ameliorer / affecter / repartir / revenu / plansConnus` |
 | Cité | `J.commandes.candidats / paie / livrer / refuser / delai`, `J.equipe.peut / basculer`, `J.expeditions.places / libres / partir / recolter / ratio / butin(s, id, z, duree)`, `J.batir.cout / faire`, `J.dette.reste / payer`, `J.duels.liste / rang / prochain / peut / defier` |
@@ -102,7 +102,7 @@ Chaque événement est un objet `{ type, … }`. L'interface les reçoit une seu
 | `forge:fini` | `objet`, `mieux`, `premiere` (première de cette qualité) |
 | `forge:don`, `forge:serie` | `objet`, `don` / `objets`, `or`, `vendus` |
 | `maitrise`, `livre`, `niveau`, `coupdusort`, `ardent` | `cle, etoiles` / `cle, q` / `n` / `n` / `n` |
-| `porter`, `vente`, `fonte`, `renfort`, `refonte` | `objet, ancien, transmis` / `or, n` / `eclats, n` / `objet, reussi, avant, plus` / `objet` |
+| `porter`, `vente`, `fonte`, `renfort`, `refonte` | `objet, ancien, transmis` / `or, n` / `eclats, n` / `objet, reussi, avant, plus, protege, brise` / `objet` |
 | `vague` | `n`, `ennemis:[{ k, elite }]` |
 | `elan` | `qui` ('heros', id de compagnon, ou index d'ennemi), `dans` (secondes avant l'impact), `famille` |
 | `touche` | `qui`, `cible` (index), `degats`, `crit`, `genre` (coup, zone, technique, foudre, aube, sang, feu, epines, riposte, faille, role, etincelle), `mort` |
@@ -169,11 +169,11 @@ Tout est dans `docs/DESSIN.md`. L'interface n'a que trois choses à connaître :
 | `src/ui/sons.js` | événements → sons et vibrations |
 | `ecran-forge.js` | Forge : Enclume, Atelier, Orvane ; feuilles `catalyseur`, `consigne`, `renaitre` |
 | `ecran-creuset.js`, `feuilles-parure.js`, `infobulle.js` | le Creuset ; sertir, retoucher, usages d'une pièce ; ce qui s'affiche au survol |
-| `mode-frappe.js` | l'enclume : les coups qui tombent seuls, la trempe, le don, le bilan, la série ; mode `renfort` |
+| `mode-frappe.js` | l'enclume : les coups qui tombent seuls, la trempe, le don, le bilan, la série |
 | `ecran-aventure.js`, `mode-combat.js` | Aventure ; boss et duels |
 | `ecran-heros.js`, `ecran-mine.js` | Héros (Équipement, Sac, Livre) ; Mine |
 | `ecran-cite.js` | Comptoir, Compagnie, Classement, Chantiers |
-| `feuilles.js` | feuilles d'un objet : `fiche`, `renforcer`, `refonte`, `regraver`, `renommer`, `tri` ; feuille `visite` |
+| `feuilles.js` | feuilles d'un objet : `fiche`, `refonte`, `regraver`, `renommer`, `tri` ; feuille `visite` |
 | `moments.js`, `reglages.js` | titre, dialogues, SYSTÈME, retour, Éveil, renaissance, canal ; feuilles `histoire`, `niveau`, `reglages` |
 
 Chaque écran a sa feuille de style (`styles/forge.css`, `frappe.css`, `aventure.css`, `combat.css`, `heros.css`, `mine.css`, `cite.css`, `feuilles.css`, `moments.css`, `reglages.css`), avec des classes qui commencent par son propre préfixe (`fo-`, `fr-`, `av-`, `co-`, `he-`, `mi-`, `ci-`, `fe-`, `mo-`, `re-`). Le kit et `jeu.css` ne se modifient pas depuis un écran.
@@ -239,10 +239,10 @@ Une action du moteur se fait avec `UI.tente(J.quelquechose(s, …), el, 'son')` 
 | | `UI.entrer('frappe', { reprise: true })` | reprend `s.enclume` |
 | | `UI.finir(i, el)` | finit la pièce d'exception numéro `i` (`J.forge.finition`) |
 | | `UI.serie(plan, n, el)` | forge une série et montre le résultat (feuille `serie`) ; si une Légendaire l'a coupée, on la regarde naître d'abord |
-| | `UI.entrer('renfort', { id, protege })` | un anneau, un coup, le résultat, puis revient à la feuille `renforcer` |
+| `renfort.js` | `UI.ouvrir('renforcer', { id })` | la fenêtre du renfort : tout s'y passe, sur place (voir ECRANS.md) |
 | `mode-combat.js` | `UI.defier(zone, el)`, `UI.defierRival(id, el)` | lance le boss ou le duel et entre dans le mode `combat` |
 | `ecran-forge.js` | `UI.aller('forge', 'enclume', { plan, commande })` | l'enclume, plan choisi (et commande en cours) |
-| `feuilles.js` | `UI.ouvrir('fiche', { id })` ou `{ objet }`, `'renforcer' { id }`, `'refonte' { id }`, `'regraver' { id }`, `'tri'`, `'visite' { id }` | les feuilles d'un objet et le visiteur |
+| `feuilles.js` | `UI.ouvrir('fiche', { id })` ou `{ objet }`, `'refonte' { id }`, `'regraver' { id }`, `'tri'`, `'visite' { id }` | les feuilles d'un objet et le visiteur |
 | `moments.js` | `UI.recit(idScene, { relire })` → promesse | joue une scène de dialogue |
 | | `UI.renaitre(o)` | rend tout au feu et joue la renaissance |
 | | `UI.retour(rapport)` → promesse | le retour après une absence |
