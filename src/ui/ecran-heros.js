@@ -119,7 +119,7 @@
   function rendreSac(s) {
     const e = etat(), v = sac(s), l = liste(s, e.filtre, e.tri, e.cherche), dispo = FILTRES.filter(([k]) => k !== 'gemme' || s.classe), fleche = (k) => k && UI.groupes[k] && UI.groupes[k].some((x) => v.meilleur[x]), objets = !['gemme', 'matiere'].includes(e.filtre);
     const corps = e.filtre === 'gemme' ? gemmes(s) : e.filtre === 'matiere' ? matieres(s) : l.length ? `<div class="k-grille">${l.map((x) => UI.caseObjet(x.o, { mieux: x.mieux, porte: x.porte, droit: x.porte ? 'enlever' : 'rapide', signe: x.signe })).join('')}${e.cherche ? '' : creux(l.length, UI.large() ? (hauteur() < 800 ? 24 : 30) : 15)}</div>` : e.cherche ? UI.vide('sac', 'Rien de ce nom-là dans le sac.') : UI.vide('sac', UI.texte('raisons.objet'));
-    return `<header class="he-sac"><span class="he-rond he-rond--s" aria-hidden="true">${UI.ico('sac', 48)}</span><h2>Sac d’${UI.nomGens('ilan')}</h2><b class="he-compte${J.sac.plein(s) ? ' is-plein' : ''}">${J.sac.n(s)}/${R.sac}</b></header>
+    return `${J.guilde.fondee(s) && J.guilde.nb(s) ? UI.aide('autres') : ''}<header class="he-sac"><span class="he-rond he-rond--s" aria-hidden="true">${UI.ico('sac', 48)}</span><h2>Sac d’${UI.nomGens('ilan')}</h2><b class="he-compte${J.sac.plein(s) ? ' is-plein' : ''}">${J.sac.n(s)}/${R.sac}</b></header>
       <div class="he-outils">${objets ? `<label class="he-cherche">${UI.ico('indice', 24)}<input type="text" data-saisie="cherche" value="${UI.esc(e.cherche)}" placeholder="Chercher" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Chercher dans le sac"></label><button class="k-btn k-btn--petit he-tri" data-act="ordre" aria-label="Trier autrement">${UI.ico(TRIS[e.tri][0], 24)}<span>${TRIS[e.tri][1]}</span></button>` : `<p class="he-mot">${e.filtre === 'gemme' ? 'Trois gemmes pareilles en font une plus belle.' : 'Ce que tu as rapporté, zone par zone.'}</p>`}</div>
       <div class="k-puces he-filtres" role="group" aria-label="Filtrer">${dispo.map(([k, nom, ico]) => `<button class="k-puce" data-act="filtre" data-f="${k}" aria-pressed="${e.filtre === k}" aria-label="${nom}" title="${nom}">${UI.ico(ico, 32)}${fleche(k) ? `<span class="j-mieux">${UI.ico('hausse', 16)}</span>` : ''}</button>`).join('')}</div>${corps}`;
   }
@@ -137,18 +137,19 @@
     get part() { const v = UI.etat.sections.heros; return v === 'sac' || v === 'livre' ? 0.24 : 0.4; },            // le sac et le livre ont besoin de place, Ilan garde la vedette sur sa fiche
     sections: (s) => { const a = J.acces(s), g = UI.large(), l = [['equipement', g ? 'Pouvoirs' : 'Fiche', g ? 0 : sac(s).nMieux]]; if (a.sac) l[g ? 'unshift' : 'push'](['sac', 'Sac', g ? sac(s).nMieux : 0]); if (a.livre) l.push(['livre', 'Livre']); return l; },
     scene: () => ({ nom: 'heros', params: {} }),
-    rendre: (s, sec) => (sec === 'sac' ? rendreSac(s) : sec === 'livre' ? UI.livre.rendre(s) : pouvoirs(s)),
-    quai: (s, sec) => (sec === 'sac' ? quaiSac(s) : sec === 'livre' ? UI.livre.quai(s) : !UI.large() && sac(s).nMieux ? UI.btn('S’équiper au mieux', { act: 'mieux', ico: 'hausse', cls: 'k-btn--chaud k-btn--large' }) : ''),
-    sur: (s, sec) => (UI.large() ? fenetre(s) : (sec === 'equipement' || !sec) && !petit() ? cote(s, GAUCHE, 'g') + cote(s, DROITE, 'd') : ''),
+    /* quelqu'un d'autre qu'Ilan est choisi : sa fiche et ce qui lui irait prennent la place (ecran-heros-membre.js). Le livre reste celui d'Ilan */
+    rendre: (s, sec) => { const A = UI.autres, id = A.qui(s), rangee = A.cotee() || sec === 'livre' ? '' : A.rangee(s); return rangee + (sec === 'livre' ? UI.livre.rendre(s) : id ? (sec === 'sac' ? A.sac(s, id) : A.fiche(s, id, petit())) : sec === 'sac' ? rendreSac(s) : pouvoirs(s)); },
+    quai: (s, sec) => (sec !== 'livre' && UI.autres.qui(s) ? UI.autres.quai(s, UI.autres.qui(s), sec) : sec === 'sac' ? quaiSac(s) : sec === 'livre' ? UI.livre.quai(s) : !UI.large() && sac(s).nMieux ? UI.btn('S’équiper au mieux', { act: 'mieux', ico: 'hausse', cls: 'k-btn--chaud k-btn--large' }) : ''),
+    sur: (s, sec) => { const A = UI.autres, id = A.qui(s), fiche = sec === 'equipement' || !sec; return UI.large() ? (A.cotee() ? A.rangee(s) : '') + (id ? A.fenetre(s, id) : fenetre(s)) : id && sec !== 'livre' ? A.scene(s, id, fiche && !petit()) : fiche && !petit() ? cote(s, GAUCHE, 'g') + cote(s, DROITE, 'd') : ''; },
     /* la scène dessine le héros dans la vitrine de la fiche : elle a besoin de savoir où elle est */
-    apres: () => {
-      const v = UI.large() && UI.app.querySelector('.he-vue'), c = UI.partage.cadre; if (!v) { UI.partage.cadre = null; } else { const a = v.getBoundingClientRect(), b = UI.app.querySelector('.k-scene').getBoundingClientRect(), n = { x: Math.round(a.left - b.left), y: Math.round(a.top - b.top), w: Math.round(a.width), h: Math.round(a.height) }; if (n.w && (!c || c.x !== n.x || c.y !== n.y || c.w !== n.w || c.h !== n.h)) { UI.partage.cadre = n; percer(v); } else if (n.w && !v.closest('.he-fiche').style.getPropertyValue('--vx')) percer(v); }
+    apres: (s) => {
+      UI.autres.apres(s); const v = UI.large() && UI.app.querySelector('.he-vue'), c = UI.partage.cadre; if (!v) { UI.partage.cadre = null; } else { const a = v.getBoundingClientRect(), b = UI.app.querySelector('.k-scene').getBoundingClientRect(), n = { x: Math.round(a.left - b.left), y: Math.round(a.top - b.top), w: Math.round(a.width), h: Math.round(a.height) }; if (n.w && (!c || c.x !== n.x || c.y !== n.y || c.w !== n.w || c.h !== n.h)) { UI.partage.cadre = n; percer(v); } else if (n.w && !v.closest('.he-fiche').style.getPropertyValue('--vx')) percer(v); }
       UI.bulle.revoir();
     },
-    toucher: (id, ev, s) => { if (id in RANG) { const o = s.porte[id]; if (o) UI.ouvrir('fiche', { id: o }); else UI.agir('creux', { slot: id }); } },
+    toucher: (id, ev, s) => { if (UI.autres.qui(s)) { UI.autres.geste(); return; } if (id in RANG) { const o = s.porte[id]; if (o) UI.ouvrir('fiche', { id: o }); else UI.agir('creux', { slot: id }); } },
     evenement: (e) => { if (e.type === 'titre' || e.type === 'livre') UI.livre.oublier(); },
-    entrer: () => { UI.partage.heros = UI.partage.heros || { essai: null }; P.s = null; etat().cherche = ''; },
-    sortir: () => { UI.partage.heros = { essai: null }; UI.partage.cadre = null; UI.bulle.cacher(); },
+    entrer: (s, o) => { if (o.membre) UI.autres.choisir(s, o.membre); else if (o.guide) UI.autres.oublier(); UI.partage.heros = UI.partage.heros || { essai: null }; P.s = null; etat().cherche = ''; },
+    sortir: () => { UI.partage.heros = { essai: null }; UI.partage.cadre = null; UI.autres.oublier(); UI.bulle.cacher(); },
     actions: Object.assign({
       mieux: (d, el) => auMieux(el), tri: () => { UI.ouvrir('tri'); }, pouvoirs: () => UI.aller('heros', 'equipement'), titres: () => { if (J.acces(UI.s).livre) { UI.livre.ouvrir('titres'); UI.aller('heros', 'livre'); } },
       pose: (d) => { const c = UI.vue && UI.vue.courante; if (c && c.poser) c.poser(+d.sens); }, vers: (d) => (d.ou === 'guilde' ? UI.aller('guilde') : UI.aller('forge', d.ou)),
@@ -157,6 +158,6 @@
       /* clic droit : porter, ou libérer si elle est sous verrou */
       rapide: (d, el) => { const s = UI.s, o = J.objet(s, +d.id); if (!o) return; if (o.verrou) J.verrouiller(s, o.id); else UI.tente(J.porter(s, o.id), el, 'equiper'); }, enlever: (d, el) => { const s = UI.s, o = J.objet(s, +d.id); if (o && s.porte[o.slot] === o.id) UI.tente(J.enlever(s, o.slot), el, 'equiper'); },
       tailler: (d, el) => { UI.tente(J.gemmes.fusion(UI.s, d.g, +d.rang), el, 'reussite'); }, 'tout-tailler': (d, el) => { const r = J.gemmes.fusionner(UI.s); if (UI.tente(r, el, 'reussite')) { KIT.etincelles(el); UI.avis(`${r.n} gemme${r.n > 1 ? 's' : ''} taillée${r.n > 1 ? 's' : ''}.`, 'fusion'); } },
-    }, UI.livre.actions),
+    }, UI.livre.actions, UI.autres.actions),
   });
 })(typeof window !== 'undefined' ? window : globalThis);

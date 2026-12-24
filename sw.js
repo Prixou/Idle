@@ -1,6 +1,6 @@
 /* Jeu installable et jouable hors ligne. Fabriqué par outils/livrer.js : ne pas modifier à la main.
    Toute la version est mise de côté d'un coup, puis servie telle quelle : jamais un mélange d'ancien et de nouveau. */
-const CACHE = 'enclume-2-3e74dfdb99';
+const CACHE = 'enclume-2-1a310a22bb';
 const FILES = [
  "./",
  "index.html",
@@ -13,9 +13,11 @@ const FILES = [
  "styles/forge.css",
  "styles/frappe.css",
  "styles/creuset.css",
+ "styles/auto.css",
  "styles/aventure.css",
  "styles/combat.css",
  "styles/heros.css",
+ "styles/heros-membre.css",
  "styles/mine.css",
  "styles/cite.css",
  "styles/guilde.css",
@@ -76,6 +78,7 @@ const FILES = [
  "src/engine/ombres.js",
  "src/engine/quetes.js",
  "src/engine/missions.js",
+ "src/engine/auto.js",
  "src/engine/temps.js",
  "src/engine/visites.js",
  "src/engine/histoire.js",
@@ -189,6 +192,7 @@ const FILES = [
  "src/ui/renfort.js",
  "src/ui/sons.js",
  "src/ui/ecran-creuset.js",
+ "src/ui/ecran-auto.js",
  "src/ui/ecran-forge.js",
  "src/ui/mode-frappe.js",
  "src/ui/ecran-ombres.js",
@@ -196,6 +200,7 @@ const FILES = [
  "src/ui/ecran-aventure.js",
  "src/ui/mode-combat.js",
  "src/ui/ecran-livre.js",
+ "src/ui/ecran-heros-membre.js",
  "src/ui/ecran-heros.js",
  "src/ui/ecran-mine.js",
  "src/ui/ecran-cite.js",

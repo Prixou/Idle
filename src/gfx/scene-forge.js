@@ -91,17 +91,19 @@
   const APPRENTIS = [['mince', 1, 'court', 'roux', 'forgeron', 'vert'], ['fort', 2, 'crete', 'noir', 'cuir', 'rouge'], ['mince', 3, 'tresse', 'noir', 'forgeron', 'or'], ['nain', 1, 'epi', 'blond', 'forgeron', 'bleu'], ['normal', 0, 'queue', 'argent', 'cuir', 'violet'], ['mince', 2, 'chignon', 'chatain', 'forgeron', 'rose']].map(([corps, peau, coiffure, teinte, tenue, couleur]) => ({ corps, peau, coiffure, teinte, tenue, couleur, age: 'jeune' }));
   const VISITEURS = { colporteur: { prop: 'sac', dy: -14, dx: -11 }, ferrailleur: { prop: 'sac', dy: 0, dx: -9 }, barde: { prop: 'luth', dy: -19, dx: 7 }, enfant: { k: .8 } }, QUAL = ['#c8b8a0', '#6fb4ff', '#c07aff', '#ff6a8a', '#ffcf4a', '#7dffd8'];
   const SCEAUX = { comptoir: [83, 80, 13, 14], etabli: [146, 85, 13, 10], atelier: [106, 70, 7, 13] };
+  const PILON = { x: 45, y: 146, coup: 16 }; // le marteau automatique, au premier plan, à gauche
   const SUIE = () => RIG.tenue('suie', { k: .88 });
   let vuForges = -1; // d'une visite à l'autre : y a-t-il une pièce toute fraîche à montrer ?
 
   SCENES.forge = class extends Scene {
     entrer() {
-      const s = this.s; this.at = new Atelier(this); this.gens = {}; this.apprentis = []; this.dette = Object.assign({}, s.dette); this.pas = 0; this.suite = 0; this.porte = 0; this.bete = null; this.prochaineBete = rnd(5, 14); this.orv = { u: 0, t: rnd(4, 9) }; this.trone = null; this.taille();
+      const s = this.s; this.at = new Atelier(this); this.gens = {}; this.apprentis = []; this.dette = Object.assign({}, s.dette); this.pas = 0; this.suite = 0; this.porte = 0; this.bete = null; this.prochaineBete = rnd(5, 14); this.orv = { u: 0, t: rnd(4, 9) }; this.pil = { t: 0, k: 0, eclat: 0, or: 0 }; this.trone = null; this.taille();
       this.ilan = new Acteur('humain', R.HERO_X, R.GY, null); this.etat(0); this.quoi(this.gel ? 'froid' : 'forge'); if (vuForges >= 0 && s.forges > vuForges) this.montre(); vuForges = s.forges;
     }
     taille() { this.at.cadre(); }
     get pret() { return this.at.pret; }
     get gel() { return !this.s.forges; }
+    get trou() { return this.s.dette.atelier ? 104 : 60; } // là où la taupe sort : le marteau automatique a pris sa première place
     habille() { const T = RIG.tenueIlan(this.s), k = CLIPS.gk(T); if (k === this.tk) return; this.tk = k; this.porteT = T; this.nu = Object.assign({}, T, { casque: -1, arme: -1 }); this.arme = Object.assign({}, T, { casque: -1 }); this.ilan.tenue = this.nu; this.ilan.prepare(['forge', 'essuie', 'contemple']); }
 
     /* ---- la vie d'Ilan : une suite de petits actes ---- */
@@ -131,7 +133,7 @@
       this.habille();
     }
     brise(k) { const [x, y, w, h] = SCEAUX[k], X = x, Y = y; this.fx.star(X, Y, 20, CIRE, { life: .16 }); this.fx.sparks(X, Y, 46, CIRE, { spread: 3.14, v0: 40, v1: 190, life: .9, g: 300, floor: R.GY }); for (let i = 0; i < 16; i++) this.fx.add({ k: 'leaf', x: X + rnd(-w, w), y: Y + rnd(-h, h), life: rnd(1.4, 3), s: rnd(TAU), c: '#f6f0dc', c2: '#8d8a8c' }); this.fx.ring(X, Y, 40, ['#ffffff', '#ffd8a0', '#ec5a4c', '#560a1a'], { life: .5 }); this.secouer(4); this.eclair(.4, '#ffd8a0'); this.arret(.06); this.at.flash = 1; const g = this.gens.gaspard; if (g) g.surpris = 1.5; if (!this.gel) { this.ilan.flip = false; this.acte = 'joie'; this.ilan.play('joie', { fin: () => this.suivant() }); } }
-    evenement(e) { if (e.type === 'forge:fini') this.montre(e.objet); else if (e.type === 'ardent') { this.fx.star(176, 118, 12, HOT); this.fx.sparks(176, 116, 14, HOT, { spread: 1.2, v1: 90 }); } else if (e.type === 'livraison') { this.fx.star(R.HAT.x, 88, 12, ['#ffffff', '#fff0a0', '#ffc83c', '#8a4a1a']); const q = this.gens.client; if (q) q.play(geste('joie')); } }
+    evenement(e) { if (e.type === 'forge:fini') this.montre(e.objet); else if (e.type === 'auto:belle') { this.pil.or = 3; this.fx.star(PILON.x + PILON.coup, PILON.y - 16, 22, HOT, { life: .3 }); this.fx.ring(PILON.x + PILON.coup, PILON.y - 14, 34, ['#ffffff', '#fff0a0', '#ffc83c', '#8a4a1a'], { life: .7 }); } else if (e.type === 'auto:piece') { this.pil.eclat = 1; this.fx.star(PILON.x + PILON.coup, PILON.y - 14, 11, HOT, { life: .16 }); } else if (e.type === 'auto:niveau') { this.pil.eclat = 1; this.fx.star(PILON.x - 15, PILON.y - 13, 12, HOT); } else if (e.type === 'ardent') { this.fx.star(176, 118, 12, HOT); this.fx.sparks(176, 116, 14, HOT, { spread: 1.2, v1: 90 }); } else if (e.type === 'livraison') { this.fx.star(R.HAT.x, 88, 12, ['#ffffff', '#fff0a0', '#ffc83c', '#8a4a1a']); const q = this.gens.client; if (q) q.play(geste('joie')); } }
 
     avancer(dt) {
       const a = this.at, h = this.ilan, s = this.s, t = this.t; this.pas -= dt; if (this.pas <= 0) { this.pas = .4; this.etat(.4); } a.avancer(dt); h.update(dt);
@@ -139,6 +141,9 @@
       if (this.acte === 'regarde') { h.play(h.clip === 'repos' || h.clip === 'forge' ? geste('parle', 'repos') : h.clip, { t: h.t }); a.lame = false; }
       if (this.trone) { this.trone.t += dt; if (this.trone.t > 10) { this.trone = null; a.lame = !this.gel; a.heat = 1; } else if (Math.random() < dt * (3 + this.trone.q * 5)) this.fx.add({ k: 'ember', x: 153 + rnd(-16, 16), y: 88 + rnd(-14, 12), vx: 0, vy: rnd(-16, -4), life: rnd(.4, .9), s: rnd(TAU), cols: ['#ffffff', this.trone.col, '#5a3a4a'] }); }
       for (const q of this.apprentis) { q.update(dt); if (q.eclat) q.eclat = Math.max(0, q.eclat - dt * 6); }
+      if (s.dette.atelier) { // le marteau automatique : il monte, il tombe ; plus on l'améliore, plus il va vite
+        const p = this.pil, va = s.auto.on && !s._autoR; p.eclat = Math.max(0, p.eclat - dt * 5); p.or = Math.max(0, p.or - dt * .5); p.chaud = s.auto.on; if (va || p.k) { const k0 = p.k; p.t += dt * (J().auto.vitesse(s) ** .5) / 1.15; p.k = Math.floor(p.t * 8) % 8; if (k0 > 5 && p.k < 2) { p.eclat = 1; this.fx.sparks(PILON.x + PILON.coup, PILON.y - 13, 9, HOT, { spread: 1.35, v0: 30, v1: 110, life: .55, g: 320, floor: PILON.y }); if (!this.calme) this.shake = Math.max(this.shake, .5); } }
+      }
       const g = this.gens; for (const id in g) this.anime(id, g[id], dt); if (g.visiteur) { const q = g.visiteur; if (q.x < R.PORTE.x) { q.x += dt * 12; if (q.clip !== 'marche') q.play(geste('marche')); } else if (q.clip === 'marche' || (q.clip === 'repos' && Math.random() < dt * .3)) q.play(geste('parle')); }
       const ouvre = this.visite && !['chat', 'etoile', 'taupe'].includes(this.visite) ? 3 : 0; this.porte += clamp(ouvre - this.porte, -dt * 6, dt * 6); this.vt += dt;
       const o = this.orv; if (s.classe) { o.t -= dt; if (o.t <= 0) { o.la = !o.la; o.t = o.la ? rnd(9, 14) : rnd(16, 30); } o.u = clamp(o.u + (o.la ? dt : -dt) * 1.2, 0, 1); if (!o.a) (o.a = new Acteur('humain', NOIRE.x - 7, 131, RIG.tenue('orvane'))).play(geste('croise')); o.a.update(dt); if (o.u > .3 && Math.random() < dt * 9) this.fx.add({ k: 'ember', x: o.a.x + rnd(-12, 12), y: o.a.y - rnd(4, 40), vx: 0, vy: rnd(-26, -8), life: rnd(.5, 1.1), s: rnd(TAU), cols: BLEU }); } a.bleu = o.u * (1 + .2 * Math.sin(t * 5)) + (this.noire && !s.classe && s.guigne > 60 ? .25 : 0);
@@ -162,7 +167,7 @@
       O.amb -= sombre; O.lights = L; this.pose(px, objet('porte', [18, 14, 8, 3][Math.round(this.porte)]), R.PORTE.x0, R.PORTE.y1, ox, oy, O); st.flush(); a.murs(dx, dy);
       if (a.feu > .3) { st.clear(); a.ombre(px, this.ilan, dx, dy); ctx.globalAlpha = .42 + a.fl * .16; st.flush(); ctx.globalAlpha = 1; } a.rais(dx, dy); if (this.porte > 1) { ctx.globalCompositeOperation = 'lighter'; a.halo(R.PORTE.x + ox, 112 + oy, 24, this.heure === 'nuit' ? '#4f78d0' : '#c8a878', .5); ctx.globalCompositeOperation = 'source-over'; }
       // la pièce : foyer, galerie, scellés, établi, lingots, gens du fond au premier plan
-      a.pied(this.ilan.x + ox, this.ilan.y + oy, 36); a.pied(NOIRE.x + ox, NOIRE.y + oy, 32); if (g.suie) a.pied(g.suie.x + ox, g.suie.y + oy, 26); const devant = g.suie && g.suie.y > 131;
+      a.pied(this.ilan.x + ox, this.ilan.y + oy, 36); a.pied(NOIRE.x + ox, NOIRE.y + oy, 32); if (s.dette.atelier) a.pied(PILON.x + ox, PILON.y + oy, 52); if (g.suie) a.pied(g.suie.x + ox, g.suie.y + oy, 26); const devant = g.suie && g.suie.y > 131;
       st.clear(); a.flammes(px, dx, dy); for (const q of this.apprentis) { this.pose(px, objet('petite'), q.x + 20, R.GAL.y, ox, oy, O); O.flash = 0; O.amb += .1; q.dessine(px, W, H, O, ox, oy); O.amb -= .1; for (let i = 0; i < 6; i++) RIG.plot(px, W, H, q.x + 15 + i + ox, R.GAL.y - 18 + oy, F[q.eclat > .4 ? 1 : 3]); }
       if (this.porteT.casque >= 0 && s.dette.etabli && v !== 'chat' && !this.trone) RIG.draw(px, W, H, item('casque', this.porteT.casque, 16), 154 + ox, 91 + oy, O); if (this.porteT.arme >= 0 && this.acte !== 'contemple') RIG.draw(px, W, H, item(this.porteT.famille, this.porteT.arme, 32), FIRE.x + ox, 40 + oy, O);
       for (const k in SCEAUX) if (!s.dette[k]) this.pose(px, objet('sceau', SCEAUX[k][2], SCEAUX[k][3]), SCEAUX[k][0], SCEAUX[k][1], ox, oy, O);
@@ -170,10 +175,11 @@
       if (a.lame) a.metal(px, dx, dy); if (v === 'chat') RIG.blitTo(px, W, H, CHAT.assis[t % 3 < .5 ? 1 : 0], 148 + ox, 88 + oy);
       if (g.suie && !devant) g.suie.dessine(px, W, H, O, ox, oy); this.ilan.dessine(px, W, H, O, ox, oy);
       this.pose(px, this.noire ? objet('noire', s.classe ? 1 : 0) : objet('caisse'), NOIRE.x, NOIRE.y, ox, oy, O); if (this.noire && !s.classe) Atelier.felure(px, W, H, NOIRE.x + ox, NOIRE.y + oy, s.guigne, t);
-      if (devant) g.suie.dessine(px, W, H, O, ox, oy); if (g.gaspard) g.gaspard.dessine(px, W, H, O, ox, oy); if (v === 'taupe') this.pose(px, objet('taupe', [.3, .7, 1, .9][this.vt < .6 ? Math.floor(this.vt / .2) : t % 2.4 < .3 ? 3 : 2]), 60, Math.min(144, H - a.oy - 5), ox, oy, O);
+      if (devant) g.suie.dessine(px, W, H, O, ox, oy); if (g.gaspard) g.gaspard.dessine(px, W, H, O, ox, oy); if (v === 'taupe') this.pose(px, objet('taupe', [.3, .7, 1, .9][this.vt < .6 ? Math.floor(this.vt / .2) : t % 2.4 < .3 ? 3 : 2]), this.trou, Math.min(144, H - a.oy - 5), ox, oy, O);
       const b = this.bete; if (b) { const f = b.pause > 0 ? (b.chat ? CHAT.assis[t % 2.4 < .4 ? 1 : 0] : CHAT.souris[0]) : b.chat ? CHAT.marche[(b.t * 7 | 0) % 4] : CHAT.souris[(b.t * 12 | 0) % 2]; RIG.blitTo(px, W, H, f, b.x + ox, 147 - f.h + oy); } this.fx.draw(px, W, H, ox, oy); st.flush();
       if (this.orv.u > .05 && this.orv.a) { const q = this.orv.a, u = this.orv.u; st.clear(); q.dissolve = 1 - u; q.dessine(px, W, H, SPECTRE, ox, oy + Math.round(Math.sin(t * 1.6))); this.pose(px, objet('noire', 1), NOIRE.x, NOIRE.y, ox, oy, O); ctx.globalAlpha = .82; st.flush(); ctx.globalAlpha = 1; }
-      a.lueurs(dx, dy); ctx.globalCompositeOperation = 'lighter'; if (a.bleu > .05) a.halo(NOIRE.x + ox, NOIRE.top - 8 + oy, 34, '#3a90ff', a.bleu * .5); for (const q of this.apprentis) a.halo(q.x + 18 + ox, R.GAL.y - 18 + oy, 11, '#ffa040', .4 + (q.eclat || 0) * .5); if (s.ardents) a.halo(182 + ox, 118 + oy, 18, '#ff7a24', .3 + .12 * Math.sin(t * 2.4));
+      if (s.dette.atelier) { st.clear(); this.pose(px, objet('pilon', this.pil.k, this.pil.chaud ? 1 : 0), PILON.x, PILON.y, ox, oy, O); st.flush(); } // au premier plan : devant Orvane aussi
+      a.lueurs(dx, dy); ctx.globalCompositeOperation = 'lighter'; if (a.bleu > .05) a.halo(NOIRE.x + ox, NOIRE.top - 8 + oy, 34, '#3a90ff', a.bleu * .5); for (const q of this.apprentis) a.halo(q.x + 18 + ox, R.GAL.y - 18 + oy, 11, '#ffa040', .4 + (q.eclat || 0) * .5); if (s.dette.atelier && this.pil.chaud) a.halo(PILON.x + PILON.coup + ox, PILON.y - 13 + oy, 15, '#ffa040', .34 + this.pil.eclat * .5); if (s.dette.atelier && (this.pil.or || s.auto.belles.length)) a.halo(PILON.x + PILON.coup + ox, PILON.y - 14 + oy, 24, '#ffcf4a', this.pil.or * .3 + .3 + .16 * Math.sin(t * 3)); if (s.ardents) a.halo(182 + ox, 118 + oy, 18, '#ff7a24', .3 + .12 * Math.sin(t * 2.4));
       if (v === 'etoile') { const y = 112 - Math.abs(Math.sin(t * 2.6)) * 10; a.halo(186 + ox, y + oy, 20, '#6ab8ff', .8); ctx.globalAlpha = 1; ctx.fillStyle = '#ffffff'; ctx.fillRect(184 + ox, Math.round(y) + oy, 5, 1); ctx.fillRect(186 + ox, Math.round(y) - 2 + oy, 1, 5); }
       if (this.trone && this.trone.t < 10) { const T = this.trone, y = 86 + Math.round(Math.sin(t * 2.4) * 1.4), k = clamp(Math.min(T.t * 3, (10 - T.t) * 2), 0, 1); ctx.globalAlpha = k * (.4 + T.q * .1); ctx.drawImage(rayons(80, T.col)[(t * 9 | 0) & 3], 113 + ox, y - 40 + oy); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; st.clear(); RIG.draw(px, W, H, T.f, 153 + ox, y + oy, { flash: clamp(1 - T.t * 2, 0, 1), dissolve: 1 - k, dissolveC: [255, 220, 120] }); st.flush(); }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; st.clear(); if (this.fx.stars(px, W, H, ox, oy)) st.flush(); this.halos(ox, oy); a.fin();
@@ -183,9 +189,9 @@
     /* ---- le doigt : la zone la plus proche, toutes d'au moins 48 px d'écran ---- */
     zones() {
       const s = this.s, g = this.gens, v = this.visite, l = [], z = (id, x, y, w = 13, h = 13, m = 1) => l.push([id, x, y, w, h, m]);
-      if (v) { if (v === 'chat') z('visite', 155, 95, 14, 13, 3); else if (v === 'taupe') z('visite', 60, 136, 15, 15, 3); else if (v === 'etoile') z('visite', 186, 108, 16, 16, 3); else z('visite', R.PORTE.x, 90, 13, 26, 2); }
+      if (v) { if (v === 'chat') z('visite', 155, 95, 14, 13, 3); else if (v === 'taupe') z('visite', this.trou, 136, 15, 15, 3); else if (v === 'etoile') z('visite', 186, 108, 16, 16, 3); else z('visite', R.PORTE.x, 90, 13, 26, 2); }
       for (const k in SCEAUX) if (!s.dette[k]) z('scelle:' + k, SCEAUX[k][0], SCEAUX[k][1], Math.max(13, SCEAUX[k][2] + 2), SCEAUX[k][3] + 2, 2); if (g.client) z('commande:' + this.client, R.HAT.x, 84, 16, 20, 2); if (g.gaspard) z('gaspard', NOIRE.x + 2, 120, 15, 20, 1.6); if (g.suie) z('suie', g.suie.x, g.suie.y - 20, 12, 20, 1.6); if (this.noire) z('orvane', NOIRE.x, 118, 16, 22, 1.4);
-      this.apprentis.forEach((q, i) => z('etabli:' + i, q.x + 9, R.GAL.y - 14, 12, 17, 1.3)); z('foyer', FIRE.x, 96, 24, 32); z('enclume', 153, 112, 16, 18, 1.2); z('ilan', this.ilan.x, 106, 14, 26, 1.1); return l;
+      this.apprentis.forEach((q, i) => z('etabli:' + i, q.x + 9, R.GAL.y - 14, 12, 17, 1.3)); if (s.dette.atelier) z('auto', PILON.x + 2, PILON.y - 15, 24, 17, 1.3); z('foyer', FIRE.x, 96, 24, 32); z('enclume', 153, 112, 16, 18, 1.2); z('ilan', this.ilan.x, 106, 14, 26, 1.1); return l;
     }
     toucher(x, y) { x -= this.at.ox; y -= this.at.oy; let m = null, d0 = 1; for (const [id, X, Y, w, h, p] of this.zones()) { const d = Math.max(Math.abs(x - X) / w, Math.abs(y - Y) / h); if (d <= 1 && d / p < d0) { d0 = d / p; m = id; } } return m; }
     /* où poser une pastille : juste au-dessus de chaque chose */

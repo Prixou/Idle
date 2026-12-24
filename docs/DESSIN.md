@@ -275,7 +275,7 @@ Côté page. `Vue.creer(parent, { reduit })` rend la vue ; l'interface appelle `
 | Scène | Ce qu'on voit | Ce qu'elle lit | `toucher` rend |
 |---|---|---|---|
 | `aventure` | la chasse, le boss, le duel : un seul lieu, une seule scène | `s._c`, `s.equipe`, événements de combat | `ennemi:<i>` |
-| `forge` | l'atelier d'Ilan, qui s'ouvre et s'enrichit | `s.dette`, `s.etablis`, `s.visite.file`, `s.commandes`, `s.ardents`, `s.batiments`, `s.classe`, `s.guigne`, `p.heure` (0 à 24) | `visite`, `gaspard`, `suie`, `commande:<client>`, `etabli:<i>`, `foyer`, `enclume`, `ilan`, `orvane`, `scelle:<etabli, comptoir ou atelier>` |
+| `forge` | l'atelier d'Ilan, qui s'ouvre et s'enrichit | `s.dette`, `s.etablis`, `s.visite.file`, `s.commandes`, `s.ardents`, `s.batiments`, `s.classe`, `s.guigne`, `p.heure` (0 à 24) | `visite`, `gaspard`, `suie`, `commande:<client>`, `auto` (le marteau-pilon), `etabli:<i>`, `foyer`, `enclume`, `ilan`, `orvane`, `scelle:<etabli, comptoir ou atelier>` |
 | `frappe` | gros plan sur l'enclume | `s.enclume`, `p.frappe`, événements `forge:*` | — |
 | `recit` | un lieu et les gens qui parlent, comme au théâtre | `params.fond`, `p.recit = { id, ligne, gens:[…], parle, hum }` | — |
 | `mine` | la paroi, les filons, les mineurs | `s.mineurs`, `s.chasse.zoneMax`, `p.mine = { metal, filon }` (`filon` : un filon d'or attend) | `filon:<t>`, `or` |

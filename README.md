@@ -16,6 +16,7 @@ Au clavier : 1 à 6 pour changer de lieu, ← → pour les sections, Espace pour
 ## Ce qu'on y fait
 
 - **Forger** : un clic, et le marteau fait le reste. La qualité, de Normal à Mythique, est tirée au sort ; les six chances sont écrites avant de commencer, et on les améliore : talent, lingot ardent, coup du sort. Une pièce ne casse jamais.
+- **Laisser forger** : la forge automatique frappe toute seule, même jeu fermé. On lui dit quoi forger, quoi garder et que faire du reste ; elle équipe Ilan puis la guilde, et ne trempe jamais une Légendaire sans nous.
 - **Se battre** : Ilan avance seul, avec ce qu'il porte vraiment sur lui. On l'aide d'une étincelle, on lâche sa technique. Six boss, chacun avec ses charges à parer et sa garde à briser, puis un puits sans fond.
 - **S'équiper** : dix emplacements, 10 métaux, 20 runes, 12 dons, cinq attributs, sept ensembles, cinq sortes de gemmes à sertir, renforts jusqu'à +15 (sûrs jusqu'à +6 ; au-delà, des chances écrites, une cire pour ne rien perdre, et un bonus quand les dix pièces suivent). Une fiche de personnage montre tout ; un bouton « Au mieux » choisit pour ceux qui ne veulent pas s'en occuper.
 - **Fondre** : au Creuset, trois pièces en trop en donnent une plus belle. Les plus belles deviennent l'une des vingt-cinq armes emblématiques (la Harpé, Excalibur, Gungnir…), chacune avec son dessin, son pouvoir et sa frappe à elle ; tout le reste du sac la nourrit. Chaque jour, trois contrats rachètent des pièces.
@@ -46,6 +47,7 @@ node tests/test-moteur.js
 node tests/test-guilde.js
 node tests/test-quetes.js
 node tests/test-creuset.js
+node tests/test-auto.js
 node tests/test-missions.js
 node tests/test-textes.js
 node tests/test-page.js

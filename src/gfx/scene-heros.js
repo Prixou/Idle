@@ -66,12 +66,13 @@
       this.fx.dust(this.cx, this.pied, 8, ['#5f5976', '#b9b1be'], { w: 22, s: 1.4 }); this.lueur(r[0], r[1], q[2], 1, 60, .5); for (let i = 0; i < 6 + o.q * 3; i++) this.fx.ember(r[0] + rnd(-14, 14), r[1] + rnd(-10, 10), { cols: q, big: true }); this.reflet = 0; this.ilan.play(o.slot === 'arme' ? 'contemple' : o.q > 2 ? 'joie' : 'regard'); this.attente = 5;
     }
     toucher(x, y) {
-      const C = this.C; x -= C.x; y -= C.y; if (x < 0 || y < 0 || x >= C.w || y >= C.h) return null; const R = this.reperes(), a = this.ilan, K = this.k / 2; let q = null, d = 15 * K; for (const k of ['casque', 'armure', 'arme', 'jambieres', 'bottes']) { const e = Math.hypot(x - R[k][0], y - R[k][1]); if (e < d) { d = e; q = k; } }
+      if (this.p.autre) return 'autre'; const C = this.C; x -= C.x; y -= C.y; if (x < 0 || y < 0 || x >= C.w || y >= C.h) return null; const R = this.reperes(), a = this.ilan, K = this.k / 2; let q = null, d = 15 * K; for (const k of ['casque', 'armure', 'arme', 'jambieres', 'bottes']) { const e = Math.hypot(x - R[k][0], y - R[k][1]); if (e < d) { d = e; q = k; } }
       if (!q && Math.abs(x - a.sx) < 26 * K && y > a.y - 104 * K && y < a.y + 6) q = 'ilan'; if (q && !this.chute) { const r = R[q], o = this.eq[q]; this.fx.sparks(r[0], r[1], 7, QUAL[o ? o.q : 0], { v0: 20, v1: 70 }); this.reflet = 0; if (a.clip === 'repos') { a.play('regard'); this.attente = 4; } } return q;
     }
 
     avancer(dt) {
-      if (this.p.cadre !== this.cadre) this.taille(); this.lire(); const a = this.ilan, fx = this.fx, C = this.C; if (this.chute) { const c = this.chute; c.t += dt; if (c.t > .46) this.impact(); }
+      if (this.p.cadre !== this.cadre) this.taille(); this.lire(); if (this.p.autre) { this.cam += ((this.calme ? 0 : Math.sin(this.t * .11) * 5) - this.cam) * Math.min(1, dt * 1.5); if (this.chute) this.impact(); return; } // un membre se tient dans la vitrine : l'interface le dessine par-dessus, Ilan lui laisse la place
+      const a = this.ilan, fx = this.fx, C = this.C; if (this.chute) { const c = this.chute; c.t += dt; if (c.t > .46) this.impact(); }
       this.cam += ((this.calme ? 0 : Math.sin(this.t * .11) * 5) - this.cam) * Math.min(1, dt * 1.5);
       a.update(dt); for (const c of this.compagnie) { c.update(dt); if (c.clip === 'repos' && (c.vit -= dt) < 0) { c.vit = rnd(7, 14); c.play(rnd() < .6 ? 'regard' : 'salue'); } } this.reflet = this.reflet >= 0 ? this.reflet + dt * 1.5 : -1; if (this.reflet > 1) this.reflet = -1;
       if ((this.attente -= dt) < 0) { // il change de pose ; les gestes en boucle durent un temps, puis il revient au repos
@@ -98,7 +99,7 @@
     }
     vitrine(ctx, X, Y) {
       const { px, tx, img, toile } = this, { w: W, h: H } = this.C, T = this.t, a = this.ilan, f = a.frame, cx = this.cx, pied = this.pied, k = this.k / 2, qi = Math.max(this.best, 0), q = QUAL[qi || 6], ton = TON[qi || 6];
-      this.fond.dessine(ctx, X, Y, this.cam, false); this.fond.vie(ctx, X, Y, this.cam, T); ctx.globalAlpha = .3; ctx.fillStyle = '#0a0820'; ctx.fillRect(X, Y, W, H); ctx.globalAlpha = 1;
+      this.fond.dessine(ctx, X, Y, this.cam, false); this.fond.vie(ctx, X, Y, this.cam, T); ctx.globalAlpha = .3; ctx.fillStyle = '#0a0820'; ctx.fillRect(X, Y, W, H); ctx.globalAlpha = 1; if (this.p.autre) { this.fond.dessine(ctx, X, Y, this.cam, true); petales(ctx, X, Y, W, H, T + 30, 14); return; }
       // la lumière autour de lui : la couleur de sa plus belle pièce
       ctx.globalCompositeOperation = 'lighter'; const v = Math.min(.7, .3 + this.force * .02) + .05 * Math.sin(T * 2.2), R = Math.round(56 * k); ctx.globalAlpha = v; ctx.drawImage(glow(R, q[3], .5), X + cx - R, Y + pied - Math.round(52 * k) - R); ctx.globalAlpha = v * .7; ctx.drawImage(glow(Math.round(34 * k), q[2], .4), X + cx - Math.round(34 * k), Y + pied - Math.round(20 * k) - Math.round(34 * k)); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#05030e'; ctx.globalAlpha = .5; const e = Math.round(26 * k); ctx.fillRect(X + cx - e, Y + pied - 2, e * 2, 5); ctx.fillRect(X + cx - Math.round(e * .8), Y + pied - 4, Math.round(e * 1.6), 9); ctx.globalAlpha = 1;

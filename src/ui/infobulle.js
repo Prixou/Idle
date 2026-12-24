@@ -60,7 +60,7 @@
     const k = el.dataset.bulle, i = k.indexOf(':'), f = B[k.slice(0, i)], html = f ? f(k.slice(i + 1)) : ''; if (!html) { cacher(); return; }
     if (!boite || !boite.isConnected) { boite = UI.cree('<div class="k-bulle" role="tooltip" hidden></div>'); UI.app.append(boite); } ancre = el; cle = k; UI.poser(boite, html); boite.hidden = false; placer();
   }
-  UI.bulle = { cacher, revoir() { if (!ancre) return; if (!ancre.isConnected || ancre.dataset.bulle !== cle || !ancre.matches(':hover')) { cacher(); return; } montrer(ancre); } }; // après un rendu : la pièce a pu partir
+  UI.bulle = { cacher, revoir() { if (!ancre || !cle) return; /* elle va paraître : un rendu ne l'en empêche pas */ if (!ancre.isConnected || ancre.dataset.bulle !== cle || !ancre.matches(':hover')) { cacher(); return; } montrer(ancre); } }; // après un rendu : la pièce a pu partir
   doc.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse' || !UI.app || !e.target.closest) return; const el = e.target.closest('[data-bulle]'); if (el === ancre && el) return; cacher(); if (el) { ancre = el; attente = root.setTimeout(() => { if (ancre === el && el.isConnected) montrer(el); }, 90); } });
   doc.addEventListener('pointerdown', cacher, true); root.addEventListener('blur', cacher); doc.addEventListener('scroll', cacher, true); doc.addEventListener('keydown', cacher, true);
   /* clic droit sur une pièce : l'action rapide */

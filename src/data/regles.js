@@ -110,6 +110,16 @@
     equipe: 2, partCompagnon: 0.35,       // part de l'attaque d'un compagnon en combat
     renomLivraison: [2, 3, 5, 9, 16, 30],
 
+    // ---------------------------------------------------------------- la forge automatique
+    auto: {
+      duree: [3, 1.12], main: 0.7,        // secondes par morceau de minerai, et par métal ; ses chances au départ, à côté des tiennes
+      xp: 0.35, guigne: 0.35,             // ce qu'une de ses pièces t'apprend, à côté d'une des tiennes
+      amel: { vitesse: { cout: [120, 1.5], pas: 0.2, max: 60 }, economie: { cout: [180, 2.2], pas: 0.03, max: 15 }, finesse: { cout: [250, 2.1], pas: 0.05, max: 20 } },
+      liste: 4, belles: 12, caisse: 24, vus: 8, marge: 4, retard: 2, reserves: [0, 3, 10], // plans à la suite ; Légendaires qui t'attendent ; pièces de côté avant fusion ; places laissées libres dans le sac ; de lui-même, il ne redescend pas de plus de deux métaux ; ce qu'il peut laisser au maître, en pièces
+      fusion: 3, espoir: 0.06, seuil: 0.03, // il ne fond pas l'Unique ; en dessous de 6 chances sur cent, il ne s'entête pas ; ce que doit rapporter une pièce à Ilan
+      absence: 40,                        // pièces au plus, par tranche de deux minutes
+    },
+
     // ---------------------------------------------------------------- expéditions
     expeditions: { durees: [3600, 14400, 28800], composants: 60, noyaux: 0.35, places: 1 },
 

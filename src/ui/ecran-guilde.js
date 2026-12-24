@@ -40,8 +40,9 @@
   /* le meilleur du sac pour chaque emplacement : dit d'un coup d'œil qui pourrait être mieux équipé */
   const reserve = (s) => garde('reserve', 1200, () => { const b = {}, pris = new Set(); for (const c of s.commandes) { const l = J.commandes.candidats(s, c); if (l.length) pris.add(l[0]); } for (const o of s.objets) if (J.libre(s, o) && o.q < 4 && !o.nom && !pris.has(o)) { const v = G.statMembre(s, o); if ((!b[o.slot] || v > b[o.slot]) && !J.mieux(s, o)) b[o.slot] = v; } return b; }); // ce que « au mieux » accepte de donner : ni les Œuvres, ni ce qu'une commande attend, ni ce qui irait mieux à Ilan
   const aMieux = (s, id) => { const b = reserve(s), p = G.places(id), l = G.pieces(s, id); return p.some((slot, i) => b[slot] > (l[i] ? G.statMembre(s, l[i]) : 0) * 1.01 + 0.01); };
-  UI.membreMieux = aMieux;
-  const nMieux = (s) => garde('nMieux', 1200, () => G.liste(s).filter((id) => statut(s, id).e !== 'voyage' && aMieux(s, id)).length);
+  UI.membreMieux = aMieux; UI.statutMembre = statut; UI.viderGuilde = () => vider();
+  UI.mieuxMembre = (s, id) => { const b = reserve(s), l = G.pieces(s, id); return G.places(id).map((slot, i) => b[slot] > (l[i] ? G.statMembre(s, l[i]) : 0) * 1.01 + 0.01); }; // emplacement par emplacement
+  const nMieux = (s) => garde('nMieux', 1200, () => G.liste(s).filter((id) => statut(s, id).e !== 'voyage' && aMieux(s, id)).length); UI.nMieuxMembres = nMieux;
   /* à qui cette pièce irait le mieux : [{ id, i, gain, reve }], les envies d'abord. Personne n'en a l'usage : liste vide. */
   UI.pourQui = (s, o, max = 3) => (!o || !G.fondee(s) || !J.objet(s, o.id) || !J.libre(s, o) ? [] : garde(`qui${o.id}+${o.plus}|${o.q}|${G.nb(s)}|${s.objets.length}`, 2500, () => {
     const l = []; for (const id of G.liste(s)) { if (statut(s, id).e === 'voyage') continue; const f = G.force(s, id), v = s.guilde.membres[id].env, reve = !!v && v.slot === o.slot && (v.slot !== 'arme' || v.famille === o.famille) && o.t >= v.t && o.q >= v.q; let b = null; G.places(id).forEach((slot, i) => { if (slot !== o.slot) return; const gain = G.forceSi(s, id, i, o) - f; if (!b || gain > b.gain) b = { id, i, gain, reve }; }); if (b && (b.gain > Math.max(1, f * 0.01) || b.reve)) l.push(b); }
@@ -83,6 +84,7 @@
   const manque = (s, plan) => garde('m' + J.cle(s, plan.slot, plan.famille, plan.t), 900, () => { const m = J.forge.manque(s, { slot: plan.slot, famille: plan.famille, t: plan.t, cat: null }); return (m && m[0]) || null; });
   /* le bouton qui fait avancer vers une pièce à forger : forger, sinon ce qui manque */
   const versPlan = (s, plan, d, sous) => { const m = manque(s, plan); return m ? UI.btn(m.type === 'minerai' ? 'Miner' : 'Chasser', { act: 'chercher', d: { type: m.type, i: m.i }, sous }) : UI.btn('Forger', { act: 'forger', d: Object.assign({ slot: plan.slot, famille: plan.famille, t: plan.t }, d), sous }); };
+  UI.versPlan = versPlan;
   function prixHTML(s, c) {
     const p = c.prix || { t: 'rien' }; if (p.t === 'rien') return `<div class="gu-prix"><span class="gu-prix__q"><b>Ne demande rien.</b><small>${c.via === 'voie' ? 'Il fallait seulement le mériter.' : 'Juste une chaise.'}</small></span></div>`;
     if (p.t !== 'piece') { const type = p.t === 'composants' ? 'composant' : p.t, a = p.t === 'composants' ? s.composants[p.z || 0] || 0 : s[p.t] || 0; return `<div class="gu-prix">${UI.ico(type === 'composant' ? UI.icoMatiere('composant', p.z || 0) : type, 48)}<span class="gu-prix__q"><b>${UI.n(p.n)} ${type === 'or' ? 'or' : type === 'eclats' ? 'éclats' : UI.txt(UI.nomMatiere('composant', p.z || 0)).toLowerCase()}</b><small class="${a < p.n ? 'gu-rouge' : ''}">Tu en as ${UI.n(a)}</small></span></div>`; }
@@ -159,6 +161,7 @@
     if (m.et >= 3) return `<p class="gu-note" data-k="envie">${UI.ico('etoile', 16)}<span>Trois étoiles. ${elle(id) ? 'Elle' : 'Il'} n’a plus besoin de rien. Presque.</span></p>`; const r = Math.max(0, seuil - (m.prog || 0));
     return `<p class="gu-note" data-k="envie">${UI.ico('envie', 16)}<span>Encore ${pl(r, 'expédition réussie', 'expéditions réussies')} avant sa prochaine envie.</span></p>`;
   }
+  UI.envieMembre = envieHTML;
   const haute = () => { const f = UI.etat.feuilles[UI.etat.feuilles.length - 1]; return f ? f.params : {}; };
   const voisins = (p) => { const l = (p.liste && p.liste.length ? p.liste : [p.id]).filter((id) => G.est(UI.s, id)), i = l.indexOf(p.id); return [l[(i - 1 + l.length) % l.length], l[(i + 1) % l.length], l.length]; };
   UI.feuille('membre', {

@@ -11,13 +11,13 @@
       atelier: s.dette.atelier, renfort: s.dette.etabli, sac: s.objets.length > 1 || s.forges > 3, livre: s.forges >= 5,
       comptoir: s.dette.comptoir, guilde: J.guilde.ouverte(s), compagnie: !J.guilde.ouverte(s) && D.ordreClients.some((id) => J.equipe.peut(s, id)), classement: J.duels.ouvert(s), chantiers: s.dette.atelier && (z >= 1 || s.vie > 1),
       flammes: s.classe, ardents: s.classe, catalyseurs: s.classe, serie: s.classe, postes: s.etablis.length > 0 && z >= 1, orvane: J.lignee.ouverte(s) || s.vie > 1,
-      creuset: J.creuset.ouvert(s), contrats: J.contrats.ouvert(s),
+      creuset: J.creuset.ouvert(s), auto: J.auto.ouverte(s), contrats: J.contrats.ouvert(s),
     };
   };
   /* Pastilles : seulement ce que l'on peut finir en deux gestes. */
   J.pastilles = (s) => {
     const a = J.acces(s), z = s.chasse.zoneMax, p = { forge: 0, aventure: 0, heros: 0, guilde: 0, porte: 0, rapports: 0, quetes: 0, cite: 0, mine: 0, comptoir: 0, classement: 0, contrats: 0, orvane: 0, visites: s.visite.file.length };
-    p.forge = s.exceptions.length; p.heros = D.corps.filter((k) => s.objets.some((o) => o.slot === k && J.mieux(s, o))).length;
+    p.forge = s.exceptions.length + s.auto.belles.length; p.heros = D.corps.filter((k) => s.objets.some((o) => o.slot === k && J.mieux(s, o))).length;
     p.comptoir = s.commandes.filter((c) => J.commandes.candidats(s, c).length).length;
     if (J.guilde.fondee(s)) { p.porte = J.guilde.porte(s).filter((c) => c.peut).length; p.rapports = J.missions.rentres ? J.missions.rentres(s).length : 0; p.quetes = J.quetes.pastille(s); p.guilde = p.porte + p.rapports + p.quetes; } else if (s.histoire.faits.fondation) p.guilde = 1; // un nom à graver
     if (a.classement) { const r = J.duels.prochain(s); p.classement = r && J.duels.peut(s, r) && C.pretRival(s, r) >= 0.7 ? 1 : 0; }

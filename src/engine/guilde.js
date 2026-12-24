@@ -130,6 +130,25 @@
     const change = Object.keys(av); for (const id of change) s.guilde.membres[id].e.forEach((o, i) => { if (o !== av[id][i]) n++; }); ev(s, 'guilde:equipes', { ids: change, n }); return { ok: true, n, change, etoiles };
   };
   U.preneurs = (s) => [...new Set(repartir(s).map((x) => x.id))]; // ceux que « au mieux » changerait
+  /* pour la forge automatique. À qui cette pièce rendrait-elle le plus service ? Un rêve d'abord, puis le plus grand gain ; personne n'est dérangé en voyage, et l'on ne touche pas aux Œuvres */
+  U.preneur = (s, o) => {
+    if (!libre(s, o) || oeuvre(o)) return null; const pris = enRoute(s), l = []; let reve = null;
+    for (const id of compte(s).liste) {
+      if (pris.has(id)) continue; const m = s.guilde.membres[id], P = places(id), k = poids(id); let x = null; for (let i = 0; i < P.length; i++) { const a = m.e[i]; if (P[i] !== o.slot || (a && (a.verrou || oeuvre(a)))) continue; const w = part(s, a); if (!x || w < x.w) x = { id, i, w, k: k[i] }; } if (!x) continue;
+      if (m.env && comble(m.env, o) && !reve) reve = x; const v = part(s, o, id); if (v > x.w * 1.001) l.push(Object.assign(x, { g: (v - x.w) * x.k * G.raretes[rec(id).r].nature * (1 + M.niveau * (U.niveauMembre(s, id) - 1)) }));
+    }
+    if (reve) return reve; l.sort((a, b) => b.g - a.g); return l.slice(0, 3).find((x) => U.forceSi(s, x.id, x.i, o) > U.force(s, x.id)) || null;
+  };
+  /* ce que la guilde attend le plus de la forge : la pièce de cette qualité qui rendrait le plus de monde plus fort, parmi celles que l'on peut faire (peut) */
+  U.demande = (s, peut, q) => {
+    const pris = enRoute(s), gens = compte(s).liste.filter((id) => !pris.has(id)); let best = null;
+    for (const slot of D.ordre) {
+      let p = null; for (let t = metalDe(s, slot); t >= Math.max(0, s.chasse.zoneMax - 1) && !p; t--) for (const f of slot === 'arme' ? D.ordreFamilles.filter((x) => s.familles[x]) : [undefined]) if (peut({ slot, famille: f, t, cat: null })) { p = { slot, famille: f, t, cat: null }; break; } if (!p) continue;
+      const x = part(s, { slot, famille: p.famille, t: p.t, q, plus: 0, runes: [] }); let v = 0, qui = null, min = Infinity;
+      for (const id of gens) { const e = s.guilde.membres[id].e, P = places(id), k = poids(id); for (let i = 0; i < P.length; i++) if (P[i] === slot && !(e[i] && (e[i].verrou || oeuvre(e[i])))) { const w = part(s, e[i]); if (x <= w * 1.05) continue; v += k[i] * Math.min(3, x / w - 1); if (w < min) { min = w; qui = id; } } }
+      if (!qui || (best && v <= best.v)) continue; if (slot === 'arme') { const f = familleDe(s, rec(qui)); if (f !== p.famille && peut(Object.assign({}, p, { famille: f }))) p.famille = f; } best = { v, plan: p, id: qui };
+    } return best;
+  };
   U.auMieux = (s, id) => (!fiche(s, id) ? non('membre') : enRoute(s).has(id) ? non('voyage') : U.toutAuMieux(s, [id]));
 
   // ------------------------------------------------------------------ les envies
@@ -149,7 +168,7 @@
     ev(s, 'guilde:etoile', { id, et: m.et, trait: m.et === 2 ? U.traitOffert(id) : null }); U.gagner(s, G.xp.envie[m.et - 1]); return true;
   }
 
-  U.reveur = (s, peut) => { for (const id of compte(s).liste) { const v = s.guilde.membres[id].env; if (v && F.connu(s, v.slot, v.famille, v.t)) { const plan = { slot: v.slot, famille: v.famille, t: v.t, cat: null }; if (!peut || peut(plan)) return { id, plan }; } } return null; }; // le premier dont on saurait exaucer l'envie aujourd'hui
+  U.reveur = (s, peut) => { for (const id of compte(s).liste) { const v = s.guilde.membres[id].env; if (v && F.connu(s, v.slot, v.famille, v.t)) { const plan = { slot: v.slot, famille: v.famille, t: v.t, cat: null }; if (!peut || peut(plan, v)) return { id, plan }; } } return null; }; // le premier dont on saurait exaucer l'envie aujourd'hui
 
   // ------------------------------------------------------------------ aux côtés d'Ilan
   U.plusFort = (s) => { const pris = enRoute(s); let b = null, f = 0; for (const id of compte(s).liste) { if (pris.has(id) || s.equipe.includes(id)) continue; const x = U.force(s, id); if (x > f) { f = x; b = id; } } return b; };

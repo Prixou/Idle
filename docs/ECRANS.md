@@ -75,6 +75,15 @@ La scène monte à 60 %. Gros plan sur l'enclume : le lingot rougeoyant arrive, 
 - **La série** : mêmes chances que pièce par pièce, rune et lingots ardents compris tant qu'il y en a. Une Légendaire arrête tout : on la regarde naître, puis la feuille montre le reste.
 - Toucher l'écran abrège tout, à chaque étape. Quitter la page au milieu ne perd rien : la pièce attend (`s.enclume`).
 
+### Section Auto (avec l'atelier, le troisième sceau)
+Un marteau qui frappe tout seul, ici ou pendant l'absence (`J.auto`). Le joueur ne donne que des consignes ; tout a un choix par défaut, un clic sur `Lancer` suffit.
+- **Quoi forger** : « Ce qu'il faut » (les commandes, puis ce qui manque à Ilan, puis à la guilde) ou « Ma liste » (quatre plans au plus, à la suite).
+- **Garder à partir de** : la qualité. **Le reste** : vendre, fondre ou fusionner. **Te laisser de quoi forger** : 0, 3 ou 10 pièces de matières. **Équiper tout seul** : Ilan, puis ses membres.
+- **L'améliorer** : vitesse, économie, adresse (ses chances partent de 70 % des tiennes).
+- **Une Légendaire ou mieux ne se trempe pas sans toi** : elle attend dans une carte, ici et sur l'Enclume, et la révélation se joue en grand. Rien ne casse le plaisir du gros tirage.
+- Le bilan et les dernières pièces disent ce qu'il a fait. La fenêtre du retour le redit après une absence.
+- Sur l'Enclume, le bouton carré `Auto` lui confie la pièce choisie, d'un clic ; un deuxième clic la lui retire. Dans le décor, un marteau-pilon à came bat au premier plan ; le toucher mène à la section.
+
 ### Section Creuset (après l'Éveil)
 Deux onglets, *Fusion* (trois pièces en une plus belle) et *Armes emblématiques* (forger, nourrir, reforger chacune des vingt-cinq). Tout est dans `docs/CREUSET.md`.
 
@@ -111,6 +120,8 @@ Panneau : une carte par métal, avec le stock et la réserve, le débit, les min
 ## 6. Héros
 
 La scène : Ilan en grand, avec son équipement, qui respire. Sa puissance en gros chiffres.
+- **La rangée de portraits** : Ilan, ses compagnons, puis les plus forts de la guilde ; à droite de la fiche sur grand écran (avec leur nom et leur force dès 1400 px), en tête du panneau sinon. Une flèche verte : le sac contient mieux pour lui. La dernière case ouvre « Tout le monde » (recherche, « À équiper »). Avant la guilde, une case fermée dit quand les autres viendront.
+- **Un membre choisi** (`ecran-heros-membre.js`) : la fiche devient la sienne, il se tient dans la vitrine, et le sac montre ce qui lui irait, emplacement par emplacement, avec le gain de force. Un clic sur `Donner` suffit, `Retirer` reprend. En bas : `Équiper au mieux` pour lui, `Tout le monde` pour la guilde entière. En route, on ne change rien. En quittant la page, on revient à Ilan.
 - **Équipement** : une fiche de personnage. Ilan au milieu devant son lieu, cinq pièces de chaque côté, son niveau d'objet, ses attributs et ses chiffres de combat, ses pouvoirs en bas. Au survol, une bulle montre toute la pièce ; un clic l'ouvre ; une flèche verte signale mieux dans le sac. Une case vide dit comment la remplir.
 - **Sac** : grille de cases, filtres par emplacement, flèche verte sur ce qui est meilleur que le porté, cadenas, étoile sur le neuf. Sur le quai : `Faire le tri` : choisir jusqu'à quelle qualité, voir ce que ça donne en or ou en éclats, confirmer. Annulable pendant 8 s (`J.annuler(s)`). Réglage de la vente automatique des séries.
 - **Livre** : une page par emplacement et famille, une ligne par métal, six cachets (un par qualité). La maîtrise de chaque plan. Puis les titres : obtenus en clair, les autres avec leur condition.

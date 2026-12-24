@@ -1,0 +1,40 @@
+/* Écran Héros, côté membres : la rangée de portraits, la fiche d'un membre, ce qui lui irait. Préfixe hm- */
+
+/* ------------------------------------------------------------ la rangée */
+.hm-rangee { margin-bottom: 10px; } .hm-rangee ul { display: flex; gap: 6px; } .hm-rangee li { display: flex; align-items: center; min-width: 0; }
+.k .hm-moi, .k .hm-tous { width: var(--c); height: var(--c); aspect-ratio: auto; flex: none; display: grid; place-items: center; padding: 0; overflow: hidden; } .hm-moi > .ico, .hm-moi > img { width: 48px; height: 48px; display: block; }
+.hm-moi[aria-pressed=true]::after { content: ''; position: absolute; inset: 0; border: 4px solid transparent; border-image: var(--cadre-laiton) 8 / 16px repeat; pointer-events: none; }
+.hm-rangee button:active { transform: translateY(2px); } .hm-rangee button:not([aria-pressed=true]):not(:hover) > .ico, .hm-rangee button:not([aria-pressed=true]):not(:hover) > img { filter: brightness(.78); }
+.hm-tous > b { font: var(--t-nombre)/20px var(--f-titre); color: var(--encre-2); } .k-case--vide.hm-tous > .ico { opacity: .7; }
+.hm-nom { display: none; }
+
+/* grand écran : elle se tient à droite de la fiche. Les noms viennent quand la place y est */
+.j-large[data-lieu=heros] { --lf: min(600px, 100vw - var(--col) - 130px); }
+.j-large .hm-rangee--cote { position: absolute; left: calc(14px + var(--lf) + 4px); top: 16px; margin: 0; } .hm-rangee--cote ul { flex-direction: column; gap: 4px; }
+.hm-rangee--cote li { border: 3px solid transparent; border-image: var(--nuit-panneau) 7 fill / 14px repeat; }
+@media (min-width: 1120px) { .j-large[data-lieu=heros] { --lf: min(600px, 100vw - var(--col) - 192px); } }
+@media (min-width: 1400px) {
+  .hm-rangee--cote li { width: 206px; gap: 8px; } .hm-rangee--cote li:hover { filter: brightness(1.2); } .hm-rangee--cote .hm-nom { display: grid; min-width: 0; line-height: 18px; } .hm-nom b { font: var(--t-nombre)/20px var(--f-titre); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hm-nom small { font-size: var(--t-petit); color: var(--encre-2); }
+  .hm-rangee--cote li { cursor: pointer; }
+  .hm-rangee--cote .is-la .hm-nom b { color: var(--or); }
+}
+
+/* ------------------------------------------------------------ sa fiche */
+.hm-etat { font-size: var(--t-corps); line-height: 20px; color: #ff9ad8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hm-etat[data-etat=equipe] { color: var(--vert); } .hm-etat[data-etat=voyage] { color: #8fc4ff; }
+.hm-tete .he-rond > img { object-fit: contain; }
+.hm-vivant { position: absolute; inset: 0; cursor: pointer; } .hm-vivant canvas { display: block; } .hm-vivant .r-fond { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.hm-fiche .he-vue > .he-fleche, .hm-fiche .he-vue > .he-moyen { z-index: 2; } .he-fiche.hm-fiche { --c: clamp(48px, (100vh - 460px) / 5, 64px); } .hm-fiche .he-cote { align-content: space-evenly; min-height: calc(5 * clamp(44px, (100vh - 460px) / 5, 60px) + 16px); }
+.hm-place[aria-pressed=true]::after { content: ''; position: absolute; inset: 0; border: 4px solid transparent; border-image: var(--cadre-laiton) 8 / 16px repeat; pointer-events: none; } .hm-place.k-case--vide > .ico { opacity: 1; filter: brightness(2.1) grayscale(1); } .hm-place:active { transform: translateY(2px); }
+.hm-bas { margin-top: 6px; margin-bottom: -14px; min-height: 60px; display: grid; align-items: center; } @media (max-height: 609px) { .j-large .he-fiche > .hm-bas { display: none; } }
+.hm-scene { position: absolute; inset: 0; } .hm-scene .hm-vivant { inset: 48px 56px 0; } .hm-rang { grid-template-columns: repeat(4, minmax(0, 72px)); justify-content: center; } .hm-rang .hm-place { min-width: 0; }
+.hm-dit { display: grid; gap: 8px; } .hm-dit q { font-style: italic; line-height: 19px; color: var(--encre-2); } .hm-role { display: flex; gap: 8px; line-height: 19px; } .hm-role .ico { flex: none; } .hm-role b { color: var(--or); }
+
+/* ------------------------------------------------------------ ce qui lui irait */
+.hm-rond > img { left: 8px !important; top: 8px !important; width: 56px !important; height: 56px !important; object-fit: contain !important; }
+.hm-inter { display: flex; align-items: baseline; justify-content: space-between; margin: 6px 0 4px; font: var(--t-nombre)/20px var(--f-titre); color: var(--or); } .hm-inter small { font: var(--t-petit)/18px var(--f-texte); color: var(--encre-2); }
+.hm-porte, .hm-forger { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; }
+:is(.hm-porte, .hm-forger, .hm-ligne) .k-case { width: 60px; height: 60px; display: grid; place-items: center; } :is(.hm-porte, .hm-forger, .hm-donner) b { display: block; font: var(--t-nombre)/19px var(--f-titre); overflow: hidden; text-overflow: ellipsis; } :is(.hm-porte, .hm-forger, .hm-donner) small { font-size: var(--t-petit); line-height: 17px; color: var(--encre-2); }
+.hm-porte .k-case--vide > .ico { opacity: .5; } .hm-forger { margin-top: 8px; } .hm-forger .k-case { opacity: .85; } .hm-donner small > em { font-style: normal; color: #ffc27a; }
+.hm-liste { display: grid; gap: 4px; } .hm-ligne { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 4px; } .hm-donner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 60px; padding: 2px 10px; text-align: left; border: 2px solid transparent; border-image: var(--cadre-creux) 4 fill / 8px repeat; }
+.hm-donner:hover:not(:disabled) { filter: brightness(1.35); } .hm-donner:active:not(:disabled) { transform: translateY(2px); } .hm-donner:disabled { opacity: .55; } .hm-gain { display: grid; justify-items: end; } .hm-gain small { text-decoration: underline; text-underline-offset: 2px; } .is-mieux .hm-gain small { color: var(--vert); }
+.hm-loin { margin-bottom: 6px; }

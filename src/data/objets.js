@@ -116,6 +116,6 @@
     arme: ['Rancune', 'Dent-de-Midi', 'Aube-Fendue', 'Sans-Merci', 'Créance', 'La Dernière Dette', 'Mord-Étoile', 'Brise-Silence', 'Tranche-Nuit', 'Vieille Colère', 'Porte-Malheur', 'Feu-de-Guigne', 'Tiercé', 'Longue-Peine', 'Belle-de-Forge', 'Croc-de-Braise', "L'Obstinée", 'Sept-Coups', 'Fracas', 'Clair-de-Lame', 'Quittance', 'Petite-Mort', 'Vent-Debout', 'Grondeuse'],
     armure: ['Mur-de-Nuit', 'Second-Cœur', 'Passe-Muraille', 'La Têtue', 'Contre-Tout', 'Dos-au-Feu', 'Peau-de-Forge', 'Refuge', 'Sans-Bleu', 'Grand-Calme', 'Coque-Noire', 'Rempart-Vivant', 'Garde-Fou', 'Dure-à-Cuire'],
     casque: ['Front-Têtu', 'Mauvaise-Tête', 'Haut-Songe', 'Sang-Froid', 'Œil-de-Veille', 'Sans-Vertige', 'Tête-Haute', 'Cloche-Muette', 'Plein-Phare', 'Pensée-Noire', 'Couvre-Feu', 'Diadème-du-Pauvre'],
-    anneau: ['Bonne-Étoile', 'Serment-Tenu', 'Petite-Lune', 'Chance-Volée', 'Boucle-d\'Orvane', 'Tour-de-Main', 'Promesse', 'Rond-de-Feu', 'Œil-du-Sort', 'Dernier-Sou', 'Cercle-Parfait', 'Sans-Retour'],
+    anneau: ['Bonne-Étoile', 'Serment-Tenu', 'Petite-Lune', 'Chance-Volée', 'Boucle-d’Orvane', 'Tour-de-Main', 'Promesse', 'Rond-de-Feu', 'Œil-du-Sort', 'Dernier-Sou', 'Cercle-Parfait', 'Sans-Retour'],
   };
 })(typeof window !== 'undefined' ? window : globalThis);

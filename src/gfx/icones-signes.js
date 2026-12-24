@@ -267,6 +267,8 @@ RIGMOD(function (root) {
   I.tri = () => { [[-11, 13], [-3, 9.4], [5, 5.4]].forEach(([y, w], i) => f(['gold', 'm1', 'm0'][i], R(-14, y - 2, w + 5, 5), { bevel: 1.4 })); at(10, 0); f('iPapier', [[-1.6, -12], [1.6, -12], [1.6, 5], [5, 5], [0, 12.6], [-5, 5], [-1.6, 5]], { bevel: 1.2, bias: .1 }); at(); };
   I.vendre = () => { L('wood', 0, -13, 1.2, 0, 12, 1.4, { bias: .14 }); L('gold', -11, -9, 1.3, 11, -11, 1.3); B('gold', 0, -11, 2.4); for (const [x, y] of [[-10, -9], [10, -11]]) { T([[x, y], [x - 4, y + 10]], 'gold', .5); T([[x, y], [x + 4, y + 10]], 'gold', .3); S('gold', [[x - 5.4, y + 10], [x + 5.4, y + 10], [x + 3, y + 14], [x - 3, y + 14]], { bevel: 1.6 }); } piece(-10, -1.6, 3); f('gold', [[-7, 14.4], [-4, 11], [4, 11], [7, 14.4]], { bevel: 1.4 }); B('j4', 10, -3, 2.4); };
   I.fondre = () => { P.begin().ball(0, -3, 11.6, 4).commit('iron', { bias: .16 }); B('hot', 0, -2.6, 9, 2.6, { glow: .6, edge: 1 }); T([[-5, -3], [1, -3.4]], 'hot', .95); at(-1, -7, .3, .9); F('m1', [[-3, -8], [3, -8], [3, 4], [-3, 4]], -.2, -.4, { edge: 2 }); A('hot', .7, R(-3, 1, 6, 4)); at(); S('iron', [[-11.6, -2], [-6, 1.4], [6, 1.4], [11.6, -2], [10, 8], [5, 13.6], [-5, 13.6], [-10, 8]], { bevel: 4, curve: .4, bias: .04 }); f('iron', [[9, -3], [14.6, -5], [12, 0]], { bevel: 1 }); T([[-9, 5], [-4, 7.6], [4, 7.6], [9, 5]], 'hot', .2); E(-9, -10, 'hot', .6); E(9, -11, 'hot', .8); E(6, -15, 'hot', .4); };
+  /* le marteau automatique : une roue dentée, et le marteau qu'elle soulève */
+  I.auto = () => { const d = []; for (let i = 0; i < 32; i++) { const a = i / 32 * PI * 2 + .1, r = i % 4 < 2 ? 9.6 : 7.2; d.push([-3.6 + Math.cos(a) * r, 4 + Math.sin(a) * r]); } f('gold', d, { bevel: 1.8 }); B('gold', -3.6, 4, 4.8, 4.8, { bias: -.2, edge: 1 }); B('ink', -3.6, 4, 2.4, 2.4, { edge: 0 }); marteau(3.4, -2.6, -PI / 4, .8); };
   I.renforcer = () => { marteau(-3.4, 2.6, -PI / 4, .9); at(8.6, 6.4, 0, .58); f('iVert', [[0, -13.4], [12, -1], [5, -1], [5, 12], [-5, 12], [-5, -1], [-12, -1]], { bevel: 3, bias: .08 }); at(); };
   const tour = (m, r = 11, w = 2.4) => { for (const d of [0, PI]) { at(0, 0, d); P.begin(.6); for (let i = 0; i < 8; i++) { const a = -PI * .94 + i * .088 * PI, b = a + .088 * PI; P.limb(Math.cos(a) * r, Math.sin(a) * r, w, Math.cos(b) * r, Math.sin(b) * r, w); } P.commit(m); f(m, [[r * .34, -r * .98 - 1], [r + 4, -r * .72], [r * 1.08, .6 - r * .1], [r * .56, -r * .3]], { bevel: 1.6, bias: .04 }); } at(); };
   I.refondre = () => { tour('gold'); at(0, 1, 0, .52); F('hot', PAIN.haut, 0, 0, { edge: 2, glow: .9 }); F('hot', PAIN.face, 0, 0, { glow: .5 }); at(); };
@@ -928,6 +930,26 @@ d333221
 ..454
 .3.4.3
 ...3`);
+  POSE('auto', 'iron wood gold', `
+........44
+.......4543
+......e.4432
+..x..e...32
+x.xy.d..2
+.yzzyyw
+xyz##yxw
+.yz##xx
+wxyxxxww
+..xxxw
+..w.ww`, `
+.....43
+....4543
+.x.e.32
+xzxd.2
+.z##x
+xy##ww
+.xxw
+.w.w`);
   POSE('vitesse', 'gold', `
 .....554
 ....554

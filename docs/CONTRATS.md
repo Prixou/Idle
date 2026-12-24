@@ -81,6 +81,7 @@ Toutes les actions rendent `{ ok:true, … }` ou `{ ok:false, raison, manque? }`
 | Mine, atelier | `J.mine.cout / debit / embaucher / piocher`, `J.reserve(s, t)`, `J.atelier.max / coutEtabli / cout / ouvrirEtabli / ameliorer / affecter / repartir / revenu / plansConnus` |
 | Cité | `J.commandes.candidats / paie / livrer / refuser / delai`, `J.equipe.peut / basculer`, `J.expeditions.places / libres / partir / recolter / ratio / butin(s, id, z, duree)`, `J.batir.cout / faire`, `J.dette.reste / payer`, `J.duels.liste / rang / prochain / peut / defier` |
 | Équipement, Creuset | `J.ensembles`, `J.gemmes`, `J.creuset`, `J.contrats`, `J.retouche`, `J.niveauObjet(o)`, `J.forge.conseil(s, plan)` : docs/CREUSET.md |
+| Forge automatique | `J.auto.ouverte / lancer(s, oui) / regler(s, champ, valeur) / ajouter(s, plan) / oublier(s, i) / prochain(s) / etat(s) / ameliorer(s, id) / reprendre(s, i)` ; `s.auto` ; événements `auto`, `auto:piece`, `auto:belle`, `auto:niveau` ; elle avance dans `J.avancer` et pendant l'absence |
 | Ombres, noms | `J.ombres` et `J.noms` : docs/GUILDE.md, sections 13 et 14 |
 | Lignée | `J.lignee.ouverte / gains / renaitre / coutArbre / acheter`, `J.oeuvreMult`, `J.oeuvreBesoin` |
 | Histoire | `J.histoire.lire(s, id)`, `J.histoire.objectif(s)`, `J.guide(s)` (la suite proposée), `J.acces(s)` (ce qui est ouvert), `J.pastilles(s)`, `J.conseils(s, z, n)`, `J.visites.repondre(s, id, choix, n)`, `J.ardents.max / delai` |
@@ -171,7 +172,9 @@ Tout est dans `docs/DESSIN.md`. L'interface n'a que trois choses à connaître :
 | `ecran-creuset.js`, `feuilles-parure.js`, `infobulle.js` | le Creuset ; sertir, retoucher, usages d'une pièce ; ce qui s'affiche au survol |
 | `mode-frappe.js` | l'enclume : les coups qui tombent seuls, la trempe, le don, le bilan, la série |
 | `ecran-aventure.js`, `mode-combat.js` | Aventure ; boss et duels |
+| `ecran-auto.js` | Forge : Auto (`UI.auto`), et le bouton Auto de l'Enclume |
 | `ecran-heros.js`, `ecran-mine.js` | Héros (Équipement, Sac, Livre) ; Mine |
+| `ecran-heros-membre.js` | Héros, pour un membre (`UI.autres`) : la rangée de portraits, sa fiche, ce qui lui irait ; feuille `heros-choix` |
 | `ecran-cite.js` | Comptoir, Compagnie, Classement, Chantiers |
 | `feuilles.js` | feuilles d'un objet : `fiche`, `refonte`, `regraver`, `renommer`, `tri` ; feuille `visite` |
 | `moments.js`, `reglages.js` | titre, dialogues, SYSTÈME, retour, Éveil, renaissance, canal ; feuilles `histoire`, `niveau`, `reglages` |
@@ -248,7 +251,7 @@ Une action du moteur se fait avec `UI.tente(J.quelquechose(s, …), el, 'son')` 
 | | `UI.retour(rapport)` → promesse | le retour après une absence |
 | | `UI.canal(texte, qui)` | un message sur le canal de Satelle |
 
-`UI.partage` : `frappe` est écrit par `mode-frappe.js`, `mine` par `ecran-mine.js`, `heros` par `ecran-heros.js` et la feuille `fiche`, `cite` par `ecran-cite.js`, `recit` par `moments.js`, `heure` par la coque.
+`UI.partage` : `autre` (un membre est dans la vitrine de la page Héros, Ilan n'est pas dessiné) est écrit par `ecran-heros-membre.js`, `frappe` est écrit par `mode-frappe.js`, `mine` par `ecran-mine.js`, `heros` par `ecran-heros.js` et la feuille `fiche`, `cite` par `ecran-cite.js`, `recit` par `moments.js`, `heure` par la coque.
 Un appel vers un fichier peut être absent pendant la construction : `if (UI.recit) …`.
 
 ### 9.7 Voir ce qu'on fait

@@ -1,0 +1,29 @@
+/* La forge automatique : l'état du marteau, ses consignes, ses améliorations. */
+.au-consignes h3, .au-bilan h3, .au-amels h3 { font: var(--t-nombre)/22px var(--f-titre); color: var(--or); }
+.j-app .au-mot { padding: 0 4px 2px; line-height: 18px; }
+
+/* ============================================================ ce qu'il fait en ce moment */
+.j-app .au-etat { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 10px 10px 8px; }
+.au-etat > div { display: grid; gap: 3px; min-width: 0; } .au-etat h2 { line-height: 20px; } .au-etat p { line-height: 17px; }
+.au-piece { width: 60px; height: 60px; display: grid; place-items: center; } .au-etat.is-actif .au-piece { background: var(--tex-foyer) left bottom / 16px 56px repeat-x; } .au-etat.is-actif .au-piece .ico { animation: au-frappe .6s steps(2) infinite; } .au-etat.is-arret .au-piece .ico { filter: brightness(.75) saturate(.6); }
+@keyframes au-frappe { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
+.au-temps { min-width: 44px; font: var(--t-nombre)/20px var(--f-titre); text-align: right; } .au-temps small { margin-left: 2px; font: var(--t-petit)/16px var(--f-texte); color: var(--encre-2); }
+.au-etat .au-tirage, .j-app .au-besoins { grid-column: 1 / -1; } .au-tirage small { display: none; }
+.au-etat .is-vite i { animation: fo-file .5s steps(8) infinite; }
+
+/* ============================================================ depuis le lancement */
+.j-app .au-bilan { display: grid; gap: 6px; padding: 6px 10px 8px; }
+.au-chiffres { display: flex; flex-wrap: wrap; gap: 2px 14px; } .au-chiffres li { display: flex; align-items: center; gap: 4px; white-space: nowrap; } .au-chiffres b { font: var(--t-nombre)/20px var(--f-titre); } .au-chiffres small { font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); }
+.au-vus { display: grid; grid-template-columns: repeat(8, minmax(0, 52px)); gap: 4px; } .au-vus .k-case { position: relative; width: auto; height: 48px; min-width: 0; display: grid; place-items: center; } .au-sort { position: absolute; right: -2px; bottom: -2px; }
+
+/* ============================================================ les consignes */
+.j-app .au-consignes { display: grid; gap: 4px; padding: 8px 8px 6px; } .au-consignes h3 { padding: 6px 4px 0; } .au-consignes h3:first-child { padding-top: 0; }
+.au-choix .k-puce { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; } .au-choix .k-puce small { font-size: var(--t-petit); color: inherit; opacity: .8; }
+.au-liste { display: grid; gap: 2px; } .au-ligne { display: grid; grid-template-columns: 48px minmax(0, 1fr) 44px; align-items: center; gap: 8px; min-height: 52px; padding: 0 2px; } .au-ligne + .au-ligne { box-shadow: 0 -2px 0 #343744; } .au-ligne b { display: block; line-height: 18px; } .au-ligne small { font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); } .au-ligne small.t-rouge { color: var(--rouge); }
+.j-app .au-bascule { margin-top: 6px; } .au-bascule > span { display: grid; text-align: left; } .au-bascule small { font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); }
+
+/* ============================================================ l'améliorer */
+.j-app .au-amels { display: grid; gap: 6px; padding: 8px 8px 10px; } .au-amels > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.j-app .au-amel { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: 6px 4px 8px; text-align: center; } .au-amel b { font: var(--t-nombre)/20px var(--f-titre); } .au-amel small { min-height: 32px; font-size: var(--t-petit); line-height: 16px; color: var(--encre-2); } .au-amel span { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 4px; font-size: var(--t-petit); line-height: 18px; } .au-amel em { font-style: normal; } .au-amel strong { display: flex; align-items: center; gap: 4px; font: var(--t-nombre)/20px var(--f-titre); color: var(--or); } .au-amel strong.t-rouge { color: var(--rouge); } .au-amel:active { transform: translateY(2px); }
+@media (hover: hover) { .au-amel:not(.is-off):hover { filter: brightness(1.15); } }
+.au-arret { min-height: 52px; }

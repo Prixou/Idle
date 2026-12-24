@@ -52,6 +52,12 @@ class Robot {
     this.occupe += t; return t > 0;
   }
   /* une arme de légende dont il ne manque que des pièces : il les forge, une par une */
+  /* la forge automatique : lancée une fois pour toutes, un regard toutes les cinq minutes */
+  auto() {
+    const s = this.s, A = J.auto; if (this.o.auto === false || !A.ouverte(s)) return false; if (!s.auto.on) { A.lancer(s, true); this.occupe += 3; return true; }
+    if (s.auto.belles.length && !s.enclume && A.reprendre(s, 0).ok) { this.finir(); this.dit('AUTO : une ' + 'Légendaire'); return true; }
+    if (this.t - (this.machine || 0) < 300) return false; this.machine = this.t; let n = 0; if (J.creuset.ouvert(s) && s.auto.reste === 'vendre') A.regler(s, 'reste', this.o.reste || 'fusionner'); for (const k of A.ordre) if (!A.plein(s, k) && A.cout(s, k) < s.or * 0.1 && A.ameliorer(s, k).ok) n++; this.occupe += n; return n > 0;
+  }
   viser() {
     const s = this.s, K = J.creuset; if (this.o.creuset === false || !K.ouvert(s) || J.sac.n(s) > 40 || this.t - (this.vise || 0) < 25) return null; this.vise = this.t; let b = null;
     for (const id of D.ordreEmblemes) { const e = K.etat(s, id); if (e.etat !== 'connue' || e.besoins.some((x) => x.a < x.n && !x.pieces)) continue; const m = e.besoins.filter((x) => x.a < x.n).reduce((a, x) => a + (x.n - x.a) * (1 + x.q), 0); if (!b || m < b.m) b = { m, id, l: e.besoins.filter((x) => x.a < x.n) }; } if (!b) return null;
@@ -82,7 +88,7 @@ class Robot {
     const s = this.s, z = s.chasse.zoneMax, q = s.chasse; const vend = (o) => { if (o && !(s.classe && this.o.creuset !== false && J.sac.n(s) < 36) && J.libre(s, o) && !J.mieux(s, o) && !s.commandes.some((c) => J.commandes.convient(s, c, o)) && !J.guilde.preneurs(s).length) J.vendre(s, [o.id]); };
     if (s.enclume) return void this.finir(); if (s.visite.file.length) { const id = s.visite.file[0]; let r = J.visites.repondre(s, id, 0, 8); if (!r.ok) r = J.visites.repondre(s, id, 1); if (!r.ok) s.visite.file.shift(); this.occupe += 4; return; }
     if (!q.ouverte) { if (this.porteMieux()) return; if (J.lire(s.minerai, 0) < 6) { J.mine.piocher(s, 0); this.occupe += 0.7; return; } this.forger({ slot: 'arme', famille: 'lame', t: 0 }); return; }
-    if (this.porteMieux() || this.sertir() || this.creuset() || this.guilde() || this.trier()) return;
+    if (this.porteMieux() || this.sertir() || this.creuset() || this.auto() || this.guilde() || this.trier()) return;
     for (const k of ['etabli', 'comptoir', 'atelier']) if (!s.dette[k] && s.or >= R.dette[k]) { J.dette.payer(s, k); this.occupe += 5; return; }
     if (s.exceptions.length) { F.finition(s, 0); this.finir(); return; }
     for (const c of s.commandes) { const l = J.commandes.candidats(s, c); if (l.length) { J.commandes.livrer(s, c.id, l[0].id); this.occupe += 4; return; } }

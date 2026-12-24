@@ -37,7 +37,7 @@
     v: 2, cree: maintenant || 0, vu: maintenant || 0, joue: 0, vie: 1,
     or: 0, eclats: 0, braises: 0, braisesTotal: 0,
     minerai: zeros(6), composants: zeros(6), noyaux: zeros(6), mineurs: zeros(6),
-    etablis: [], exceptions: [],
+    etablis: [], exceptions: [], auto: J.auto.neuf(), // src/engine/auto.js
     plans: { arme0: 1, armure0: 1 }, gemmes: J.gemmes.neuves(), emblemes: {}, contrats: { j: 0, l: [], prime: 0, n: 0 }, familles: { lame: 1 }, maitrise: {},
     objets: [], prochain: 1, porte: Object.fromEntries(D.corps.map((k) => [k, null])),
     xp: 0, forges: 0, parQualite: zeros(6), enclume: null, grave: null, dernierPlan: { slot: 'arme', famille: 'lame', t: 0 },
